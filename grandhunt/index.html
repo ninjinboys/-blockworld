@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121810">
+  <meta name="description" content="平原と森で枝角獣を追う狩猟アクション。">
+  <title>グランドハント｜Grand Hunt</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <main id="game" aria-label="グランドハント">
+    <canvas id="field" aria-label="平原と森の狩猟フィールド"></canvas>
+    <section id="hud" class="hud" hidden aria-label="狩猟情報">
+      <div class="hunter">
+        <div class="hunter-head"><span class="diamond"></span><strong>狩人</strong><span id="health-number">100 / 100</span></div>
+        <div class="meter hp"><span id="hunter-health"></span></div>
+        <div class="meter stamina"><span id="hunter-stamina"></span></div>
+      </div>
+      <div class="map-panel">
+        <div class="map-heading"><span id="zone">風渡りの平原</span><span>北 ↑</span></div>
+        <canvas id="map" width="164" height="96" aria-label="フィールド地図"></canvas>
+      </div>
+      <div class="field-note" id="field-note"><span class="diamond"></span><span id="hint">金色の印を頼りに枝角獣を探す</span></div>
+      <div class="target" id="target" hidden>
+        <div class="target-head"><span class="diamond"></span><strong>枝角獣</strong><span id="beast-status"></span></div>
+        <div class="meter beast"><span id="beast-health"></span></div>
+      </div>
+      <div class="key-guide">
+        <span><kbd>WASD</kbd> 移動</span><span><kbd>J</kbd> 攻撃</span><span><kbd>Space</kbd> 回避</span><span><kbd>K</kbd> 盾</span><span><kbd>Esc</kbd> 一時停止</span>
+      </div>
+      <div class="utility">
+        <button id="sound" class="square" aria-label="音をオンにする" aria-pressed="false">音 OFF</button>
+        <button id="pause" class="square" aria-label="一時停止">Ⅱ</button>
+      </div>
+    </section>
+    <div id="touch-controls" class="touch-controls" hidden>
+      <div id="stick" class="stick" aria-label="移動"><span id="knob"></span></div>
+      <div class="touch-actions">
+        <button id="touch-guard" aria-label="盾を構える">盾</button>
+        <button id="touch-dodge" aria-label="回避">回避</button>
+        <button id="touch-attack" class="touch-attack" aria-label="攻撃">攻撃</button>
+      </div>
+    </div>
+    <section id="cover" class="cover" aria-labelledby="title">
+      <div class="cover-inner">
+        <div class="cover-content">
+          <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
+          <h1 id="title"><span>GRAND</span><span>HUNT</span></h1>
+          <p class="jp-title">グランドハント</p>
+          <div class="quest">
+            <div class="quest-mark" aria-hidden="true"><i></i></div>
+            <div><span>狩猟依頼</span><strong>枝角獣の討伐</strong><small>風渡りの平原・深緑の森</small></div>
+          </div>
+          <button id="start" class="primary">狩りに出る</button>
+          <div class="cover-controls">
+            <span><kbd>WASD</kbd> 移動</span><span><kbd>J</kbd> 攻撃</span><span><kbd>Space</kbd> 回避</span><span><kbd>K</kbd> 盾</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="modal" class="modal" hidden aria-labelledby="modal-title" aria-modal="true" role="dialog">
+      <div class="modal-card">
+        <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
+        <h2 id="modal-title"></h2>
+        <p id="modal-copy"></p>
+        <button id="modal-primary" class="primary"></button>
+        <button id="menu" class="secondary">タイトルへ</button>
+      </div>
+    </section>
+    <p class="sr-only" id="announcement" aria-live="polite"></p>
+  </main>
+</body>
+</html>
