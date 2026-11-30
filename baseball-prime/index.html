@@ -274,7 +274,7 @@ body.title-open{min-height:100dvh;padding-bottom:0!important}
   <a id="titleTransfer" class="title-profile" href="save-transfer.html" hidden>旧URLのセーブを引き継ぐ</a>
  </div>
 </section>
-<main id="gameScreen" hidden><header class="hero"><div class="muted">BASEBALL MANAGEMENT SIMULATOR</div><h1>BASEBALL PRIME</h1><div>地域クラブからプロへ・選手育成・球団経営</div><p id="seasonCalendar" hidden></p></header><div id="profileStrip" class="profile-strip"></div><div id="setup" hidden></div><div id="summary"></div><section class="stadium-scene venue-scene" id="stadiumScene" aria-label="球団のホーム球場"></section><div id="matchViewer" class="match-viewer" hidden><div class="match-viewer-inner"><div class="match-viewer-header"><strong>試合観戦</strong><button data-action="closeWatch">終了</button></div><div id="matchScoreboard"></div><div class="match-field"><div class="match-diamond"><span class="match-base match-base-second"></span><span class="match-base match-base-first"></span><span class="match-base match-base-third"></span><span class="match-pitcher"></span><span class="match-batter"></span></div><div class="match-field-label">LIVE MATCH VIEW</div></div><div id="matchCommentary" class="match-commentary"></div><div class="match-watch-actions"><button data-action="nextInning">次のイニング</button><button data-action="watchToEnd">試合終了まで進める</button></div></div></div><div id="skipChoice" class="skip-choice" hidden role="dialog" aria-modal="true" aria-labelledby="skipChoiceTitle"><div class="skip-choice-panel"><h2 id="skipChoiceTitle">試合をスキップしますか？</h2><p id="skipChoiceDetail">進行方法を選択してください。</p><div class="skip-choice-buttons"><button data-action="confirmSkip">スキップする</button><button data-action="confirmWatch">スキップしない</button></div><button class="skip-cancel" data-action="cancelSkip">キャンセル</button></div></div><nav class="tabs" id="tabs"></nav><section id="view"></section><p id="gameFooter" class="muted small">ブラウザ内に自動保存・無料プレイ・架空選手のみ / v2.6</p></main>
+<main id="gameScreen" hidden><header class="hero"><div class="muted">BASEBALL MANAGEMENT SIMULATOR</div><h1>BASEBALL PRIME</h1><div>地域クラブからプロへ・選手育成・球団経営</div><p id="seasonCalendar" hidden></p></header><div id="profileStrip" class="profile-strip"></div><div id="setup" hidden></div><div id="summary"></div><section class="stadium-scene venue-scene" id="stadiumScene" aria-label="球団のホーム球場"></section><div id="matchViewer" class="match-viewer" hidden role="dialog" aria-modal="true" aria-labelledby="matchViewerTitle"><div class="match-viewer-inner"><div class="match-viewer-header"><strong id="matchViewerTitle">試合観戦</strong><button data-action="closeWatch">終了</button></div><div id="matchScoreboard"></div><div class="match-field"><div class="match-diamond"><span class="match-base match-base-second"></span><span class="match-base match-base-first"></span><span class="match-base match-base-third"></span><span class="match-pitcher"></span><span class="match-batter"></span></div><div class="match-field-label">LIVE MATCH VIEW</div></div><div id="matchCommentary" class="match-commentary" role="status"></div><div class="match-watch-actions"><button data-action="nextInning">次のイニング</button><button data-action="watchToEnd">試合終了まで進める</button></div></div></div><div id="skipChoice" class="skip-choice" hidden role="dialog" aria-modal="true" aria-labelledby="skipChoiceTitle"><div class="skip-choice-panel"><h2 id="skipChoiceTitle">試合を見ますか？</h2><p id="skipChoiceDetail">進行方法を選択してください。</p><div class="skip-choice-buttons"><button data-action="confirmSkip">スキップして結果を見る</button><button data-action="confirmWatch">試合を見る</button></div><button class="skip-cancel" data-action="cancelSkip">キャンセル</button></div></div><nav class="tabs" id="tabs"></nav><section id="view"></section><p id="gameFooter" class="muted small">ブラウザ内に自動保存・無料プレイ・架空選手のみ / v2.6</p></main>
 <div id="profileDialog" class="profile-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div id="profilePanel" class="profile-panel"></div></div>
 <script>
 (()=>{'use strict';
@@ -302,7 +302,7 @@ const last=['佐伯','高瀬','宮原','藤堂','三浦','黒川','北条','桐�
 const pos=['捕','一','二','三','遊','左','中','右','投'],traits=['チャンス◎','対左◎','選球眼','広角打法','パワーヒッター','盗塁巧者','守備職人','奪三振','対ピンチ◎','球持ち◎','回復◎'],growths=['早熟','普通','晩成'];
 // Each ticket represents 0.01 percentage points.
 const GACHA_RATES=[['N',3089],['R',4000],['SR',2200],['SSR',700],['UR',10],['LR',1]];
-let tab='home',notice='',drawn=[],pendingGames=0,watchQueue=[],watchInning=0,watchActive=false,s,setupMode=false,catalogPosition='all',catalogRarity='all',catalogSearch='',trainingSort='strength';const KEY='pennant-legends-v2';
+let tab='home',notice='',drawn=[],watchQueue=[],watchInning=0,s,setupMode=false,catalogPosition='all',catalogRarity='all',catalogSearch='',trainingSort='strength';const KEY='pennant-legends-v2';
 const catalogPages={pitcher:0,fielder:0};
 function resetCatalogPages(){catalogPages.pitcher=catalogPages.fielder=0}
 const PROFILE_KEY=KEY+'-profiles',ACTIVE_KEY=KEY+'-active-profile';
@@ -752,9 +752,35 @@ function resolveScheduledWeek(report=null){
  }
  return save();
 }
+function pendingWeekGames(){
+ return ensureWeekSchedule(false).filter(game=>game.selected&&!game.done);
+}
 function advanceWeek(){
- if(s.phase!=='regular')return;
- resolveScheduledWeek();render();
+ if(tab!=='match'||s.phase!=='regular'||!$('skipChoice').hidden||watchQueue.length)return;
+ const games=pendingWeekGames();
+ if(!games.length){playWeek(false);return}
+ $('skipChoiceDetail').textContent='選択した'+games.length+'試合を進めます。';
+ setMatchOverlay('choice');
+ $('skipChoice').querySelector('[data-action="confirmWatch"]').focus();
+}
+function closeWeekChoice(){
+ setMatchOverlay('');
+ focusWeekAdvance();
+}
+function confirmWeeklyAdvance(watch){
+ if($('skipChoice').hidden)return;
+ setMatchOverlay('');
+ playWeek(watch);
+}
+function playWeek(watch){
+ if(tab!=='match'||s.phase!=='regular')return;
+ const scheduled=watch?pendingWeekGames():[];
+ // The viewer replays the result of the same weekly progression used for skipping.
+ resolveScheduledWeek();
+ watchQueue=scheduled.filter(game=>game.done&&game.result).map(game=>game.result);
+ render();
+ if(watchQueue.length)showWatch();
+ else focusWeekAdvance();
 }
 function weeksInOneCalendarMonth(){
  const start=seasonWeekStart(s.year,s.week),year=start.getUTCFullYear(),month=start.getUTCMonth();
@@ -1725,8 +1751,8 @@ function finishProfileSwitch(){
  if(cpuMigrated||leagueMigrated||raisedSavedAbilities||growthMigrated)save();
  facilityPreview='';
  friendCode='';friendExpiry=0;friendOpponent=null;friendLast=null;
- setupMode=!s.teamConfigured;tab='home';notice='';drawn=[];pendingGames=0;watchQueue=[];watchActive=false;watchInning=0;
- $('matchViewer').hidden=true;$('skipChoice').hidden=true;
+ setupMode=!s.teamConfigured;tab='home';notice='';drawn=[];watchQueue=[];watchInning=0;
+ setMatchOverlay('');
  $('setup').hidden=!setupMode;$('view').hidden=setupMode;$('summary').hidden=setupMode;$('tabs').hidden=setupMode;
 }
 async function verifiedLegacyProfile(id,password){
@@ -1867,7 +1893,7 @@ if(tab==='match'){
  h+='<div class="box"><h2>'+CLUB_LEVELS[seasonClubLevel()].league+'｜'+seasonWeekLabel(s.year,s.week)+'の試合日程</h2>'+legacyLeagueNote()+'<p class="muted">各曜日に0〜5試合の候補が登場し、毎週変わります。好きな試合を選択してください。結果は翌週に発表されます。</p><p class="muted small">選択中 '+games.filter(g=>g.selected&&!g.done).length+'試合 ／ 今季残り '+Math.max(0,143-s.game)+'試合</p>';
  h+='<div class="week-days-scroll"><div class="week-days-row">'+WEEK_DAYS.map((day,i)=>{const daily=games.filter(g=>g.day===i);return '<div class="stat"><b>'+day+'曜日（'+daily.length+'試合）</b>'+(daily.length?daily.map(g=>'<div class="line">vs '+safeText(clubName(g.opp))+' <button class="'+(g.selected?'primary':'')+'" data-scheduled="'+g.slot+'" '+(g.done?'disabled':'')+'>'+(g.done?'消化済み':g.selected?'選択済み ✓':'選択する')+'</button></div>').join(''):'<p class="muted small">試合なし</p>')+'</div>'}).join('')+'</div></div>';
  const disabled=s.phase==='regular'?'':'disabled';
- h+='<div class="match-advance-actions"><button class="primary" data-action="week" '+disabled+'>1週間進める・結果発表</button>'+
+ h+='<div class="match-advance-actions"><button class="primary" data-action="week" '+disabled+'>1週間進める</button>'+
   '<button data-action="month" '+disabled+'>1ヶ月進める</button><button data-action="seasonEnd" '+disabled+'>シーズン終了まで進める</button></div>'+
   '<p class="muted small">1週間進めると選択した試合を行います。1ヶ月・シーズン終了までは、空いている日にもおまかせで試合を組み、結果をまとめて表示します。</p></div>';
  h+=autoAdvanceResults();
@@ -1926,30 +1952,45 @@ if(tab==='league'){const power=displayTeamPower(rosterPower(c));h+='<div class="
 if(tab==='office'){h+=clubFacilitiesView();h+='<div class="box"><h2>マイチーム</h2><p>球団名：<b>'+safeText(clubs[0])+'</b></p><button data-action="editTeam">チーム名・カラー変更</button></div><div class="box"><h2>データ管理</h2>'+accountManagementView()+'</div>';h+='<div class="box"><h2>球団運営</h2><p>球団資金：'+fmt(c.finance)+' / コーチLv：'+c.coach+'</p><div class="grid"><button data-action="coach">コーチ強化 3000</button><button data-action="foreign">外国人選手 2500</button><button data-action="fa">FA補強 4500</button><button data-action="trade">トレード</button><button data-action="draft" '+(s.phase==='postseason'?'':'disabled')+'>新人ドラフト（シーズン終了後）</button></div><p class="muted small">ドラフトは年1回、FA・外国人は球団資金を消費。トレードは自動交渉の簡易版です。</p></div><div class="box"><h2>二軍・控え選手</h2>'+all().filter(p=>!c.order.includes(p.id)&&!c.rotation.includes(p.id)).map(p=>line(p)).join('')+'</div><div class="box"><h2>選手年俸</h2>'+table(['選手','年俸'],all().slice().sort((a,b)=>b.salary-a.salary).map(p=>[p.name,fmt(p.salary)]))+'</div>'}
 if(tab==='legacy'){h+='<div class="box"><h2>年度表彰（自球団）</h2>'+(s.awards||[]).map(x=>'<div class="line">'+x.year+'年 最多安打：'+x.hit+' / 本塁打王：'+x.hr+'</div>').join('')+'</div>';h+='<div class="box"><h2> 歴代優勝球団・CS</h2>'+s.champions.map(x=>'<div class="line">'+x.year+'年 '+(x.a===undefined?'':'CS勝者：'+safeText(clubName(x.a))+' / '+safeText(clubName(x.b))+'　')+((x.clubLevel??3)===3?'日本一':CLUB_LEVELS[x.clubLevel].league+'優勝')+'：<b>'+safeText(clubName(x.winner))+'</b></div>').join('')+'</div><div class="box"><h2>球団の歴史</h2>'+table(['年','勝','敗','順位','優勝'],c.history.map(x=>[x.year,x.w,x.l,x.rank,x.champion?'':'—']))+'</div><div class="box"><h2>引退・殿堂入り・永久欠番</h2>'+c.retired.map(p=>line(p,'<div><button data-hof="'+p.id+'" '+(p.hof?'disabled':'')+'>殿堂入り</button><button data-number="'+p.id+'">永久欠番</button></div>')).join('')+'<p class="muted">永久欠番：'+(c.numbers.map(x=>x.number+' '+x.name).join('、')||'なし')+'</p></div><div class="box"><h2>選手イベント</h2>'+s.events.slice(0,20).map(x=>'<div class="line">'+x+'</div>').join('')+'</div>'}
 $('view').innerHTML=h}
+function setMatchOverlay(mode){
+ const choice=$('skipChoice'),viewer=$('matchViewer');
+ choice.hidden=mode!=='choice';
+ viewer.hidden=mode!=='watch';
+ for(const child of $('gameScreen').children){
+  if(child!==choice&&child!==viewer)child.inert=!!mode;
+ }
+}
+function focusWeekAdvance(){
+ $('view').querySelector('[data-action="week"]:not(:disabled),[data-action="next"]')?.focus({preventScroll:true});
+}
 function showWatch(){
- if(!watchQueue.length){watchActive=false;$('matchViewer').hidden=true;render();return}
- watchActive=true;watchInning=0;$('matchViewer').hidden=false;updateWatch();
+ watchInning=0;
+ setMatchOverlay('watch');
+ updateWatch();
+ $('matchViewer').querySelector('[data-action="nextInning"]').focus();
 }
 function updateWatch(){
- const r=watchQueue[0],played=Math.min(9,watchInning);
+ const r=watchQueue[0],played=watchInning;
  const my=r.inning.slice(0,played).reduce((a,v)=>a+v[0],0),enemy=r.inning.slice(0,played).reduce((a,v)=>a+v[1],0);
- const complete=played>=9;
- $('matchScoreboard').textContent=clubs[0]+' '+(complete?r.my:my)+' － '+(complete?r.enemy:enemy)+' '+clubName(r.opp);
+ const complete=played>=r.inning.length;
+ $('matchScoreboard').textContent=clubs[0]+' '+my+' － '+enemy+' '+clubName(r.opp);
  $('matchCommentary').textContent=complete?'試合終了。'+(r.my>r.enemy?'勝利しました。':r.my<r.enemy?'敗戦しました。':'引き分けです。'):'第'+(played+1)+'回の攻防。'+(played?'ここまで '+my+' 対 '+enemy+'。':'プレーボール！');
- const b=document.querySelector('[data-action="nextInning"]');
- if(b)b.textContent=complete?'次の試合へ':'次のイニング';
+ $('matchViewer').querySelector('[data-action="nextInning"]').textContent=complete?(watchQueue.length>1?'次の試合へ':'週間結果へ'):'次のイニング';
 }
 function advanceWatch(){
- if(!watchActive)return;
- if(watchInning<9){watchInning++;updateWatch();return}
+ if(!watchQueue.length)return;
+ if(watchInning<watchQueue[0].inning.length){watchInning++;updateWatch();return}
  watchQueue.shift();
- if(watchQueue.length){watchInning=0;updateWatch()}else{watchActive=false;$('matchViewer').hidden=true;render()}
+ if(watchQueue.length)showWatch();
+ else finishWatch();
 }
 function finishWatch(){
- watchQueue=[];watchActive=false;$('matchViewer').hidden=true;render();
+ watchQueue=[];
+ setMatchOverlay('');
+ focusWeekAdvance();
 }
-document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t){if(!e.target.closest('.game-choice'))closeGameChoices();return}if(t.dataset.choiceToggle!==undefined){toggleGameChoice(t);return}if(t.dataset.choiceField!==undefined){const field=t.dataset.choiceField,value=t.dataset.choiceValue;closeGameChoices();useGameChoice(field,value);return}closeGameChoices();if(t.dataset.catalogPage){const role=t.dataset.catalogRole;if(Object.hasOwn(catalogPages,role)){catalogPages[role]=Math.max(0,catalogPages[role]+(t.dataset.catalogPage==='next'?1:-1));render()}return}if(t.dataset.tab){tab=t.dataset.tab;notice='';render();if(tab==='home')window.scrollTo({top:0,behavior:'smooth'});return}if(t.dataset.facilityBuy){buyFacility(t.dataset.facilityBuy);return}if(t.dataset.facilityPreview){facilityPreview=t.dataset.facilityPreview;render();$('facilityPreview').scrollIntoView({block:'nearest'});return}if(t.dataset.draftAction){updateDraft(t);return}if(t.dataset.draw){let [n,type]=t.dataset.draw.split(':');draw(+n,type,type==='free');return}if(t.dataset.claimMr!==undefined){claimMR(Number(t.dataset.claimMr));return}if(t.dataset.scheduled!==undefined){playScheduled(Number(t.dataset.scheduled));return}if(t.dataset.train){let [id,k]=t.dataset.train.split(':');train(id,k);return}if(t.dataset.weektrain){let [id,k]=t.dataset.weektrain.split(':');setWeeklyTraining(id,k);return}if(t.dataset.hof){hof(t.dataset.hof);return}if(t.dataset.number){permanent(t.dataset.number);return}let a=t.dataset.action;if(!a)return;if(a==='startGame'){enterGame();return}if(a.startsWith('friend')){friendAction(a);return}if(a==='cloudSync'){syncCloud();return}if(a==='cloudLoad'){loadCloudVersion();return}if(a==='skipGacha'){if(confirm('このガチャの候補を全員見送りますか？'))finishGacha(new Set());return}if(a==='profileLogin'){openProfile('login');return}if(a==='profileRegister'){openProfile('register');return}if(a==='profileClose'){closeProfile();return}if(a==='profileLogout'){logoutProfile();return}if(a==='catalogSearchApply'){catalogSearch=$('catalogSearch')?.value||'';resetCatalogPages();render();return}if(a==='draft'){openDraft();return}if(a==='promoteClub'){promoteClub();return}if(a==='clearFacilityPreview'){facilityPreview='';render();return}if(a==='resetGame'){resetGame();return}if(a==='week'){advanceWeek();return}if(a==='month'||a==='seasonEnd'){autoAdvance(a==='seasonEnd');return}if(a==='editTeam'){showSetup(true);return}if(a==='play'||a==='play10'||a==='playall'){pendingGames=a==='play'?1:a==='play10'?10:Math.max(0,143-s.game);$('skipChoiceDetail').textContent=pendingGames+'試合を進行します。現在はどちらを選んでも結果と進行方法は同じです。';$('skipChoice').hidden=false;return}else if(a==='cancelSkip'){$('skipChoice').hidden=true;pendingGames=0;return}else if(a==='confirmSkip'||a==='confirmWatch'){$('skipChoice').hidden=true;let n=pendingGames;pendingGames=0;watchQueue=[];for(let i=0;i<n;i++){let previous=s.game;simulateGame();if(a==='confirmWatch'&&s.game>previous&&s.lastResult)watchQueue.push({...s.lastResult,inning:s.lastResult.inning.map(x=>x.slice())})}if(a==='confirmWatch'&&watchQueue.length)showWatch()}else if(a==='nextInning'){advanceWatch();return}else if(a==='watchToEnd'){if(watchActive){watchInning=9;updateWatch()}return}else if(a==='closeWatch'){finishWatch();return}else if(a==='auto')optimize();else if(a==='next')nextYear();else if(a==='coach'){if(me().finance>=3000){me().finance-=3000;me().coach++;notice='コーチLvアップ'}}else if(a==='foreign')signForeign();else if(a==='fa')fa();else if(a==='trade')trade();save();render()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('profileDialog').hidden){closeProfile();return}closeGameChoices();if(!$('skipChoice').hidden){$('skipChoice').hidden=true;pendingGames=0}}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.matches('.choice-current')){e.preventDefault();const menu=document.getElementById(e.target.dataset.choiceToggle+'Choices');if(menu?.hidden)e.target.click();const options=menu?.querySelectorAll('.choice-option');if(options?.length)options[e.key==='ArrowDown'?0:options.length-1].focus()}});
+document.addEventListener('click',e=>{let t=e.target.closest('button');if(!t){if(!e.target.closest('.game-choice'))closeGameChoices();return}if(t.dataset.choiceToggle!==undefined){toggleGameChoice(t);return}if(t.dataset.choiceField!==undefined){const field=t.dataset.choiceField,value=t.dataset.choiceValue;closeGameChoices();useGameChoice(field,value);return}closeGameChoices();if(t.dataset.catalogPage){const role=t.dataset.catalogRole;if(Object.hasOwn(catalogPages,role)){catalogPages[role]=Math.max(0,catalogPages[role]+(t.dataset.catalogPage==='next'?1:-1));render()}return}if(t.dataset.tab){tab=t.dataset.tab;notice='';render();if(tab==='home')window.scrollTo({top:0,behavior:'smooth'});return}if(t.dataset.facilityBuy){buyFacility(t.dataset.facilityBuy);return}if(t.dataset.facilityPreview){facilityPreview=t.dataset.facilityPreview;render();$('facilityPreview').scrollIntoView({block:'nearest'});return}if(t.dataset.draftAction){updateDraft(t);return}if(t.dataset.draw){let [n,type]=t.dataset.draw.split(':');draw(+n,type,type==='free');return}if(t.dataset.claimMr!==undefined){claimMR(Number(t.dataset.claimMr));return}if(t.dataset.scheduled!==undefined){playScheduled(Number(t.dataset.scheduled));return}if(t.dataset.train){let [id,k]=t.dataset.train.split(':');train(id,k);return}if(t.dataset.weektrain){let [id,k]=t.dataset.weektrain.split(':');setWeeklyTraining(id,k);return}if(t.dataset.hof){hof(t.dataset.hof);return}if(t.dataset.number){permanent(t.dataset.number);return}let a=t.dataset.action;if(!a)return;if(a==='startGame'){enterGame();return}if(a.startsWith('friend')){friendAction(a);return}if(a==='cloudSync'){syncCloud();return}if(a==='cloudLoad'){loadCloudVersion();return}if(a==='skipGacha'){if(confirm('このガチャの候補を全員見送りますか？'))finishGacha(new Set());return}if(a==='profileLogin'){openProfile('login');return}if(a==='profileRegister'){openProfile('register');return}if(a==='profileClose'){closeProfile();return}if(a==='profileLogout'){logoutProfile();return}if(a==='catalogSearchApply'){catalogSearch=$('catalogSearch')?.value||'';resetCatalogPages();render();return}if(a==='draft'){openDraft();return}if(a==='promoteClub'){promoteClub();return}if(a==='clearFacilityPreview'){facilityPreview='';render();return}if(a==='resetGame'){resetGame();return}if(a==='week'){advanceWeek();return}if(a==='month'||a==='seasonEnd'){autoAdvance(a==='seasonEnd');return}if(a==='editTeam'){showSetup(true);return}if(a==='cancelSkip'){if(!$('skipChoice').hidden)closeWeekChoice();return}if(a==='confirmSkip'||a==='confirmWatch'){confirmWeeklyAdvance(a==='confirmWatch');return}if(a==='nextInning'){advanceWatch();return}if(a==='watchToEnd'){if(watchQueue.length){watchInning=watchQueue[0].inning.length;updateWatch()}return}if(a==='closeWatch'){if(watchQueue.length)finishWatch();return}if(a==='auto')optimize();else if(a==='next')nextYear();else if(a==='coach'){if(me().finance>=3000){me().finance-=3000;me().coach++;notice='コーチLvアップ'}}else if(a==='foreign')signForeign();else if(a==='fa')fa();else if(a==='trade')trade();save();render()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('profileDialog').hidden){closeProfile();return}closeGameChoices();if(!$('skipChoice').hidden){closeWeekChoice();return}if(watchQueue.length){finishWatch();return}}if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.matches('.choice-current')){e.preventDefault();const menu=document.getElementById(e.target.dataset.choiceToggle+'Choices');if(menu?.hidden)e.target.click();const options=menu?.querySelectorAll('.choice-option');if(options?.length)options[e.key==='ArrowDown'?0:options.length-1].focus()}});
 document.addEventListener('submit',e=>{if(e.target.id==='gachaSelection'){e.preventDefault();const selected=new Set(new FormData(e.target).getAll('gachaRecruit'));if(selected.size)finishGacha(selected);return}if(e.target.id==='profileForm'){e.preventDefault();submitProfile();return}if(e.target.id==='teamSetupForm'){e.preventDefault();finishSetup()}});document.addEventListener('input',e=>{if(e.target.id==='friendInput'){e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6);return}if(e.target.dataset.draftName!==undefined){editDraftName(e.target);return}if(e.target.id==='teamNameInput')updateTeamPreview();if(e.target.id==='catalogSearch'){catalogSearch=e.target.value;resetCatalogPages();return}});document.addEventListener('keydown',e=>{if(e.target.id==='catalogSearch'&&e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){e.preventDefault();catalogSearch=e.target.value;resetCatalogPages();render()}});
 document.addEventListener('change',e=>{if(e.target.name==='gachaRecruit'){$('gachaConfirm').disabled=!e.target.form.querySelector('input:checked');return}if(e.target.id==='trainingSort'){trainingSort=e.target.value;render();return}if(e.target.id==='teamColorInput')updateTeamPreview();if(e.target.id==='catalogPosition'){catalogPosition=e.target.value;resetCatalogPages();render();return}if(e.target.id==='catalogRarity'){catalogRarity=e.target.value;resetCatalogPages();render();return}});
 render();
