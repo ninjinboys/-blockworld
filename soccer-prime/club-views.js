@@ -3,6 +3,7 @@
 const ClubViews = (() => {
   const S = ClubSim;
   const A = ClubScout;
+  const C = ClubCloud;
   const nf = new Intl.NumberFormat("ja-JP");
   const n = number => nf.format(Number.isFinite(number) ? number : 0);
   const cash = number => `${n(number)}万円`;
@@ -78,13 +79,17 @@ const ClubViews = (() => {
   }
 
   function promotion(s) {
+    if (s.promoted) {
+      const when = S.seasonDivision(s) === s.division ? "今季" : "来季";
+      return `<section class="prime-box"><h2>クラブの昇格</h2><p>昇格決定。${when}は${h(S.divisions[s.division])}に参戦します。</p></section>`;
+    }
     const reqs = S.promotionConditions(s);
     if (!reqs.length) return `<div class="prime-box"><h2>クラブの昇格</h2><p>プロクラブとしてリーグ優勝を目指しましょう。</p></div>`;
-    const available = reqs.every(([done]) => done) && S.seasonOver(s);
     return `<section class="prime-box"><h2>クラブの昇格</h2>
-      <p>${s.promoted ? `昇格決定。来季は${S.divisions[s.division]}に参戦します。` : `${S.clubLevels[s.division]}から${S.clubLevels[s.division - 1]}へ`}</p>
+      <p>${S.clubLevels[s.division]}から${S.clubLevels[s.division - 1]}へ</p>
+      <p class="muted">条件を満たしたら、翌シーズンの初戦前に昇格できます。</p>
       <ul class="check-list">${reqs.map(([done, label]) => `<li data-done="${!!done}"><span>${done ? "達成" : "未達成"}</span> ${h(label)}</li>`).join("")}</ul>
-      ${s.promoted ? "" : button("クラブを昇格させる", "action", "promoteClub", { primary: true, disabled: !available })}
+      ${button("クラブを昇格させる", "action", "promoteClub", { primary: true, disabled: !S.canPromoteClub(s) })}
     </section>`;
   }
 
@@ -166,7 +171,7 @@ const ClubViews = (() => {
         ${button("1ヶ月進める", "action", "month")}
         ${button("シーズン終了まで進める", "action", "endSeason")}
       </div>
-    </section>`}
+    </section>${s.round === 0 ? promotion(s) : ""}`}
     ${batch ? `<section class="prime-box highlight"><h2>${h(batch.label)}の結果</h2><p>${batch.played}試合 · ${batch.won}勝 ${batch.lost}敗 ${batch.drawn}分</p></section>` : ""}
     ${last ? `<section class="prime-box"><div class="section-heading"><h2>直近の試合</h2>${button("試合を振り返る", "action", "replay")}</div>
       ${matchScore(s, last)}
@@ -176,7 +181,7 @@ const ClubViews = (() => {
     <section class="prime-box"><h2>試合履歴</h2>${table(["節", "ホーム", "結果", "アウェー"], tail)}</section>`;
   }
 
-  function lineup(s, ui) {
+  function lineup(s) {
     const starters = S.lineupSlots(s);
     const selected = new Set(starters.map(slot => slot.player?.id));
     const select = (key, label, values) => `<label class="form-field">${label}<select data-setting="${key}">${Object.entries(values).map(([value, item]) =>
@@ -191,7 +196,7 @@ const ClubViews = (() => {
       </div>`).join("")}</div>
       ${table(["枠", "先発選手", "能力", "疲労"], starters.map(slot => [
         h(slot.slot),
-        `<span class="player-name">${portrait(slot.player)}<select data-slot="${slot.slot}" aria-label="${slot.slot}の選手">${s.squad.filter(p => p.role === slot.role).map(p => opt(p.id, `${p.name} · ${p.rar}`, p.id === slot.player?.id)).join("")}</select></span>`,
+        `<button class="prime-button lineup-starter" type="button" data-lineup="${h(slot.slot)}" aria-haspopup="dialog">${slot.player ? playerName(slot.player) : "選手を選ぶ"}</button>`,
         slot.player?.skill ?? "—", slot.player?.fatigue ?? "—"
       ]))}
     </section>
@@ -206,22 +211,40 @@ const ClubViews = (() => {
     </section>`;
   }
 
+  function lineupCandidates(s, slot) {
+    return `<div class="scout-grid lineup-candidates">${s.squad.filter(p => p.role === slot.role).map(p =>
+      `<button class="scout-card" type="button" data-starter="${p.id}" aria-pressed="${p.id === slot.player?.id}">
+        ${portrait(p)}<span>${rarity(p.rar)} <strong>${h(p.name)}</strong>
+          <small>能力 ${p.skill} · 調子 ${p.condition}/5 · 疲労 ${p.fatigue}</small>
+          ${p.id === slot.player?.id ? '<small>現在の先発</small>' : ""}
+        </span></button>`).join("")}</div>`;
+  }
+
   function gacha(s, ui) {
     const currentDay = A.dailyKey();
-    const remaining = A.catalog.length - s.scouted.filter(id => id <= A.catalog.length).length;
+    const owned = new Set(s.scouted);
+    const remaining = A.catalog.filter(p => !owned.has(p.catalog));
+    const pending = A.candidates(s);
+    const locked = pending.length > 0;
+    const scout = (label, value, disabled, primary = false) => button(label, "draw", value, { primary, disabled: locked || disabled });
     return `<section class="prime-box"><h2>スカウトガチャ</h2>
-      <div class="small-summary">${choice("ガチャコイン", n(s.coins))}${choice("未所属選手", n(remaining))}${choice("UR以上確定まで", `${Math.max(1, 100 - s.pity)}回`)}</div>
+      <div class="small-summary">${choice("ガチャコイン", n(s.coins))}${choice("未所属選手", n(remaining.length))}</div>
       <p class="muted">通常排出率　${A.rates.map(([rar, rate]) => rar + " " + rate / 100 + "%").join(" / ")}<br>
-      10連はSR以上が1枠確定。獲得選手は編成のリザーブへ入ります。</p>
+      10連は候補が十分に残っていればSR以上が1枠確定。入団を選んだ選手は編成のリザーブへ入ります。</p>
       <div class="button-row gacha-actions">
-        ${button("通常1回 · 300", "draw", "1:normal", { primary: true, disabled: s.coins < 300 || remaining < 1 })}
-        ${button("通常10連 · 2,700", "draw", "10:normal", { primary: true, disabled: s.coins < 2700 || remaining < 10 })}
-        ${button("ピックアップ · 300", "draw", "1:featured", { disabled: s.coins < 300 || remaining < 1 })}
-        ${button("攻撃陣10連 · 2,700", "draw", "10:attack", { disabled: s.coins < 2700 || remaining < 10 })}
-        ${button("守備陣10連 · 2,700", "draw", "10:defense", { disabled: s.coins < 2700 || remaining < 10 })}
-        ${button("デイリー無料1回", "draw", "1:free", { disabled: s.daily === currentDay || remaining < 1 })}
+        ${scout("通常1回 · 300", "1:normal", s.coins < 300 || !remaining.length, true)}
+        ${scout("通常10連 · 2,700", "10:normal", s.coins < 2700 || !remaining.length, true)}
+        ${scout("ピックアップ · 300", "1:featured", s.coins < 300 || !remaining.length)}
+        ${scout("攻撃陣10連 · 2,700", "10:attack", s.coins < 2700 || !remaining.some(p => ["MF", "FW"].includes(p.role)))}
+        ${scout("守備陣10連 · 2,700", "10:defense", s.coins < 2700 || !remaining.some(p => ["GK", "DF"].includes(p.role)))}
+        ${scout("デイリー無料1回", "1:free", s.daily === currentDay || !remaining.length)}
       </div>
     </section>
+    ${locked ? `<form id="recruit-form" class="prime-box"><h2>入団候補</h2><p class="muted">確定するまで候補は保存されます。選ばなかった選手は見送ります。</p><div class="scout-grid">
+      ${pending.map(p => `<label class="scout-card rarity-${h(p.rar)}"><input name="recruit" type="checkbox" value="${p.catalog}">${portrait(p)}
+        <span>${rarity(p.rar)} <strong>${h(p.name)}</strong><small>${p.role} · ${p.age}歳 · 能力 ${p.skill}</small></span></label>`).join("")}
+      </div><div class="button-row"><button id="recruit-selected" type="submit" class="prime-button primary" disabled>選んだ選手を入団させる</button>
+      ${button("全員見送る", "action", "passCandidates")}</div></form>` : ""}
     ${ui.drawn.length ? `<section class="prime-box"><h2>獲得選手</h2><div class="scout-grid">
       ${ui.drawn.map(p => `<article class="scout-card rarity-${h(p.rar)}">${portrait(p)}
         <div>${rarity(p.rar)} <strong>${h(p.name)}</strong><p class="muted">${p.role} · ${p.age}歳 · 能力 ${p.skill}</p></div></article>`).join("")}
@@ -244,8 +267,7 @@ const ClubViews = (() => {
       <p class="muted">${p.age}歳 · ${h(p.growth)}型 · 調子 ${p.condition}/5 · 疲労 ${p.fatigue} · 成長上限 ${p.potential}</p>
       <div class="ability-row">${Object.entries(S.stats).map(([key, label]) => `<span>${label} <b>${p.abilities[key]}</b></span>`).join("")}</div>
       <label class="form-field compact-field">今週の育成<select data-train="${p.id}" aria-label="${h(p.name)}の練習"${disable(closed)}>
-        ${Object.entries(S.drills).filter(([key]) => key !== "keeping" || p.role === "GK")
-          .map(([key, drill]) => opt(key, drill.name, (s.training[p.id] || "rest") === key)).join("")}
+        ${S.trainingOptions(p).map(key => opt(key, S.drills[key].name, S.trainingPlan(s, p) === key)).join("")}
       </select></label>
     </article>`).join("")}</section>`;
   }
@@ -342,12 +364,23 @@ const ClubViews = (() => {
         playerName(p), p.role, p.skill, cash(p.cost), button("獲得", "sign", p.id, { disabled: s.balance < p.cost })
       ]), "今週の候補は全員獲得済みです。")}</section>
       <section class="prime-box"><h2>マイクラブ・セーブ管理</h2><p>クラブ名　<strong>${h(s.name)}</strong></p>
-        <p class="muted">${ui.profileName ? `${h(ui.profileName)} のセーブに保存中` : "ゲストセーブに保存中"}</p>
+        <p class="muted" id="save-status" role="status">${h(ui.saveStatus)}</p>
         <div class="button-row">${button("名前・カラー変更", "action", "editClub")}
-          ${ui.profileName ? button("ログアウト", "action", "logout") : button("ログイン・新規登録", "profile", "login")}</div>
+          ${ui.profileName ? button("ログアウト", "action", "logout") : button("ログイン・新規登録", "profile", "login")}
+          ${ui.profileName && !ui.cloud ? button("クラウド保存を始める", "profile", "register") : ""}
+        </div>
+        ${ui.cloud ? `<div id="cloud-controls" class="button-row">${cloudControls()}</div>` : ""}
       </section>
       <section class="prime-box"><h2>収支履歴</h2>${table(["年", "節", "項目", "金額"], s.ledger.map(entry =>
         [2025 + entry.year, entry.round, h(entry.name), sign(entry.amount) + "万円"]))}</section>`;
+  }
+
+  function cloudControls() {
+    if (C.issue() === "login") return button("再ログイン", "profile", "login");
+    const conflict = C.issue() === "conflict";
+    return (conflict ? button("この端末の進行を退避してクラウドのセーブを開く", "action", "openCloud")
+      : button("クラウドに同期", "action", "checkCloud"))
+      + (C.backup() ? button("退避したセーブをダウンロード", "action", "downloadCloudBackup") : "");
   }
 
   function history(s) {
@@ -404,5 +437,5 @@ const ClubViews = (() => {
       <a class="prime-button" href="./pk.html">PK戦で遊ぶ</a></section>`;
   }
 
-  return { h, n, cash, weekLabel, overview, home, match, lineup, gacha, training, catalog, records, office, history, missions, draft, friend };
+  return { h, n, cash, portrait, weekLabel, overview, home, match, lineup, lineupCandidates, gacha, training, catalog, records, office, cloudControls, history, missions, draft, friend };
 })();

@@ -81,6 +81,7 @@ const ClubScout = (() => {
 
   function draw(state, count, mode, random = Math.random, date = new Date()) {
     if (![1, 10].includes(count) || !["normal", "featured", "attack", "defense", "free"].includes(mode)) return null;
+    if (state.gachaCandidates.length) return null;
     const free = mode === "free";
     const price = free ? 0 : count === 10 ? 2700 : 300;
     const day = dailyKey(date);
@@ -89,29 +90,41 @@ const ClubScout = (() => {
     const pool = catalog.filter(player => !owned.has(player.catalog)
       && (mode !== "attack" || ["MF", "FW"].includes(player.role))
       && (mode !== "defense" || ["GK", "DF"].includes(player.role)));
-    if (pool.length < count) return null;
+    if (!pool.length) return null;
     const results = [];
-    for (let i = 0; i < count; i++) {
-      state.pity++;
-      const minimum = state.pity >= 100 ? "UR" : count === 10 && i === 9 ? "SR" : "N";
+    for (let i = 0; i < count && pool.length; i++) {
+      const minimum = count === 10 && i === 9 && !results.some(p => rarRank(p.rar) >= 2) ? "SR" : "N";
       let rarity = rarityAt(random);
-      if (mode === "featured" && rarRank(rarity) < 2 && random() < .15) rarity = "SR";
+      if (mode === "featured" && random() < .1) rarity = "SSR";
       if (rarRank(rarity) < rarRank(minimum)) rarity = minimum;
       const found = takeCandidate(pool, minimum, rarity, random);
-      if (rarRank(found.rar) >= rarRank("UR")) state.pity = 0;
       pool.splice(pool.indexOf(found), 1);
-      results.push(recruit(state, found, false));
+      results.push(found);
     }
-    state.coins -= price;
-    state.drawn += count;
+    state.coins -= Math.round(price * results.length / count);
+    state.gachaCandidates = results.map(player => player.catalog);
     if (free) state.daily = day;
     return results;
+  }
+
+  function candidates(state) {
+    return state.gachaCandidates.map(id => catalog[id - 1]).filter(Boolean);
+  }
+
+  function recruitCandidates(state, selected) {
+    const chosen = new Set(selected);
+    const owned = new Set(state.scouted);
+    const recruits = candidates(state).filter(player => chosen.has(player.catalog) && !owned.has(player.catalog))
+      .map(player => recruit(state, player, false));
+    state.gachaCandidates = [];
+    state.drawn += recruits.length;
+    return recruits;
   }
 
   function offer(state, kind, random = Math.random) {
     const costs = { foreign: 2500, freeAgent: 4500, trade: 0 };
     if (!Object.hasOwn(costs, kind) || state.balance < costs[kind]) return null;
-    const owned = new Set(state.scouted);
+    const owned = new Set([...state.scouted, ...state.gachaCandidates]);
     const outgoing = kind === "trade" ? state.reserve.find(p => rarRank(p.rar) <= 2) : null;
     if (kind === "trade" && !outgoing) return null;
     const eligible = catalog.filter(p => !owned.has(p.catalog)
@@ -175,15 +188,18 @@ const ClubScout = (() => {
     const home = snapshot(state);
     const edge = sim.tactics[home.tactic].beats === away.tactic ? .23 : sim.tactics[away.tactic].beats === home.tactic ? -.23 : 0;
     const advantage = (home.power - away.power) * .045 + edge;
-    const scores = [sim.goalCount(1.48 + advantage, random), sim.goalCount(1.27 - advantage, random)];
+    const rates = [1.48 + advantage, 1.27 - advantage];
+    const scores = rates.map(rate => sim.goalCount(rate, random));
     const events = scores.flatMap((count, index) => Array.from({ length: count }, () => ({
       team: index, minute: sim.roll(random, 4, 90),
       name: sim.pick(random, (index === 0 ? home : away).roster.filter(p => ["MF", "FW"].includes(p.role))).name
     }))).sort((a, b) => a.minute - b.minute);
-    return { home, away, goals: scores, events };
+    const sides = [home, away].map(({ roster }, id) => ({ id, roster, rate: rates[id] }));
+    const keepers = sides.map(({ roster }) => ({ name: roster.find(p => p.role === "GK").name }));
+    return { home, away, goals: scores, events, shots: sim.replayShots(events, sides, random), keepers };
   }
 
-  return { catalog, missions, rates, dailyKey, draw, offer, claim, teamCode, parseCode, friendlyBattle };
+  return { catalog, missions, rates, dailyKey, draw, candidates, recruitCandidates, offer, claim, teamCode, parseCode, friendlyBattle };
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = ClubScout;

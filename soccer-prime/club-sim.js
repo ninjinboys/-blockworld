@@ -34,7 +34,10 @@ const ClubSim = (() => {
     shooting: { name: "フィニッシュ練習", keys: ["shot", "dribble"] },
     passing: { name: "パス練習", keys: ["pass", "dribble"] },
     defending: { name: "守備練習", keys: ["defend", "pace"] },
-    keeping: { name: "GK練習", keys: ["save", "defend"] },
+    keeping: { name: "セービング練習", keys: ["save", "defend"] },
+    gkPosition: { name: "ポジショニング練習", keys: ["defend", "save"] },
+    gkDistribution: { name: "キック・配球練習", keys: ["pass", "stamina"] },
+    gkEndurance: { name: "GKスタミナ強化", keys: ["stamina", "pace"] },
     running: { name: "フィジカル", keys: ["pace", "stamina"] },
     rest: { name: "休養", keys: [] }
   };
@@ -160,7 +163,8 @@ const ClubSim = (() => {
     state.trainingReport ??= [];
     state.friendlies ??= [];
     state.coins ??= 3500;
-    state.pity ??= 0;
+    delete state.pity;
+    state.gachaCandidates ??= [];
     state.daily ??= "";
     state.scouted ??= [];
     state.drafted ??= [];
@@ -279,11 +283,24 @@ const ClubSim = (() => {
     return pick(random, weighted);
   }
 
+  function replayShots(events, sides, random) {
+    const goals = events.map(event => ({ ...event, outcome: "goal" }));
+    const missed = sides.flatMap(({ id, roster, rate }) => {
+      const count = clamp(3 + Math.round(rate * 2) + roll(random, -1, 2), 3, 10);
+      return Array.from({ length: count }, () => {
+        const shooter = roster.length ? scorerFor(roster, random) : null;
+        return { team: id, minute: roll(random, 4, 89), scorer: shooter?.id, name: shooter?.name, outcome: random() < .57 ? "saved" : "wide" };
+      });
+    });
+    return goals.concat(missed).sort((a, b) => a.minute - b.minute);
+  }
+
   function simulateMatch(state, starters, [home, away], random) {
     const h = strengths(state, starters, state.teams[home]);
     const a = strengths(state, starters, state.teams[away]);
     const edge = tactics[h.tactic].beats === a.tactic ? .26 : tactics[a.tactic].beats === h.tactic ? -.26 : 0;
-    const goals = [goalCount(1.46 + h.attack - a.defense + edge, random), goalCount(1.19 + a.attack - h.defense - edge, random)];
+    const rates = [1.46 + h.attack - a.defense + edge, 1.19 + a.attack - h.defense - edge];
+    const goals = rates.map(rate => goalCount(rate, random));
     const events = goals.flatMap((count, index) => Array.from({ length: count }, () => {
       const team = index === 0 ? home : away;
       const scorer = team === 0 ? scorerFor(starters, random) : null;
@@ -291,7 +308,13 @@ const ClubSim = (() => {
       const assist = scorer && random() < .74 ? pick(random, assistPool) : null;
       return { team, minute: roll(random, 3, 90), scorer: scorer?.id, name: scorer?.name, assist: assist?.id, assistName: assist?.name };
     })).sort((x, y) => x.minute - y.minute);
-    return { home, away, goals, events };
+    if (home !== 0 && away !== 0) return { home, away, goals, events };
+    const sides = [home, away].map((id, index) => ({ id, roster: id === 0 ? starters : [], rate: rates[index] }));
+    const keepers = sides.map(({ roster }) => {
+      const player = roster.find(p => p.role === "GK");
+      return player ? { id: player.id, name: player.name } : null;
+    });
+    return { home, away, goals, events, shots: replayShots(events, sides, random), keepers };
   }
 
   function record(state, id, scored, conceded) {
@@ -319,8 +342,7 @@ const ClubSim = (() => {
     const academy = state.venue.facilities.academy ? .12 : 0;
     state.trainingReport = [];
     for (const player of state.squad) {
-      const key = state.training[player.id] || "rest";
-      const drill = drills[key] || drills.rest;
+      const drill = drills[trainingPlan(state, player)];
       if (drill === drills.rest) {
         player.fatigue = Math.max(0, player.fatigue - 15);
         continue;
@@ -343,8 +365,21 @@ const ClubSim = (() => {
     }
   }
 
+  function trainingOptions(player) {
+    return player.role === "GK" ? ["keeping", "gkPosition", "gkDistribution", "gkEndurance", "rest"]
+      : ["shooting", "passing", "defending", "running", "rest"];
+  }
+
+  function trainingPlan(state, player) {
+    const key = state.training[player.id];
+    if (trainingOptions(player).includes(key)) return key;
+    const oldKeeperPlans = { shooting: "gkDistribution", passing: "gkDistribution", defending: "gkPosition", running: "gkEndurance" };
+    return player.role === "GK" && Object.hasOwn(oldKeeperPlans, key) ? oldKeeperPlans[key] : "rest";
+  }
+
   function setTraining(state, id, drill) {
-    if (!Object.hasOwn(drills, drill) || !state.squad.some(player => player.id === id) || seasonOver(state)) return false;
+    const player = state.squad.find(item => item.id === id);
+    if (!player || !trainingOptions(player).includes(drill) || seasonOver(state)) return false;
     state.training[id] = drill;
     return true;
   }
@@ -505,24 +540,35 @@ const ClubSim = (() => {
   function promotionConditions(state) {
     const venue = state.venue;
     const level = seasonDivision(state);
-    const result = seasonResult(state);
+    const offseason = seasonOver(state);
+    const resultYear = state.year - Number(!offseason);
+    const previous = offseason ? seasonResult(state) : state.honors.find(item => item.year === resultYear && item.division === level);
+    const prior = state.honors.find(item => item.year === resultYear - 1 && item.division === level);
+    const training = 1 + Number(!!venue.facilities.pitch) + Number(!!venue.facilities.gym) + 2 * Number(!!venue.facilities.academy);
+    const trainingTarget = target => [training >= target, `練習施設 Lv.${target}（現在 Lv.${training}）`];
+    const fans = target => [venue.fans >= target, `ファン ${venue.fans.toLocaleString("ja-JP")} / ${target.toLocaleString("ja-JP")}人`];
+    const finish = previous ? `（${2025 + resultYear}年 ${previous.place}位）` : `（${2025 + resultYear}年の対象成績なし）`;
     if (level === 3) return [
+      [previous?.place <= 2, "地域大会で2位以内" + finish],
       [venue.soldOuts >= 2, `ホーム満員 ${Math.min(venue.soldOuts, 2)} / 2回`],
-      [venue.facilities.pitch, "練習グラウンドを建設"]
+      trainingTarget(3)
     ];
-    if (level === 2) return [[venue.stands >= 1, "スタジアムを2,500席に拡張"], [result?.place <= 3, "地域リーグで3位以内"]];
-    if (level === 1) {
-      const prior = state.honors.at(-1);
-      return [[venue.stands >= 2, "スタジアムを6,000席に拡張"],
-        [result?.place === 1 || (result?.place <= 3 && prior?.division === 1 && prior.place <= 3), "リーグ優勝、または2年連続で3位以内"]];
-    }
+    if (level === 2) return [[previous?.place === 1, "地域リーグで優勝" + finish],
+      [venue.stands >= 1, "スタジアムを2,500席に拡張"], trainingTarget(4), fans(2500)];
+    if (level === 1) return [[previous?.place === 1 && prior?.place <= 2, "セミプロリーグで優勝し、その前年も2位以内" + finish],
+      [venue.stands >= 2, "スタジアムを6,000席に拡張"], trainingTarget(5), fans(6000)];
     return [];
   }
 
-  function promoteClub(state) {
+  function canPromoteClub(state) {
     const conditions = promotionConditions(state);
-    if (!seasonOver(state) || state.promoted || !conditions.length || !conditions.every(([met]) => met)) return false;
+    return !seasonOver(state) && state.round === 0 && !state.promoted && conditions.length > 0 && conditions.every(([met]) => met);
+  }
+
+  function promoteClub(state, random = Math.random) {
+    if (!canPromoteClub(state)) return false;
     state.division--;
+    makeSeason(state, random);
     state.promoted = true;
     return true;
   }
@@ -595,9 +641,9 @@ const ClubSim = (() => {
   return {
     roles, divisions, clubLevels, tactics, formations, stats, drills, rarities, capacities, facilities, colors, lastNames, firstNames, limit,
     clamp, roll, pick, ability, attributes, normalizePlayer, emptyStats, newClub, hydrate, validState, yearLabel, weekDate,
-    matchForClub, friendlyOptions, lineup, lineupSlots, setStarter, effective, teamPower, rank, standings, finishRound, setTraining,
-    seasonDivision, seasonOver, seasonResult, nextSeason, sign, facilityStatus, facilityPrice, venueWithUpgrade, venuePlans, buyFacility, promotionConditions, promoteClub,
-    addLedger, promotePlayer, sendToReserve, openDraft, signYouth, goalCount
+    matchForClub, friendlyOptions, lineup, lineupSlots, setStarter, effective, teamPower, rank, standings, finishRound, setTraining, trainingOptions, trainingPlan,
+    seasonDivision, seasonOver, seasonResult, nextSeason, sign, facilityStatus, facilityPrice, venueWithUpgrade, venuePlans, buyFacility, promotionConditions, canPromoteClub, promoteClub,
+    addLedger, promotePlayer, sendToReserve, openDraft, signYouth, goalCount, replayShots
   };
 })();
 

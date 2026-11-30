@@ -8,12 +8,13 @@
   <title>SOCCER PRIME — サッカークラブ経営</title>
   <link rel="icon" href="./assets/ball.webp">
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./club.css?v=stadium-plots">
-  <script defer src="./club-sim.js?v=stadium-plots"></script>
-  <script defer src="./club-scout.js"></script>
+  <link rel="stylesheet" href="./club.css?v=season-update">
+  <script defer src="./club-sim.js?v=season-update"></script>
+  <script defer src="./club-scout.js?v=season-update"></script>
   <script defer src="./club-profile.js"></script>
-  <script defer src="./club-views.js?v=stadium-plots"></script>
-  <script defer src="./club.js?v=stadium-plots"></script>
+  <script defer src="./club-cloud.js?v=season-update"></script>
+  <script defer src="./club-views.js?v=season-update"></script>
+  <script defer src="./club.js?v=season-update"></script>
 </head>
 <body class="prime-career">
   <main id="title-screen" class="prime-title" aria-labelledby="title-name">
@@ -28,7 +29,7 @@
     <div class="title-actions">
       <p id="title-save" hidden></p>
       <button type="button" class="prime-button primary" id="title-start">はじめる</button>
-      <div class="title-account">
+      <div class="title-account" id="title-account">
         <button type="button" class="prime-button quiet" data-profile="login">ログイン</button>
         <button type="button" class="prime-button quiet" data-profile="register">新規登録</button>
       </div>
@@ -71,14 +72,20 @@
       <div class="button-row profile-tabs" aria-label="アカウントの操作">
         <button class="prime-button" type="button" data-profile="login">ログイン</button>
         <button class="prime-button" type="button" data-profile="register">新規登録</button>
+        <button class="prime-button" type="button" data-profile="local" id="profile-local" hidden>この端末のアカウント</button>
       </div>
-      <p class="muted">アカウントとセーブはこのブラウザに保存されます。</p>
-      <label class="form-field">名前<input id="profile-name" autocomplete="username" maxlength="20" required></label>
-      <label class="form-field">パスワード<input id="profile-password" type="password" autocomplete="current-password" minlength="6" maxlength="64" required></label>
-      <label class="check-field" id="use-guest"><input id="use-guest-check" type="checkbox" checked> ゲストのセーブを引き継ぐ</label>
+      <p class="muted" id="profile-help">アカウントでログインすると、別の端末でもクラウドセーブを開けます。</p>
+      <label class="form-field">ユーザーID<input id="profile-name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required></label>
+      <label class="form-field">パスワード<input id="profile-password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+      <label class="check-field" id="use-guest"><input id="use-guest-check" type="checkbox" checked> 現在のクラブをクラウドに引き継ぐ</label>
       <p id="profile-error" class="error-text" role="alert"></p>
       <button type="submit" class="prime-button primary wide" id="profile-submit">ログイン</button>
     </form>
+  </dialog>
+
+  <dialog id="lineup-choice" class="lineup-choice" aria-labelledby="lineup-choice-title">
+    <div class="dialog-heading"><h2 id="lineup-choice-title">先発を選ぶ</h2><button id="close-lineup" class="prime-button quiet close-button" type="button" aria-label="閉じる">×</button></div>
+    <div id="lineup-players"></div>
   </dialog>
 
   <dialog id="match-choice" aria-labelledby="match-choice-title">
@@ -86,7 +93,7 @@
     <p class="muted" id="match-choice-copy"></p>
     <div class="button-row choice-buttons">
       <button type="button" class="prime-button primary" id="choose-watch">観戦する</button>
-      <button type="button" class="prime-button" id="choose-skip">結果だけ見る</button>
+      <button type="button" class="prime-button" id="choose-skip">スキップして結果を見る</button>
     </div>
   </dialog>
 

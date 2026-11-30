@@ -372,6 +372,14 @@ body.prime-career {
 .scout-grid { margin-bottom: 11px; }
 .scout-card { display: flex; align-items: center; gap: 9px; }
 .scout-card p { font-size: .85rem; margin: 0; }
+.scout-card small { display: block; font-size: .82rem; }
+.scout-card input[name="recruit"] { width: 1.15rem; height: 1.15rem; flex-shrink: 0; }
+label.scout-card, button.scout-card { cursor: pointer; }
+.scout-card:has(input:checked), button.scout-card[aria-pressed="true"] { border-color: var(--gold-strong); }
+.lineup-starter { max-width: 100%; text-align: left; }
+.prime-career .lineup-choice { width: min(690px, calc(100% - 22px)); max-height: 84dvh; overflow: auto; }
+.lineup-candidates { margin: 12px 0 0; }
+.lineup-candidates .scout-card { text-align: left; min-height: 76px; }
 .rarity { display: inline-block; min-width: 25px; border: 1px solid #7c96b1; border-radius: 3px; padding: 2px 4px; background: #132a46; color: var(--rarity-color); text-align: center; font-size: .77rem; font-weight: 950; }
 .rarity-N { --rarity-color: #e9eff5; }
 .rarity-R { --rarity-color: #b2f1ca; }
@@ -404,14 +412,79 @@ body.prime-career {
 .prime-career .match-viewer { width: min(690px, calc(100% - 22px)); }
 .watch-state { display: flex; justify-content: space-between; gap: 6px; margin-top: 7px; color: #d0e7ff; font-size: .9rem; }
 .watch-state strong { color: var(--gold-strong); }
-.watch-pitch { min-height: 141px; background: repeating-linear-gradient(90deg, #388447 0 12.5%, #489952 12.5% 25%); }
+.watch-pitch {
+  --shot-from: 57%;
+  --shot-to: 94%;
+  --keeper-x: 88%;
+  --shooter-kit: #2b65d8;
+  --keeper-kit: #e7a125;
+  min-height: clamp(150px, 35vw, 240px);
+  background: repeating-linear-gradient(90deg, #388447 0 12.5%, #489952 12.5% 25%);
+}
+.watch-pitch[data-side="1"] {
+  --shot-from: 43%;
+  --shot-to: 6%;
+  --keeper-x: 12%;
+  --shooter-kit: #d94243;
+  --keeper-kit: #dfc72a;
+}
+.watch-pitch[data-shot="saved"] { --shot-to: var(--keeper-x); }
+.watch-pitch[data-side="0"][data-shot="wide"] { --shot-to: 98%; }
+.watch-pitch[data-side="1"][data-shot="wide"] { --shot-to: 2%; }
 .watch-pitch::after { width: 13%; max-width: 61px; }
 .penalty-area { position: absolute; display: block; width: 15%; height: 50%; border: 2px solid #edf8dfb5; top: 25%; }
 .penalty-area.left { left: 7%; }
 .penalty-area.right { right: 7%; }
-.watch-ball { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; background: url("./assets/ball.webp") center / contain no-repeat; transform: translate(-50%, -50%); }
-.watch-pitch[data-goal-side="0"] .watch-ball { left: 85%; }
-.watch-pitch[data-goal-side="1"] .watch-ball { left: 15%; }
+.watch-goal {
+  position: absolute;
+  width: 4%;
+  height: 24%;
+  top: 38%;
+  border: 2px solid #fff;
+  background: repeating-linear-gradient(0deg, #ffffff80 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, #ffffff80 0 1px, transparent 1px 4px);
+}
+.watch-goal.left { left: 3%; }
+.watch-goal.right { right: 3%; }
+.watch-actor {
+  position: absolute;
+  top: 50%;
+  width: clamp(16px, 4vw, 29px);
+  aspect-ratio: 3 / 4;
+  transform: translate(-50%, -82%);
+  background: linear-gradient(#382a26 0 16%, #eead76 16% 35%, var(--kit) 35% 68%, #f6f2e1 68% 81%, #1c2938 81%);
+  clip-path: polygon(26% 0, 74% 0, 82% 29%, 100% 42%, 91% 61%, 76% 56%, 78% 86%, 91% 92%, 91% 100%, 57% 100%, 50% 76%, 43% 100%, 9% 100%, 9% 92%, 22% 86%, 24% 56%, 9% 61%, 0 42%, 18% 29%);
+}
+.watch-shooter { left: var(--shot-from); --kit: var(--shooter-kit); }
+.watch-keeper { left: var(--keeper-x); --kit: var(--keeper-kit); }
+.watch-ball {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(11px, 3vw, 18px);
+  aspect-ratio: 1;
+  background: url("./assets/ball.webp") center / contain no-repeat;
+  transform: translate(-50%, -50%);
+}
+.watch-pitch:not([data-shot=""]) .watch-ball {
+  left: var(--shot-to);
+  top: 50%;
+  animation: replay-shot .42s ease-out both;
+}
+.watch-pitch[data-shot="wide"] .watch-ball { top: 25%; }
+.watch-pitch:not([data-shot=""]) .watch-shooter { animation: replay-kick .27s ease-out; }
+.watch-pitch[data-shot="saved"] .watch-keeper { animation: replay-save .34s ease-in-out .12s; }
+@keyframes replay-shot { from { left: var(--shot-from); top: 54%; } }
+@keyframes replay-kick { 50% { transform: translate(-50%, -82%) rotate(-14deg) scaleX(1.2); } }
+@keyframes replay-save { 65% { transform: translate(-50%, -115%) rotate(24deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .watch-pitch:not([data-shot=""]) :is(.watch-actor, .watch-ball) { animation: none; }
+}
+.watch-commentary { min-height: 65px; margin-block: 7px; }
+.watch-commentary p { margin: 5px 0 0; font-weight: 800; }
+.watch-duel { display: flex; gap: 9px; color: #e9f6ff; }
+.watch-player { display: flex; flex: 1; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.watch-player small { display: block; color: #b8dafa; }
 .watch-events { max-height: 145px; overflow: auto; }
 .watch-events li { display: flex; gap: 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #557cac; }
 .watch-events li strong { color: var(--gold-strong); }
