@@ -11,6 +11,9 @@ const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1, scale: 1, x: 0, y: 0 };
 const keys = new Set();
 const touch = { x: 0, y: 0, guard: false };
+const heldDirections = new Map();
+let shortStep = null;
+let guardPointer = null;
 const particles = [];
 const floaters = [];
 let state = "title";
@@ -185,11 +188,12 @@ fit();
 
 function clearInput() {
   keys.clear();
+  heldDirections.clear();
+  shortStep = null;
+  guardPointer = null;
   touch.x = 0;
   touch.y = 0;
   touch.guard = false;
-  stickPointer = null;
-  byId("knob").style.transform = "";
 }
 
 function startHunt() {
@@ -217,9 +221,10 @@ function startHunt() {
   byId("cover").hidden = true;
   byId("modal").hidden = true;
   byId("hud").hidden = false;
-  byId("touch-controls").hidden = false;
+  byId("screen-controls").hidden = false;
   byId("target").hidden = true;
   updateHud();
+  canvas.focus({ preventScroll: true });
 }
 
 function endHunt(won) {
@@ -242,7 +247,7 @@ function showModal(title, copy, action) {
   byId("modal-copy").textContent = copy;
   byId("modal-primary").textContent = action;
   byId("modal").hidden = false;
-  byId("touch-controls").hidden = true;
+  byId("screen-controls").hidden = true;
   byId("modal-primary").focus();
 }
 
@@ -253,8 +258,8 @@ function togglePause() {
   } else if (state === "pause") {
     state = "play";
     byId("modal").hidden = true;
-    byId("touch-controls").hidden = false;
-    byId("pause").focus();
+    byId("screen-controls").hidden = false;
+    canvas.focus({ preventScroll: true });
   }
 }
 
@@ -264,7 +269,7 @@ function titleScreen() {
   byId("modal").hidden = true;
   byId("cover").hidden = false;
   byId("hud").hidden = true;
-  byId("touch-controls").hidden = true;
+  byId("screen-controls").hidden = true;
   byId("start").focus();
 }
 
@@ -317,9 +322,10 @@ function solidMove(actor, dx, dy, radius) {
 
 function attack(angle) {
   if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
-      player.guard || touch.guard || keys.has("KeyK") || player.stamina < 9) return;
+      touch.guard || keys.has("KeyK") || player.stamina < 9) return;
   if (Number.isFinite(angle)) player.angle = angle;
   else if (distance(player, beast) < 156) player.angle = direction(player, beast);
+  player.guard = false;
   player.attack = 0.36;
   player.attackId++;
   player.stamina -= 9;
@@ -579,6 +585,13 @@ function update(dt) {
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
+  if (shortStep) {
+    shortStep.time -= dt;
+    if (shortStep.time <= 0) {
+      shortStep = null;
+      syncDirectionButtons();
+    }
+  }
   if (state === "play") updateBeast(dt);
   for (const spark of particles) {
     spark.x += spark.dx * dt;
@@ -925,21 +938,30 @@ function draw() {
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
-const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "Space"]);
+const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "Space", "Escape"]);
+const keyboardMap = new Map([
+  ["w", "KeyW"], ["a", "KeyA"], ["s", "KeyS"], ["d", "KeyD"], ["j", "KeyJ"], ["k", "KeyK"],
+  ["arrowup", "ArrowUp"], ["arrowleft", "ArrowLeft"], ["arrowdown", "ArrowDown"], ["arrowright", "ArrowRight"],
+  [" ", "Space"], ["spacebar", "Space"], ["escape", "Escape"],
+]);
+function controlKey(event) {
+  return controlKeys.has(event.code) ? event.code : keyboardMap.get(event.key?.toLowerCase());
+}
 window.addEventListener("keydown", (event) => {
-  if (event.code === "Escape" && (state === "play" || state === "pause")) {
+  const key = controlKey(event);
+  if (key === "Escape" && (state === "play" || state === "pause")) {
     event.preventDefault();
     if (!event.repeat) togglePause();
     return;
   }
-  if (state !== "play" || !controlKeys.has(event.code)) return;
+  if (state !== "play" || !key) return;
   event.preventDefault();
-  keys.add(event.code);
+  keys.add(key);
   if (event.repeat) return;
-  if (event.code === "KeyJ") attack();
-  if (event.code === "Space") dodge();
+  if (key === "KeyJ") attack();
+  if (key === "Space") dodge();
 });
-window.addEventListener("keyup", (event) => keys.delete(event.code));
+window.addEventListener("keyup", (event) => keys.delete(controlKey(event)));
 window.addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && state === "play") togglePause();
@@ -952,45 +974,69 @@ canvas.addEventListener("pointerdown", (event) => {
   attack(Math.hypot(x - beast.x, y - beast.y) < 68 ? direction(player, beast) : direction(player, { x, y }));
 });
 
-const stick = byId("stick");
-let stickPointer = null;
-function moveStick(event) {
-  if (event.pointerId !== stickPointer) return;
-  const bounds = stick.getBoundingClientRect();
-  const x = event.clientX - bounds.left - bounds.width / 2;
-  const y = event.clientY - bounds.top - bounds.height / 2;
-  const radius = bounds.width * 0.29;
-  const distance = Math.max(radius, Math.hypot(x, y));
-  touch.x = x / distance;
-  touch.y = y / distance;
-  byId("knob").style.transform = "translate(" + touch.x * radius + "px, " + touch.y * radius + "px)";
+const vectors = { up: [0, -1], left: [-1, 0], down: [0, 1], right: [1, 0] };
+const minimumStepTime = 0.1;
+
+function syncDirectionButtons() {
+  let x = 0;
+  let y = 0;
+  for (const press of heldDirections.values()) {
+    x += press.x;
+    y += press.y;
+  }
+  if (!heldDirections.size && shortStep) {
+    x = shortStep.x;
+    y = shortStep.y;
+  }
+  touch.x = clamp(x, -1, 1);
+  touch.y = clamp(y, -1, 1);
 }
-stick.addEventListener("pointerdown", (event) => {
-  if (stickPointer !== null) return;
-  stickPointer = event.pointerId;
-  stick.setPointerCapture(event.pointerId);
-  moveStick(event);
-});
-stick.addEventListener("pointermove", moveStick);
-for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  stick.addEventListener(eventName, (event) => {
-    if (event.pointerId !== stickPointer) return;
-    stickPointer = null;
-    touch.x = 0;
-    touch.y = 0;
-    byId("knob").style.transform = "";
+
+const screenControls = byId("screen-controls");
+for (const button of screenControls.querySelectorAll("[data-direction]")) {
+  const [x, y] = vectors[button.dataset.direction];
+  button.addEventListener("pointerdown", (event) => {
+    if (state !== "play" || event.button !== 0) return;
+    shortStep = null;
+    heldDirections.set(event.pointerId, { x, y, started: elapsed });
+    button.setPointerCapture?.(event.pointerId);
+    syncDirectionButtons();
+  });
+  button.addEventListener("click", (event) => {
+    if (state !== "play" || event.detail !== 0) return;
+    shortStep = { x, y, time: minimumStepTime };
+    syncDirectionButtons();
   });
 }
-const guard = byId("touch-guard");
-guard.addEventListener("pointerdown", (event) => {
-  touch.guard = true;
-  guard.setPointerCapture(event.pointerId);
-});
-for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  guard.addEventListener(eventName, () => { touch.guard = false; });
+
+function releaseScreenButton(event) {
+  const press = heldDirections.get(event.pointerId);
+  if (press) {
+    heldDirections.delete(event.pointerId);
+    const remaining = minimumStepTime - (elapsed - press.started);
+    if (event.type === "pointerup" && remaining > 0 && !heldDirections.size) {
+      shortStep = { x: press.x, y: press.y, time: remaining };
+    }
+    syncDirectionButtons();
+  }
+  if (guardPointer === event.pointerId) {
+    guardPointer = null;
+    touch.guard = false;
+  }
 }
-byId("touch-attack").addEventListener("pointerdown", () => attack());
-byId("touch-dodge").addEventListener("pointerdown", dodge);
+for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  window.addEventListener(eventName, releaseScreenButton);
+}
+
+const guard = byId("screen-guard");
+guard.addEventListener("pointerdown", (event) => {
+  if (state !== "play" || event.button !== 0 || guardPointer !== null) return;
+  guardPointer = event.pointerId;
+  touch.guard = true;
+  guard.setPointerCapture?.(event.pointerId);
+});
+byId("screen-attack").addEventListener("click", () => attack());
+byId("screen-dodge").addEventListener("click", dodge);
 byId("start").addEventListener("click", startHunt);
 byId("pause").addEventListener("click", togglePause);
 byId("modal-primary").addEventListener("click", () => {
