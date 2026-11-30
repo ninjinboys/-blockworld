@@ -256,142 +256,168 @@ body.title-open{min-height:100dvh;padding-bottom:0!important}
  .title-actions{gap:8px}
  .title-actions .title-start{min-height:48px}
 }
-/* Field artwork and actors share a single percentage-based playing surface. */
-#matchField {
- --pitch-kit:#285fa1;
- --bat-kit:#ba4040;
- isolation:isolate;
- height:clamp(205px,min(46svh,54vw),360px);
- background:#25505a;
+#matchField {isolation:isolate;--pitch-kit:#285fa1;--bat-kit:#ba4040}
+#matchField .replay-ballpark {
+ position:absolute;inset:0;pointer-events:none;
+ background:#548b50 url("assets/match-ballpark.webp") center / 100% 100% no-repeat;
+ image-rendering:pixelated;
 }
-#matchField > :where(div) {position:absolute;inset:0;pointer-events:none}
-.replay-terrace {
- background:
-  repeating-linear-gradient(0deg,transparent 0 6px,#304a57 6px 8px,transparent 8px 10px),
-  radial-gradient(ellipse 3px 3px at 12px 3px,#d09d76 65%,transparent 75%) 0 0/29px 14px,
-  radial-gradient(ellipse 2px 3px at 3px 2px,#a9c6b8 65%,transparent 75%) 0 1px/19px 10px,
-  repeating-linear-gradient(90deg,#587587 0 4px,#466776 4px 9px,#597589 9px 14px);
-}
-.replay-wall,.replay-track,.replay-grass {
- clip-path:polygon(0 38%,6% 28%,14% 20%,24% 14%,36% 10%,50% 9%,64% 10%,76% 14%,86% 20%,94% 28%,100% 38%,100% 105%,0 105%);
-}
-.replay-wall {
- background:linear-gradient(180deg,#f9d980 0%,#e8c267 100%);
-}
-#matchField .replay-track {
- top:2%;
- background:repeating-linear-gradient(90deg,#254e52 0 4.7%,#163e44 4.7% 5%);
-}
-#matchField .replay-grass {
- top:6%;
- background:
-  repeating-conic-gradient(from -5deg at 50% 84%,#ffffff09 0deg 11deg,#183f280a 11deg 22deg),
-  repeating-linear-gradient(0deg,#479058 0 2px,#448d55 2px 4px);
-}
-.replay-track::after {
- content:"";position:absolute;inset:2.5% 0 0;
- background:#b69165;clip-path:inherit;
-}
-.replay-poles::before,.replay-poles::after {
- content:"";position:absolute;top:25%;height:18%;width:3px;
- background:#ffe881;box-shadow:1px 0 #856c3a;
-}
-.replay-poles::before {left:2%}
-.replay-poles::after {right:2%}
-.replay-infield {
- background:repeating-linear-gradient(0deg,#ce9962 0 2px,#d19d66 2px 4px);
- clip-path:polygon(50% 87%,12% 55%,15% 50%,21% 44%,29% 39%,39% 35%,50% 34%,61% 35%,71% 39%,79% 44%,85% 50%,88% 55%);
-}
-.replay-cutout {
- background:repeating-linear-gradient(0deg,#71a75e 0 3px,#6da35b 3px 5px);
- clip-path:polygon(50% 47%,70.6% 64%,50% 81%,29.4% 64%);
-}
-.replay-chalk {
- background:#fff1ce;
- clip-path:polygon(2% 43.4%,50% 83.5%,98% 43.4%,98% 44%,50% 84.5%,2% 44%);
-}
-#matchField .replay-plate-area {
- inset:84% auto auto 50%;width:9%;height:8%;
- border-radius:50%;transform:translate(-50%,-50%);background:#cf9860;
-}
-.replay-plate-area::before,.replay-plate-area::after {
- content:"";position:absolute;width:28%;height:49%;top:23%;border:1px solid #f3deba;
-}
-.replay-plate-area::before {left:10%}
-.replay-plate-area::after {right:10%}
-.replay-plate,.replay-base,.replay-mound {position:absolute;transform:translate(-50%,-50%)}
-.replay-base {width:clamp(6px,1.3%,10px);aspect-ratio:1.3;background:#fff8dd;transform:translate(-50%,-50%) rotate(-35deg) skew(17deg);box-shadow:0 1px #94683f}
-.replay-plate {left:50%;top:84%;width:1.8%;height:2.4%;background:#fffae5;clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0 50%)}
-.replay-mound {left:50%;top:64%;width:8.5%;height:6.5%;border-radius:50%;background:linear-gradient(#dbaa77 60%,#bd8757 61%);box-shadow:0 1px #507d48}
-.replay-mound::after {content:"";position:absolute;left:36%;top:39%;width:28%;height:13%;background:#f7e6c5}
+/* Sixteen hand-pixelled 32px poses. The cap and uniform trim take the active club's color. */
 #matchField .replay-player,#matchField .match-runner {
- --kit:var(--pitch-kit);
- position:absolute;width:clamp(13px,2.65%,21px);aspect-ratio:12/16;
- transform:translate(-50%,-95%);pointer-events:none;
+ --kit:var(--pitch-kit);--pose:0;--facing:1;
+ position:absolute;width:clamp(21px,4.1%,40px);aspect-ratio:1;
+ transform:translate(-50%,-94%);pointer-events:none;
+ background:radial-gradient(ellipse 32% 7% at 50% 93%,#14242665 48%,#14242626 78%,transparent 92%);
 }
-/* Silhouette on a 12-by-16 pixel grid: cap, face, shirt, belt, and split cleats. */
-.replay-player::before,.match-runner::before {
- content:"";position:absolute;inset:0;
- background:
-  linear-gradient(#182d3b,#182d3b) 65% 31%/12% 8% no-repeat,
-  linear-gradient(var(--kit),var(--kit)) top/100% 23% no-repeat,
-  linear-gradient(#2b3541,#2b3541) left 24%/33% 12% no-repeat,
-  linear-gradient(#f3bc85,#f3bc85) center 30%/100% 21% no-repeat,
-  linear-gradient(var(--kit),var(--kit)) left 52%/32% 26% no-repeat,
-  linear-gradient(var(--kit),var(--kit)) right 52%/24% 26% no-repeat,
-  linear-gradient(to bottom,#f8f4dc 0 62%,#324558 62% 69%,#dfdecb 69% 89%,#273846 89%);
- clip-path:polygon(25% 0,67% 0,67% 6%,75% 6%,75% 13%,92% 13%,92% 24%,75% 24%,75% 37%,66% 37%,66% 43%,83% 43%,83% 49%,92% 49%,92% 67%,75% 67%,75% 86%,84% 86%,84% 100%,58% 100%,58% 75%,43% 75%,43% 94%,35% 94%,35% 100%,9% 100%,9% 88%,20% 88%,20% 70%,8% 70%,8% 49%,16% 49%,16% 43%,33% 43%,33% 37%,20% 37%,20% 12%,25% 12%);
- filter:drop-shadow(0 1px #213747);
+#matchField .replay-deep {width:clamp(17px,3.3%,33px)}
+#matchField .replay-player::before,#matchField .replay-player::after,
+#matchField .match-runner::before,#matchField .match-runner::after {
+ content:"";position:absolute;inset:0;image-rendering:pixelated;
+ --sprite-x:calc(var(--pose) * 100% / 15);
+ transform:scaleX(var(--facing));
 }
-#matchField .replay-deep {width:clamp(10px,1.95%,16px)}
-#matchPitcher {left:50%;top:64%}
-#matchPitcher::after {
- content:"";position:absolute;left:49%;top:40%;width:37%;height:23%;
- background:#a46535;border:1px solid #613c29;border-radius:1px;
+#matchField .replay-player::before,#matchField .match-runner::before {
+ background:var(--kit);
+ -webkit-mask:url(assets/match-kits.png) var(--sprite-x) 0 / 1600% 100% no-repeat;
+ mask:url(assets/match-kits.png) var(--sprite-x) 0 / 1600% 100% no-repeat;
 }
-#matchField #matchBatter {left:47%;top:84%;--kit:var(--bat-kit)}
-#matchBatter::after {
- content:"";position:absolute;left:12%;top:0;width:19%;height:60%;
- transform-origin:50% 92%;transform:rotate(-33deg);
- background:linear-gradient(#ffd28a 0 60%,#aa6f39 60% 80%,#4d3a30 80%);box-shadow:1px 0 #664829;
+#matchField .replay-player::after,#matchField .match-runner::after {
+ background:url(assets/match-players.png) var(--sprite-x) 0 / 1600% 100% no-repeat;
 }
-#matchField .replay-catcher {left:50%;top:90%;width:clamp(10px,2%,16px);--kit:#293e52;aspect-ratio:1}
+#matchField .faces-left {--facing:-1}
+#matchPitcher {left:50%;top:64%;--pose:1}
+#matchField #matchPitcher {width:clamp(24px,4.4%,43px);--pose:1}
+#matchField #matchBatter {left:46.8%;top:84%;width:clamp(24px,4.6%,44px);--pose:5;--kit:var(--bat-kit)}
+#matchField .replay-catcher {left:50%;top:90%;width:clamp(19px,3.55%,34px);--pose:15}
 #matchField #matchRunners {position:absolute;inset:0;pointer-events:none}
-#matchField .match-runner {--kit:var(--bat-kit)}
-.match-runner::after {
- content:"";position:absolute;left:-10%;bottom:-3%;width:120%;height:20%;
- border:2px solid #ffdf70;border-radius:50%;z-index:-1;background:#3e613a;
+#matchField .match-runner {
+ --kit:var(--bat-kit);--pose:9;
+ background:radial-gradient(ellipse 36% 7% at 50% 93%,#3e583b 46%,#ffe3a0 60% 78%,transparent 90%);
 }
-#matchBall {
- position:absolute;z-index:2;width:clamp(6px,1.05%,9px);aspect-ratio:1;
- border-radius:50%;background:linear-gradient(115deg,#fffaf0 51%,#c46b57 52% 64%,#fffae3 65%);
- box-shadow:0 0 0 1px #514337,1px 2px 2px #243a3766;
- transform:translate(-50%,-50%);pointer-events:none;
-}
-#matchField [hidden] {display:none!important}
-#matchPitcher.is-pitching::before {animation:replay-windup .4s ease-out}
-#matchPitcher.is-pitching::after {animation:replay-throw .4s ease-out}
-#matchBatter.is-swinging::before {animation:replay-contact .32s ease-out}
-#matchBatter.is-swinging::after {animation:replay-swing .32s ease-out}
-.match-runner.is-running::before {animation:replay-stride .15s steps(2) infinite alternate}
-@keyframes replay-stride {to{transform:translateY(-8%) rotate(6deg)}}
-@keyframes replay-windup {30%{transform:translate(-12%,-9%) rotate(-12deg)}65%{transform:translate(8%,2%) rotate(12deg)}}
-@keyframes replay-throw {30%{transform:translate(-80%,-85%)}69%{transform:translate(40%,45%)}}
-@keyframes replay-contact {50%{transform:translateX(12%) skew(-8deg)}}
-@keyframes replay-swing {25%{transform:rotate(-60deg)}65%{transform:rotate(100deg)}85%{transform:rotate(120deg)}}
+#matchField #matchPitcher.is-pitching {animation:prime-delivery 720ms step-end both}
+#matchField #matchBatter.is-swinging {animation:prime-swing 375ms step-end both}
+#matchField .match-runner.is-running {animation:prime-stride 255ms step-end infinite}
+#matchField .replay-fielder.is-fielding {animation:prime-fielding 440ms step-end both}
+#matchField .replay-fielder.is-catching {--pose:12}
+#matchField .replay-fielder.is-throwing {animation:prime-relay 325ms step-end both}
+@keyframes prime-delivery {0%{--pose:1}16%{--pose:2}44%{--pose:3}55%{--pose:4}88%,100%{--pose:1}}
+@keyframes prime-swing {0%{--pose:6}28%{--pose:7}61%,100%{--pose:8}}
+@keyframes prime-stride {0%,100%{--pose:10}50%{--pose:11}}
+@keyframes prime-fielding {0%{--pose:0}42%{--pose:13}76%,100%{--pose:12}}
+@keyframes prime-relay {0%{--pose:13}35%,100%{--pose:14}}
 @media (prefers-reduced-motion:reduce) {
- #matchField .replay-player::before,#matchField .replay-player::after,#matchField .match-runner::before {animation:none!important}
+ #matchField .replay-player,#matchField .match-runner {animation:none!important}
 }
 
-.match-viewer .match-commentary {min-height:0;padding:10px 14px;margin:10px 0}
-#matchSituation {color:#ffe28c;font-weight:800;font-size:clamp(13px,2.5vw,16px)}
-#matchDuel {display:flex;gap:12px;margin:7px 0;flex-wrap:wrap}
+#matchBall,#matchBallShadow {
+ position:absolute;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;
+}
+#matchBall {
+ z-index:3;width:clamp(8px,1.32%,14px);aspect-ratio:1;
+ background:radial-gradient(circle at 36% 30%,#fff 0 26%,transparent 29%),
+  linear-gradient(120deg,#fff8e9 38%,#bf433f 40% 49%,#fff2d9 53% 76%,#d6b792 80%);
+ box-shadow:0 0 0 1px #663f2e,0 0 4px 1px #ffedb87a;
+}
+#matchBallShadow {
+ z-index:1;width:clamp(7px,1.25%,13px);height:clamp(3px,.6vw,6px);
+ background:#1e2b248f;
+}
+#matchField [hidden] {display:none!important}
+/* A single broadcast viewport keeps the field and the next action in sight. */
+.match-viewer {
+ background:linear-gradient(140deg,#162f4c,#081d33 64%);
+ padding:12px max(12px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+ overscroll-behavior:contain;
+}
+.match-viewer-inner {
+ display:grid;grid-template-columns:minmax(0,1fr);
+ grid-template-areas:"header" "score" "situation" "field" "booth";
+ align-content:start;align-items:start;gap:8px;
+ width:100%;max-width:1360px;margin:0 auto;
+}
+.match-viewer-header {
+ grid-area:header;margin:0;min-height:38px;align-items:center;
+ font-size:clamp(19px,2.6vw,28px);letter-spacing:.04em;
+}
+#matchViewerTitle {display:flex;align-items:center;gap:9px;color:#fff4d0}
+#matchViewerTitle::before {content:"";width:6px;height:.85em;background:#facb59;box-shadow:3px 3px #a56725}
+.match-viewer-header button {padding:4px 18px!important;min-height:38px!important;font-size:14px!important}
+.match-viewer #matchScoreboard,#matchSituation,.watch-booth .match-commentary {
+ background:#10283e;border:1px solid #4c7593;border-radius:6px;box-shadow:0 2px #051525;
+}
+.match-viewer #matchScoreboard {
+ position:relative;grid-area:score;align-self:stretch;display:grid;align-items:center;
+ margin:0;padding:8px clamp(9px,2vw,20px);text-align:start;
+}
+.watch-score-line {display:grid;grid-template-columns:minmax(0,1fr) auto auto auto minmax(0,1fr);align-items:center;gap:clamp(5px,1vw,16px)}
+.watch-team {display:grid;align-content:center;border-inline-start:4px solid var(--club);padding-inline-start:8px;line-height:1.22;min-width:0}
+.watch-team:last-child {border-inline-start:0;border-inline-end:4px solid var(--club);padding-inline:0 8px;text-align:end}
+.watch-team small,.watch-player small {font-size:11px;line-height:1.35;font-weight:700;letter-spacing:.05em;color:#acc8df}
+.watch-team b {font-size:clamp(14px,1.7vw,23px);overflow-wrap:anywhere;text-wrap:balance;color:#f2f7fa}
+.watch-score-line strong {min-width:1.25ch;font:900 clamp(28px,3.8vw,46px)/1 ui-monospace,monospace;text-align:center;color:#ffe18b;font-variant-numeric:tabular-nums}
+.watch-score-line > i {font:700 clamp(13px,2vw,19px)/1 ui-monospace,monospace;color:#91a8bc}
+.watch-spoken {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#matchSituation {
+ grid-area:situation;align-self:stretch;display:flex;align-items:center;flex-wrap:wrap;gap:4px 9px;
+ padding:7px 10px;color:#eff6fa;font-size:clamp(12px,1.15vw,15px);line-height:1.3;
+}
+.watch-inning {color:#ffdf87;font-weight:900;font-size:1.12em;white-space:nowrap}
+.watch-offense {flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#b6d0e1;font-size:.95em}
+.watch-count,.watch-base-status {white-space:nowrap}
+.watch-base-status {display:inline-flex;gap:6px;align-items:center}
+.watch-base-map {position:relative;display:inline-block;width:24px;height:16px}
+.watch-base-map i {position:absolute;width:8px;height:8px;transform:rotate(45deg);border:1px solid #8aa5b8;background:#213c53}
+.watch-base-map i:nth-child(1){bottom:1px;right:1px}
+.watch-base-map i:nth-child(2){top:0;left:8px}
+.watch-base-map i:nth-child(3){bottom:1px;left:1px}
+.watch-base-map i.occupied {background:#ffdc72;border-color:#fff0b1}
+#matchField {
+ grid-area:field;align-self:start;width:100%;
+ height:clamp(156px,calc(54.05vw - 13px),735px);
+ border:3px solid #c9a75e;border-radius:7px;
+}
+.watch-booth {grid-area:booth;display:flex;flex-direction:column;gap:9px;min-width:0}
+.watch-booth .match-commentary {margin:0;padding:0;color:#f3f7fc;min-height:0;overflow:hidden}
+#matchDuel {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:0}
 #matchDuel:empty {display:none}
-.watch-player {display:flex;align-items:center;gap:6px;min-width:0;flex:1}
-.watch-player > span:last-child {display:grid;overflow-wrap:anywhere}
-.watch-player small {color:#bfe3ff;line-height:1.15;font-size:12px}
-.watch-player b {font-size:clamp(14px,2.4vw,17px)}
-#matchCommentary {font-weight:700;margin-top:4px}
+#matchDuel .watch-player {display:flex;gap:9px;align-items:center;min-width:0;padding:9px}
+#matchDuel .watch-player + .watch-player {border-inline-start:1px solid #35526a}
+#matchDuel .watch-player > span:last-child {display:grid;gap:2px;overflow-wrap:anywhere}
+#matchDuel .watch-player b {font-size:clamp(14px,1.55vw,21px);color:#f3f7fc;line-height:1.3}
+#matchDuel :is(.player-portrait,.lr-portrait,.mr-portrait) {flex:none;margin:0;box-shadow:0 0 0 1px #45617b}
+#matchCommentary {
+ margin:0;padding:9px 11px;min-height:2.65em;
+ border-top:1px solid #35526a;background:#17344d;color:#ffebba;
+ display:flex;align-items:center;overflow-wrap:anywhere;
+ font-weight:700;font-size:clamp(14px,1.4vw,18px);line-height:1.45;
+}
+#matchDuel:empty + #matchCommentary {border:0}
+.match-viewer .match-watch-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.match-viewer .match-watch-actions button {margin:0!important;min-height:43px!important;padding:5px 4px!important;line-height:1.25;font-size:clamp(12px,1.2vw,16px)!important;white-space:normal}
+
+@media(min-width:780px) and (min-aspect-ratio:6/5) {
+ .match-viewer {padding:clamp(10px,2vh,23px) clamp(15px,2.5vw,40px) max(13px,env(safe-area-inset-bottom))}
+ .match-viewer-inner {
+  grid-template-columns:minmax(0,1fr) clamp(225px,24.5%,322px);
+  grid-template-areas:"header header" "score situation" "field booth";
+  gap:clamp(8px,1.1vh,15px) clamp(10px,1.2vw,19px);
+ }
+ #matchField {height:auto;aspect-ratio:2.12;max-height:max(215px,calc(100dvh - 172px))}
+ #matchSituation {display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:4px 12px;padding:7px 13px}
+ .watch-booth {align-self:stretch;gap:12px}
+ #matchDuel {grid-template-columns:minmax(0,1fr)}
+ #matchDuel .watch-player {gap:14px;padding:clamp(12px,2.2vh,22px) 14px}
+ #matchDuel .watch-player + .watch-player {border-inline-start:0;border-top:1px solid #35526a}
+ #matchCommentary {min-height:3.6em;padding:12px 14px}
+ .match-viewer .match-watch-actions {grid-template-columns:1fr;margin-top:auto}
+ .match-viewer .match-watch-actions button {min-height:44px!important}
+}
+@media (max-width:359px) {
+ #matchDuel .watch-player {gap:5px;padding:6px}
+ .watch-team {padding-inline-start:4px}
+ .watch-team:last-child {padding-inline-end:4px}
+}
+
 </style><body class="title-open">
 <section id="titleScreen" class="title-screen" aria-labelledby="titleName">
  <picture class="title-art" aria-hidden="true">
@@ -410,39 +436,32 @@ body.title-open{min-height:100dvh;padding-bottom:0!important}
   <a id="titleTransfer" class="title-profile" href="save-transfer.html" hidden>旧URLのセーブを引き継ぐ</a>
  </div>
 </section>
-<main id="gameScreen" hidden><header class="hero"><div class="muted">BASEBALL MANAGEMENT SIMULATOR</div><h1>BASEBALL PRIME</h1><div>地域クラブからプロへ・選手育成・球団経営</div><p id="seasonCalendar" hidden></p></header><div id="profileStrip" class="profile-strip"></div><div id="setup" hidden></div><div id="summary"></div><section class="stadium-scene venue-scene" id="stadiumScene" aria-label="球団のホーム球場"></section><div id="matchViewer" class="match-viewer" hidden role="dialog" aria-modal="true" aria-labelledby="matchViewerTitle"><div class="match-viewer-inner"><div class="match-viewer-header"><strong id="matchViewerTitle">試合観戦</strong><button data-action="closeWatch">終了</button></div><div id="matchScoreboard"></div><div class="match-field" id="matchField" aria-hidden="true">
- <div class="replay-terrace"></div>
- <div class="replay-wall"></div>
- <div class="replay-track"></div>
- <div class="replay-grass"></div>
- <div class="replay-poles"></div>
- <div class="replay-infield"></div>
- <div class="replay-cutout"></div>
- <div class="replay-chalk"></div>
- <div class="replay-plate-area"></div>
- <i class="replay-base" style="left:26%;top:64%"></i>
- <i class="replay-base" style="left:50%;top:44%"></i>
- <i class="replay-base" style="left:74%;top:64%"></i>
- <i class="replay-plate"></i>
- <i class="replay-mound"></i>
+<main id="gameScreen" hidden><header class="hero"><div class="muted">BASEBALL MANAGEMENT SIMULATOR</div><h1>BASEBALL PRIME</h1><div>地域クラブからプロへ・選手育成・球団経営</div><p id="seasonCalendar" hidden></p></header><div id="profileStrip" class="profile-strip"></div><div id="setup" hidden></div><div id="summary"></div><section class="stadium-scene venue-scene" id="stadiumScene" aria-label="球団のホーム球場"></section><div id="matchViewer" class="match-viewer" hidden role="dialog" aria-modal="true" aria-labelledby="matchViewerTitle"><div class="match-viewer-inner"><div class="match-viewer-header"><strong id="matchViewerTitle">試合観戦</strong><button data-action="closeWatch">終了</button></div><div id="matchScoreboard"></div>
+<div id="matchSituation"></div>
+<div class="match-field" id="matchField" aria-hidden="true">
+ <div class="replay-ballpark"></div>
  <i class="replay-player replay-fielder replay-deep" style="left:19%;top:34%"></i>
  <i class="replay-player replay-fielder replay-deep" style="left:50%;top:25%"></i>
  <i class="replay-player replay-fielder replay-deep" style="left:81%;top:34%"></i>
  <i class="replay-player replay-fielder" style="left:27%;top:58%"></i>
  <i class="replay-player replay-fielder" style="left:39%;top:49%"></i>
  <i class="replay-player replay-fielder" style="left:63%;top:48%"></i>
- <i class="replay-player replay-fielder" style="left:75%;top:59%"></i>
+ <i class="replay-player replay-fielder" id="matchFirstBase" style="left:75%;top:59%"></i>
  <i class="replay-player" id="matchPitcher"></i>
  <i class="replay-player" id="matchBatter"></i>
  <i class="replay-player replay-catcher"></i>
  <div id="matchRunners"></div>
+ <i id="matchBallShadow" hidden></i>
  <i id="matchBall" hidden></i>
 </div>
-<div class="match-commentary">
- <div id="matchSituation"></div>
- <div id="matchDuel"></div>
- <div id="matchCommentary" role="status"></div>
-</div><div class="match-watch-actions"><button data-action="nextInning">次のイニング</button><button data-action="watchToEnd">試合終了まで進める</button></div></div></div><div id="skipChoice" class="skip-choice" hidden role="dialog" aria-modal="true" aria-labelledby="skipChoiceTitle"><div class="skip-choice-panel"><h2 id="skipChoiceTitle">試合を見ますか？</h2><p id="skipChoiceDetail">進行方法を選択してください。</p><div class="skip-choice-buttons"><button data-action="confirmSkip">スキップして結果を見る</button><button data-action="confirmWatch">試合を見る</button></div><button class="skip-cancel" data-action="cancelSkip">キャンセル</button></div></div><nav class="tabs" id="tabs"></nav><section id="view"></section><p id="gameFooter" class="muted small">ブラウザ内に自動保存・無料プレイ・架空選手のみ / v2.6</p></main>
+<aside class="watch-booth">
+ <div class="match-commentary">
+  <div id="matchDuel"></div>
+  <div id="matchCommentary" role="status"></div>
+ </div>
+ <div class="match-watch-actions"><button data-action="nextInning">この回をスキップ</button><button data-action="watchToEnd">試合終了まで進める</button></div>
+</aside>
+</div></div><div id="skipChoice" class="skip-choice" hidden role="dialog" aria-modal="true" aria-labelledby="skipChoiceTitle"><div class="skip-choice-panel"><h2 id="skipChoiceTitle">試合を見ますか？</h2><p id="skipChoiceDetail">進行方法を選択してください。</p><div class="skip-choice-buttons"><button data-action="confirmSkip">スキップして結果を見る</button><button data-action="confirmWatch">試合を見る</button></div><button class="skip-cancel" data-action="cancelSkip">キャンセル</button></div></div><nav class="tabs" id="tabs"></nav><section id="view"></section><p id="gameFooter" class="muted small">ブラウザ内に自動保存・無料プレイ・架空選手のみ / v2.6</p></main>
 <div id="profileDialog" class="profile-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="profileTitle"><div id="profilePanel" class="profile-panel"></div></div>
 <script>
 (()=>{'use strict';
@@ -2144,21 +2163,8 @@ const watchBases=[[50,84],[74,64],[50,44],[26,64],[50,84]];
 const watchOutcomes={'1B':'ヒット','2B':'二塁打','3B':'三塁打',HR:'ホームラン',BB:'四球',SO:'三振',OUT:'アウト'};
 let watchController=null;
 
-function stopWatchAnimation(){
- watchController?.abort();
- watchController=null;
- const field=$('matchField');
- for(const piece of field.querySelectorAll('#matchBall,.match-runner,.replay-fielder')){
-  for(const animation of piece.getAnimations())animation.cancel();
- }
- field.dataset.phase='idle';
- $('matchPitcher').classList.remove('is-pitching');
- $('matchBatter').classList.remove('is-swinging');
- $('matchBatter').hidden=false;
- $('matchBall').hidden=true;
- $('matchRunners').replaceChildren();
-}
 function watchDelay(ms,signal){
+ if(signal.aborted)return Promise.resolve(false);
  return new Promise(resolve=>{
   const cancel=()=>{clearTimeout(timer);resolve(false)};
   const timer=setTimeout(()=>{
@@ -2175,52 +2181,200 @@ function moveWatchPiece(piece,points,ms){
   piece.animate(frames,{duration:ms});
  }
 }
-function drawWatchRunners(starts,ends=starts,ms=0){
- const runners=$('matchRunners');
- runners.replaceChildren();
- starts.forEach((from,i)=>{
-  const runner=document.createElement('i');
-  runner.className='match-runner';
-  if(ms&&from!==ends[i])runner.classList.add('is-running');
-  runners.append(runner);
-  moveWatchPiece(runner,watchBases.slice(from,ends[i]+1),ms);
- });
+function hideWatchBall(){
+ $('matchBall').hidden=true;
+ $('matchBallShadow').hidden=true;
 }
-function occupiedWatchBases(occupied){
- return [1,2,3].filter(base=>occupied[base-1]);
-}
-function watchBallFlight(result,plate){
- const side=plate%2?1:-1;
- const target={OUT:[[27,56],[50,23],[75,57]][plate%3],
-  '1B':[50+side*22,43],'2B':[50+side*33,32],'3B':[50+side*39,34],HR:[50+side*18,6]}[result];
- if(!target)return null;
- const [x,y]=target;
- return [watchBases[0],[(50+x)/2,(84+y)/2-(result==='1B'?2:14)],target];
-}
-function fieldWatchBall([x,y]){
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- let closest,distance=Infinity;
- for(const fielder of $('matchField').querySelectorAll('.replay-fielder')){
-  const d=Math.hypot(parseFloat(fielder.style.left)-x,parseFloat(fielder.style.top)-y);
-  if(d<distance){distance=d;closest=fielder}
+function sendWatchBall(from,to,kind,ms){
+ // x/y mark the projection on the field. Height separates the ball from its shadow.
+ const arcs={pitch:[5,2,1],ground:[2,.6,0],fly:[2,4,18],line:[2,.7,7],homer:[2,1,24],throw:[4,4,3]};
+ const [startHeight,endHeight,lift]=arcs[kind],ballPath=[],groundPath=[];
+ for(let i=0;i<=12;i++){
+  const t=i/12,x=from[0]+(to[0]-from[0])*t,y=from[1]+(to[1]-from[1])*t;
+  const hop=kind==='ground'?Math.abs(Math.sin(t*Math.PI*3))*(1-t)*2.4:0;
+  const height=startHeight*(1-t)+endHeight*t+4*lift*t*(1-t)+hop;
+  groundPath.push([x,y]);ballPath.push([x,y-height]);
  }
- const origin={left:closest.style.left,top:closest.style.top};
- const catchPoint={left:x+'%',top:(y+2)+'%'};
- closest.animate([origin,catchPoint,catchPoint,origin],{duration:830,easing:'ease-in-out'});
+ $('matchBall').hidden=false;$('matchBallShadow').hidden=false;
+ moveWatchPiece($('matchBallShadow'),groundPath,ms);
+ moveWatchPiece($('matchBall'),ballPath,ms);
+}
+function watchContact(result,sequence){
+ // Fair-ball locations illustrate the recorded outcome. They never feed the simulation.
+ const side=sequence%2?1:-1;
+ if(result==='OUT'){
+  if(sequence%3===1){
+   const lane=[-1,0,1][Math.floor(sequence/3)%3];
+   return {kind:'fly',target:[50+lane*25,34],ms:940,call:'外野にフライが上がった！'};
+  }
+  return {kind:'ground',target:[50+side*(sequence%3===0?12:19),57],ms:570,relay:true,call:'内野へゴロが転がった！'};
+ }
+ if(result==='1B')return {kind:'ground',target:[50+side*23,39],ms:740,call:'打球が内野を抜ける！'};
+ if(result==='2B'||result==='3B')return {kind:'line',target:[50+side*(result==='3B'?37:30),result==='3B'?31:25],ms:880,call:'外野の間を破る打球！'};
+ if(result==='HR')return {kind:'homer',target:[50+side*17,6],ms:1150,call:'フェンスへ大きな打球！'};
+ return null;
+}
+function moveWatchFielder(player,target,ms,pose){
+ const from=[parseFloat(player.style.left),parseFloat(player.style.top)];
+ if(!player.dataset.homeX){player.dataset.homeX=from[0];player.dataset.homeY=from[1]}
+ player.classList.add(pose);
+ player.classList.toggle('faces-left',target[0]<from[0]);
+ moveWatchPiece(player,[from,target],ms);
+}
+function resetWatchDefense(ms=0){
+ for(const player of $('matchField').querySelectorAll('[data-home-x]')){
+  const home=[Number(player.dataset.homeX),Number(player.dataset.homeY)];
+  player.classList.remove('is-fielding','is-throwing','is-catching','faces-left');
+  moveWatchPiece(player,[[parseFloat(player.style.left),parseFloat(player.style.top)],home],ms);
+  delete player.dataset.homeX;delete player.dataset.homeY;
+ }
+}
+function fieldWatchContact(contact){
+ if(contact.kind==='homer')return;
+ const target=contact.target;
+ const first=$('matchFirstBase');
+ const fielders=[...$('matchField').querySelectorAll('.replay-fielder')].filter(p=>!contact.relay||p!==first);
+ const distance=p=>Math.hypot(parseFloat(p.style.left)-target[0],parseFloat(p.style.top)-target[1]);
+ const defender=fielders.reduce((a,b)=>distance(a)<=distance(b)?a:b);
+ moveWatchFielder(defender,target,contact.ms,'is-fielding');
+ if(contact.relay)moveWatchFielder(first,watchBases[1],contact.ms,'is-catching');
+ return defender;
+}
+function stopWatchAnimation(){
+ watchController?.abort();
+ watchController=null;
+ const field=$('matchField');
+ for(const piece of field.querySelectorAll('#matchBall,#matchBallShadow,.match-runner,.replay-fielder')){
+  for(const animation of piece.getAnimations())animation.cancel();
+ }
+ resetWatchDefense();
+ field.dataset.phase='idle';field.dataset.contact='';
+ $('matchPitcher').classList.remove('is-pitching');
+ $('matchBatter').classList.remove('is-swinging');
+ $('matchBatter').hidden=false;
+ hideWatchBall();
+ $('matchRunners').replaceChildren();
+}
+function watchRunner(from,to=from,step=0,signal=null){
+ const runner=document.createElement('i');
+ runner.className='match-runner';
+ $('matchRunners').append(runner);
+ if(to!==from){
+  runner.classList.add('is-running');
+  const faceNext=base=>runner.classList.toggle('faces-left',watchBases[base+1][0]<watchBases[base][0]);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)faceNext(to-1);
+  else{
+   faceNext(from);
+   for(let base=from+1;base<to;base++){
+    watchDelay(step*(base-from),signal).then(active=>{if(active)faceNext(base)});
+   }
+  }
+ }
+ moveWatchPiece(runner,watchBases.slice(from,to+1),step*(to-from));
+ return runner;
+}
+function drawWatchRunners(bases){
+ $('matchRunners').replaceChildren();
+ bases.forEach(base=>watchRunner(base));
+}
+async function advanceWatchRunners(game,score,side,play,bases,after,signal){
+ const starts=[0,...bases],ends=[...after,...Array(play.runs).fill(4)];
+ const pace=play.result==='BB'?580:play.result==='HR'?460:510;
+ const crossings=[];
+ let longest=0,elapsed=0;
+ $('matchRunners').replaceChildren();
+ starts.forEach((from,i)=>{
+  const to=ends[i],ms=(to-from)*pace;
+  const runner=watchRunner(from,to,pace,signal);
+  longest=Math.max(longest,ms);
+  if(to===4)crossings.push({ms,runner});
+ });
+ // On a multi-run hit the lead runner touches home first.
+ for(const {ms,runner} of crossings.reverse()){
+  if(!await watchDelay(ms-elapsed,signal))return false;
+  elapsed=ms;runner.remove();score[side]++;
+  watchScore(game,score);
+ }
+ return longest>elapsed?watchDelay(longest-elapsed,signal):!signal.aborted;
+}
+async function watchPlateAppearance(game,score,side,play,sequence,bases,after,signal){
+ const field=$('matchField'),pitcher=$('matchPitcher'),batter=$('matchBatter');
+ const contact=watchContact(play.result,sequence);
+ field.dataset.phase='pitch';field.dataset.contact='';
+ $('matchCommentary').textContent=play.pitcher.name+'、振りかぶって……';
+ pitcher.classList.add('is-pitching');
+ if(!await watchDelay(400,signal))return false;
+ const plate=play.result==='BB'?[52.5,86]:[50,84];
+ sendWatchBall([50,64],plate,'pitch',320);
+ if(!await watchDelay(210,signal))return false;
+ if(play.result!=='BB')batter.classList.add('is-swinging');
+ if(!await watchDelay(110,signal))return false;
+ pitcher.classList.remove('is-pitching');
+ field.dataset.phase='play';field.dataset.contact=contact?.kind||'';
+ if(!contact){
+  hideWatchBall();
+  if(play.result==='BB'){
+   $('matchCommentary').textContent=play.batter.name+'、四球を選んだ。';
+   batter.hidden=true;
+   return advanceWatchRunners(game,score,side,play,bases,after,signal);
+  }
+  $('matchCommentary').textContent=play.batter.name+'、空振り三振！';
+  return watchDelay(300,signal);
+ }
+ $('matchCommentary').textContent=contact.call;
+ sendWatchBall(watchBases[0],contact.target,contact.kind,contact.ms);
+ const defender=fieldWatchContact(contact);
+ const launchDelay=contact.kind==='homer'?contact.ms-320:160;
+ if(!await watchDelay(launchDelay,signal))return false;
+ batter.hidden=true;
+ let running;
+ if(play.result==='OUT'){
+  // The batter breaks from the box. Existing runners hold on the recorded out.
+  const runner=watchRunner(0);
+  runner.classList.add('is-running');
+  const last=contact.relay?[73,65]:[60,76];
+  moveWatchPiece(runner,[watchBases[0],last],contact.ms-launchDelay+(contact.relay?510:0));
+ }else{
+  running=advanceWatchRunners(game,score,side,play,bases,after,signal);
+ }
+ if(!await watchDelay(contact.ms-launchDelay,signal))return false;
+ hideWatchBall();
+ if(contact.relay){
+  field.dataset.phase='throw';
+  $('matchCommentary').textContent='捕って、一塁へ送球！';
+  defender.classList.remove('is-fielding');
+  defender.classList.toggle('faces-left',watchBases[1][0]<contact.target[0]);
+  defender.classList.add('is-throwing');
+  if(!await watchDelay(180,signal))return false;
+  sendWatchBall(contact.target,watchBases[1],'throw',330);
+  if(!await watchDelay(330,signal))return false;
+  hideWatchBall();
+ }else if(contact.kind==='homer'){
+  $('matchCommentary').textContent=play.batter.name+'、スタンドに飛び込むホームラン！';
+ }
+ return running?await running:!signal.aborted;
 }
 function watchScore(game,score){
- $('matchScoreboard').textContent=clubs[0]+' '+score[0]+' － '+score[1]+' '+clubName(game.opp);
+ const team=(id,home)=>{
+  const name=id?clubName(id):clubs[0];
+  return '<span class="watch-team" style="--club:'+clubKitColor(id)+'"><small>'+(home?'ホーム':'ビジター')+'</small><b>'+safeText(name)+'</b></span>';
+ };
+ const summary=clubs[0]+' '+score[0]+' － '+score[1]+' '+clubName(game.opp);
+ $('matchScoreboard').innerHTML='<span class="watch-spoken">'+safeText(summary)+'</span><div class="watch-score-line" aria-hidden="true">'+
+  team(0,game.home)+'<strong>'+score[0]+'</strong><i>－</i><strong>'+score[1]+'</strong>'+team(game.opp,!game.home)+'</div>';
 }
 function watchSituation(label,team,outs,bases){
  const runners=bases.length===3?'満塁':bases.length?bases.map(base=>'一二三'[base-1]).join('・')+'塁':'走者なし';
- $('matchSituation').textContent=label+'　'+clubName(team)+' 攻撃　'+outs+'アウト　'+runners;
+ const diamonds=[1,2,3].map(n=>'<i'+(bases.includes(n)?' class="occupied"':'')+'></i>').join('');
+ $('matchSituation').innerHTML='<b class="watch-inning">'+safeText(label)+'</b> <span class="watch-offense">'+safeText(clubName(team))+' 攻撃</span> '+
+  '<span class="watch-count">'+outs+'アウト</span> <span class="watch-base-status"><i class="watch-base-map" aria-hidden="true">'+diamonds+'</i>'+runners+'</span>';
 }
 function watchMatchup(play,offense,defense){
  const player=(role,p,team)=>'<span class="watch-player">'+playerPortrait(p,team)+'<span><small>'+role+'</small><b>'+safeText(p.name)+'</b></span></span>';
  $('matchDuel').innerHTML=player('投手',play.pitcher,defense)+player('打者',play.batter,offense);
 }
 async function playWatchInning(game,score,signal){
- const field=$('matchField'),ball=$('matchBall'),batter=$('matchBatter'),pitcher=$('matchPitcher');
+ const field=$('matchField'),batter=$('matchBatter');
  const order=game.home?[1,0]:[0,1];
  for(const [half,side] of order.entries()){
   const offense=side?game.opp:0,defense=side?0:game.opp;
@@ -2229,46 +2383,21 @@ async function playWatchInning(game,score,signal){
   field.style.setProperty('--pitch-kit',clubKitColor(defense));
   let bases=[],outs=0;
   for(const [index,play] of game.plays[watchInning][side].entries()){
-   const after=occupiedWatchBases(play.bases);
-   drawWatchRunners(bases);
+   const after=[1,2,3].filter(base=>play.bases[base-1]);
    watchMatchup(play,offense,defense);
    watchSituation(label,offense,outs,bases);
-   field.dataset.phase='pitch';
-   $('matchCommentary').textContent=play.pitcher.name+'、投げます。';
-   pitcher.classList.add('is-pitching');
-   if(!await watchDelay(170,signal))return;
-   ball.hidden=false;
-   moveWatchPiece(ball,[[50,61],[50,82]],290);
-   if(!await watchDelay(290,signal))return;
-
-   field.dataset.phase='play';
-   pitcher.classList.remove('is-pitching');
-   if(play.result!=='BB')batter.classList.add('is-swinging');
-   const flight=watchBallFlight(play.result,index);
-   if(flight){
-    moveWatchPiece(ball,flight,400);
-    if(play.result!=='HR')fieldWatchBall(flight.at(-1));
-   }else ball.hidden=true;
-   $('matchCommentary').textContent=play.batter.name+'、'+watchOutcomes[play.result]+'！';
-   if(!await watchDelay(160,signal))return;
-   const reachesBase=play.result!=='OUT'&&play.result!=='SO';
-   if(reachesBase){
-    batter.hidden=true;
-    // Runners retain their order. Match them to the recorded bases and home plate.
-    drawWatchRunners([0,...bases],[...after,...Array(play.runs).fill(4)],480);
-   }
-   if(!await watchDelay(reachesBase?480:250,signal))return;
-
-   score[side]+=play.runs;
-   bases=after;outs=play.outs;
-   watchScore(game,score);
-   watchSituation(label,offense,outs,bases);
-   if(play.runs)$('matchCommentary').textContent+='　'+play.runs+'点追加！';
-   field.dataset.phase='result';
-   ball.hidden=true;
-   batter.classList.remove('is-swinging');
    drawWatchRunners(bases);
-   if(!await watchDelay(outs===3||play.runs?700:400,signal))return;
+   const sequence=watchInning*5+half*2+index;
+   if(!await watchPlateAppearance(game,score,side,play,sequence,bases,after,signal))return;
+   bases=after;outs=play.outs;
+   field.dataset.phase='result';
+   resetWatchDefense(300);
+   batter.classList.remove('is-swinging');
+   watchSituation(label,offense,outs,bases);
+   const outcome=play.result==='OUT'?(field.dataset.contact==='ground'?'一塁でアウト':'外野フライでアウト'):watchOutcomes[play.result];
+   $('matchCommentary').textContent=play.batter.name+'、'+outcome+'！'+(play.runs?'　'+play.runs+'点追加！':'');
+   drawWatchRunners(bases);
+   if(!await watchDelay(outs===3?950:play.runs?850:600,signal))return;
    batter.hidden=false;
   }
  }
@@ -2299,7 +2428,8 @@ function showWatch(){
  watchInning=0;
  setMatchOverlay('watch');
  startWatchInning();
- $('matchViewer').querySelector('[data-action="nextInning"]').focus();
+ $('matchViewer').scrollTop=0;
+ $('matchViewer').querySelector('[data-action="nextInning"]').focus({preventScroll:true});
 }
 function advanceWatch(){
  if(!watchQueue.length)return;
