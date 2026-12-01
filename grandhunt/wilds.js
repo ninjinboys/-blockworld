@@ -50,12 +50,52 @@ function batch(parent, geometry, items, sides = THREE.FrontSide) {
   return { material };
 }
 
-function groundMesh(scene, texture, width, height, x, z, y) {
-  const paint = new THREE.MeshLambertMaterial({ color: texture ? 0xffffff : 0x777d5b, map: texture });
-  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paint);
+function groundHeight(x, z, world) {
+  const dx = Math.max(world.minX - x, x - world.maxX, 0);
+  const dz = Math.max(world.minY - z, z - world.maxY, 0);
+  const distance = Math.hypot(dx, dz);
+  if (distance < 100) return 0;
+  const slope = THREE.MathUtils.smoothstep(distance, 100, 1300);
+  const longRidges = 0.54 + Math.sin(x * 0.0023 + z * 0.0015) * 0.22
+    + Math.cos(x * 0.0012 - z * 0.0028) * 0.17;
+  const crags = Math.sin(x * 0.012 + Math.cos(z * 0.006) * 2.1) * Math.cos(z * 0.008 + x * 0.017);
+  return slope * (125 + 590 * longRidges + crags * 50);
+}
+
+function terrainSegments(surroundings) {
+  return [Math.ceil(surroundings.width / 86), Math.ceil(surroundings.height / 86)];
+}
+
+function meshHeight(x, z, world, surroundings) {
+  const [cols, rows] = terrainSegments(surroundings);
+  const dx = surroundings.width / cols;
+  const dz = surroundings.height / rows;
+  const col = (x - surroundings.minX) / dx;
+  const row = (z - surroundings.minY) / dz;
+  const u = col - Math.floor(col), v = row - Math.floor(row);
+  const left = surroundings.minX + Math.floor(col) * dx;
+  const top = surroundings.minY + Math.floor(row) * dz;
+  const hb = groundHeight(left, top + dz, world);
+  const hd = groundHeight(left + dx, top, world);
+  if (u + v <= 1) return (1 - u - v) * groundHeight(left, top, world) + u * hd + v * hb;
+  return (u + v - 1) * groundHeight(left + dx, top + dz, world) + (1 - v) * hd + (1 - u) * hb;
+}
+
+function groundMesh(scene, texture, world, surroundings) {
+  const { minX, minY, width, height } = surroundings;
+  const x = minX + width * 0.5;
+  const z = minY + height * 0.5;
+  const geometry = new THREE.PlaneGeometry(width, height, ...terrainSegments(surroundings));
+  const positions = geometry.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    positions.setZ(i, groundHeight(x + positions.getX(i), z - positions.getY(i), world));
+  }
+  geometry.computeVertexNormals();
+  const paint = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texture });
+  const plane = new THREE.Mesh(geometry, paint);
   plane.rotation.x = -Math.PI / 2;
-  plane.position.set(x, y, z);
-  plane.receiveShadow = Boolean(texture);
+  plane.position.set(x, 0, z);
+  plane.receiveShadow = true;
   scene.add(plane);
   return paint;
 }
@@ -87,12 +127,12 @@ function paintCanopyShadows(canvas, trees) {
   }
 }
 
-function terrainMaterial(scene, canvas, world, trees) {
+function terrainMaterial(scene, canvas, world, surroundings, trees) {
   paintCanopyShadows(canvas, trees);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
-  const paint = groundMesh(scene, map, world.width, world.height, world.width / 2, world.height / 2, 0);
+  const paint = groundMesh(scene, map, world, surroundings);
   const loader = new THREE.TextureLoader();
   const detailWeight = { value: 0 };
   const detail = loader.load(new URL("./assets/meadow.webp", import.meta.url).href,
@@ -105,7 +145,7 @@ function terrainMaterial(scene, canvas, world, trees) {
   paint.onBeforeCompile = (shader) => {
     shader.uniforms.meadow = { value: detail };
     shader.uniforms.meadowWeight = detailWeight;
-    shader.uniforms.meadowRepeat = { value: new THREE.Vector2(world.width / 130, world.height / 130) };
+    shader.uniforms.meadowRepeat = { value: new THREE.Vector2(surroundings.width / 130, surroundings.height / 130) };
     shader.fragmentShader = shader.fragmentShader.replace("#include <map_pars_fragment>", `
       #include <map_pars_fragment>
       uniform sampler2D meadow;
@@ -230,30 +270,7 @@ function barkTexture() {
   return texture;
 }
 
-function mountains(scene, world, random) {
-  const peaks = [];
-  const shades = [0x65828a, 0x758a92, 0x7e969a, 0x929c94, 0x6a7e85];
-  const ridge = new THREE.IcosahedronGeometry(1, 1);
-  const vertices = ridge.getAttribute("position");
-  for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
-    vertices.setXYZ(i, x * (1 + 0.16 * Math.sin(z * 13 + y * 3)), y * (1 + 0.13 * Math.cos(11 * z + 3 * x)), z);
-  }
-  ridge.computeVertexNormals();
-  for (let ring = 0; ring < 2; ring++) {
-    for (let i = 0; i < 26; i++) {
-      const angle = (i + ring * 0.57) / 26 * tau;
-      const rim = 1 / Math.max(Math.abs(Math.cos(angle)) / (world.width / 2 + 370),
-        Math.abs(Math.sin(angle)) / (world.height / 2 + 370));
-      const distance = rim + ring * 710 + random() * 300;
-      peaks.push([world.width / 2 + Math.cos(angle) * distance, -136, world.height / 2 + Math.sin(angle) * distance,
-        270 + random() * 305, 300 + random() * 485, 185 + random() * 295, shades[(i + ring) % shades.length], angle, (random() - 0.5) * 0.32]);
-    }
-  }
-  batch(scene, ridge, peaks);
-}
-
-function woodland(scene, trees, world, random) {
+function woodland(scene, trees, world, surroundings, random) {
   const stems = [];
   const branches = [];
   const boughs = [];
@@ -261,19 +278,19 @@ function woodland(scene, trees, world, random) {
   const needles = [0x314f43, 0x426350, 0x395a49, 0x547357, 0x667d5c];
   const leaves = [0x648158, 0x5f7955, 0x688b66, 0x708464, 0x8b8651, 0x9d8950];
   const woodland = [...trees];
-  for (let i = 0; i < 210; i++) {
-    const x = -540 + random() * (world.width + 1080);
-    const y = -510 + random() * (world.height + 1020);
-    if (x > -55 && x < world.width + 55 && y > -55 && y < world.height + 55) continue;
-    if (x < 510 && random() < 0.42) continue;
-    woodland.push({ x, y, size: 18 + random() * 37, radius: 15, turn: random() * tau });
+  for (let i = 0; i < 920; i++) {
+    const x = world.minX - 620 + random() * (world.width + 1240);
+    const y = world.minY - 580 + random() * (world.height + 1160);
+    if (x > world.minX - 35 && x < world.maxX + 35 && y > world.minY - 35 && y < world.maxY + 35) continue;
+    woodland.push({ x, y, size: 19 + random() * 38, radius: 15, turn: random() * tau });
   }
-  for (const tree of woodland) {
+  for (const [index, tree] of woodland.entries()) {
+    const baseHeight = index < trees.length ? 0 : meshHeight(tree.x, tree.y, world, surroundings) - 7;
     const height = tree.size * (3.08 + random() * 0.68) + 34;
     const radius = tree.radius * (0.66 + random() * 0.19);
     const tilt = (random() - 0.5) * 0.13;
     const color = random() < 0.57 ? 0x68594b : 0x534e42;
-    stems.push([tree.x, height * 0.45, tree.y, radius, height * 0.9, radius * 0.88, color, tree.turn, tilt]);
+    stems.push([tree.x, baseHeight + height * 0.45, tree.y, radius, height * 0.9, radius * 0.88, color, tree.turn, tilt]);
     if (random() < 0.53) {
       for (let i = 0; i < 6; i++) {
         const angle = tree.turn + i * tau / 5;
@@ -282,11 +299,11 @@ function woodland(scene, trees, world, random) {
         if (reach > 0) {
           const rise = Math.max(19, elevation - height * 0.52);
           const branchLength = Math.hypot(reach * 0.76, rise);
-          branches.push([tree.x + Math.cos(angle) * reach * 0.38, elevation - rise * 0.53,
+          branches.push([tree.x + Math.cos(angle) * reach * 0.38, baseHeight + elevation - rise * 0.53,
             tree.y + Math.sin(angle) * reach * 0.38, radius * 0.36, branchLength, radius * 0.34,
             color, -angle, -Math.atan2(reach * 0.76, rise)]);
         }
-        broadLeaves.push([tree.x + Math.cos(angle) * reach, elevation, tree.y + Math.sin(angle) * reach,
+        broadLeaves.push([tree.x + Math.cos(angle) * reach, baseHeight + elevation, tree.y + Math.sin(angle) * reach,
           tree.size * (0.57 + random() * 0.35), height * (0.10 + random() * 0.06), tree.size * 0.73,
           leaves[(i + Math.floor(tree.turn)) % leaves.length], angle, tilt]);
       }
@@ -296,7 +313,7 @@ function woodland(scene, trees, world, random) {
     for (let i = 0; i < 4; i++) {
       const width = tree.size * (0.76 - i * 0.148);
       const shift = 4 + i * 2;
-      boughs.push([tree.x + Math.cos(tree.turn) * shift, height * (0.55 + i * 0.135), tree.y + Math.sin(tree.turn) * shift,
+      boughs.push([tree.x + Math.cos(tree.turn) * shift, baseHeight + height * (0.55 + i * 0.135), tree.y + Math.sin(tree.turn) * shift,
         width, height * (0.42 - i * 0.036), width * (0.76 + random() * 0.25), needle, tree.turn + i * 0.57, tilt]);
     }
   }
@@ -386,7 +403,7 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
   const gravel = [];
   const stoneColors = stoneTexture ? [0xd1d0c4, 0xbfcbd0, 0xd6c4a2, 0xbbc5bc] : [0x888b83, 0x777f80, 0x948876, 0x727872];
   for (let i = 0; i < 1510; i++) {
-    const x = random() * world.width, z = random() * world.height;
+    const x = world.minX + random() * world.width, z = world.minY + random() * world.height;
     if (trailGap(x, z) < 45 || inLake(x, z)) continue;
     const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
     const color = stoneColors[i % stoneColors.length];
@@ -394,7 +411,7 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
       color, random() * tau, (random() - 0.5) * 0.6]);
   }
   for (let i = 0; i < 630; i++) {
-    const x = random() * world.width;
+    const x = world.minX + random() * world.width;
     const z = pathY(x) + (random() - 0.5) * 117;
     if (inLake(x, z)) continue;
     const size = 0.65 + random() * 2.8;
@@ -471,7 +488,7 @@ function floatingSeeds(scene, world, random) {
   brush.fillRect(0, 0, 32, 32);
   const coordinates = new Float32Array(260 * 3);
   const seeds = Array.from({ length: 260 }, () => [random() * world.width, 10 + random() * 115,
-    random() * world.height, random() * tau, 2.5 + random() * 7]);
+    world.minY + random() * world.height, random() * tau, 2.5 + random() * 7]);
   const geometry = new THREE.BufferGeometry();
   const positions = new THREE.BufferAttribute(coordinates, 3).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute("position", positions);
@@ -482,7 +499,7 @@ function floatingSeeds(scene, world, random) {
   scene.add(dust);
   return (time) => {
     seeds.forEach(([x, y, z, phase, speed], i) => {
-      coordinates[i * 3] = (x + time * speed) % world.width;
+      coordinates[i * 3] = world.minX + (x + time * speed) % world.width;
       coordinates[i * 3 + 1] = y + Math.sin(time * 0.79 + phase) * 8.3;
       coordinates[i * 3 + 2] = z + Math.cos(time * 0.41 + phase) * 12;
     });
@@ -523,7 +540,7 @@ function addLake(scene, outline) {
   return time;
 }
 
-export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, stoneTexture, trailGap, lakeOutline, inLake) {
+export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, lakeOutline, inLake) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
@@ -540,13 +557,11 @@ export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, 
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
-  groundMesh(scene, null, world.width + 8400, world.height + 8400, world.width / 2, world.height / 2, -0.45);
-  terrainMaterial(scene, canvas, world, trees);
-  mountains(scene, world, random);
+  terrainMaterial(scene, canvas, world, surroundings, trees);
   const groundProps = new THREE.Group();
   groundProps.userData.tiles = new Map();
   scene.add(groundProps);
-  woodland(groundProps, trees, world, random);
+  woodland(groundProps, trees, world, surroundings, random);
   understory(groundProps, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake);
   const lakeTime = addLake(scene, lakeOutline);
   const moveSeeds = floatingSeeds(scene, world, random);

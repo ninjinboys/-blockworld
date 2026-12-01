@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { randomSequence } from "./wilds.js?v=expanse7";
+import { randomSequence } from "./wilds.js?v=valley8";
 
 const tau = Math.PI * 2;
 const sphere = new THREE.SphereGeometry(1, 16, 10);
