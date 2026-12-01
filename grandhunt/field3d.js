@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=frontier10";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=ember11";
-import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=trunk13";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=crest14";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);

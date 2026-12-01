@@ -252,6 +252,7 @@ export function buildEmberjaw(scene, details) {
   for (const [i, rings] of tailCoat.entries()) addCoat(tail[i], bristle, plume, rings, ...tailPoints[i], random);
 
   const head = group(neck, 33, 47, 0);
+  head.scale.set(0.71, 0.74, 0.74);
   const ellipsoid = (parent, material, x, y, z, sx, sy, sz) =>
     part(parent, sphere, material, x, y, z, sx, sy, sz);
   const skull = [
