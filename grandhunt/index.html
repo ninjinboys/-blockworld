@@ -4,14 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#121810">
-  <meta name="description" content="平原と森で枝角獣を追う狩猟アクション。">
+  <meta name="description" content="平原と森で枝角獣を追う3D狩猟アクション。">
   <title>グランドハント｜Grand Hunt</title>
-  <link rel="stylesheet" href="style.css?v=field3">
-  <script src="game.js?v=field3" defer></script>
+  <link rel="stylesheet" href="style.css?v=3d1">
+  <script src="game.js?v=3d1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハント">
-    <canvas id="field" aria-label="平原と森の狩猟フィールド" tabindex="-1"></canvas>
+    <canvas id="field" aria-label="平原と森の3D狩猟フィールド" tabindex="-1"></canvas>
+    <canvas id="field-effects" aria-hidden="true"></canvas>
     <section id="hud" class="hud" hidden aria-label="狩猟情報">
       <div class="hunter">
         <div class="hunter-head"><span class="diamond"></span><strong>狩人</strong><span id="health-number">100 / 100</span></div>
@@ -38,11 +39,8 @@
       </div>
     </section>
     <div id="screen-controls" class="screen-controls" hidden>
-      <div class="move-pad" role="group" aria-label="移動">
-        <button type="button" data-direction="left" aria-label="左に移動">←</button>
-        <button type="button" data-direction="up" aria-label="上に移動">↑</button>
-        <button type="button" data-direction="down" aria-label="下に移動">↓</button>
-        <button type="button" data-direction="right" aria-label="右に移動">→</button>
+      <div id="move-stick" class="move-stick" role="group" aria-label="移動スティック">
+        <span id="stick-knob" aria-hidden="true"></span>
       </div>
       <div class="screen-actions" role="group" aria-label="戦闘操作">
         <button type="button" id="screen-guard" aria-label="盾を構える（長押し）"><span>盾</span><small>長押し</small></button>
@@ -61,7 +59,8 @@
             <div><span>狩猟依頼</span><strong>枝角獣の討伐</strong><small>風渡りの平原・深緑の森</small></div>
           </div>
           <button id="start" class="primary">狩りに出る</button>
-          <p class="screen-guide">画面下の矢印とボタンで操作できます</p>
+          <p class="screen-guide">スティックで移動、フィールドをドラッグして視点を回す</p>
+          <p id="load-status" class="load-status" role="status" hidden></p>
           <div class="cover-controls">
             <span><kbd>WASD</kbd> / <kbd>矢印</kbd> 移動</span><span><kbd>J</kbd> 攻撃</span><span><kbd>Space</kbd> 回避</span><span><kbd>K</kbd> 盾</span>
           </div>
