@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=frontier10";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=ember11";
-import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=ember11";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=cinder12";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -59,54 +59,151 @@ function groundEffects(scene, fire) {
   return { warning, warningMaterial, sweep, fireCone, slash, prints, sparks };
 }
 
-function fireEffects(scene) {
+const fireBillboard = new THREE.PlaneGeometry(1, 1);
+
+function breathTexture(smoke) {
   const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 64;
-  const brush = canvas.getContext("2d");
-  const falloff = brush.createRadialGradient(32, 32, 2, 32, 32, 31);
-  falloff.addColorStop(0, "#ffffffff");
-  falloff.addColorStop(0.34, "#fff7cea8");
-  falloff.addColorStop(0.72, "#faae4947");
-  falloff.addColorStop(1, "#cc260000");
-  brush.fillStyle = falloff;
-  brush.fillRect(0, 0, 64, 64);
+  canvas.width = canvas.height = 96;
+  const ctx = canvas.getContext("2d");
+  const stamp = (x, y, radius, center, middle) => {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    glow.addColorStop(0, center);
+    glow.addColorStop(0.65, middle);
+    glow.addColorStop(1, "#ffffff00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 96, 96);
+  };
+  if (smoke) {
+    stamp(48, 48, 45, "#5a483f70", "#7e72662e");
+    for (let i = 0; i < 11; i++) {
+      const angle = i * 2.39996, ring = 12 + i;
+      stamp(48 + Math.cos(angle) * ring, 48 + Math.sin(angle) * ring, 12 + i,
+        i % 3 ? "#76655c55" : "#4139305b", "#6b493318");
+    }
+  } else {
+    stamp(48, 48, 42, "#fffffff8", "#ff781950");
+    stamp(34, 51, 29, "#fffffff0", "#ffb45c5d");
+    stamp(64, 44, 22, "#ffe1a2e0", "#fb632858");
+    stamp(60, 62, 17, "#ffba57ba", "#fd45292d");
+  }
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-  const flame = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, 57);
-  flame.frustumCulled = false;
-  flame.visible = false;
-  scene.add(flame);
-  return flame;
+  return map;
 }
 
-function updateFlame(flame, beast, time, cam, matrix, color) {
-  flame.visible = beast.phase === "fire";
-  if (!flame.visible) return;
-  const { start, reach, spread } = beast.quest.fire;
-  const forwardX = Math.cos(beast.angle), forwardZ = Math.sin(beast.angle);
+function fireEffects(scene) {
+  const particles = (geometry, material, count) => {
+    const mesh = new THREE.InstancedMesh(geometry, material, count);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const flame = particles(fireBillboard, new THREE.MeshBasicMaterial({
+    map: breathTexture(false), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  }), 43);
+  const smoke = particles(fireBillboard, new THREE.MeshBasicMaterial({
+    map: breathTexture(true), transparent: true, depthWrite: false, opacity: 0.69,
+  }), 18);
+  const embers = particles(rock, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 27);
+  flame.renderOrder = 13;
+  smoke.renderOrder = 12;
+  const glow = new THREE.PointLight(0xff6d2e, 0, 244, 1);
+  scene.add(glow);
+  return { flame, smoke, embers, glow, source: new THREE.Vector3() };
+}
+
+function updateFlame(effects, monster, beast, time, cam, matrix, tint) {
+  const { flame, smoke, embers, glow, source } = effects;
+  const firing = beast.phase === "fire";
+  const heating = beast.phase === "fireWindup";
+  const fade = beast.kind === "ember" ? beast.fireAfterglow / 0.48 : 0;
+  const cooling = fade > 0;
+  flame.visible = firing;
+  smoke.visible = firing || cooling;
+  embers.visible = firing || cooling || heating;
+  glow.intensity = 0;
+  if (!embers.visible) return;
+
+  const { start, reach, spread, windup } = beast.quest.fire;
+  const heat = heating ? Math.max(0, 1 - beast.timer / windup) : 0;
   const length = beast.fireProgress * reach;
-  for (let i = 0; i < flame.count; i++) {
-    const pulse = (i * 0.618 + time * (1.8 + i % 4 * 0.24)) % 1;
-    const distance = length * pulse;
-    const core = i < 23;
-    const side = Math.sin(i * 24.3 + time * 13) * distance * (core ? 0.07 : Math.tan(spread) * 0.83);
-    const size = (core ? 21 : 16) + (core ? 30 : 46) * pulse;
-    const height = THREE.MathUtils.lerp(90, 28, distance / reach) + Math.sin(i * 5.76 + time * 17) * (7 + 19 * pulse);
-    matrix.position.set(beast.x + forwardX * (start + distance) - forwardZ * side,
-      height, beast.y + forwardZ * (start + distance) + forwardX * side);
-    matrix.quaternion.copy(cam.quaternion);
-    matrix.rotateZ(Math.sin(i * 7.25 + time * 9) * 2);
-    matrix.scale.set(size * (1 + pulse * 0.84), size, 1);
-    matrix.updateMatrix();
-    flame.setMatrixAt(i, matrix.matrix);
-    flame.setColorAt(i, color.setHex(core ? (i % 3 ? 0xffcd65 : 0xff882b) : (i % 3 ? 0xf24a12 : 0xff8b2c)));
+  const forwardX = Math.cos(beast.angle), forwardZ = Math.sin(beast.angle);
+  monster.nozzle.getWorldPosition(source);
+  glow.position.copy(source);
+  glow.position.x += forwardX * (firing ? 27 : 5);
+  glow.position.z += forwardZ * (firing ? 27 : 5);
+  glow.intensity = (firing ? 315 + Math.sin(time * 35) * 72 : heating ? 125 * heat ** 2 : fade * 30);
+
+  function place(distance, width, height, attach) {
+    const x = beast.x + forwardX * (start + distance) - forwardZ * width;
+    const z = beast.y + forwardZ * (start + distance) + forwardX * width;
+    matrix.position.set(THREE.MathUtils.lerp(x, source.x, attach), height, THREE.MathUtils.lerp(z, source.z, attach));
   }
-  flame.instanceMatrix.needsUpdate = true;
-  flame.instanceColor.needsUpdate = true;
+  if (firing) {
+    for (let i = 0; i < flame.count; i++) {
+      const pulse = (i * 0.618 + time * (2.2 + i % 4 * 0.15)) % 1;
+      const distance = length * pulse;
+      const taper = distance / reach;
+      const core = i < 24;
+      const jitter = Math.sin(i * 24.3 + time * 16);
+      const width = jitter * distance * (core ? 0.055 : Math.tan(spread) * 0.53);
+      const height = THREE.MathUtils.lerp(source.y, 20, taper) + Math.sin(i * 5.76 + time * 20) * (3 + 13 * taper);
+      place(distance, width, height, Math.max(0, 1 - distance / 75));
+      const size = (core ? 10 : 14) + taper * (core ? 29 : 49);
+      matrix.quaternion.copy(cam.quaternion);
+      matrix.rotateZ(jitter);
+      matrix.scale.set(size * (1.6 + taper * 0.52), size, 1);
+      matrix.updateMatrix();
+      flame.setMatrixAt(i, matrix.matrix);
+      flame.setColorAt(i, tint.setHex(core ? (i % 4 ? 0xffb048 : 0xffe490) : (i % 3 ? 0xd23e0b : 0xfa6418)));
+    }
+    flame.instanceMatrix.needsUpdate = true;
+    flame.instanceColor.needsUpdate = true;
+  }
+  if (smoke.visible) {
+    smoke.material.opacity = firing ? 0.63 : fade * 0.56;
+    for (let i = 0; i < smoke.count; i++) {
+      const p = (i * 0.725 + (firing ? time : time + beast.fireAfterglow) * 0.81) % 1;
+      const distance = length * (0.49 + p * 0.49);
+      const drift = firing ? 0 : (1 - fade) * 47;
+      const side = Math.sin(i * 14.33 + time * 4) * (12 + distance * 0.19 + drift);
+      place(distance, side, 43 + p * 64 + drift, 0);
+      matrix.quaternion.copy(cam.quaternion);
+      matrix.rotateZ(i * 0.84 + time * 0.2);
+      matrix.scale.setScalar(21 + p * 48 + drift * 0.8);
+      matrix.updateMatrix();
+      smoke.setMatrixAt(i, matrix.matrix);
+    }
+    smoke.instanceMatrix.needsUpdate = true;
+  }
+
+  embers.count = heating ? Math.floor(heat * 13) : 27;
+  for (let i = 0; i < embers.count; i++) {
+    const p = (i * 0.618 + time * (1.5 + 0.11 * (i % 5))) % 1;
+    const distance = length * (0.19 + p * 0.8);
+    const swirl = Math.sin(i * 14.7 + time * 10);
+    if (heating) {
+      matrix.position.copy(source);
+      matrix.position.x += forwardX * (5 + p * 32) - forwardZ * swirl * p * 15;
+      matrix.position.z += forwardZ * (5 + p * 32) + forwardX * swirl * p * 15;
+      matrix.position.y += p * (15 + p * 23);
+    } else {
+      place(distance, swirl * distance * 0.196, THREE.MathUtils.lerp(source.y, 30, distance / reach) + p * p * 50, 0);
+    }
+    const size = (0.7 + (i % 4) * 0.31) * (cooling && !firing ? fade : 1 - p * 0.51);
+    matrix.rotation.set(i, time * 4.5, swirl);
+    matrix.scale.set(size * 2.25, size, size);
+    matrix.updateMatrix();
+    embers.setMatrixAt(i, matrix.matrix);
+    embers.setColorAt(i, tint.setHex(i % 3 ? 0xff7d28 : 0xffbc66));
+  }
+  embers.instanceMatrix.needsUpdate = true;
+  if (embers.count) embers.instanceColor.needsUpdate = true;
 }
 
-function updateModels(hunter, branch, ember, shade, player, beast, time) {
+function updateModels(hunter, branch, ember, shade, player, beast, time, dt) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
   const step = time * 13.8;
@@ -130,7 +227,7 @@ function updateModels(hunter, branch, ember, shade, player, beast, time) {
   const isEmber = beast.kind === "ember";
   branch.root.visible = !isEmber;
   ember.root.visible = isEmber;
-  if (isEmber) poseEmberjaw(ember, beast, time);
+  if (isEmber) poseEmberjaw(ember, beast, time, dt);
   else poseBranchBeast(branch, beast, time);
   shade.hunter.position.set(player.x, 0.18, player.y);
   shade.hunter.rotation.y = -player.angle;
@@ -366,10 +463,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
-      updateModels(hunter, branch, ember, shade, player, beast, fieldTime);
+      updateModels(hunter, branch, ember, shade, player, beast, fieldTime, dt);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
       positionCamera(player, camera, shake, dt);
-      updateFlame(flame, beast, fieldTime, cam, transform, tint);
+      updateFlame(flame, ember, beast, fieldTime, cam, transform, tint);
       transform.quaternion.identity();
       wilds.update(cam, player, beast, fieldTime);
       shadowTime += dt;

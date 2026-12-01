@@ -47,7 +47,7 @@ const quests = {
     name: "灰喉竜", location: "西の大草原", maxHealth: 225,
     sections: [[-216, 10], [-166, 14], [-113, 20], [-33, 35], [-21, 24, -30, "leftLeg"],
       [-21, 24, 30, "rightLeg"], [33, 29], [75, 27, 0, "throat"], [111, 22, 0, "throat"]],
-    fire: { start: 122, reach: 292, spread: 0.28 },
+    roarDuration: 0.92, fire: { start: 122, reach: 292, spread: 0.28, windup: 1.34, duration: 0.73 },
     reward: "灰喉竜の牙 ×1・灰羽 ×2",
     advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
   },
@@ -517,7 +517,7 @@ function startHunt() {
     kind, quest, x: beastX, y: beastY, angle, health: quest.maxHealth, phase: "idle",
     timer: 0, seen: false, fled: false, hit: 0, tagged: false,
     attackCount: 0, turn: 1, pace: 0, enraged: false,
-    legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0,
+    legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
   };
   elapsed = 0;
   camera.yaw = 0;
@@ -607,6 +607,33 @@ function note(frequency, duration, type, volume, delay = 0, end = frequency) {
   oscillator.connect(gain).connect(audio.destination);
   oscillator.start(at);
   oscillator.stop(at + duration);
+}
+
+let breathNoise;
+function fireSound(released) {
+  if (!soundOn || audio?.state !== "running") return;
+  if (!breathNoise) {
+    breathNoise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+    const samples = breathNoise.getChannelData(0);
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+  }
+  const now = audio.currentTime;
+  const duration = released ? 0.71 : 0.88;
+  const source = audio.createBufferSource();
+  const filter = audio.createBiquadFilter();
+  const envelope = audio.createGain();
+  source.buffer = breathNoise;
+  filter.type = "lowpass";
+  filter.Q.value = 0.65;
+  filter.frequency.setValueAtTime(released ? 1550 : 170, now);
+  filter.frequency.exponentialRampToValueAtTime(released ? 165 : 850, now + duration);
+  envelope.gain.setValueAtTime(0.001, now);
+  envelope.gain.exponentialRampToValueAtTime(released ? 0.32 : 0.17, now + (released ? 0.055 : 0.54));
+  envelope.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  source.connect(filter).connect(envelope).connect(audio.destination);
+  source.start(now);
+  source.stop(now + duration);
+  note(released ? 102 : 48, duration, "triangle", released ? 0.13 : 0.055, 0, released ? 39 : 115);
 }
 
 function moveDirection() {
@@ -848,9 +875,8 @@ function hitEmberjaw(section, exposed) {
   return 20;
 }
 
-const fireDuration = 0.73;
-
 function updateEmberjaw(dt, dist) {
+  const fire = beast.quest.fire;
   const recover = (time) => {
     beast.phase = "recover";
     beast.timer = time;
@@ -858,8 +884,19 @@ function updateEmberjaw(dt, dist) {
   switch (beast.phase) {
     case "idle":
       if (dist < 340) {
+        beast.phase = "roar";
+        beast.timer = beast.quest.roarDuration;
+        shake = Math.max(shake, 0.19);
+        burst(beast.x, beast.y, 12, "#b29a72", 80);
+        note(67, 0.67, "sawtooth", 0.083, 0.07, 38);
+        note(112, 0.53, "triangle", 0.10, 0.12, 54);
+      }
+      break;
+    case "roar":
+      aimBeast(player, 3.2, dt);
+      if (beast.timer <= 0) {
         beast.phase = "approach";
-        beast.timer = 0.5;
+        beast.timer = 0.18;
       }
       break;
     case "approach": {
@@ -868,9 +905,10 @@ function updateEmberjaw(dt, dist) {
         const useFire = beast.enraged && beast.attackCount % 3 === 0;
         beast.attackCount++;
         beast.phase = useFire ? "fireWindup" : gap < 46 ? "biteWindup" : "windup";
-        beast.timer = useFire ? 1.34 : beast.phase === "biteWindup" ? 0.64 : 0.93;
+        beast.timer = useFire ? fire.windup : beast.phase === "biteWindup" ? 0.64 : 0.93;
         beast.tagged = false;
-        note(useFire ? 142 : 80, 0.49, "triangle", 0.13, 0, useFire ? 216 : 47);
+        if (useFire) fireSound(false);
+        else note(80, 0.49, "triangle", 0.13, 0, 47);
       } else if (gap > 39) steerWalkBeast(player, beast.enraged ? 152 : 126, dt);
       else aimBeast(player, 4.3, dt);
       break;
@@ -878,14 +916,17 @@ function updateEmberjaw(dt, dist) {
     case "biteWindup":
     case "windup":
     case "fireWindup": {
-      const fire = beast.phase === "fireWindup";
-      if (beast.timer > (fire ? 0.60 : 0.30)) aimBeast(player, 7.8, dt);
+      const breathe = beast.phase === "fireWindup";
+      if (beast.timer > (breathe ? 0.60 : 0.30)) aimBeast(player, 7.8, dt);
       if (beast.timer > 0) break;
       const bite = beast.phase === "biteWindup";
-      beast.phase = fire ? "fire" : bite ? "bite" : "charge";
-      beast.timer = fire ? fireDuration : bite ? 0.24 : 0.54;
-      if (fire) beast.fireProgress = 0;
-      note(fire ? 213 : 110, fire ? 0.44 : 0.21, "triangle", 0.14, 0, fire ? 72 : 44);
+      beast.phase = breathe ? "fire" : bite ? "bite" : "charge";
+      beast.timer = breathe ? fire.duration : bite ? 0.24 : 0.54;
+      if (breathe) {
+        beast.fireProgress = 0;
+        shake = Math.max(shake, Math.max(0, 1 - dist / 660) * 0.22);
+        fireSound(true);
+      } else note(110, 0.21, "triangle", 0.14, 0, 44);
       break;
     }
     case "bite":
@@ -909,12 +950,15 @@ function updateEmberjaw(dt, dist) {
       break;
     }
     case "fire": {
-      const { start, reach, spread } = beast.quest.fire;
+      const { start, reach, spread, duration } = fire;
       const mouth = { x: beast.x + Math.cos(beast.angle) * start, y: beast.y + Math.sin(beast.angle) * start };
-      beast.fireProgress = Math.min(1, (1 - beast.timer / fireDuration) * 2.65);
+      beast.fireProgress = Math.min(1, (1 - beast.timer / duration) * 2.65);
       const length = beast.fireProgress * reach;
       if (distance(mouth, player) <= length && Math.abs(angleDelta(direction(mouth, player), beast.angle)) < spread) hurtPlayer(37);
-      if (beast.timer <= 0) recover(1.62);
+      if (beast.timer <= 0) {
+        beast.fireAfterglow = 0.48;
+        recover(1.62);
+      }
       break;
     }
     case "flee":
@@ -945,6 +989,7 @@ function updateBeast(dt) {
   const dist = distance(player, beast);
   if (dist < 365) beast.seen = true;
   if (beast.kind === "ember") {
+    beast.fireAfterglow = Math.max(0, beast.fireAfterglow - dt);
     updateEmberjaw(dt, dist);
     return;
   }
@@ -1077,7 +1122,7 @@ function update(dt) {
 }
 
 const phaseLabels = {
-  windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり",
+  windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり", roar: "咆哮",
   biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
 };
 
@@ -1256,7 +1301,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=ember11");
+    const { createHuntScene } = await import("./field3d.js?v=cinder12");
     scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
     fit();
     status.hidden = true;
