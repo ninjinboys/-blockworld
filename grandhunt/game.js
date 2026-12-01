@@ -1,6 +1,7 @@
 "use strict";
 
 const byId = (id) => document.getElementById(id);
+const stage = byId("game");
 const canvas = byId("field");
 const ctx = canvas.getContext("2d");
 const mapCanvas = byId("map");
@@ -176,14 +177,27 @@ function paintTerrain() {
 paintTerrain();
 
 function fit() {
+  const viewport = window.visualViewport;
+  if (viewport?.width > 0 && viewport.height > 0) {
+    stage.style.setProperty("--viewport-width", viewport.width + "px");
+    stage.style.setProperty("--viewport-height", viewport.height + "px");
+    stage.style.setProperty("--viewport-left", viewport.offsetLeft + "px");
+    stage.style.setProperty("--viewport-top", viewport.offsetTop + "px");
+  }
   view.width = canvas.clientWidth;
   view.height = canvas.clientHeight;
   view.ratio = Math.min(devicePixelRatio || 1, 2);
-  view.scale = clamp(view.width / 1060, 0.82, 1.35);
-  canvas.width = Math.round(view.width * view.ratio);
-  canvas.height = Math.round(view.height * view.ratio);
+  const fieldWidth = clamp(650 + view.width * 0.55, 850, 1200);
+  const zoom = Math.min(view.width / fieldWidth, view.height / 600, 1.35);
+  view.scale = Math.max(0.34, view.width / (world.width + 220), zoom);
+  const width = Math.round(view.width * view.ratio);
+  const height = Math.round(view.height * view.ratio);
+  if (canvas.width !== width) canvas.width = width;
+  if (canvas.height !== height) canvas.height = height;
 }
 window.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("resize", fit);
+window.visualViewport?.addEventListener("scroll", fit);
 fit();
 
 function clearInput() {
@@ -639,6 +653,7 @@ function drawGrass() {
     const { x, y, height, tone, phase } = plant;
     const monsterDist = Math.hypot(x - beast.x, y - beast.y);
     const playerDist = Math.hypot(x - player.x, y - player.y);
+    if (view.scale < 0.65 && phase > 3.5 && monsterDist >= 90 && playerDist >= 39) continue;
     const bend = monsterDist < 90 ? (x - beast.x) * (90 - monsterDist) * 0.009 :
       playerDist < 39 ? (x - player.x) * (39 - playerDist) * 0.02 : 0;
     const wind = Math.sin(fieldTime * 2 + phase) * height * 0.2 + bend;
@@ -739,6 +754,13 @@ function drawPlayer() {
   ctx.save();
   ctx.translate(player.x, player.y);
   ctx.rotate(player.angle);
+  if (view.scale < 0.65) {
+    ctx.beginPath();
+    ctx.ellipse(0, 1, 24, 17, 0, 0, tau);
+    ctx.strokeStyle = "#f4e8b4b0";
+    ctx.lineWidth = 1 / view.scale;
+    ctx.stroke();
+  }
   if (rolling) ctx.scale(0.78, 0.86);
   if (player.hurt > 0 && !player.guard && Math.sin(player.hurt * 50) > 0) ctx.globalAlpha = 0.56;
   ellipse(ctx, -3, 5, 21, 13, "#18201880");
@@ -849,7 +871,9 @@ function drawWarning() {
 function drawMarker() {
   if (beast.seen && beast.phase !== "flee") return;
   const x = clamp((beast.x - view.x) * view.scale, 24, view.width - 24);
-  const y = clamp((beast.y - view.y) * view.scale - 53, 148, view.height - 135);
+  const top = Math.min(122, view.height * 0.28);
+  const bottom = Math.min(105, view.height * 0.24);
+  const y = clamp((beast.y - view.y - 75) * view.scale, top, view.height - bottom);
   const bump = Math.sin(fieldTime * 3.5) * 3;
   ctx.save();
   ctx.translate(x, y + bump);
@@ -883,13 +907,41 @@ function drawMiniMap() {
   map.restore();
 }
 
+function cameraOrigin(position, visibleLength, worldLength) {
+  if (visibleLength >= worldLength) return (worldLength - visibleLength) / 2;
+  return clamp(position - visibleLength / 2, 0, worldLength - visibleLength);
+}
+
+function drawLandscape(width, height) {
+  // Extend the scenery around the playable field when the camera reaches beyond its edges.
+  const lastColumn = Math.ceil((view.x + width) / world.width);
+  const lastRow = Math.ceil((view.y + height) / world.height);
+  for (let row = Math.floor(view.y / world.height); row < lastRow; row++) {
+    for (let column = Math.floor(view.x / world.width); column < lastColumn; column++) {
+      const flipX = column % 2 !== 0;
+      const flipY = row % 2 !== 0;
+      ctx.save();
+      ctx.translate((column + Number(flipX)) * world.width, (row + Number(flipY)) * world.height);
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ctx.drawImage(terrain, 0, 0);
+      if (row || column) {
+        ctx.fillStyle = "#18241955";
+        ctx.fillRect(0, 0, world.width, world.height);
+      }
+      ctx.restore();
+    }
+  }
+}
+
 function draw() {
   if (state === "title" || !player) return;
   const width = view.width;
   const height = view.height;
   const scale = view.scale;
-  view.x = clamp(player.x - width / scale / 2, 0, Math.max(0, world.width - width / scale));
-  view.y = clamp(player.y - height / scale / 2, 0, Math.max(0, world.height - height / scale));
+  const fieldWidth = width / scale;
+  const fieldHeight = height / scale;
+  view.x = cameraOrigin(player.x, fieldWidth, world.width);
+  view.y = cameraOrigin(player.y, fieldHeight, world.height);
   ctx.setTransform(view.ratio, 0, 0, view.ratio, 0, 0);
   ctx.fillStyle = "#202b1f";
   ctx.fillRect(0, 0, width, height);
@@ -897,7 +949,7 @@ function draw() {
   if (shake > 0) ctx.translate((Math.random() - 0.5) * shake * 23, (Math.random() - 0.5) * shake * 23);
   ctx.scale(scale, scale);
   ctx.translate(-view.x, -view.y);
-  ctx.drawImage(terrain, 0, 0);
+  drawLandscape(fieldWidth, fieldHeight);
   drawTracks();
   drawGrass();
   drawWarning();
@@ -915,9 +967,9 @@ function draw() {
   ctx.globalAlpha = 1;
   for (const label of floaters) {
     ctx.globalAlpha = Math.min(1, label.time * 3);
-    ctx.font = "bold 18px sans-serif";
+    ctx.font = "bold " + Math.max(18, 12 / scale) + "px sans-serif";
     ctx.textAlign = "center";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = Math.max(3, 2 / scale);
     ctx.strokeStyle = "#242820";
     ctx.strokeText(label.text, label.x, label.y);
     ctx.fillStyle = label.color;
