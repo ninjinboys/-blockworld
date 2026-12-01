@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { detailedSurface, group, loft, part, swept } from "./models.js?v=sinew15";
+import { detailedSurface, group, loft, part, swept } from "./models.js?v=hide16";
 import { randomSequence } from "./wilds.js?v=frontier10";
 
 const sphere = new THREE.SphereGeometry(1, 18, 12);
@@ -20,7 +20,18 @@ const profile = [
   [61,150,26,24],[72,151,24,23],[84,152,22,21],[95,153,16,16],[104,152,6,8],
 ];
 
-function hideGeometry(sections, sides, contour, colors, trunk = false) {
+function smoothLoftSeam(geometry, sides) {
+  const normals = geometry.getAttribute("normal");
+  const smooth = new THREE.Vector3(), other = new THREE.Vector3();
+  for (let first = 0; first < normals.count; first += sides + 1) {
+    const last = first + sides;
+    smooth.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize();
+    normals.setXYZ(first, smooth.x, smooth.y, smooth.z);
+    normals.setXYZ(last, smooth.x, smooth.y, smooth.z);
+  }
+}
+
+function hideGeometry(sections, sides, contour, colors, textureLength, trunk = false) {
   const geometry = loft(sections, sides, contour);
   const [dark, middle, pale] = colors.map(color => new THREE.Color(color));
   const tint = new THREE.Color();
@@ -50,17 +61,19 @@ function hideGeometry(sections, sides, contour, colors, trunk = false) {
         tint.multiplyScalar(1 + pleat * 3.5);
       }
       values.push(tint.r, tint.g, tint.b);
-      uv.setX(i, (x - sections[0][0]) / 137);
+      uv.setX(i, (x - sections[0][0]) / textureLength);
     }
   }
   if (trunk) geometry.computeVertexNormals();
+  smoothLoftSeam(geometry, sides);
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(values, 3));
   return geometry;
 }
 
 function buildTrunk(body, finish) {
   const sides = 32;
-  const geometry = hideGeometry(profile, sides, 0.9, [0x3b3942, 0xae8b8d, 0xe0bab2], true);
+  const length = profile.at(-1)[0] - profile[0][0];
+  const geometry = hideGeometry(profile, sides, 0.9, [0x3b3942, 0xae8b8d, 0xe0bab2], length, true);
   const mesh = new THREE.SkinnedMesh(geometry, finish);
   body.add(mesh);
   mesh.castShadow = true;
@@ -228,12 +241,13 @@ function buildLeg(body, side, hide, feetSkin, nails) {
       tint.copy(muscle).lerp(hip, upper * 0.89).lerp(shank, dark);
       tint.multiplyScalar(0.96 + 0.065 * muscleLine * belly + Math.sin(a + 1) * 0.03);
       colors.push(tint.r, tint.g, tint.b);
-      uv.setX(i, depth / 104);
+      uv.setX(i, depth / 113);
       indices.push(0, 1, 2, 3);
       weights.push(1 - kneeBlend, kneeBlend - heelBlend, heelBlend - footBlend, footBlend);
     }
   }
   geometry.computeVertexNormals();
+  smoothLoftSeam(geometry, sides);
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(indices, 4));
   geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(weights, 4));
@@ -284,14 +298,14 @@ function mouthCorner(head, material, side) {
     const c = Math.cos(angle), s = Math.sin(angle);
     for (let i = 0; i <= columns; i++) {
       const t = i / columns;
-      const topX = -1 + 35 * t, topY = -10 - 10 * t;
-      const localX = -3 + 38 * t, localY = -5 - 2.6 * t;
+      const topX = -4 + 32 * t, topY = -12 - 10 * t;
+      const localX = -5 + 34 * t, localY = -5 - 2.6 * t;
       const bottomX = 2 + localX * c - localY * s;
       const bottomY = -19 + localX * s + localY * c;
       for (let row = 0; row < 3; row++) {
         const v = row * 0.5;
         positions.setXYZ(3 * i + row, THREE.MathUtils.lerp(topX, bottomX, v) - (row === 1 ? 3.5 * t : 0),
-          THREE.MathUtils.lerp(topY, bottomY, v), side * (21 + 5 * Math.sin(Math.PI * t * 0.87) - 2 * v));
+          THREE.MathUtils.lerp(topY, bottomY, v), side * (25 + 4 * Math.sin(Math.PI * t) - 2 * v));
       }
     }
     positions.needsUpdate = true;
@@ -299,17 +313,60 @@ function mouthCorner(head, material, side) {
   };
 }
 
+function skullGeometry() {
+  // The broad temples narrow into the muzzle. Extra sections around the eye
+  // and nostril let the side of the skull sink into those openings.
+  const sections = [
+    [-25,2,14,17],[-20,4,21,23],[-14,7,27,29],[-7,8,29,33],
+    [0,8,29,35],[7,8,29,37],[13,8,29,38],[19,8,29,37],[24,6,27,35],
+    [30,3,25,32],[37,1,23,27],[45,0,22,24],[56,-1,21,22],
+    [66,0,21,22],[73,1,21,22],[79,1,21,21],[83,0,20,19],
+    [86,-1,18,17],[88,-2,15,14],[89.5,-3,9,10],[90,-5,4,5],[90.5,-7,0.3,0.4],
+  ];
+  const sides = 48;
+  const geometry = hideGeometry(sections, sides, 0.70, [0x867477, 0xbb9894, 0xd7afa5], 122);
+  const positions = geometry.getAttribute("position");
+  const colors = geometry.getAttribute("color");
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
+    const socket = ((x - 18) / 10) ** 2 + ((y - 14 + (x - 18) * 0.16) / 8) ** 2;
+    const cheek = ((x - 1) / 14) ** 2 + ((y + 1) / 12) ** 2;
+    const muzzle = ((x - 52) / 24) ** 2 + ((y - 5 + (x - 40) * 0.14) / 13) ** 2;
+    const nostril = ((x - 78) / 8) ** 2 + ((y - 5 + (x - 78) * 0.08) / 4.2) ** 2;
+    const brow = ((x - 17) / 14) ** 2 + ((y - 23 + (x - 15) * 0.25) / 4.7) ** 2;
+    const side = THREE.MathUtils.smoothstep(Math.abs(z), 9, 23);
+    const depth = Math.exp(-socket) * 7.2 + Math.exp(-cheek) * 5.2 + Math.exp(-muzzle) * 3.4 + Math.exp(-nostril) * 3;
+    positions.setZ(i, z + Math.sign(z) * (5.8 * Math.exp(-brow) - depth) * side);
+    const shade = 1 - side * (0.37 * Math.exp(-socket) + 0.18 * Math.exp(-cheek) + 0.24 * Math.exp(-nostril));
+    colors.setXYZ(i, colors.getX(i) * shade, colors.getY(i) * shade, colors.getZ(i) * shade);
+  }
+  geometry.computeVertexNormals();
+  smoothLoftSeam(geometry, sides);
+  return geometry;
+}
+
+function skinSurface(color, maps, roughness, relief, vertexColors = false) {
+  const material = detailedSurface(color, maps, maps.map, roughness, relief);
+  material.vertexColors = vertexColors;
+  if (maps.roughnessMap) {
+    material.roughnessMap = maps.roughnessMap;
+    material.roughness = 1;
+  }
+  material.bumpScale = 0.5;
+  return material;
+}
+
 export function buildEmberjaw(scene, details) {
   const root = group(scene);
   const body = group(root);
-  const scales = details.emberhide;
-  const hide = detailedSurface(0xffffff, scales, scales.map, 0.85, 0.67);
-  hide.vertexColors = true;
-  hide.bumpScale = 0.48;
-  const skin = detailedSurface(0xb59393, scales, scales.map, 0.83, 0.73);
-  const dark = detailedSurface(0x57545d, scales, scales.map, 0.84, 0.74);
-  const jawSkin = detailedSurface(0xc6a59b, scales, scales.map, 0.84, 0.74);
-  const scar = detailedSurface(0x735255, scales, scales.map, 0.88, 0.57);
+  const scales = details["ember-scales"];
+  const folds = details["ember-folds"];
+  const hide = skinSurface(0xffffff, details["ember-torso"], 0.79, 1.22, true);
+  const headSkin = skinSurface(0xffffff, scales, 0.73, 1.14, true);
+  const flexSkin = skinSurface(0xffffff, folds, 0.79, 1.19, true);
+  const skin = skinSurface(0xb59393, scales, 0.75, 0.97);
+  const dark = skinSurface(0x57545d, scales, 0.88, 0.92);
+  const jawSkin = skinSurface(0xc6a59b, folds, 0.82, 1.08);
   const nails = detailedSurface(0x5d5c61, details.shale, null, 0.74, 0.58);
   const ivory = new THREE.MeshStandardMaterial({ color: 0xd8c4a4, roughness: 0.66 });
   const mouth = new THREE.MeshStandardMaterial({ color: 0x512922, roughness: 0.84 });
@@ -337,16 +394,12 @@ export function buildEmberjaw(scene, details) {
   head.scale.set(0.71, 0.74, 0.74);
   const ellipsoid = (parent, material, x, y, z, sx, sy, sz) =>
     part(parent, sphere, material, x, y, z, sx, sy, sz);
-  const skull = [
-    [-23,2,13,16],[-16,5,20,22],[-8,6,26,28],[1,6,27,31],[12,5,28,32],[23,3,27,31],
-    [34,0,25,29],[47,-3,23,26],[58,-3,22,23],[68,-3,21,22],[77,-4,19,21],
-    [83,-5,16,19],[87,-6,12,16],[89,-7,8,11],[90,-7,1.5,4],
-  ];
-  part(head, hideGeometry(skull, 32, 0.72, [0x8a767a, 0xc19c99, 0xe1bfb3]), hide, 0, 0, 0, 1, 1, 1);
+  part(head, skullGeometry(), headSkin, 0, 0, 0, 1, 1, 1);
   const jaw = group(head, 2, -19, 0);
   const mandible = [
-    [-10,-1,2,7],[-2,-6,7,17],[8,-9,12,24],[18,-11,14,25],[29,-12,12,24],[42,-13,10,22],
-    [55,-12,8,19],[65,-11,8,17],[75,-9,8,16],[83,-7,7,14],[87,-6,4,11],[89,-6,1,3],
+    [-12,-2,3,10],[-6,-7,8,19],[2,-11,13,25],[12,-11,15,28],[23,-11,13,27],
+    [34,-10,10,23],[46,-10,8,20],[57,-9,7,19],[67,-9,7,18],[76,-9,7,17],
+    [82,-8,6,14],[85,-7,5,11],[87,-7,3,8],[88,-7,0.4,0.6],
   ];
   part(jaw, loft(mandible, 28, 0.79), jawSkin, 0, 0, 0, 1, 1, 1);
   ellipsoid(jaw, mouth, 42, -5.5, 0, 35, 5.4, 19);
@@ -357,36 +410,27 @@ export function buildEmberjaw(scene, details) {
     [-27,-4,4,8],[-18,-8,12,18],[-8,-10,16,21],[4,-10,16,21],
     [17,-8,12,19],[27,-5,9,16],[34,-3,4,8],
   ];
-  part(neck, hideGeometry(dewlap, 26, 0.84, [0x705962,0xa37478,0xc0948b]),
-    hide, 39, 11, 0, 1, 1, 1);
+  part(neck, hideGeometry(dewlap, 26, 0.84, [0x795e63, 0xac8785, 0xc69f99], 128),
+    flexSkin, 39, 11, 0, 1, 1, 1);
   const arms = [];
   const mouthCorners = [-1, 1].map(side => mouthCorner(head, gum, side));
 
   for (const side of [-1, 1]) {
-    // The supraorbital ridge sinks into the skull at both ends.
-    swept(head, skin, [[-13,16,side*21],[-3,20,side*27],[10,19,side*29],
-      [22,16,side*30],[34,10,side*26]], [1.3,3.8,3.7,2.8,0.5], 13);
-    for (let fold = 0; fold < 3; fold++) {
-      const x = fold * 3.6, z = side * (26.5 + fold * 0.65);
-      swept(head, skin, [[x+4,11,z],[x-1,4,z*1.1],[x-6,-4,z*1.03],[x-12,-12,z*0.77]],
-        [0.2,1.8,2.45,0.15], 7);
-    }
-    ellipsoid(head, scar, 18, 12.9, side * 30.1, 7.5, 3.4, 3.0).rotation.z = -0.29;
-    ellipsoid(head, eye, 18.9, 13, side * 32.6, 3.6, 2.0, 1.45).rotation.z = -0.22;
-    ellipsoid(head, black, 19.6, 13, side * 33.85, 1.0, 1.82, 0.42);
-    ellipsoid(head, ivory, 18.0, 13.7, side * 33.85, 0.42, 0.4, 0.28);
-    ellipsoid(head, black, 76.1, 0.2, side * 21, 5.5, 2.56, 1.43).rotation.z = -0.18;
-    swept(head, skin, [[65,2,side*21],[72,3,side*22],[81,2,side*20]], [0.45,2.2,0.32], 7);
-    swept(head, mouth, [[10,-19,side*26],[29,-22,side*26],[47,-23,side*24],
-      [67,-22,side*20],[83,-19,side*13]], [1,3,2.3,1.5,0.2], 8);
-    for (let tooth = 0; tooth < 11; tooth++) {
-      const x = 22 + tooth * 5.85;
-      const z = side * (25.5 - 0.62 * tooth - 0.029 * tooth * tooth);
-      const gumLine = -21.5 + Math.max(0, tooth - 6) * 0.64;
-      const length = tooth === 2 || tooth === 7 ? 13 : 5 + random() * 5.7;
-      swept(head, ivory, [[x,gumLine,z],[x+0.55,gumLine-length*0.5,z],[x-2,gumLine-length,z*0.97]], [2.4,1.6,0.07], 7);
-      if (tooth < 9) swept(jaw, ivory, [[x,-5,z*0.89],[x+1.7,-1,z*0.88],[x-0.3,2.1,z*0.86]],
-        [1.6,0.89,0.07], 5);
+    ellipsoid(head, black, 18.4, 14, side * 30.5, 5.6, 3.5, 1.04).rotation.z = -0.19;
+    ellipsoid(head, eye, 19.1, 14.2, side * 31.25, 3.35, 2.63, 1.12).rotation.z = -0.20;
+    ellipsoid(head, black, 19.6, 14.2, side * 32.28, 1.43, 1.73, 0.21);
+    ellipsoid(head, ivory, 18.8, 15.1, side * 32.27, 0.35, 0.35, 0.15);
+    ellipsoid(head, black, 77.5, 5.2, side * 18.45, 4.7, 1.85, 1.12).rotation.z = -0.28;
+    swept(head, mouth, [[8,-16,side*30],[25,-19,side*29],[43,-21,side*21],
+      [64,-21,side*18],[81,-20,side*12],[86,-19,side*7]], [0.75,2.3,2.6,1.8,1.3,0.1], 8);
+    for (let tooth = 0; tooth < 13; tooth++) {
+      const x = 16 + tooth * 5.6;
+      const z = side * (27.2 - 0.69 * tooth - 0.041 * tooth * tooth);
+      const gumLine = -18.3 - Math.min(tooth * 0.4, 3.3);
+      const length = 4.5 + random() * 2.8 + Math.sin(tooth * Math.PI / 12) * 3.9;
+      swept(head, ivory, [[x,gumLine,z],[x+0.2,gumLine-length*0.47,z],[x-2.7,gumLine-length,z*0.96]], [2.3,1.65,0.06], 7);
+      if (tooth < 11) swept(jaw, ivory, [[x-0.4,-6,z*0.81],[x+1.5,-2.3,z*0.81],[x+0.2,0.1,z*0.78]],
+        [1.75,1.08,0.06], 6);
     }
 
     // Heat shows through shallow folds under the throat as it winds up.
@@ -404,7 +448,7 @@ export function buildEmberjaw(scene, details) {
     arms.push(arm);
   }
 
-  const legs = [-1, 1].map(side => buildLeg(body, side, hide, dark, nails));
+  const legs = [-1, 1].map(side => buildLeg(body, side, flexSkin, dark, nails));
   root.visible = false;
   return { root, body, neck, head, jaw, mouthCorners, throat, eye, ember, legs, arms, tail, nozzle };
 }

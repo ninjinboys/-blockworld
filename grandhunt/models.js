@@ -71,8 +71,8 @@ function surface(color, map, roughness, metalness = 0, bumpScale = 0.8) {
 
 export async function loadBeastTextures() {
   const loader = new THREE.TextureLoader();
-  const load = async (name, suffix, repeats) => {
-    const url = new URL("./assets/" + name + "-" + suffix + ".webp?v=detail6", import.meta.url);
+  const load = async (name, suffix, repeats, version) => {
+    const url = new URL(`./assets/${name}-${suffix}.webp?v=${version}`, import.meta.url);
     const texture = await loader.loadAsync(url.href);
     texture.colorSpace = suffix === "albedo" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -80,11 +80,18 @@ export async function loadBeastTextures() {
     texture.repeat.set(...repeats);
     return texture;
   };
-  const sets = await Promise.all([["hide", [1.65, 2]], ["shale", [0.92, 0.98]], ["emberhide", [1, 1.5]]].map(async ([name, repeats]) => {
-    const [map, normalMap] = await Promise.allSettled([
-      load(name, "albedo", repeats), load(name, "normal", repeats),
-    ]);
-    return [name, { map: map.value || null, normalMap: normalMap.value || null }];
+  const sources = [
+    ["hide", [1.65, 2], "detail6"],
+    ["shale", [0.92, 0.98], "detail6"],
+    ["ember-torso", [1, 1], "hide16"],
+    ["ember-scales", [1, 1], "hide16"],
+    ["ember-folds", [1, 1], "hide16"],
+  ];
+  const sets = await Promise.all(sources.map(async ([name, repeats, version]) => {
+    const layers = [["map", "albedo"], ["normalMap", "normal"]];
+    if (name.startsWith("ember")) layers.push(["roughnessMap", "roughness"]);
+    const textures = await Promise.allSettled(layers.map(([, suffix]) => load(name, suffix, repeats, version)));
+    return [name, Object.fromEntries(layers.map(([key], i) => [key, textures[i].value ?? null]))];
   }));
   return Object.fromEntries(sets);
 }
