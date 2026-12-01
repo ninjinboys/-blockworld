@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=iron5";
-import { buildBeast, buildHunter, group, part } from "./models.js?v=iron5";
+import { buildWilds } from "./wilds.js?v=detail6";
+import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=detail6";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -155,7 +155,8 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export function createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY }) {
+export async function createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY }) {
+  const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -164,10 +165,10 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY);
+  const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY, details.shale.map);
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
-  const monster = buildBeast(scene);
+  const monster = buildBeast(scene, details);
   const marks = groundEffects(scene);
 
   const cam = new THREE.PerspectiveCamera(62, 1, 3, 4200);

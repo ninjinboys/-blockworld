@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { randomSequence } from "./wilds.js?v=iron5";
+import { randomSequence } from "./wilds.js?v=detail6";
 
 const tau = Math.PI * 2;
 const sphere = new THREE.SphereGeometry(1, 16, 10);
@@ -24,17 +24,39 @@ export function part(parent, geometry, finish, x, y, z, sx, sy, sz) {
   return mesh;
 }
 
-function grain(seed, fibers) {
+function grain(seed, finish) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 256;
   const brush = canvas.getContext("2d");
   const random = randomSequence(seed);
-  brush.fillStyle = "#c9c9c9";
+  brush.fillStyle = finish === "leather" ? "#bebdb8" : "#d6d6d4";
   brush.fillRect(0, 0, 256, 256);
+  if (finish === "cloth") {
+    for (let i = -256; i < 512; i += 5) {
+      brush.strokeStyle = i % 10 === 0 ? "#ffffff4e" : "#35343343";
+      brush.lineWidth = 1.2;
+      brush.beginPath();
+      brush.moveTo(i, 0);
+      brush.lineTo(i + 256, 256);
+      brush.stroke();
+    }
+    for (let y = 1; y < 256; y += 4) {
+      brush.fillStyle = "#33333325";
+      brush.fillRect(0, y, 256, 0.8);
+    }
+  }
   for (let i = 0; i < 4100; i++) {
     brush.fillStyle = random() > 0.54 ? "#ffffff4d" : "#302b254f";
-    const length = fibers ? 3 + random() * 15 : 1 + random() * 4.5;
-    brush.fillRect(random() * 256, random() * 256, length, fibers ? 0.75 : 0.7 + random() * 2.2);
+    const x = random() * 256;
+    const y = random() * 256;
+    if (finish === "leather" && i % 3 === 0) {
+      brush.beginPath();
+      brush.ellipse(x, y, 1 + random() * 2.1, 0.5 + random() * 1.15, random() * 2, 0, tau);
+      brush.fill();
+    } else {
+      const length = finish === "metal" ? 2 + random() * 19 : 1 + random() * 5.5;
+      brush.fillRect(x, y, length, finish === "metal" ? 0.7 : 0.67 + random() * 1.43);
+    }
   }
   const result = new THREE.CanvasTexture(canvas);
   result.colorSpace = THREE.SRGBColorSpace;
@@ -45,6 +67,35 @@ function grain(seed, fibers) {
 
 function surface(color, map, roughness, metalness = 0, bumpScale = 0.8) {
   return new THREE.MeshStandardMaterial({ color, map, bumpMap: map, bumpScale, roughness, metalness });
+}
+
+export async function loadBeastTextures() {
+  const loader = new THREE.TextureLoader();
+  const load = async (name, suffix, repeats) => {
+    const url = new URL("./assets/" + name + "-" + suffix + ".webp?v=detail6", import.meta.url);
+    const texture = await loader.loadAsync(url.href);
+    texture.colorSpace = suffix === "albedo" ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    texture.repeat.set(...repeats);
+    return texture;
+  };
+  const sets = await Promise.all([["hide", [1.65, 2]], ["shale", [0.92, 0.98]]].map(async ([name, repeats]) => {
+    const [map, normalMap] = await Promise.allSettled([
+      load(name, "albedo", repeats), load(name, "normal", repeats),
+    ]);
+    return [name, { map: map.value || null, normalMap: normalMap.value || null }];
+  }));
+  return Object.fromEntries(sets);
+}
+
+function detailedSurface(color, maps, fallback, roughness, strength, plate = false) {
+  return new THREE.MeshStandardMaterial({
+    color, map: maps.map || fallback, normalMap: maps.normalMap,
+    bumpMap: maps.normalMap ? null : fallback, bumpScale: 0.9,
+    normalScale: new THREE.Vector2(strength, strength),
+    roughness, metalness: plate ? 0.065 : 0.015,
+  });
 }
 
 function loft(profile, segments = 16, angularPower = 1) {
@@ -123,9 +174,67 @@ function bladeGeometry() {
   mesh.setIndex(indices);
   const flat = mesh.toNonIndexed();
   flat.computeVertexNormals();
+  const vertices = flat.getAttribute("position");
+  const normals = flat.getAttribute("normal");
+  const facesUv = flat.getAttribute("uv");
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i), y = vertices.getY(i), z = vertices.getZ(i);
+    const yFacing = Math.abs(normals.getY(i)), zFacing = Math.abs(normals.getZ(i));
+    if (yFacing > 0.62) facesUv.setXY(i, 0.48 + x * 0.48, 0.53 + z * 0.46);
+    else if (zFacing > Math.abs(normals.getX(i))) facesUv.setXY(i, 0.48 + x * 0.48, 0.43 + y * 0.54);
+    else facesUv.setXY(i, 0.48 + z * 0.49, 0.39 + y * 0.58);
+  }
   return flat;
 }
 const plateGeometry = bladeGeometry();
+
+function surfaceDetails(parent, geometry, finish, details) {
+  const mesh = new THREE.InstancedMesh(geometry, finish, details.length);
+  const transform = new THREE.Object3D();
+  const color = new THREE.Color();
+  for (const [i, detail] of details.entries()) {
+    transform.position.set(...detail.position);
+    transform.scale.set(...detail.scale);
+    transform.quaternion.setFromUnitVectors(up, detail.normal);
+    transform.rotateY(detail.turn || 0);
+    transform.updateMatrix();
+    mesh.setMatrixAt(i, transform.matrix);
+    mesh.setColorAt(i, color.set(detail.color ?? 0xffffff));
+  }
+  mesh.computeBoundingSphere();
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+}
+
+function flankScales(body, profile, finish) {
+  const scales = [];
+  const random = randomSequence(248);
+  for (const side of [-1, 1]) {
+    for (let line = 0; line < 3; line++) {
+      for (let i = 0; i < 11; i++) {
+        const x = -83 + i * 13.2 + line * 3.4 + (random() - 0.5) * 4.9;
+        const start = profile.findIndex(section => section[0] > x) - 1;
+        const [x0, y0, height0, width0] = profile[start];
+        const [x1, y1, height1, width1] = profile[start + 1];
+        const t = (x - x0) / (x1 - x0);
+        const mixed = THREE.MathUtils.lerp;
+        const h = mixed(height0, height1, t), w = mixed(width0, width1, t);
+        const angle = -0.39 + line * 0.207 + random() * 0.08;
+        const lateral = Math.cos(angle) ** 0.81;
+        const elevation = Math.sign(angle) * Math.abs(Math.sin(angle)) ** 0.81;
+        const normal = new THREE.Vector3(0, elevation * w, side * lateral * h).normalize();
+        const size = 0.84 + random() * 0.49;
+        scales.push({
+          position: [x, mixed(y0, y1, t) + h * elevation, side * (w * lateral - 0.45)],
+          scale: [5.9 * size, 2.4 * size, 3.3 * size],
+          normal, turn: side * (0.24 + random() * 0.3),
+          color: [0x9b9490, 0xb0aaa0, 0xb6a797, 0x776f66][Math.floor(random() * 4)],
+        });
+      }
+    }
+  }
+  surfaceDetails(body, plateGeometry, finish, scales);
+}
 
 function bevel(outline, depth, trim) {
   const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -147,14 +256,15 @@ function garment(parent, finish, side) {
 export function buildHunter(scene) {
   const root = group(scene);
   const body = group(root);
-  const clothMap = grain(273, true);
-  const steelMap = grain(773, false);
+  const clothMap = grain(273, "cloth");
+  const leatherMap = grain(458, "leather");
+  const steelMap = grain(773, "metal");
   const linen = surface(0x444847, clothMap, 0.97);
-  const hide = surface(0x49352a, steelMap, 0.91);
+  const hide = surface(0x5b4131, leatherMap, 0.87, 0.02, 0.72);
   const mantleFinish = surface(0x40625b, clothMap, 0.95);
   mantleFinish.side = THREE.DoubleSide;
-  const iron = surface(0x596771, steelMap, 0.51, 0.54, 0.34);
-  const rim = surface(0x89928d, steelMap, 0.49, 0.57, 0.25);
+  const iron = surface(0x69767a, steelMap, 0.52, 0.48, 0.38);
+  const rim = surface(0xa0a59a, steelMap, 0.42, 0.57, 0.3);
   const bronze = surface(0x866e45, steelMap, 0.52, 0.42, 0.2);
   const edge = surface(0xb4c4c9, null, 0.29, 0.68);
 
@@ -174,10 +284,24 @@ export function buildHunter(scene) {
   part(body, sphere, hide, -4, 40, 0, 7.8, 2, 11);
 
   const mantle = group(body, -0.5, 42, 0);
+  const stitches = [];
+  const rivets = [];
+  const stitchFinish = surface(0xb1a38b, null, 0.95);
   for (const side of [-1, 1]) {
     garment(mantle, mantleFinish, side);
     part(body, sphere, hide, -2, 37.2, side * 10.6, 4.1, 5.6, 3.4);
+    for (let stitch = 0; stitch < 7; stitch++) {
+      const t = stitch / 7;
+      stitches.push({ position: [-8.25 - t, -t * 10.05, side * (10.55 + t * 2)],
+        normal: up, scale: [0.27, 0.59, 0.38], turn: side * 0.28 });
+    }
+    for (let row = 0; row < 4; row++) {
+      rivets.push({ position: [-8.3, 54.2 - row * 4.2, side * (7.5 - row * 0.38)],
+        normal: up, scale: [0.82, 0.77, 0.75] });
+    }
   }
+  surfaceDetails(mantle, sphere, stitchFinish, stitches);
+  surfaceDetails(body, sphere, bronze, rivets);
 
   const helm = group(body, 0.5, 66, 0);
   part(helm, sphere, linen, 0, 2, 0, 4.6, 4, 4.6);
@@ -242,25 +366,29 @@ export function buildHunter(scene) {
   return { root, body, legs, knees, arms, mantle, helm };
 }
 
-export function buildBeast(scene) {
+export function buildBeast(scene, details) {
   const root = group(scene);
   const body = group(root);
-  const skinMap = grain(711, true);
-  const rockMap = grain(417, false);
-  const skin = surface(0x574f46, skinMap, 0.94, 0, 0.93);
-  const belly = surface(0x765646, skinMap, 0.97, 0, 1);
-  const joint = surface(0x322e29, skinMap, 0.97, 0, 1);
-  const charcoal = surface(0x454b4b, rockMap, 0.88, 0.05, 1.65);
-  const seam = surface(0x857454, rockMap, 0.82, 0.05, 1.3);
-  const shale = surface(0x777b70, rockMap, 0.87, 0.04, 1.6);
-  const horn = surface(0x8a8067, rockMap, 0.83, 0.01, 1.08);
-  const tip = surface(0xb4a889, rockMap, 0.77, 0.01, 0.8);
+  const skinMap = grain(711, "leather");
+  const rockMap = grain(417, "metal");
+  const skin = detailedSurface(0xc5bbab, details.hide, skinMap, 0.82, 1.45);
+  const belly = detailedSurface(0xa38470, details.hide, skinMap, 0.9, 0.98);
+  const joint = detailedSurface(0x6b645d, details.hide, skinMap, 0.88, 0.81);
+  const scute = detailedSurface(0xcaaf9a, details.hide, skinMap, 0.76, 1.3);
+  const charcoal = detailedSurface(0xa7b2b4, details.shale, rockMap, 0.84, 1.65, true);
+  const seam = detailedSurface(0xbfa284, details.shale, rockMap, 0.8, 1.35, true);
+  const shale = detailedSurface(0xdad6c7, details.shale, rockMap, 0.79, 1.57, true);
+  const horn = surface(0xa89576, rockMap, 0.69, 0.035, 1.28);
+  const tip = surface(0xc5b58e, rockMap, 0.53, 0.025, 0.58);
   const mouth = surface(0x332421, null, 0.71);
+  const pupil = surface(0x1b1713, null, 0.32);
   const eye = new THREE.MeshStandardMaterial({ color: 0xfbc66b, emissive: 0xbb751d, emissiveIntensity: 0.74 });
+  const eyeGlint = new THREE.MeshBasicMaterial({ color: 0xffdf9b });
 
-  part(body, loft([[-115, 49, 1, 2], [-97, 51, 18, 19], [-74, 57, 29, 34], [-42, 59, 31, 39],
-    [-13, 60, 35, 48], [20, 62, 38, 53], [49, 58, 33, 45], [71, 54, 22, 28], [81, 51, 9, 12]], 22, 0.81),
-  skin, 0, 0, 0, 1, 1, 1);
+  const torso = [[-115, 49, 1, 2], [-97, 51, 18, 19], [-74, 57, 29, 34], [-42, 59, 31, 39],
+    [-13, 60, 35, 48], [20, 62, 38, 53], [49, 58, 33, 45], [71, 54, 22, 28], [81, 51, 9, 12]];
+  part(body, loft(torso, 22, 0.81), skin, 0, 0, 0, 1, 1, 1);
+  flankScales(body, torso, scute);
   part(body, loft([[-95, 42, 1, 2], [-65, 41, 15, 27], [-18, 40, 20, 40], [24, 40, 21, 40], [68, 43, 13, 22], [80, 45, 1, 2]], 16),
     belly, 0, 0, 0, 1, 1, 1);
 
@@ -300,6 +428,8 @@ export function buildBeast(scene) {
     part(head, sphere, joint, 24, 6.6, side * 26.6, 8.4, 4.1, 3.1);
     const slit = part(head, sphere, eye, 27.1, 7, side * 28.0, 3.5, 1.8, 1.25);
     slit.rotation.z = -0.31;
+    part(head, sphere, pupil, 27.72, 6.98, side * 29.03, 0.75, 1.58, 0.32).rotation.z = -0.22;
+    part(head, sphere, eyeGlint, 26.22, 7.65, side * 29.08, 0.45, 0.43, 0.27);
     part(head, plateGeometry, shale, 21, 13, side * 23.6, 19, 6, 8.7).rotation.set(side * 0.26, side * 0.36, -0.21);
     part(head, plateGeometry, charcoal, 6, -1.7, side * 25, 19.9, 8.7, 9).rotation.set(side * 0.3, -side * 0.37, 0.11);
     const main = [[-7, 3, side * 22], [6, 7, side * 32], [25, 8, side * 46], [45, 13, side * 52], [67, 23, side * 49]];

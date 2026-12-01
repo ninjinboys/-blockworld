@@ -164,6 +164,22 @@ function barkTexture() {
   const random = randomSequence(819);
   brush.fillStyle = "#c3b8a4";
   brush.fillRect(0, 0, 192, 384);
+  for (let vein = 0; vein < 27; vein++) {
+    const x = vein * 7.3 + (random() - 0.5) * 2.4;
+    const direction = random() * 2 - 1;
+    brush.lineWidth = 1.3 + random() * 2.5;
+    brush.strokeStyle = "#392e27a2";
+    brush.beginPath();
+    brush.moveTo(x, 0);
+    brush.bezierCurveTo(x + 5 * direction, 115, x - 5 * direction, 230, x + 2 * direction, 384);
+    brush.stroke();
+    brush.strokeStyle = "#f6e0bf82";
+    brush.lineWidth = 0.85;
+    brush.beginPath();
+    brush.moveTo(x + 2.4, 0);
+    brush.bezierCurveTo(x + 2.4 + 5 * direction, 115, x + 2.4 - 5 * direction, 230, x + 4.4 * direction, 384);
+    brush.stroke();
+  }
   for (let i = 0; i < 990; i++) {
     const x = random() * 192, y = random() * 384;
     const length = 5 + random() * 91;
@@ -174,6 +190,19 @@ function barkTexture() {
     brush.lineTo(x + 1.3, y + length * 0.45);
     brush.lineTo(x - 1.4, y + length);
     brush.stroke();
+  }
+  for (const [x, y, stretch] of [[27, 156, 19], [111, 96, 15], [153, 271, 23]]) {
+    for (let ring = 0; ring < 6; ring++) {
+      brush.strokeStyle = ring % 2 ? "#eee0bd84" : "#3a2f2492";
+      brush.lineWidth = 1.05 + 0.1 * ring;
+      brush.beginPath();
+      brush.ellipse(x, y, 2.4 + ring * 1.65, stretch * (0.28 + ring * 0.2), -0.13, 0, tau);
+      brush.stroke();
+    }
+    brush.fillStyle = "#392c25b5";
+    brush.beginPath();
+    brush.ellipse(x, y, 2.17, stretch * 0.27, -0.13, 0, tau);
+    brush.fill();
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -303,7 +332,7 @@ function addWind(brush, wind) {
   };
 }
 
-function understory(scene, grass, world, inForest, pathY, random, wind) {
+function understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture) {
   const clumps = [];
   const scrub = [];
   const flowers = [];
@@ -332,24 +361,34 @@ function understory(scene, grass, world, inForest, pathY, random, wind) {
 
   const rocks = [];
   const boulders = [];
+  const gravel = [];
+  const stoneColors = stoneTexture ? [0xd1d0c4, 0xbfcbd0, 0xd6c4a2, 0xbbc5bc] : [0x888b83, 0x777f80, 0x948876, 0x727872];
   for (let i = 0; i < 175; i++) {
     const x = random() * world.width, z = random() * world.height;
     if (Math.abs(z - pathY(x)) < 45) continue;
     const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
-    const color = [0x888b83, 0x777f80, 0x948876, 0x727872][i % 4];
+    const color = stoneColors[i % stoneColors.length];
     (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
       color, random() * tau, (random() - 0.5) * 0.6]);
   }
-  batch(scene, stone, rocks);
-  batch(scene, stone, boulders);
+  for (let i = 0; i < 190; i++) {
+    const x = random() * world.width;
+    const z = pathY(x) + (random() - 0.5) * 117;
+    const size = 0.65 + random() * 2.8;
+    gravel.push([x, size * 0.19, z, size * 1.16, size * 0.53, size * 0.87,
+      i % 3 === 0 ? 0x8f8172 : 0xa79c84, random() * tau]);
+  }
+  batch(scene, stone, rocks).material.map = stoneTexture;
+  batch(scene, stone, boulders).material.map = stoneTexture;
+  batch(scene, new THREE.IcosahedronGeometry(1, 0), gravel);
   const shelves = [];
   for (const [x, z] of [[430, 356], [550, 778], [798, 395], [878, 726], [1064, 752], [1279, 737], [1550, 304]]) {
     for (let layer = 0; layer < 3; layer++) {
       shelves.push([x + layer * 7.7, -4 - layer * 1.4, z - layer * 5, 23 + layer * 9,
-        15.3 + random() * 4.5, 15 + random() * 10, layer === 0 ? 0x8c9085 : 0x707a76, 0.31 + layer * 0.23, -0.23]);
+        15.3 + random() * 4.5, 15 + random() * 10, layer === 0 ? 0xc1c3b6 : 0xa5aca7, 0.31 + layer * 0.23, -0.23]);
     }
   }
-  batch(scene, new THREE.IcosahedronGeometry(1, 0), shelves);
+  batch(scene, new THREE.IcosahedronGeometry(1, 0), shelves).material.map = stoneTexture;
 }
 
 function atmosphere(scene) {
@@ -428,7 +467,7 @@ function floatingSeeds(scene, world, random) {
   };
 }
 
-export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY) {
+export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, stoneTexture) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
@@ -449,7 +488,7 @@ export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY) 
   terrainMaterial(scene, canvas, world, trees);
   mountains(scene, world, random);
   woodland(scene, trees, world, random);
-  understory(scene, grass, world, inForest, pathY, random, wind);
+  understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture);
   const moveSeeds = floatingSeeds(scene, world, random);
 
   return {
