@@ -1,260 +1,9 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds, randomSequence } from "./wilds.js?v=wilds4";
+import { buildWilds } from "./wilds.js?v=iron5";
+import { buildBeast, buildHunter, group, part } from "./models.js?v=iron5";
 
 const TAU = Math.PI * 2;
-const up = new THREE.Vector3(0, 1, 0);
-const sphere = new THREE.SphereGeometry(1, 20, 12);
 const rock = new THREE.DodecahedronGeometry(1, 1);
-const cone = new THREE.ConeGeometry(1, 1, 7);
-const box = new THREE.BoxGeometry(1, 1, 1);
-const branch = new THREE.CylinderGeometry(0.69, 1, 1, 9);
-const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, ...options });
-
-function group(parent, x = 0, y = 0, z = 0) {
-  const node = new THREE.Group();
-  node.position.set(x, y, z);
-  parent.add(node);
-  return node;
-}
-
-function part(parent, geometry, appearance, x, y, z, sx, sy, sz) {
-  const mesh = new THREE.Mesh(geometry, appearance);
-  mesh.position.set(x, y, z);
-  mesh.scale.set(sx, sy, sz);
-  mesh.castShadow = !appearance.transparent;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function limb(parent, appearance, start, end, radius) {
-  const a = new THREE.Vector3(...start);
-  const b = new THREE.Vector3(...end);
-  const delta = b.sub(a);
-  const length = delta.length();
-  const mesh = part(parent, branch, appearance, ...a.addScaledVector(delta, 0.5), radius, length, radius);
-  mesh.quaternion.setFromUnitVectors(up, delta.normalize());
-  return mesh;
-}
-
-function surfaceMap(seed, texture) {
-  const bitmap = document.createElement("canvas");
-  bitmap.width = bitmap.height = 256;
-  const brush = bitmap.getContext("2d");
-  const random = randomSequence(seed);
-  brush.fillStyle = "#e1e1e1";
-  brush.fillRect(0, 0, 256, 256);
-  if (texture === "weave") {
-    brush.fillStyle = "#17171725";
-    for (let y = 1; y < 256; y += 4) brush.fillRect(0, y, 256, 1);
-    for (let x = 2; x < 256; x += 4) brush.fillRect(x, 0, 1, 256);
-  }
-  for (let i = 0; i < 4800; i++) {
-    const x = random() * 256;
-    const y = random() * 256;
-    brush.fillStyle = random() > 0.49 ? "#ffffff51" : "#28282842";
-    const length = texture === "fur" ? 3 + random() * 12 : 1 + random() * 3;
-    const height = texture === "stone" ? 1 + random() * 2.6 : 0.8;
-    brush.fillRect(x, y, length, height);
-  }
-  const map = new THREE.CanvasTexture(bitmap);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = 3;
-  return map;
-}
-
-function capeGeometry(start, end) {
-  const points = [];
-  const uv = [];
-  const faces = [];
-  const columns = 12;
-  const rows = 7;
-  for (let row = 0; row <= rows; row++) {
-    const t = start + (end - start) * row / rows;
-    for (let col = 0; col <= columns; col++) {
-      const u = 2 * col / columns - 1;
-      const flare = 12 + t * 8;
-      const fold = Math.cos(u * Math.PI * 4.2) * (0.4 + t * 2);
-      points.push(-6 - t * 8 + u * u * 4 + fold, -t * 35 + u * u * 2, u * flare);
-      uv.push((u + 1) / 2, 1 - t);
-      if (row < rows && col < columns) {
-        const a = row * (columns + 1) + col;
-        const b = a + columns + 1;
-        faces.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-  }
-  const mesh = new THREE.BufferGeometry();
-  mesh.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
-  mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  mesh.setIndex(faces);
-  mesh.computeVertexNormals();
-  return mesh;
-}
-
-function forgedShape(outline, thickness, bevel) {
-  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
-  return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: bevel,
-    bevelSize: bevel, bevelSegments: 1, steps: 1 });
-}
-
-function hunterModel(scene) {
-  const root = group(scene);
-  const body = group(root);
-  const weave = surfaceMap(201, "weave");
-  const grain = surfaceMap(271, "stone");
-  const wool = material(0x625a4d, { map: weave, bumpMap: weave, bumpScale: 0.32 });
-  const cloak = material(0x375e59, { map: weave, bumpMap: weave, bumpScale: 0.48, side: THREE.DoubleSide });
-  const edge = material(0x94a091, { roughness: 0.65, metalness: 0.35 });
-  const metal = material(0x687b78, { map: grain, metalness: 0.53, roughness: 0.48 });
-  const leather = material(0x654934, { map: grain, bumpMap: grain, bumpScale: 0.48 });
-  const bronze = material(0xb69258, { metalness: 0.45, roughness: 0.42, side: THREE.DoubleSide });
-  const face = material(0xcb9f72);
-
-  part(body, sphere, wool, 0, 37, 0, 11, 15, 15);
-  part(body, box, leather, 0, 29, 0, 21, 5, 27);
-  part(body, box, bronze, 11, 29, 0, 4, 6, 7);
-  const mantle = group(body, -4, 49, 0);
-  mantle.rotation.z = -0.2;
-  part(mantle, capeGeometry(0, 1), cloak, 0, 0, 0, 1, 1, 1);
-  part(mantle, capeGeometry(0.88, 0.94), bronze, -0.38, 0, 0, 1, 1, 1);
-  part(mantle, capeGeometry(0.957, 0.98), edge, -0.45, 0, 0, 1, 1, 1);
-  part(body, sphere, cloak, -4, 46, 0, 11, 7, 16);
-  const strap = part(body, box, leather, 8, 39, -2, 5, 25, 3.5);
-  strap.rotation.x = 0.51;
-  for (const side of [-1, 1]) {
-    part(body, sphere, leather, -1, 27, side * 13, 5, 6, 3);
-    part(body, sphere, bronze, -1, 30, side * 15, 2, 1.4, 1.1);
-  }
-  part(body, sphere, face, 2, 56, 0, 8.3, 10, 7.8);
-  part(body, sphere, cloak, -1, 59, 0, 8.8, 10, 8.5);
-  part(body, sphere, metal, 1, 63, 0, 9.6, 6.7, 8.9);
-  part(body, sphere, bronze, 1, 64.2, 0, 9.65, 6, 1.25);
-  part(body, box, metal, 7.8, 58, 0, 5, 2.6, 11);
-  part(body, box, leather, 9.4, 57, 0, 1.7, 1.6, 7.7);
-
-  const legs = [];
-  for (const side of [-1, 1]) {
-    const leg = group(body, 0, 28, side * 7.7);
-    part(leg, sphere, wool, 0, -7, 0, 4.6, 9, 4.5);
-    part(leg, sphere, leather, 0, -20, 0, 4.5, 7.3, 4.1);
-    part(leg, sphere, leather, 3, -25, 0, 7, 3.3, 4.4);
-    part(leg, sphere, edge, 3.2, -12.5, 0, 3.5, 3.8, 3.6);
-    legs.push(leg);
-  }
-
-  const arms = [];
-  for (const side of [-1, 1]) {
-    const arm = group(body, 0, 45, side * 15);
-    part(arm, sphere, metal, -1, 1, side * 0.8, 8.8, 5.3, 7);
-    part(arm, sphere, edge, 0.1, -1.6, side * 2, 7.6, 3.9, 5.6);
-    part(arm, sphere, wool, 2, -7, 0, 4.4, 7, 4.4);
-    part(arm, sphere, leather, 6, -14, 0, 6.6, 4.0, 3.8);
-    part(arm, sphere, bronze, -3, 0, side * 6.2, 1.35, 1.35, 1.35);
-    arms.push(arm);
-  }
-  const sword = group(arms[1], 10, -14, 0);
-  sword.rotation.y = -0.45;
-  part(sword, box, leather, 0, 0, 0, 10, 4, 4);
-  part(sword, box, bronze, 5, 0, 0, 4, 11, 5);
-  part(sword, sphere, bronze, -6, 0, 0, 2.8, 3, 2.8);
-  const steel = material(0xd3dbd1, { metalness: 0.62, roughness: 0.32 });
-  const cuttingEdge = forgedShape([[7, -3.6], [33, -3.6], [48, 0], [33, 3.6], [7, 3.6]], 1.35, 0.65);
-  part(sword, cuttingEdge, steel, 0, 0, -0.7, 1, 1, 1);
-  part(sword, box, metal, 24, 0, 1, 29, 0.9, 0.6);
-  const shield = group(arms[0], 8, -10, -4);
-  const kite = forgedShape([[-12, 6], [-8, 11], [0, 13], [8, 11], [12, 6], [9, -6], [0, -15], [-9, -6]], 1.6, 0.7);
-  part(shield, kite, bronze, 0, 0, -1.5, 1, 1, 1);
-  part(shield, kite, cloak, 0, 0, -2.5, 0.79, 0.84, 0.5);
-  part(shield, sphere, metal, 0, 1, -3.4, 4.3, 4.8, 2);
-  for (const [x, y] of [[-9, 7], [9, 7], [-7, -6], [7, -6], [0, -12]]) {
-    part(shield, sphere, edge, x, y, -2.1, 1.2, 1.2, 1.2);
-  }
-  return { root, body, legs, arms, mantle };
-}
-
-function beastModel(scene) {
-  const root = group(scene);
-  const body = group(root);
-  const pelt = surfaceMap(406, "fur");
-  const grain = surfaceMap(520, "stone");
-  const fur = material(0x84634b, { map: pelt, bumpMap: pelt, bumpScale: 1.05 });
-  const mane = material(0x484033, { map: pelt, bumpMap: pelt, bumpScale: 1 });
-  const furEdge = material(0x665341, { map: pelt, bumpMap: pelt, bumpScale: 0.78 });
-  const bark = material(0x696956, { map: grain, bumpMap: grain, bumpScale: 1.35, flatShading: true });
-  const barkLight = material(0x898671, { map: grain, bumpMap: grain, bumpScale: 1.15, flatShading: true });
-  const antler = material(0xb9a075, { map: grain, bumpMap: grain, bumpScale: 0.65 });
-  const hornTip = material(0xe0cba1, { roughness: 0.73 });
-  const hoof = material(0x2d2d28);
-  const snout = material(0xa0836b, { map: pelt, bumpMap: pelt, bumpScale: 0.38 });
-  const eye = new THREE.MeshStandardMaterial({ color: 0xffb64b, emissive: 0xcb6d10, emissiveIntensity: 0.8 });
-  part(body, sphere, fur, -9, 42, 0, 47, 25, 23);
-  part(body, sphere, mane, 13, 48, 0, 29, 31, 25);
-  part(body, sphere, fur, -32, 40, 0, 25, 22, 21);
-  limb(body, mane, [-46, 43, 0], [-66, 32, 2], 4);
-  part(body, sphere, furEdge, -63, 33, 2, 8, 5, 4.5).rotation.z = 0.35;
-
-  for (let i = 0; i < 6; i++) {
-    const x = -44 + i * 12.5;
-    part(body, rock, i % 2 ? barkLight : bark, x, 57 + i * 2.8, 0, 15, 10 + i, 19 + i * 0.6).rotation.z = -0.28;
-    part(body, rock, barkLight, x + 2, 66 + i * 3.45, 0, 9.4, 5.9, 10.3).rotation.y = i * 0.84;
-    for (const side of [-1, 1]) {
-      const plate = part(body, rock, bark, x + 4, 51 + i * 1.55, side * 17.8, 14, 10.5, 8.9);
-      plate.rotation.set(side * -0.57, side * (i % 2 ? 0.23 : 0.48), -0.21);
-    }
-  }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 5; i++) {
-      const tuft = part(body, cone, i % 2 ? furEdge : mane, 15 - i * 7.9, 37 + i * 1.7, side * (21 - i * 0.6), 6.4, 24 - i * 2, 6);
-      tuft.rotation.set(side * 0.39, 0, Math.PI + 0.4);
-    }
-  }
-
-  const head = group(body, 25, 52, 0);
-  part(head, sphere, mane, 2, 2, 0, 19, 21, 16);
-  part(head, sphere, furEdge, 11, 2.2, 0, 22, 16, 14).rotation.z = -0.38;
-  part(head, sphere, snout, 27, -8, 0, 16, 10, 11);
-  part(head, sphere, mane, 25, -13, 0, 17, 5.8, 9.5);
-  part(head, sphere, hoof, 39, -7.5, 0, 5.2, 6.8, 9.1);
-  part(head, rock, barkLight, 8, 14, 0, 10.2, 5.9, 12.4).rotation.z = -0.24;
-  for (const side of [-1, 1]) {
-    part(head, sphere, fur, -3, 13, side * 15, 5.9, 10.1, 3.1).rotation.x = side * 1.07;
-    part(head, sphere, snout, -1.8, 15, side * 18.6, 2.6, 6.3, 2.2).rotation.x = side * 0.98;
-    part(head, sphere, hoof, 21, 2.8, side * 12.2, 4.8, 3.9, 2.9);
-    part(head, sphere, eye, 21.8, 2.4, side * 14.3, 2.7, 2, 1.6);
-    part(head, rock, bark, 20, 7.1, side * 12.1, 9.5, 4.4, 4.1).rotation.z = -0.36;
-    const horn = [
-      [5, 13, side * 11], [2, 30, side * 18], [-8, 45, side * 31],
-      [-26, 56, side * 41], [-44, 65, side * 47],
-    ];
-    for (let i = 1; i < horn.length; i++) {
-      const radius = 6.2 - i * 1.06;
-      limb(head, antler, horn[i - 1], horn[i], radius);
-      part(head, sphere, antler, ...horn[i], radius * 0.8, radius * 0.8, radius * 0.8);
-    }
-    limb(head, hornTip, horn[1], [12, 48, side * 24], 2.7);
-    limb(head, antler, horn[2], [-9, 62, side * 32], 3.2);
-    limb(head, hornTip, [-9, 62, side * 32], [-16, 78, side * 35], 2.1);
-    limb(head, hornTip, horn[3], [-26, 76, side * 44], 2.35);
-    limb(head, hornTip, horn[4], [-58, 73, side * 48], 1.65);
-  }
-
-  const legs = [];
-  for (const x of [-30, 23]) {
-    for (const side of [-1, 1]) {
-      const leg = group(body, x, 34, side * 15);
-      part(leg, sphere, fur, -2, -4, 0, 10, 15, 7.5);
-      const knee = x < 0 ? -6 : 3;
-      limb(leg, mane, [-4, -8, 0], [knee, -19, 0], 6);
-      limb(leg, furEdge, [knee, -18, 0], [2, -29, 0], 4.2);
-      part(leg, rock, hoof, 4, -30, -2.5, 6, 4.3, 3.4);
-      part(leg, rock, hoof, 4, -30, 2.5, 6, 4.3, 3.4);
-      legs.push(leg);
-    }
-  }
-  return { root, body, head, legs, eye };
-}
 
 function shadows(scene) {
   const bitmap = document.createElement("canvas");
@@ -270,14 +19,14 @@ function shadows(scene) {
   const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   return {
     hunter: part(scene, plane, shade, 0, 0.18, 0, 56, 1, 43),
-    beast: part(scene, plane, shade, 0, 0.2, 0, 140, 1, 83),
+    beast: part(scene, plane, shade, 0, 0.2, 0, 267, 1, 141),
   };
 }
 
 function groundEffects(scene) {
   const warning = group(scene);
   const warningMaterial = new THREE.MeshBasicMaterial({ color: 0xe49850, transparent: true, opacity: 0.36, depthWrite: false });
-  part(warning, new THREE.PlaneGeometry(330, 75).rotateX(-Math.PI / 2), warningMaterial, 185, 0.56, 0, 1, 1, 1);
+  part(warning, new THREE.PlaneGeometry(360, 116).rotateX(-Math.PI / 2), warningMaterial, 264, 0.56, 0, 1, 1, 1);
   const arrow = new THREE.Shape();
   arrow.moveTo(-24, -14);
   arrow.lineTo(8, -14);
@@ -288,10 +37,10 @@ function groundEffects(scene) {
   arrow.lineTo(-24, 14);
   arrow.closePath();
   const chevron = new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2);
-  for (let x = 105; x <= 315; x += 70) {
+  for (let x = 151; x <= 420; x += 72) {
     part(warning, chevron, warningMaterial, x, 0.65, 0, 0.66, 1, 0.66);
   }
-  const sweep = part(scene, new THREE.CircleGeometry(113, 34, -1.77, 3.54).rotateX(-Math.PI / 2), warningMaterial, 0, 0.55, 0, 1, 1, 1);
+  const sweep = part(scene, new THREE.CircleGeometry(162, 40, -1.77, 3.54).rotateX(-Math.PI / 2), warningMaterial, 0, 0.55, 0, 1, 1, 1);
   const slash = part(scene, new THREE.RingGeometry(41, 67, 26, 1, -1.04, 2.08).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, 26, 0, 1, 1, 1);
   const prints = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
@@ -309,35 +58,53 @@ function groundEffects(scene) {
 function updateModels(hunter, monster, shade, player, beast, time) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
-  hunter.body.position.y = player.moving ? Math.abs(Math.sin(time * 13)) * 2.4 : Math.sin(time * 2.8) * 0.4;
-  hunter.body.rotation.z = player.dodge > 0 ? -(1 - player.dodge / 0.32) * TAU : player.health === 0 ? 1.3 : 0;
-  if (player.dodge > 0) hunter.body.position.y = 22;
-  hunter.mantle.rotation.z = player.moving ? -0.34 - Math.sin(time * 12) * 0.12 : -0.22;
+  const step = time * 13.8;
+  const duck = player.dodge > 0;
+  const attacking = player.attack > 0;
+  hunter.body.position.y = duck ? 15 : player.moving ? Math.abs(Math.sin(step)) * 2.7 : Math.sin(time * 2.5) * 0.55;
+  hunter.body.rotation.z = duck ? -(1 - player.dodge / 0.32) * TAU : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
+  hunter.mantle.rotation.z = player.moving ? -0.24 - Math.sin(step) * 0.14 : -0.08;
+  hunter.helm.rotation.y = player.guard ? -0.08 : 0;
   hunter.root.visible = !(player.hurt > 0.35 && !player.guard && Math.sin(player.hurt * 47) > 0.5);
-  hunter.legs.forEach((leg, index) => {
-    leg.rotation.z = player.moving ? Math.sin(time * 13 + index * Math.PI) * 0.58 : 0;
+  hunter.legs.forEach((leg, i) => {
+    const gait = player.moving ? Math.sin(step + i * Math.PI) : 0;
+    leg.rotation.z = gait * 0.62 + (i === 0 ? 0.13 : -0.13);
+    hunter.knees[i].rotation.z = -Math.max(0, gait) * 0.83 - 0.13;
   });
-  hunter.arms[0].rotation.z = player.guard ? 0.86 : 0.08;
-  hunter.arms[0].rotation.y = player.guard ? -0.73 : 0;
-  hunter.arms[1].rotation.z = player.attack > 0 ? 0.71 : player.moving ? Math.sin(time * 13) * 0.2 : 0.04;
-  hunter.arms[1].rotation.y = player.attack > 0 ? -1.56 + (1 - player.attack / 0.36) * 2.98 : -0.08;
+  hunter.arms[0].rotation.z = player.guard ? 1.12 : player.moving ? -Math.sin(step) * 0.25 : 0.22;
+  hunter.arms[0].rotation.y = player.guard ? -0.94 : -0.11;
+  hunter.arms[1].rotation.z = attacking ? 0.68 : player.moving ? Math.sin(step) * 0.20 : 0.02;
+  hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
-  const stopped = ["idle", "windup", "sweepWindup", "recover", "stuck", "down"].includes(beast.phase);
+  const running = beast.phase === "charge" || beast.phase === "flee";
+  const walking = running || beast.phase === "approach" || beast.phase === "stalk";
+  const braced = beast.phase === "windup" || beast.phase === "sweepWindup" || beast.phase === "charge";
   const down = beast.phase === "down";
-  const braced = beast.phase === "windup" || beast.phase === "charge";
+  const pace = beast.pace * 0.61;
+  const weight = walking ? Math.abs(Math.sin(pace + 0.5)) * (running ? 5.7 : 2.8) : 0;
   monster.root.position.set(beast.x, 0, beast.y);
   monster.root.rotation.y = -beast.angle;
-  monster.body.rotation.x = down ? 1.18 : 0;
-  monster.body.position.y = down ? -4 : Math.sin(time * 3) * 1.4 + (stopped ? 0 : Math.abs(Math.sin(beast.pace)) * 4);
-  monster.head.rotation.z = braced ? -0.23 : beast.phase === "stuck" ? -0.11 : Math.sin(time * 2.7) * 0.045;
-  monster.head.rotation.y = beast.phase === "stuck" ? Math.sin(time * 15) * 0.08 : 0;
-  monster.eye.emissiveIntensity = beast.hit > 0 ? 2.6 : braced ? 1.95 : down ? 0.1 : 0.8;
-  monster.legs.forEach((leg, index) => {
-    leg.rotation.z = stopped ? 0 : Math.sin(beast.pace + index * Math.PI / 2) * (braced ? 0.6 : 0.36);
+  monster.body.position.y = down ? 11 : (braced ? -3.5 : Math.sin(time * 2.6) * 1.45) + weight;
+  monster.body.rotation.x = down ? 1.36 : walking ? Math.sin(pace) * 0.025 : 0;
+  monster.head.rotation.z = braced ? -0.18 : beast.phase === "stuck" ? -0.10 : Math.sin(time * 2.4) * 0.035;
+  monster.head.rotation.y = beast.phase === "stuck" ? Math.sin(time * 12) * 0.073 : 0;
+  monster.jaw.rotation.z = down ? -0.06 : braced ? -0.23 - Math.sin(time * 16) * 0.035 : -0.10 - Math.sin(time * 2.6) * 0.03;
+  monster.eye.emissiveIntensity = down ? 0.04 : beast.hit > 0 ? 2.4 : braced ? 1.65 : 0.74;
+  monster.legs.forEach((leg, i) => {
+    const phase = pace + (i === 0 || i === 3 ? 0 : Math.PI) + (i > 1 ? 0.23 : 0.0);
+    const stride = walking ? Math.sin(phase) : 0;
+    leg.rotation.z = stride * (running ? 0.44 : 0.25);
+    monster.knees[i].rotation.z = Math.max(0, -stride) * (running ? 0.49 : 0.26);
+    monster.feet[i].rotation.z = Math.max(0, stride) * -0.24;
   });
+  monster.tail.forEach((joint, i) => {
+    joint.rotation.y = Math.sin(time * (walking ? 4.2 : 1.42) - i * 0.65) * (running ? 0.16 : 0.103);
+    joint.rotation.z = -0.019 + Math.sin(time * 1.9 - i * 0.7) * 0.044;
+  });
+
   shade.hunter.position.set(player.x, 0.18, player.y);
   shade.hunter.rotation.y = -player.angle;
-  shade.beast.position.set(beast.x, 0.2, beast.y);
+  shade.beast.position.set(beast.x - 37 * Math.cos(beast.angle), 0.2, beast.y - 37 * Math.sin(beast.angle));
   shade.beast.rotation.y = -beast.angle;
 }
 
@@ -399,8 +166,8 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
   const scene = new THREE.Scene();
   const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY);
   const shade = shadows(scene);
-  const hunter = hunterModel(scene);
-  const monster = beastModel(scene);
+  const hunter = buildHunter(scene);
+  const monster = buildBeast(scene);
   const marks = groundEffects(scene);
 
   const cam = new THREE.PerspectiveCamera(62, 1, 3, 4200);
@@ -450,7 +217,7 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
   function positionCamera(player, camera, shake, dt) {
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
-    const boom = cam.aspect < 0.8 ? 267 : 236;
+    const boom = cam.aspect < 0.8 ? 278 : 242;
     let behind = Math.cos(camera.pitch) * boom;
     for (const tree of trees) {
       const x = player.x - tree.x;
@@ -464,9 +231,9 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
     const rise = Math.sin(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const jolt = shake * Math.sin(performance.now() * 0.072) * 9;
-    cameraTarget.set(player.x - cos * behind - sin * side, 43 + rise + jolt, player.y - sin * behind + cos * side);
-    const lead = cam.aspect < 0.8 ? 69 : 92;
-    lookAt.set(player.x + cos * lead, 35, player.y + sin * lead);
+    cameraTarget.set(player.x - cos * behind - sin * side, 36 + rise + jolt, player.y - sin * behind + cos * side);
+    const lead = cam.aspect < 0.8 ? 77 : 97;
+    lookAt.set(player.x + cos * lead, 48, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
     else cam.position.copy(cameraTarget);
     cam.lookAt(lookAt);

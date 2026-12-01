@@ -12,7 +12,8 @@ const world = { width: 1850, height: 1110 };
 const maxHealth = 170;
 const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
-const camera = { yaw: 0, pitch: 0.66 };
+const camera = { yaw: 0, pitch: 0.47 };
+const bodySections = [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]];
 let scene = null;
 let loading = false;
 const keys = new Set();
@@ -128,10 +129,10 @@ function terrainPath(g, offset = 0) {
 function paintTerrain() {
   const g = terrain.getContext("2d");
   const color = g.createLinearGradient(0, 0, world.width, 300);
-  color.addColorStop(0, "#7c793d");
-  color.addColorStop(0.5, "#686d39");
-  color.addColorStop(0.65, "#434c31");
-  color.addColorStop(1, "#2b392a");
+  color.addColorStop(0, "#a49158");
+  color.addColorStop(0.46, "#928452");
+  color.addColorStop(0.64, "#54634a");
+  color.addColorStop(1, "#3b4e40");
   g.fillStyle = color;
   g.fillRect(0, 0, world.width, world.height);
 
@@ -142,21 +143,27 @@ function paintTerrain() {
     const radius = 19 + random() * 135;
     const shade = g.createRadialGradient(x, y, 0, x, y, radius);
     const forest = inForest(x, y);
-    shade.addColorStop(0, random() > 0.49 ? (forest ? "#8c93613a" : "#c0aa5440") : "#192a2755");
+    shade.addColorStop(0, random() > 0.51 ? (forest ? "#85977839" : "#ceb0695e") : forest ? "#21393267" : "#51463056");
     shade.addColorStop(1, "#28382000");
     g.fillStyle = shade;
     g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
   }
-  terrainPath(g);
-  g.lineWidth = 105;
-  g.strokeStyle = "#b4a56824";
-  g.stroke();
-  g.lineWidth = 62;
-  g.strokeStyle = "#a899624b";
-  g.stroke();
-  g.lineWidth = 37;
-  g.strokeStyle = "#b4a16b50";
-  g.stroke();
+  function trailEdge(x, side, width) {
+    const uneven = Math.sin(x * 0.045 + side * 2.6) * 6 + Math.sin(x * 0.13 + side * 3.1) * 2.2;
+    return pathY(x) + side * (width + uneven);
+  }
+  for (const [width, dirt] of [[45, "#884f2a26"], [31, "#a2805266"], [22, "#b2967160"]]) {
+    const outline = [];
+    for (let x = -15; x <= world.width + 15; x += 13) outline.push([x, trailEdge(x, -1, width)]);
+    for (let x = world.width + 15; x >= -15; x -= 13) outline.push([x, trailEdge(x, 1, width)]);
+    polygon(g, outline, dirt);
+  }
+  for (let i = 0; i < 2400; i++) {
+    const x = random() * world.width;
+    const y = pathY(x) + (random() - 0.5) * 84;
+    const radius = 0.6 + random() * 3;
+    ellipse(g, x, y, radius * 1.5, radius, i % 3 ? "#61574a36" : "#e1c59a46", random() * tau);
+  }
 
   for (let i = 0; i < 17500; i++) {
     const x = random() * world.width;
@@ -217,13 +224,13 @@ function startHunt() {
     hurt: 0, guard: false, stunned: 0, moving: false,
   };
   beast = {
-    x: 715, y: 588, angle: 2.92, health: maxHealth, phase: "idle",
+    x: 742, y: 607, angle: 2.25, health: maxHealth, phase: "idle",
     timer: 0, seen: false, fled: false, hit: 0, tagged: false,
     attackCount: 0, turn: 1, pace: 0,
   };
   elapsed = 0;
   camera.yaw = 0;
-  camera.pitch = 0.66;
+  camera.pitch = 0.47;
   scene?.resetCamera();
   shake = 0;
   flash = 0;
@@ -344,11 +351,35 @@ function solidMove(actor, dx, dy, radius) {
   }
 }
 
+function nearestBeastSection(target, origin = beast) {
+  const dx = Math.cos(beast.angle);
+  const dy = Math.sin(beast.angle);
+  let nearest = null;
+  for (const [offset, radius] of bodySections) {
+    const x = origin.x + dx * offset;
+    const y = origin.y + dy * offset;
+    const gap = Math.hypot(target.x - x, target.y - y) - radius;
+    if (!nearest || gap < nearest.gap) nearest = { x, y, gap };
+  }
+  return nearest;
+}
+
+function separateHunter() {
+  const body = nearestBeastSection(player);
+  if (body.gap >= 13) return;
+  const angle = direction(body, player);
+  const room = 13 - body.gap;
+  solidMove(player, Math.cos(angle) * room, Math.sin(angle) * room, 13);
+}
+
 function attack(angle) {
   if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
       touch.guard || keys.has("KeyK") || player.stamina < 9) return;
   if (Number.isFinite(angle)) player.angle = angle;
-  else if (distance(player, beast) < 156) player.angle = direction(player, beast);
+  else {
+    const body = nearestBeastSection(player);
+    if (body.gap < 104) player.angle = direction(player, body);
+  }
   player.guard = false;
   player.attack = 0.36;
   player.attackId++;
@@ -390,7 +421,7 @@ function announce(text) {
 function hurtPlayer(damage) {
   if (player.hurt > 0 || player.dodge > 0.035 || beast.tagged) return;
   beast.tagged = true;
-  const facing = Math.abs(angleDelta(direction(player, beast), player.angle));
+  const facing = Math.abs(angleDelta(direction(player, nearestBeastSection(player)), player.angle));
   const blocked = player.guard && facing < 1.35 && player.stamina >= 17;
   if (blocked) {
     player.stamina -= 17;
@@ -416,9 +447,9 @@ function hurtPlayer(damage) {
 }
 
 function strikeBeast() {
-  const dist = distance(player, beast);
-  const bearing = Math.abs(angleDelta(direction(player, beast), player.angle));
-  if (beast.phase === "flee" || dist > 105 || bearing > 1.04 || beast.lastAttack === player.attackId) return;
+  const body = nearestBeastSection(player);
+  const bearing = Math.abs(angleDelta(direction(player, body), player.angle));
+  if (beast.phase === "flee" || body.gap > 65 || (body.gap > 0 && bearing > 1.04) || beast.lastAttack === player.attackId) return;
   beast.lastAttack = player.attackId;
   const exposed = beast.phase === "stuck";
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
@@ -427,7 +458,10 @@ function strikeBeast() {
   beast.hit = 0.18;
   shake = exposed ? 0.17 : 0.1;
   floating(String(damage), beast.x, beast.y - 27, exposed ? "#ffe28b" : "#fff3d2");
-  burst(beast.x + (player.x - beast.x) * 0.45, beast.y + (player.y - beast.y) * 0.45, exposed ? 19 : 11, "#fdd894", 165);
+  const impactDistance = Math.max(0, body.gap);
+  const impactAngle = direction(player, body);
+  burst(player.x + Math.cos(impactAngle) * impactDistance, player.y + Math.sin(impactAngle) * impactDistance,
+    exposed ? 19 : 11, "#fdd894", 165);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
     if (!beast.fled) {
@@ -464,11 +498,12 @@ function updatePlayer(dt) {
   }
 
   player.guard = player.attack <= 0 && player.stunned <= 0 && (keys.has("KeyK") || touch.guard) && player.stamina >= 4;
-  if (player.guard && beast.seen) player.angle = direction(player, beast);
+  if (player.guard && beast.seen) player.angle = direction(player, nearestBeastSection(player));
   if (movement && player.attack <= 0 && player.stunned <= 0) {
     if (!player.guard || !beast.seen) player.angle = movement.angle;
     const speed = player.guard ? 128 : 223;
     solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
+    separateHunter();
     player.moving = true;
   }
   if (attackBefore > 0 && player.attack <= 0.24 && player.attack >= 0.12) strikeBeast();
@@ -526,7 +561,7 @@ function updateBeast(dt) {
     case "stalk": {
       if (dist < 247 && beast.timer <= 0) {
         beast.attackCount++;
-        beast.phase = dist < 95 && beast.attackCount % 3 === 0 ? "sweepWindup" : "windup";
+        beast.phase = nearestBeastSection(player).gap < 48 && beast.attackCount % 3 === 0 ? "sweepWindup" : "windup";
         beast.timer = beast.phase === "sweepWindup" ? 0.68 : 0.92;
         beast.tagged = false;
         note(79, 0.48, "triangle", 0.15, 0, 45);
@@ -552,7 +587,7 @@ function updateBeast(dt) {
       if (beast.timer > 0) break;
       if (beast.phase === "sweepWindup") {
         const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
-        if (dist < 113 && bearing < 1.77) hurtPlayer(23);
+        if (dist < 162 && nearestBeastSection(player).gap < 67 && bearing < 1.77) hurtPlayer(23);
         burst(beast.x, beast.y + 9, 19, "#d3aa74", 111);
         beast.phase = "recover";
         beast.timer = 1.08;
@@ -565,10 +600,16 @@ function updateBeast(dt) {
     }
     case "charge": {
       const speed = 515;
-      const x = beast.x + Math.cos(beast.angle) * speed * dt;
-      const y = beast.y + Math.sin(beast.angle) * speed * dt;
-      const tree = trees.find((entry) => Math.hypot(x - entry.x, y - entry.y) < entry.radius + 29);
+      const fx = Math.cos(beast.angle);
+      const fy = Math.sin(beast.angle);
+      const x = beast.x + fx * speed * dt;
+      const y = beast.y + fy * speed * dt;
+      const horn = { x: x + fx * 108, y: y + fy * 108 };
+      const tree = trees.find((entry) => distance(horn, entry) < entry.radius + 35);
       if (tree) {
+        beast.x = x;
+        beast.y = y;
+        constrain(beast, 29);
         beast.phase = "stuck";
         beast.timer = 2.65;
         shake = 0.34;
@@ -580,7 +621,8 @@ function updateBeast(dt) {
         beast.y = y;
         constrain(beast, 29);
         beast.pace += dt * 35;
-        if (distance(player, beast) < 59) hurtPlayer(30);
+        const fromCenter = (player.x - beast.x) * fx + (player.y - beast.y) * fy;
+        if (fromCenter >= -24 && nearestBeastSection(player).gap < 14) hurtPlayer(30);
         if (Math.random() < dt * 37) burst(beast.x, beast.y + 9, 2, "#d2aa69", 89);
         if (x !== beast.x || y !== beast.y || beast.timer <= 0) {
           beast.phase = "recover";
@@ -728,8 +770,8 @@ canvas.addEventListener("pointermove", (event) => {
   cameraPointer.y = event.clientY;
   cameraPointer.distance += Math.hypot(dx, dy);
   if (cameraPointer.distance < 5) return;
-  camera.yaw -= dx * 0.009;
-  camera.pitch = clamp(camera.pitch + dy * 0.005, 0.38, 1.12);
+  camera.yaw += dx * 0.009;
+  camera.pitch = clamp(camera.pitch - dy * 0.005, 0.20, 1.05);
 });
 
 function moveStick(event) {
@@ -794,7 +836,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=wilds4");
+    const { createHuntScene } = await import("./field3d.js?v=iron5");
     scene = createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY });
     fit();
     status.hidden = true;

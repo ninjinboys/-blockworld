@@ -2,10 +2,10 @@
   color-scheme: dark;
   font-family: "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif;
   color: #f4eedb;
-  background: #11180e;
-  --gold: #d8b576;
+  background: #151a1d;
+  --gold: #d2ba89;
   --muted: #c9c4ac;
-  --line: #d9bd7e52;
+  --line: #cbb48b51;
 }
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -35,7 +35,7 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
   overflow: auto;
   background: linear-gradient(90deg, #11170feb 0%, #14180fc4 25%, #15190e24 59%, #14170a15 100%),
     linear-gradient(0deg, #11170fe8, transparent 33%),
-    url("cover.webp") 58% center / cover no-repeat, radial-gradient(ellipse at 69% 35%, #98754c, #31402a 44%, #151e15 82%);
+    url("cover.webp?v=iron5") 58% center / cover no-repeat, radial-gradient(ellipse at 69% 35%, #98754c, #31402a 44%, #151e15 82%);
 }
 .cover-inner { min-height: 100%; display: grid; align-items: center; max-width: 1600px; padding: 5vh clamp(28px, 8vw, 136px); margin-inline: auto; }
 .cover-content { width: min(100%, 540px); }
@@ -61,7 +61,7 @@ h1 span + span { color: #e6c691; margin-top: .06em; }
 .primary:disabled { opacity: .6; cursor: wait; }
 kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4ad7c99; border-radius: 3px; padding: 2px 5px; margin-right: 3px; font: 12px ui-monospace, monospace; color: #f1e3c1; }
 .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #0c100b; }
-.hunter, .map-panel, .target { background: #151c14e3; border: 1px solid var(--line); }
+.hunter, .map-panel, .target { background: #1a2022df; border: 1px solid var(--line); }
 .hunter { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(22px, env(safe-area-inset-left)); width: min(260px, 52%); padding: 10px 12px 12px; }
 .hunter-head, .target-head { display: flex; align-items: center; gap: 9px; font-size: 14px; margin-bottom: 8px; }
 #health-number, #beast-status { margin-left: auto; font-size: 12px; color: #e1d8ba; }
@@ -76,7 +76,7 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
 .map-heading { display: flex; justify-content: space-between; gap: 9px; font-size: 12px; margin-bottom: 5px; }
 .map-heading span:last-child { color: var(--gold); }
 #map { width: 148px; display: block; }
-.field-note { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); max-width: 88vw; text-align: center; background: #141a11e8; border-block: 1px solid var(--line); padding: 9px 15px; display: flex; align-items: center; justify-content: center; gap: 11px; font-size: 14px; width: max-content; }
+.field-note { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); max-width: 88vw; text-align: center; background: #1a2021e0; border-block: 1px solid var(--line); padding: 9px 15px; display: flex; align-items: center; justify-content: center; gap: 11px; font-size: 14px; width: max-content; }
 .target { position: absolute; left: 50%; bottom: calc(var(--control-bottom) + 64px); transform: translateX(-50%); width: min(350px, 75%); padding: 9px 12px 10px; }
 .key-guide { position: absolute; bottom: calc(var(--control-bottom) + 4px); left: 50%; transform: translateX(-50%); justify-content: center; max-width: min(430px, calc(100% - 420px)); width: max-content; }
 .utility { display: flex; gap: 6px; pointer-events: auto; }
@@ -118,7 +118,7 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
 @media (max-width: 620px) {
   .cover { background-position: center, center, 65% center, center; }
   .cover-inner { align-items: end; padding: 36vh 24px max(28px, env(safe-area-inset-bottom)); }
-  .cover { background-image: linear-gradient(0deg, #121810 4%, #121810d9 36%, #12181037 73%), linear-gradient(90deg, #12181075, transparent), url("cover.webp"), radial-gradient(ellipse at 69% 25%, #98754c, #31402a 48%, #151e15 82%); }
+  .cover { background-image: linear-gradient(0deg, #121810 4%, #121810d9 36%, #12181037 73%), linear-gradient(90deg, #12181075, transparent), url("cover.webp?v=iron5"), radial-gradient(ellipse at 69% 25%, #98754c, #31402a 48%, #151e15 82%); }
   h1 { font-size: clamp(59px, 14vw, 91px); }
   .quest { margin-bottom: 13px; }
   .cover-controls { gap: 8px; }
