@@ -89,7 +89,7 @@ export async function loadBeastTextures() {
   return Object.fromEntries(sets);
 }
 
-function detailedSurface(color, maps, fallback, roughness, strength, plate = false) {
+export function detailedSurface(color, maps, fallback, roughness, strength, plate = false) {
   return new THREE.MeshStandardMaterial({
     color, map: maps.map || fallback, normalMap: maps.normalMap,
     bumpMap: maps.normalMap ? null : fallback, bumpScale: 0.9,
@@ -98,7 +98,7 @@ function detailedSurface(color, maps, fallback, roughness, strength, plate = fal
   });
 }
 
-function loft(profile, segments = 16, angularPower = 1) {
+export function loft(profile, segments = 16, angularPower = 1) {
   const points = [], uv = [], faces = [];
   const stride = segments + 1;
   for (let i = 0; i < profile.length; i++) {
@@ -123,7 +123,7 @@ function loft(profile, segments = 16, angularPower = 1) {
   return mesh;
 }
 
-function swept(parent, finish, path, radii, sides = 9) {
+export function swept(parent, finish, path, radii, sides = 9) {
   const curve = new THREE.CatmullRomCurve3(path.map(point => new THREE.Vector3(...point)));
   const count = (path.length - 1) * 4;
   const frames = curve.computeFrenetFrames(count, false);

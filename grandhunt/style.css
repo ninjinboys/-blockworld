@@ -49,9 +49,10 @@ h1 span + span { color: #e6c691; margin-top: .06em; }
 .quest { display: flex; gap: 14px; align-items: center; padding: 13px 0 16px; margin-bottom: 19px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); width: min(100%, 321px); text-shadow: 0 1px 5px #161811; }
 .quest-mark { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border: 1px solid #ae8d57; background: #24261b; transform: rotate(45deg) scale(.78); }
 .quest-mark i { display: block; width: 13px; height: 13px; border: 2px solid #d8b576; }
-.quest span, .quest strong, .quest small { display: block; }
-.quest span { font-size: 12px; letter-spacing: .18em; color: var(--gold); }
-.quest strong { font-size: 18px; margin: 3px 0 2px; letter-spacing: .045em; }
+.quest label, .quest small { display: block; }
+.quest label { font-size: 12px; letter-spacing: .18em; color: var(--gold); }
+.quest select { font: inherit; font-size: 17px; font-weight: 700; color: #f4eedb; background: #252b23; border: 1px solid var(--line); padding: 7px; margin: 4px 0; cursor: pointer; }
+.quest select:focus-visible { outline: 2px solid #fff0bd; outline-offset: 2px; }
 .quest small { font-size: 13px; color: var(--muted); }
 .primary { min-height: 49px; min-width: min(225px, 100%); padding: 10px 26px; border: 1px solid #f4dba7; background: #ebcd91; color: #242015; font-weight: 750; letter-spacing: .13em; transition: background .2s; }
 .primary:hover { background: #fff0c7; }

@@ -1,6 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=frontier10";
-import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=frontier10";
+import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=ember11";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=ember11";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -23,7 +24,7 @@ function shadows(scene) {
   };
 }
 
-function groundEffects(scene) {
+function groundEffects(scene, fire) {
   const warning = group(scene);
   const warningMaterial = new THREE.MeshBasicMaterial({ color: 0xe49850, transparent: true, opacity: 0.36, depthWrite: false });
   part(warning, new THREE.PlaneGeometry(360, 116).rotateX(-Math.PI / 2), warningMaterial, 264, 0.56, 0, 1, 1, 1);
@@ -41,10 +42,13 @@ function groundEffects(scene) {
     part(warning, chevron, warningMaterial, x, 0.65, 0, 0.66, 1, 0.66);
   }
   const sweep = part(scene, new THREE.CircleGeometry(162, 40, -1.77, 3.54).rotateX(-Math.PI / 2), warningMaterial, 0, 0.55, 0, 1, 1, 1);
+  const fireCone = part(scene, new THREE.CircleGeometry(fire.reach, 38, -fire.spread, fire.spread * 2).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf36b35, transparent: true, opacity: 0.34, depthWrite: false }),
+    0, 0.61, 0, 1, 1, 1);
   const slash = part(scene, new THREE.RingGeometry(41, 67, 26, 1, -1.04, 2.08).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, 26, 0, 1, 1, 1);
   const prints = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x56402a, transparent: true, opacity: 0.76, depthWrite: false }), 256);
+    new THREE.MeshBasicMaterial({ color: 0x56402a, transparent: true, opacity: 0.76, depthWrite: false }), 384);
   prints.count = 0;
   prints.frustumCulled = false;
   scene.add(prints);
@@ -52,10 +56,57 @@ function groundEffects(scene) {
   sparks.frustumCulled = false;
   sparks.count = 0;
   scene.add(sparks);
-  return { warning, warningMaterial, sweep, slash, prints, sparks };
+  return { warning, warningMaterial, sweep, fireCone, slash, prints, sparks };
 }
 
-function updateModels(hunter, monster, shade, player, beast, time) {
+function fireEffects(scene) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const brush = canvas.getContext("2d");
+  const falloff = brush.createRadialGradient(32, 32, 2, 32, 32, 31);
+  falloff.addColorStop(0, "#ffffffff");
+  falloff.addColorStop(0.34, "#fff7cea8");
+  falloff.addColorStop(0.72, "#faae4947");
+  falloff.addColorStop(1, "#cc260000");
+  brush.fillStyle = falloff;
+  brush.fillRect(0, 0, 64, 64);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const flame = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), material, 57);
+  flame.frustumCulled = false;
+  flame.visible = false;
+  scene.add(flame);
+  return flame;
+}
+
+function updateFlame(flame, beast, time, cam, matrix, color) {
+  flame.visible = beast.phase === "fire";
+  if (!flame.visible) return;
+  const { start, reach, spread } = beast.quest.fire;
+  const forwardX = Math.cos(beast.angle), forwardZ = Math.sin(beast.angle);
+  const length = beast.fireProgress * reach;
+  for (let i = 0; i < flame.count; i++) {
+    const pulse = (i * 0.618 + time * (1.8 + i % 4 * 0.24)) % 1;
+    const distance = length * pulse;
+    const core = i < 23;
+    const side = Math.sin(i * 24.3 + time * 13) * distance * (core ? 0.07 : Math.tan(spread) * 0.83);
+    const size = (core ? 21 : 16) + (core ? 30 : 46) * pulse;
+    const height = THREE.MathUtils.lerp(90, 28, distance / reach) + Math.sin(i * 5.76 + time * 17) * (7 + 19 * pulse);
+    matrix.position.set(beast.x + forwardX * (start + distance) - forwardZ * side,
+      height, beast.y + forwardZ * (start + distance) + forwardX * side);
+    matrix.quaternion.copy(cam.quaternion);
+    matrix.rotateZ(Math.sin(i * 7.25 + time * 9) * 2);
+    matrix.scale.set(size * (1 + pulse * 0.84), size, 1);
+    matrix.updateMatrix();
+    flame.setMatrixAt(i, matrix.matrix);
+    flame.setColorAt(i, color.setHex(core ? (i % 3 ? 0xffcd65 : 0xff882b) : (i % 3 ? 0xf24a12 : 0xff8b2c)));
+  }
+  flame.instanceMatrix.needsUpdate = true;
+  flame.instanceColor.needsUpdate = true;
+}
+
+function updateModels(hunter, branch, ember, shade, player, beast, time) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
   const step = time * 13.8;
@@ -76,6 +127,19 @@ function updateModels(hunter, monster, shade, player, beast, time) {
   hunter.arms[1].rotation.z = attacking ? 0.68 : player.moving ? Math.sin(step) * 0.20 : 0.02;
   hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
+  const isEmber = beast.kind === "ember";
+  branch.root.visible = !isEmber;
+  ember.root.visible = isEmber;
+  if (isEmber) poseEmberjaw(ember, beast, time);
+  else poseBranchBeast(branch, beast, time);
+  shade.hunter.position.set(player.x, 0.18, player.y);
+  shade.hunter.rotation.y = -player.angle;
+  shade.beast.scale.set(isEmber ? 337 : 267, 1, isEmber ? 123 : 141);
+  shade.beast.position.set(beast.x - 37 * Math.cos(beast.angle), 0.2, beast.y - 37 * Math.sin(beast.angle));
+  shade.beast.rotation.y = -beast.angle;
+}
+
+function poseBranchBeast(monster, beast, time) {
   const running = beast.phase === "charge" || beast.phase === "flee";
   const walking = running || beast.phase === "approach" || beast.phase === "stalk";
   const braced = beast.phase === "windup" || beast.phase === "sweepWindup" || beast.phase === "charge";
@@ -102,10 +166,6 @@ function updateModels(hunter, monster, shade, player, beast, time) {
     joint.rotation.z = -0.019 + Math.sin(time * 1.9 - i * 0.7) * 0.044;
   });
 
-  shade.hunter.position.set(player.x, 0.18, player.y);
-  shade.hunter.rotation.y = -player.angle;
-  shade.beast.position.set(beast.x - 37 * Math.cos(beast.angle), 0.2, beast.y - 37 * Math.sin(beast.angle));
-  shade.beast.rotation.y = -beast.angle;
 }
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint) {
@@ -116,6 +176,13 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   marks.warning.rotation.y = -beast.angle;
   marks.sweep.position.set(beast.x, 0.55, beast.y);
   marks.sweep.rotation.y = -beast.angle;
+  marks.fireCone.visible = beast.phase === "fireWindup";
+  if (marks.fireCone.visible) {
+    const start = beast.quest.fire.start;
+    marks.fireCone.position.set(beast.x + Math.cos(beast.angle) * start, 0.61, beast.y + Math.sin(beast.angle) * start);
+    marks.fireCone.rotation.y = -beast.angle;
+    marks.fireCone.material.opacity = 0.27 + Math.sin(fieldTime * 21) * 0.09;
+  }
   marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
   marks.slash.position.set(player.x, 30, player.y);
   marks.slash.rotation.y = -player.angle;
@@ -125,8 +192,8 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   for (const track of tracks.slice(-128)) {
     const sideX = -Math.sin(track.angle);
     const sideZ = Math.cos(track.angle);
-    for (const split of [-3.7, 3.7]) {
-      const side = track.side * 12 + split;
+    for (const split of beast.kind === "ember" ? [-5.4, 0, 5.4] : [-3.7, 3.7]) {
+      const side = track.side * (beast.kind === "ember" ? 24 : 12) + split;
       object.position.set(track.x + sideX * side, 0.48, track.y + sideZ * side);
       object.rotation.y = -track.angle;
       object.scale.set(7, 1, 2.8);
@@ -155,7 +222,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField }) {
+export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -168,8 +235,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, lakeOutline, inLake, expandedTile, expansionTileSize, oldField);
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
-  const monster = buildBeast(scene, details);
-  const marks = groundEffects(scene);
+  const branch = buildBeast(scene, details);
+  const ember = buildEmberjaw(scene, details);
+  const marks = groundEffects(scene, emberFire);
+  const flame = fireEffects(scene);
 
   const cam = new THREE.PerspectiveCamera(62, 1, 3, 4200);
   const lookAt = new THREE.Vector3();
@@ -297,9 +366,11 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
-      updateModels(hunter, monster, shade, player, beast, fieldTime);
+      updateModels(hunter, branch, ember, shade, player, beast, fieldTime);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
       positionCamera(player, camera, shake, dt);
+      updateFlame(flame, beast, fieldTime, cam, transform, tint);
+      transform.quaternion.identity();
       wilds.update(cam, player, beast, fieldTime);
       shadowTime += dt;
       if (shadowTime >= 0.05) {

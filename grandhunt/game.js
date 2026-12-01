@@ -32,11 +32,27 @@ const habitats = {
   north: { name: "北の風見丘", ground: "#999367", map: "#8e905e" },
   ridge: { name: "東の岩稜", ground: "#878678", map: "#818477" },
 };
-const maxHealth = 170;
 const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
-const bodySections = [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]];
+const quests = {
+  branch: {
+    name: "枝角獣", location: "風渡りの平原・深緑の森", maxHealth: 170,
+    start: [322, 584], spawn: [742, 607, 2.25],
+    sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
+    reward: "枝角 ×1・厚い毛皮 ×2",
+    advice: "突進の予兆が出たら横へ回避。\n森では太い木を盾にできます。",
+  },
+  ember: {
+    name: "灰喉竜", location: "西の大草原", maxHealth: 225,
+    sections: [[-216, 10], [-166, 14], [-113, 20], [-33, 35], [-21, 24, -30, "leftLeg"],
+      [-21, 24, 30, "rightLeg"], [33, 29], [75, 27, 0, "throat"], [111, 22, 0, "throat"]],
+    fire: { start: 122, reach: 292, spread: 0.28 },
+    reward: "灰喉竜の牙 ×1・灰羽 ×2",
+    advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
+  },
+};
+const questChoice = byId("quest-choice");
 let scene = null;
 let loading = false;
 const keys = new Set();
@@ -95,6 +111,9 @@ function inForest(x, y) {
 }
 const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012) * 27 +
   1300 * smoothProgress((x - 1840) / 3900);
+quests.ember.start = [-3660, pathY(-3660)];
+quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
+quests.ember.retreat = { x: -2600, y: pathY(-2600) };
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -258,7 +277,9 @@ function expandedTile(col, row) {
     if (random() > cover) continue;
     if (recordedTreesNear(px, py, 56).some(tree => Math.hypot(tree.x - px, tree.y - py) < 59)) continue;
     const size = 23 + random() * (habitat === "pines" ? 35 : 26);
-    tile.trees.push({ x: px, y: py, size, radius: 13 + size * 0.16, turn: random() * tau, conifer: habitat === "pines" });
+    const turn = random() * tau;
+    const nearEmberTrail = Math.hypot((px + 3415) / 530, (py - pathY(px)) / 181) < 1;
+    if (!nearEmberTrail) tile.trees.push({ x: px, y: py, size, radius: 13 + size * 0.16, turn, conifer: habitat === "pines" });
   }
   for (let j = 0; j < 830; j++) {
     const px = x + random() * expansionTileSize;
@@ -483,15 +504,20 @@ function clearInput() {
 }
 
 function startHunt() {
+  const kind = questChoice.value;
+  const quest = quests[kind];
+  const [x, y] = quest.start;
+  const [beastX, beastY, angle] = quest.spawn;
   player = {
-    x: 322, y: 584, angle: -0.06, health: 100, stamina: 100,
+    x, y, angle: -0.06, health: 100, stamina: 100,
     attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
     hurt: 0, guard: false, stunned: 0, moving: false,
   };
   beast = {
-    x: 742, y: 607, angle: 2.25, health: maxHealth, phase: "idle",
+    kind, quest, x: beastX, y: beastY, angle, health: quest.maxHealth, phase: "idle",
     timer: 0, seen: false, fled: false, hit: 0, tagged: false,
-    attackCount: 0, turn: 1, pace: 0,
+    attackCount: 0, turn: 1, pace: 0, enraged: false,
+    legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0,
   };
   elapsed = 0;
   camera.yaw = 0;
@@ -512,6 +538,7 @@ function startHunt() {
   byId("hud").hidden = false;
   byId("screen-controls").hidden = false;
   byId("target").hidden = true;
+  byId("beast-name").textContent = quest.name;
   updateHud();
   canvas.focus({ preventScroll: true });
 }
@@ -521,7 +548,7 @@ function endHunt(won) {
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
   showModal(won ? "討伐成功" : "狩猟失敗",
-    won ? "報酬　枝角 ×1・厚い毛皮 ×2\n狩猟時間　" + minutes + ":" + seconds : "突進の予兆が出たら横へ回避。\n森では太い木を盾にできます。",
+    won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : beast.quest.advice,
     "もう一度狩る");
   if (won) {
     note(392, 0.22, "triangle", 0.14);
@@ -621,15 +648,15 @@ function solidMove(actor, dx, dy, radius) {
   }
 }
 
-function nearestBeastSection(target, origin = beast) {
+function nearestBeastSection(target) {
   const dx = Math.cos(beast.angle);
   const dy = Math.sin(beast.angle);
   let nearest = null;
-  for (const [offset, radius] of bodySections) {
-    const x = origin.x + dx * offset;
-    const y = origin.y + dy * offset;
+  for (const [offset, radius, side = 0, part] of beast.quest.sections) {
+    const x = beast.x + dx * offset - dy * side;
+    const y = beast.y + dy * offset + dx * side;
     const gap = Math.hypot(target.x - x, target.y - y) - radius;
-    if (!nearest || gap < nearest.gap) nearest = { x, y, gap };
+    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part };
   }
   return nearest;
 }
@@ -724,7 +751,7 @@ function strikeBeast() {
   beast.lastAttack = player.attackId;
   const exposed = beast.phase === "stuck";
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
-  const damage = exposed ? 30 : rear ? 21 : 15;
+  const damage = beast.kind === "ember" ? hitEmberjaw(body, exposed) : exposed ? 30 : rear ? 21 : 15;
   beast.health = Math.max(0, beast.health - damage);
   beast.hit = 0.18;
   shake = exposed ? 0.17 : 0.1;
@@ -744,14 +771,14 @@ function strikeBeast() {
     endHunt(true);
     return;
   }
-  if (beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee();
+  if (beast.kind === "branch" && beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee();
 }
 
 function flee() {
   beast.phase = "flee";
   beast.fled = true;
   beast.timer = 0;
-  announce("枝角獣が森へ逃げていく");
+  announce(beast.kind === "ember" ? "灰喉竜が草原の奥へ逃げていく" : "枝角獣が森へ逃げていく");
   note(95, 0.52, "triangle", 0.13, 0, 52);
 }
 
@@ -806,11 +833,121 @@ function steerWalkBeast(target, speed, dt) {
   walkBeast(speed, dt);
 }
 
+function hitEmberjaw(section, exposed) {
+  if (exposed) return 29;
+  const part = section.part;
+  if (part === "throat" && beast.phase === "recover") return 26;
+  const before = beast.legs[part];
+  if (before === undefined) return 13;
+  beast.legs[part] += 20;
+  if (before < 60 && beast.legs[part] >= 60) {
+    beast.phase = "stuck";
+    beast.timer = 2.05;
+    announce("脚を崩した！ 攻撃のチャンス");
+  }
+  return 20;
+}
+
+const fireDuration = 0.73;
+
+function updateEmberjaw(dt, dist) {
+  const recover = (time) => {
+    beast.phase = "recover";
+    beast.timer = time;
+  };
+  switch (beast.phase) {
+    case "idle":
+      if (dist < 340) {
+        beast.phase = "approach";
+        beast.timer = 0.5;
+      }
+      break;
+    case "approach": {
+      const gap = nearestBeastSection(player).gap;
+      if (dist < 390 && beast.timer <= 0 && (gap < 94 || beast.enraged)) {
+        const useFire = beast.enraged && beast.attackCount % 3 === 0;
+        beast.attackCount++;
+        beast.phase = useFire ? "fireWindup" : gap < 46 ? "biteWindup" : "windup";
+        beast.timer = useFire ? 1.34 : beast.phase === "biteWindup" ? 0.64 : 0.93;
+        beast.tagged = false;
+        note(useFire ? 142 : 80, 0.49, "triangle", 0.13, 0, useFire ? 216 : 47);
+      } else if (gap > 39) steerWalkBeast(player, beast.enraged ? 152 : 126, dt);
+      else aimBeast(player, 4.3, dt);
+      break;
+    }
+    case "biteWindup":
+    case "windup":
+    case "fireWindup": {
+      const fire = beast.phase === "fireWindup";
+      if (beast.timer > (fire ? 0.60 : 0.30)) aimBeast(player, 7.8, dt);
+      if (beast.timer > 0) break;
+      const bite = beast.phase === "biteWindup";
+      beast.phase = fire ? "fire" : bite ? "bite" : "charge";
+      beast.timer = fire ? fireDuration : bite ? 0.24 : 0.54;
+      if (fire) beast.fireProgress = 0;
+      note(fire ? 213 : 110, fire ? 0.44 : 0.21, "triangle", 0.14, 0, fire ? 72 : 44);
+      break;
+    }
+    case "bite":
+    case "charge": {
+      const bite = beast.phase === "bite";
+      const injured = beast.legs.leftLeg >= 60 || beast.legs.rightLeg >= 60;
+      const speed = bite ? 292 : injured ? 418 : 510;
+      const fx = Math.cos(beast.angle), fy = Math.sin(beast.angle);
+      const x = beast.x + fx * speed * dt, y = beast.y + fy * speed * dt;
+      const snout = { x: x + fx * 115, y: y + fy * 115 };
+      const obstacle = nearbyTrees(snout.x, snout.y).find((tree) => distance(snout, tree) < tree.radius + 19);
+      if (obstacle) {
+        burst(obstacle.x, obstacle.y, bite ? 8 : 29, "#c6a376", 150);
+        recover(bite ? 0.83 : 1.36);
+        break;
+      }
+      walkBeast(speed, dt);
+      const fromCenter = (player.x - beast.x) * fx + (player.y - beast.y) * fy;
+      if (fromCenter > (bite ? 45 : -13) && nearestBeastSection(player).gap < 24) hurtPlayer(bite ? 21 : 31);
+      if (beast.timer <= 0) recover(bite ? 0.88 : 1.14);
+      break;
+    }
+    case "fire": {
+      const { start, reach, spread } = beast.quest.fire;
+      const mouth = { x: beast.x + Math.cos(beast.angle) * start, y: beast.y + Math.sin(beast.angle) * start };
+      beast.fireProgress = Math.min(1, (1 - beast.timer / fireDuration) * 2.65);
+      const length = beast.fireProgress * reach;
+      if (distance(mouth, player) <= length && Math.abs(angleDelta(direction(mouth, player), beast.angle)) < spread) hurtPlayer(37);
+      if (beast.timer <= 0) recover(1.62);
+      break;
+    }
+    case "flee":
+      if (distance(beast, beast.quest.retreat) < 45) recover(1.15);
+      else steerWalkBeast(beast.quest.retreat, 180, dt);
+      break;
+    case "stuck":
+    case "recover":
+      if (beast.timer > 0) break;
+      if (!beast.fled && beast.health <= 81) {
+        flee();
+      } else {
+        if (!beast.enraged && beast.health <= 155) {
+          beast.enraged = true;
+          beast.attackCount = 0;
+          announce("灰喉竜の喉が熱を帯びてきた！");
+        }
+        beast.phase = "approach";
+        beast.timer = 0.3;
+      }
+      break;
+  }
+}
+
 function updateBeast(dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
   const dist = distance(player, beast);
   if (dist < 365) beast.seen = true;
+  if (beast.kind === "ember") {
+    updateEmberjaw(dt, dist);
+    return;
+  }
   switch (beast.phase) {
     case "idle":
       if (dist < 322) {
@@ -939,19 +1076,34 @@ function update(dt) {
   updateHud();
 }
 
+const phaseLabels = {
+  windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり",
+  biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
+};
+
+function huntHint() {
+  if (beast.phase === "down") return "道をたどってフィールドを探索する";
+  if (bannerTime > 0) return banner;
+  if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
+  if (beast.kind === "ember") {
+    if (beast.phase === "flee") return "足跡をたどって草原の奥へ向かう";
+    if (beast.phase === "fireWindup" || beast.phase === "fire") return "喉が赤く光ったら横へ回避";
+    return "横から脚を狙う。火を吐いた直後は喉が無防備";
+  }
+  if (inForest(player.x, player.y)) return "太い木のそばで突進を誘う";
+  return beast.fled ? "足跡をたどって森へ向かう" : "突進を横にかわし、振り向く前に攻撃";
+}
+
 function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
-  byId("beast-health").style.transform = "scaleX(" + beast.health / maxHealth + ")";
-  const forest = inForest(player.x, player.y);
+  byId("beast-health").style.transform = "scaleX(" + beast.health / beast.quest.maxHealth + ")";
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
   byId("target").hidden = !beast.seen || beast.phase === "down";
-  const phases = { windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", stuck: "角が抜けない", flee: "逃走中", recover: "隙あり" };
-  byId("beast-status").textContent = phases[beast.phase] || "";
-  const hint = beast.phase === "down" ? "道をたどってフィールドを探索する" :
-    bannerTime > 0 ? banner : !beast.seen ? "金色の印を頼りに枝角獣を探す" :
-    forest ? "太い木のそばで突進を誘う" : beast.fled ? "足跡をたどって森へ向かう" : "突進を横にかわし、振り向く前に攻撃";
+  byId("beast-status").textContent = beast.phase === "stuck" ? (beast.kind === "ember" ? "転倒" : "角が抜けない") :
+    phaseLabels[beast.phase] || "";
+  const hint = huntHint();
   if (hint !== lastHint) {
     byId("hint").textContent = hint;
     lastHint = hint;
@@ -1104,8 +1256,8 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=frontier10");
-    scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField });
+    const { createHuntScene } = await import("./field3d.js?v=ember11");
+    scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
     fit();
     status.hidden = true;
     startHunt();
@@ -1118,6 +1270,9 @@ async function launchHunt() {
   }
 }
 byId("start").addEventListener("click", launchHunt);
+questChoice.addEventListener("change", () => {
+  byId("quest-location").textContent = quests[questChoice.value].location;
+});
 byId("explore").addEventListener("click", () => {
   if (state === "won") resumeField();
 });
