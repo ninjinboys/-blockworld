@@ -108,6 +108,12 @@ function paintCanopyShadows(canvas, trees) {
     const length = tree.size * 1.7;
     brush.save();
     brush.translate(tree.x, tree.y);
+    const footShade = brush.createRadialGradient(0, 0, tree.radius * 0.35, 0, 0, tree.radius * 1.5);
+    footShade.addColorStop(0, "#17251eb4");
+    footShade.addColorStop(0.57, "#22352a63");
+    footShade.addColorStop(1, "#22352a00");
+    brush.fillStyle = footShade;
+    brush.fillRect(-tree.radius * 1.5, -tree.radius * 1.5, tree.radius * 3, tree.radius * 3);
     brush.rotate(direction);
     brush.fillStyle = "#1b271e50";
     brush.fillRect(0, -tree.radius * 0.18, length * 0.63, tree.radius * 0.36);
@@ -270,6 +276,18 @@ function barkTexture() {
   return texture;
 }
 
+function hillsideTrees(world) {
+  const random = randomSequence(6424);
+  const trees = [];
+  for (let i = 0; i < 920; i++) {
+    const x = world.minX - 620 + random() * (world.width + 1240);
+    const y = world.minY - 580 + random() * (world.height + 1160);
+    if (x > world.minX - 35 && x < world.maxX + 35 && y > world.minY - 35 && y < world.maxY + 35) continue;
+    trees.push({ x, y, size: 19 + random() * 38, radius: 15, turn: random() * tau });
+  }
+  return trees;
+}
+
 function woodland(scene, trees, world, surroundings, random) {
   const stems = [];
   const branches = [];
@@ -277,15 +295,8 @@ function woodland(scene, trees, world, surroundings, random) {
   const broadLeaves = [];
   const needles = [0x314f43, 0x426350, 0x395a49, 0x547357, 0x667d5c];
   const leaves = [0x648158, 0x5f7955, 0x688b66, 0x708464, 0x8b8651, 0x9d8950];
-  const woodland = [...trees];
-  for (let i = 0; i < 920; i++) {
-    const x = world.minX - 620 + random() * (world.width + 1240);
-    const y = world.minY - 580 + random() * (world.height + 1160);
-    if (x > world.minX - 35 && x < world.maxX + 35 && y > world.minY - 35 && y < world.maxY + 35) continue;
-    woodland.push({ x, y, size: 19 + random() * 38, radius: 15, turn: random() * tau });
-  }
-  for (const [index, tree] of woodland.entries()) {
-    const baseHeight = index < trees.length ? 0 : meshHeight(tree.x, tree.y, world, surroundings) - 7;
+  for (const tree of trees) {
+    const baseHeight = meshHeight(tree.x, tree.y, world, surroundings) - 7;
     const height = tree.size * (3.08 + random() * 0.68) + 34;
     const radius = tree.radius * (0.66 + random() * 0.19);
     const tilt = (random() - 0.5) * 0.13;
@@ -557,11 +568,12 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
-  terrainMaterial(scene, canvas, world, surroundings, trees);
+  const landscapeTrees = trees.concat(hillsideTrees(world));
+  terrainMaterial(scene, canvas, world, surroundings, landscapeTrees);
   const groundProps = new THREE.Group();
   groundProps.userData.tiles = new Map();
   scene.add(groundProps);
-  woodland(groundProps, trees, world, surroundings, random);
+  woodland(groundProps, landscapeTrees, world, surroundings, random);
   understory(groundProps, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake);
   const lakeTime = addLake(scene, lakeOutline);
   const moveSeeds = floatingSeeds(scene, world, random);

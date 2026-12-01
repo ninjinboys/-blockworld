@@ -298,9 +298,9 @@ function paintTerrain() {
   polygon(g, lakeOutline, "#506d65", "#8a9271", 12);
 
   const random = randomGenerator(4947);
-  for (let i = 0; i < 4200; i++) {
-    const x = world.minX + random() * world.width;
-    const y = world.minY + random() * world.height;
+  for (let i = 0; i < 6600; i++) {
+    const x = surroundings.minX + random() * surroundings.width;
+    const y = surroundings.minY + random() * surroundings.height;
     const radius = 19 + random() * 135;
     const shade = g.createRadialGradient(x, y, 0, x, y, radius);
     const forest = inForest(x, y);
@@ -324,9 +324,9 @@ function paintTerrain() {
       ellipse(g, x, y, size * 1.5, size, i % 3 ? "#61574a41" : "#e1c59a55", random() * tau);
     }
   }
-  for (let i = 0; i < 88000; i++) {
-    const x = world.minX + random() * world.width;
-    const y = world.minY + random() * world.height;
+  for (let i = 0; i < 138000; i++) {
+    const x = surroundings.minX + random() * surroundings.width;
+    const y = surroundings.minY + random() * surroundings.height;
     const length = random() * 5 + 1;
     g.fillStyle = random() > 0.5 ? "#f5d49225" : "#15221635";
     g.fillRect(x, y, length, length * 0.34);
@@ -1012,7 +1012,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=valley8");
+    const { createHuntScene } = await import("./field3d.js?v=valley9");
     scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees });
     fit();
     status.hidden = true;
