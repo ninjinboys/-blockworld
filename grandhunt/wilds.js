@@ -1,0 +1,409 @@
+import * as THREE from "./vendor/three.module.min.js";
+
+const tau = Math.PI * 2;
+const stone = new THREE.DodecahedronGeometry(1, 1);
+const trunk = new THREE.CylinderGeometry(0.56, 1, 1, 9);
+const sunDirection = new THREE.Vector3(0.63, 0.39, -0.58).normalize();
+
+export function randomSequence(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+function batch(parent, geometry, items, sides = THREE.FrontSide) {
+  const brush = new THREE.MeshLambertMaterial({ color: 0xffffff, side: sides, vertexColors: geometry.hasAttribute("color") });
+  const meshes = new THREE.InstancedMesh(geometry, brush, items.length);
+  const transform = new THREE.Object3D();
+  const tint = new THREE.Color();
+  items.forEach(([x, y, z, sx, sy, sz, color, yaw = 0, tilt = 0], i) => {
+    transform.position.set(x, y, z);
+    transform.scale.set(sx, sy, sz);
+    transform.rotation.set(0, yaw, tilt, "YXZ");
+    transform.updateMatrix();
+    meshes.setMatrixAt(i, transform.matrix);
+    meshes.setColorAt(i, tint.set(color));
+  });
+  meshes.computeBoundingSphere();
+  parent.add(meshes);
+  return meshes;
+}
+
+function groundMesh(scene, texture, width, height, x, z, y) {
+  const paint = new THREE.MeshLambertMaterial({ color: texture ? 0xffffff : 0x52623d, map: texture });
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, height), paint);
+  plane.rotation.x = -Math.PI / 2;
+  plane.position.set(x, y, z);
+  plane.receiveShadow = Boolean(texture);
+  scene.add(plane);
+  return paint;
+}
+
+function paintCanopyShadows(canvas, trees) {
+  const brush = canvas.getContext("2d");
+  const direction = Math.atan2(-sunDirection.z, -sunDirection.x);
+  for (const tree of trees) {
+    const spread = tree.size * 0.81;
+    const length = tree.size * 2.35;
+    brush.save();
+    brush.translate(tree.x, tree.y);
+    brush.rotate(direction);
+    brush.fillStyle = "#1b271e50";
+    brush.fillRect(0, -tree.radius * 0.18, length * 0.63, tree.radius * 0.36);
+    for (let tier = 0; tier < 3; tier++) {
+      brush.save();
+      brush.translate(length * (0.37 + tier * 0.35), Math.sin(tree.turn + tier) * spread * 0.12);
+      brush.scale(length * (0.49 - tier * 0.045), spread * (0.93 - tier * 0.17));
+      const shade = brush.createRadialGradient(0, 0, 0.22, 0, 0, 1);
+      shade.addColorStop(0, "#202d2582");
+      shade.addColorStop(0.68, "#26342852");
+      shade.addColorStop(1, "#26342800");
+      brush.fillStyle = shade;
+      brush.fillRect(-1, -1, 2, 2);
+      brush.restore();
+    }
+    brush.restore();
+  }
+}
+
+function terrainMaterial(scene, canvas, world, trees) {
+  paintCanopyShadows(canvas, trees);
+  const map = new THREE.CanvasTexture(canvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  const paint = groundMesh(scene, map, world.width, world.height, world.width / 2, world.height / 2, 0);
+  const loader = new THREE.TextureLoader();
+  const detailWeight = { value: 0 };
+  const detail = loader.load(new URL("./assets/meadow.webp", import.meta.url).href,
+    () => { detailWeight.value = 0.67; },
+    undefined,
+    () => { detailWeight.value = 0; });
+  detail.colorSpace = THREE.SRGBColorSpace;
+  detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
+  detail.anisotropy = 4;
+  paint.onBeforeCompile = (shader) => {
+    shader.uniforms.meadow = { value: detail };
+    shader.uniforms.meadowWeight = detailWeight;
+    shader.uniforms.meadowRepeat = { value: new THREE.Vector2(world.width / 130, world.height / 130) };
+    shader.fragmentShader = shader.fragmentShader.replace("#include <map_pars_fragment>", `
+      #include <map_pars_fragment>
+      uniform sampler2D meadow;
+      uniform float meadowWeight;
+      uniform vec2 meadowRepeat;
+    `).replace("#include <map_fragment>", `
+      #include <map_fragment>
+      vec2 groundUv = vMapUv * meadowRepeat;
+      vec3 grain = texture2D(meadow, groundUv).rgb;
+      float softness = dot(grain, vec3(0.299, 0.587, 0.114));
+      float detail = clamp(0.55 + softness * 1.94, 0.57, 1.53);
+      diffuseColor.rgb *= mix(1.0, detail, meadowWeight);
+    `);
+  };
+}
+
+function boughGeometry() {
+  const levels = [[-0.5, 0.25], [-0.36, 1], [-0.21, 0.68], [-0.04, 0.73], [0.17, 0.38], [0.32, 0.32], [0.5, 0.02]];
+  const count = 10;
+  const points = [];
+  const colors = [];
+  const indices = [];
+  for (const [i, [baseHeight, radius]] of levels.entries()) {
+    for (let j = 0; j < count; j++) {
+      const angle = (j + i * 0.18) / count * tau;
+      const irregular = 1 + Math.sin(j * 5 + i * 1.7) * 0.16;
+      const height = baseHeight + Math.sin(j * 2.9 + i) * (i < 6 ? 0.08 : 0.012);
+      points.push(Math.cos(angle) * radius * irregular, height, Math.sin(angle) * radius * irregular);
+      const brightness = 0.58 + 0.35 * i / (levels.length - 1) + Math.cos(angle * 2 + i) * 0.08;
+      colors.push(brightness, Math.min(1, brightness + 0.03), brightness * 0.89);
+      if (i < levels.length - 1) {
+        const current = i * count + j;
+        const next = i * count + (j + 1) % count;
+        indices.push(current, current + count, next, next, current + count, next + count);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function crownGeometry() {
+  const mesh = new THREE.IcosahedronGeometry(1, 1);
+  const points = mesh.getAttribute("position");
+  const colors = [];
+  for (let i = 0; i < points.count; i++) {
+    const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+    const uneven = Math.sin(8 * x + 4 * y + 7 * z);
+    const silhouette = 1 + uneven * 0.16;
+    points.setXYZ(i, x * silhouette, y * silhouette, z * silhouette);
+    const shade = 0.74 + 0.16 * y + 0.085 * uneven;
+    colors.push(shade, shade * 0.94, shade * 0.84);
+  }
+  mesh.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  mesh.computeVertexNormals();
+  return mesh;
+}
+
+function mountains(scene, world, random) {
+  const peaks = [];
+  const shades = [0x486467, 0x516d6b, 0x486875, 0x657f74, 0x617571];
+  for (let ring = 0; ring < 2; ring++) {
+    for (let i = 0; i < 26; i++) {
+      const angle = (i + ring * 0.57) / 26 * tau;
+      const distance = 1480 + ring * 850 + random() * 440;
+      peaks.push([world.width / 2 + Math.cos(angle) * distance, -151, world.height / 2 + Math.sin(angle) * distance,
+        265 + random() * 270, 250 + random() * 390, 220 + random() * 340, shades[(i + ring) % shades.length], angle, (random() - 0.5) * 0.29]);
+    }
+  }
+  batch(scene, stone, peaks);
+}
+
+function woodland(scene, trees, world, random) {
+  const stems = [];
+  const boughs = [];
+  const broadLeaves = [];
+  const needles = [0x344c32, 0x436044, 0x3c5542, 0x51664a, 0x64724e];
+  const autumn = [0x97844b, 0x9a713f, 0x83834b, 0xa88345];
+  const woodland = [...trees];
+  for (let i = 0; i < 210; i++) {
+    const x = -540 + random() * (world.width + 1080);
+    const y = -510 + random() * (world.height + 1020);
+    if (x > -55 && x < world.width + 55 && y > -55 && y < world.height + 55) continue;
+    if (x < 510 && random() < 0.42) continue;
+    woodland.push({ x, y, size: 18 + random() * 37, radius: 15, turn: random() * tau });
+  }
+  for (const tree of woodland) {
+    const height = tree.size * (2.55 + random() * 0.62) + 23;
+    const radius = tree.radius * (0.52 + random() * 0.15);
+    const tilt = (random() - 0.5) * 0.13;
+    const color = random() < 0.57 ? 0x5b4938 : 0x463b31;
+    stems.push([tree.x, height * 0.45, tree.y, radius, height * 0.9, radius * 0.88, color, tree.turn, tilt]);
+    if (random() < 0.17 && tree.size < 57) {
+      for (let i = 0; i < 5; i++) {
+        const angle = tree.turn + i * tau / 5;
+        const reach = i === 4 ? 0 : tree.size * 0.61;
+        broadLeaves.push([tree.x + Math.cos(angle) * reach, height * (i === 4 ? 0.99 : 0.82 + random() * 0.19), tree.y + Math.sin(angle) * reach,
+          tree.size * 0.52, height * 0.22, tree.size * 0.57, autumn[(i + Math.floor(tree.turn)) % autumn.length], angle, tilt]);
+      }
+      continue;
+    }
+    const needle = needles[Math.floor(random() * needles.length)];
+    for (let i = 0; i < 4; i++) {
+      const width = tree.size * (0.97 - i * 0.19);
+      const shift = 4 + i * 2;
+      boughs.push([tree.x + Math.cos(tree.turn) * shift, height * (0.48 + i * 0.17), tree.y + Math.sin(tree.turn) * shift,
+        width, height * (0.53 - i * 0.048), width * (0.76 + random() * 0.25), needle, tree.turn + i * 0.57, tilt]);
+    }
+  }
+  batch(scene, trunk, stems);
+  batch(scene, boughGeometry(), boughs, THREE.DoubleSide);
+  batch(scene, crownGeometry(), broadLeaves);
+}
+
+function blades(seed, leafCount, spread) {
+  const random = randomSequence(seed);
+  const vertices = [];
+  const shades = [];
+  for (let i = 0; i < leafCount; i++) {
+    const x = (random() - 0.5) * 2;
+    const z = (random() - 0.5) * 1.4;
+    const angle = random() * tau;
+    const dx = Math.cos(angle);
+    const dz = Math.sin(angle);
+    const height = 0.43 + random() * 0.65;
+    const width = 0.12 + random() * 0.19;
+    const lean = (0.4 + random() * 0.36) * spread;
+    const foot = [x, 0, z];
+    const left = [x - dz * width + dx * lean * 0.26, height * 0.62, z + dx * width + dz * lean * 0.26];
+    const right = [x + dz * width + dx * lean * 0.26, height * 0.62, z - dx * width + dz * lean * 0.26];
+    const tip = [x + dx * lean, height, z + dz * lean];
+    vertices.push(...foot, ...left, ...right, ...left, ...tip, ...right);
+    for (const value of [0.38, 0.72, 0.71, 0.72, 1.04, 0.71]) shades.push(value, value, value * 0.91);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(shades, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+function addWind(brush, wind) {
+  brush.onBeforeCompile = (shader) => {
+    shader.uniforms.fieldTime = wind.time;
+    shader.uniforms.currentHunter = wind.hunter;
+    shader.uniforms.currentBeast = wind.beast;
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `
+      #include <common>
+      uniform float fieldTime;
+      uniform vec2 currentHunter;
+      uniform vec2 currentBeast;
+    `).replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      vec2 stem = instanceMatrix[3].xz;
+      float waving = sin(fieldTime * 2.3 + stem.x * 0.025 + stem.y * 0.014);
+      float rush = 1.0 - smoothstep(25.0, 95.0, distance(stem, currentBeast));
+      float passing = 1.0 - smoothstep(8.0, 48.0, distance(stem, currentHunter));
+      transformed.x += (waving * (0.29 + rush * 0.49) + passing * 0.46) * position.y * position.y;
+      transformed.z += (waving * 0.18 + rush * 0.46) * position.y;
+    `);
+  };
+}
+
+function understory(scene, grass, world, inForest, pathY, random, wind) {
+  const clumps = [];
+  const scrub = [];
+  const flowers = [];
+  const lawn = [0x888445, 0x999652, 0xb5a461, 0x948746, 0x696f3c, 0x818c4a];
+  const shade = [0x526744, 0x62764c, 0x71824b, 0x607249, 0x938550, 0x526843];
+  grass.forEach((plant, i) => {
+    const forest = inForest(plant.x, plant.y);
+    const palette = forest ? shade : lawn;
+    if (i % 5 !== 0) {
+      clumps.push([plant.x, 0, plant.y, 2.7 + plant.height * 0.33, 3.4 + plant.height * 1.33,
+        3.7 + plant.height * 0.23, palette[Math.floor(plant.tone * palette.length)], plant.phase]);
+    }
+    if (forest && i % 19 === 0) {
+      scrub.push([plant.x, 0.05, plant.y, 14, 18 + plant.height * 0.55, 13, 0x5e7c50, plant.phase]);
+    }
+    if (!forest && i % 37 === 0) {
+      const height = 4 + plant.height;
+      flowers.push([plant.x, height, plant.y, 1.2, 2.1, 1.2, i % 2 ? 0xf8d68c : 0xb797b1, plant.phase]);
+      flowers.push([plant.x + 2, height - 2, plant.y + 1.2, 1.1, 1.6, 1.1, i % 2 ? 0xe9bd78 : 0xa980a7, plant.phase]);
+    }
+  });
+  addWind(batch(scene, blades(30, 7, 1.35), clumps, THREE.DoubleSide).material, wind);
+  addWind(batch(scene, blades(96, 9, 2.4), scrub, THREE.DoubleSide).material, wind);
+  batch(scene, stone, flowers);
+
+  const rocks = [];
+  const boulders = [];
+  for (let i = 0; i < 175; i++) {
+    const x = random() * world.width, z = random() * world.height;
+    if (Math.abs(z - pathY(x)) < 45) continue;
+    const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
+    const color = [0x858571, 0x666f63, 0x787867, 0x787957][i % 4];
+    (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
+      color, random() * tau, (random() - 0.5) * 0.6]);
+  }
+  batch(scene, stone, rocks);
+  batch(scene, stone, boulders);
+}
+
+function atmosphere(scene) {
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3550, 30, 18), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: { sunDirection: { value: sunDirection } },
+    vertexShader: `
+      varying vec3 sight;
+      void main() {
+        sight = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 sight;
+      uniform vec3 sunDirection;
+      float jitter(vec2 p) { return fract(sin(dot(p, vec2(39.19, 67.31))) * 12743.43); }
+      float noise(vec2 p) {
+        vec2 f = fract(p), i = floor(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(jitter(i), jitter(i + vec2(1, 0)), f.x),
+                   mix(jitter(i + vec2(0, 1)), jitter(i + 1.0), f.x), f.y);
+      }
+      void main() {
+        vec3 ray = normalize(sight);
+        float elevation = max(ray.y, 0.0);
+        float towardsSun = max(dot(ray, sunDirection), 0.0);
+        vec3 horizon = mix(vec3(0.55, 0.61, 0.62), vec3(0.93, 0.60, 0.31), pow(towardsSun, 4.0));
+        vec3 color = mix(horizon, vec3(0.16, 0.27, 0.37), pow(elevation, 0.62));
+        vec2 pos = ray.xz / (0.33 + elevation) * vec2(10.0, 8.0);
+        float clouds = noise(pos) * 0.6 + noise(pos * 2.05) * 0.28 + noise(pos * 4.1) * 0.12;
+        float cover = smoothstep(0.50, 0.73, clouds) * smoothstep(0.035, 0.23, elevation);
+        color = mix(color, mix(vec3(0.54, 0.57, 0.59), vec3(0.96, 0.68, 0.40), pow(towardsSun, 6.0)), cover * 0.76);
+        color += vec3(1.0, 0.60, 0.24) * (pow(towardsSun, 31.0) * 0.22 + smoothstep(0.9991, 0.99966, towardsSun) * 1.4);
+        gl_FragColor = vec4(color, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `,
+  }));
+  sky.frustumCulled = false;
+  sky.renderOrder = 10;
+  scene.add(sky);
+  return sky;
+}
+
+function floatingSeeds(scene, world, random) {
+  const sprite = document.createElement("canvas");
+  sprite.width = sprite.height = 32;
+  const brush = sprite.getContext("2d");
+  const glow = brush.createRadialGradient(16, 16, 0, 16, 16, 15);
+  glow.addColorStop(0, "#fff9dfff");
+  glow.addColorStop(0.24, "#ffe5b3ad");
+  glow.addColorStop(1, "#ffc88d00");
+  brush.fillStyle = glow;
+  brush.fillRect(0, 0, 32, 32);
+  const coordinates = new Float32Array(260 * 3);
+  const seeds = Array.from({ length: 260 }, () => [random() * world.width, 10 + random() * 115,
+    random() * world.height, random() * tau, 2.5 + random() * 7]);
+  const geometry = new THREE.BufferGeometry();
+  const positions = new THREE.BufferAttribute(coordinates, 3).setUsage(THREE.DynamicDrawUsage);
+  geometry.setAttribute("position", positions);
+  const material = new THREE.PointsMaterial({ color: 0xffd095, size: 5.9, transparent: true,
+    map: new THREE.CanvasTexture(sprite), opacity: 0.53, depthWrite: false });
+  const dust = new THREE.Points(geometry, material);
+  dust.frustumCulled = false;
+  scene.add(dust);
+  return (time) => {
+    seeds.forEach(([x, y, z, phase, speed], i) => {
+      coordinates[i * 3] = (x + time * speed) % world.width;
+      coordinates[i * 3 + 1] = y + Math.sin(time * 0.79 + phase) * 8.3;
+      coordinates[i * 3 + 2] = z + Math.cos(time * 0.41 + phase) * 12;
+    });
+    positions.needsUpdate = true;
+  };
+}
+
+export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY) {
+  const random = randomSequence(7393);
+  const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
+  scene.background = new THREE.Color(0xa8a78e);
+  scene.fog = new THREE.FogExp2(0xa6a894, 0.00079);
+  const sky = atmosphere(scene);
+  scene.add(new THREE.HemisphereLight(0xd3e2e6, 0xa18a69, 1.92));
+  const sun = new THREE.DirectionalLight(0xffcf92, 2.55);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -350, near: 60, far: 1350 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.bias = -0.00021;
+  sun.shadow.normalBias = 1.15;
+  sun.shadow.radius = 2;
+  scene.add(sun, sun.target);
+
+  groundMesh(scene, null, 7800, 7800, world.width / 2, world.height / 2, -0.45);
+  terrainMaterial(scene, canvas, world, trees);
+  mountains(scene, world, random);
+  woodland(scene, trees, world, random);
+  understory(scene, grass, world, inForest, pathY, random, wind);
+  const moveSeeds = floatingSeeds(scene, world, random);
+
+  return {
+    update(camera, player, beast, time) {
+      sky.position.copy(camera.position);
+      wind.time.value = time;
+      wind.hunter.value.set(player.x, player.y);
+      wind.beast.value.set(beast.x, beast.y);
+      moveSeeds(time);
+      const x = Math.round(player.x / 9) * 9;
+      const z = Math.round(player.y / 9) * 9;
+      sun.target.position.set(x, 0, z);
+      sun.position.copy(sun.target.position).addScaledVector(sunDirection, 720);
+    },
+  };
+}

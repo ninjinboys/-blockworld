@@ -1,14 +1,14 @@
 import * as THREE from "./vendor/three.module.min.js";
+import { buildWilds, randomSequence } from "./wilds.js?v=wilds4";
 
 const TAU = Math.PI * 2;
 const up = new THREE.Vector3(0, 1, 0);
-const sphere = new THREE.SphereGeometry(1, 12, 8);
-const rock = new THREE.DodecahedronGeometry(1, 0);
+const sphere = new THREE.SphereGeometry(1, 20, 12);
+const rock = new THREE.DodecahedronGeometry(1, 1);
 const cone = new THREE.ConeGeometry(1, 1, 7);
-const trunk = new THREE.CylinderGeometry(0.65, 1, 1, 7);
 const box = new THREE.BoxGeometry(1, 1, 1);
-const branch = new THREE.CylinderGeometry(1, 1, 1, 6);
-const material = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.95, flatShading: true });
+const branch = new THREE.CylinderGeometry(0.69, 1, 1, 9);
+const material = (color, options = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, ...options });
 
 function group(parent, x = 0, y = 0, z = 0) {
   const node = new THREE.Group();
@@ -21,6 +21,8 @@ function part(parent, geometry, appearance, x, y, z, sx, sy, sz) {
   const mesh = new THREE.Mesh(geometry, appearance);
   mesh.position.set(x, y, z);
   mesh.scale.set(sx, sy, sz);
+  mesh.castShadow = !appearance.transparent;
+  mesh.receiveShadow = true;
   parent.add(mesh);
   return mesh;
 }
@@ -35,207 +37,223 @@ function limb(parent, appearance, start, end, radius) {
   return mesh;
 }
 
+function surfaceMap(seed, texture) {
+  const bitmap = document.createElement("canvas");
+  bitmap.width = bitmap.height = 256;
+  const brush = bitmap.getContext("2d");
+  const random = randomSequence(seed);
+  brush.fillStyle = "#e1e1e1";
+  brush.fillRect(0, 0, 256, 256);
+  if (texture === "weave") {
+    brush.fillStyle = "#17171725";
+    for (let y = 1; y < 256; y += 4) brush.fillRect(0, y, 256, 1);
+    for (let x = 2; x < 256; x += 4) brush.fillRect(x, 0, 1, 256);
+  }
+  for (let i = 0; i < 4800; i++) {
+    const x = random() * 256;
+    const y = random() * 256;
+    brush.fillStyle = random() > 0.49 ? "#ffffff51" : "#28282842";
+    const length = texture === "fur" ? 3 + random() * 12 : 1 + random() * 3;
+    const height = texture === "stone" ? 1 + random() * 2.6 : 0.8;
+    brush.fillRect(x, y, length, height);
+  }
+  const map = new THREE.CanvasTexture(bitmap);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.anisotropy = 3;
+  return map;
+}
+
+function capeGeometry(start, end) {
+  const points = [];
+  const uv = [];
+  const faces = [];
+  const columns = 12;
+  const rows = 7;
+  for (let row = 0; row <= rows; row++) {
+    const t = start + (end - start) * row / rows;
+    for (let col = 0; col <= columns; col++) {
+      const u = 2 * col / columns - 1;
+      const flare = 12 + t * 8;
+      const fold = Math.cos(u * Math.PI * 4.2) * (0.4 + t * 2);
+      points.push(-6 - t * 8 + u * u * 4 + fold, -t * 35 + u * u * 2, u * flare);
+      uv.push((u + 1) / 2, 1 - t);
+      if (row < rows && col < columns) {
+        const a = row * (columns + 1) + col;
+        const b = a + columns + 1;
+        faces.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+  }
+  const mesh = new THREE.BufferGeometry();
+  mesh.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  mesh.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  mesh.setIndex(faces);
+  mesh.computeVertexNormals();
+  return mesh;
+}
+
+function forgedShape(outline, thickness, bevel) {
+  const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: bevel,
+    bevelSize: bevel, bevelSegments: 1, steps: 1 });
+}
+
 function hunterModel(scene) {
   const root = group(scene);
   const body = group(root);
-  const wool = material(0x545044);
-  const cloak = material(0x3d7770);
-  const edge = material(0x68918a);
-  const metal = material(0x8b9f96);
-  const leather = material(0x493329);
-  const bronze = material(0xa9844e);
+  const weave = surfaceMap(201, "weave");
+  const grain = surfaceMap(271, "stone");
+  const wool = material(0x625a4d, { map: weave, bumpMap: weave, bumpScale: 0.32 });
+  const cloak = material(0x375e59, { map: weave, bumpMap: weave, bumpScale: 0.48, side: THREE.DoubleSide });
+  const edge = material(0x94a091, { roughness: 0.65, metalness: 0.35 });
+  const metal = material(0x687b78, { map: grain, metalness: 0.53, roughness: 0.48 });
+  const leather = material(0x654934, { map: grain, bumpMap: grain, bumpScale: 0.48 });
+  const bronze = material(0xb69258, { metalness: 0.45, roughness: 0.42, side: THREE.DoubleSide });
   const face = material(0xcb9f72);
 
   part(body, sphere, wool, 0, 37, 0, 11, 15, 15);
   part(body, box, leather, 0, 29, 0, 21, 5, 27);
   part(body, box, bronze, 11, 29, 0, 4, 6, 7);
-  const mantle = part(body, sphere, cloak, -9, 35, 0, 5, 22, 16);
+  const mantle = group(body, -4, 49, 0);
   mantle.rotation.z = -0.2;
-  part(body, box, edge, -13, 40, 0, 3, 20, 4);
+  part(mantle, capeGeometry(0, 1), cloak, 0, 0, 0, 1, 1, 1);
+  part(mantle, capeGeometry(0.88, 0.94), bronze, -0.38, 0, 0, 1, 1, 1);
+  part(mantle, capeGeometry(0.957, 0.98), edge, -0.45, 0, 0, 1, 1, 1);
+  part(body, sphere, cloak, -4, 46, 0, 11, 7, 16);
+  const strap = part(body, box, leather, 8, 39, -2, 5, 25, 3.5);
+  strap.rotation.x = 0.51;
+  for (const side of [-1, 1]) {
+    part(body, sphere, leather, -1, 27, side * 13, 5, 6, 3);
+    part(body, sphere, bronze, -1, 30, side * 15, 2, 1.4, 1.1);
+  }
   part(body, sphere, face, 2, 56, 0, 8.3, 10, 7.8);
   part(body, sphere, cloak, -1, 59, 0, 8.8, 10, 8.5);
-  part(body, sphere, metal, 1, 63, 0, 9.4, 5.7, 8.8);
-  part(body, box, leather, 9, 56, 0, 2, 4, 8);
+  part(body, sphere, metal, 1, 63, 0, 9.6, 6.7, 8.9);
+  part(body, sphere, bronze, 1, 64.2, 0, 9.65, 6, 1.25);
+  part(body, box, metal, 7.8, 58, 0, 5, 2.6, 11);
+  part(body, box, leather, 9.4, 57, 0, 1.7, 1.6, 7.7);
 
   const legs = [];
   for (const side of [-1, 1]) {
     const leg = group(body, 0, 28, side * 7.7);
-    part(leg, box, wool, 0, -7, 0, 8, 15, 7);
-    part(leg, box, leather, 0, -20, 0, 7, 13, 7);
-    part(leg, box, leather, 3, -25, 0, 12, 5, 8);
+    part(leg, sphere, wool, 0, -7, 0, 4.6, 9, 4.5);
+    part(leg, sphere, leather, 0, -20, 0, 4.5, 7.3, 4.1);
+    part(leg, sphere, leather, 3, -25, 0, 7, 3.3, 4.4);
+    part(leg, sphere, edge, 3.2, -12.5, 0, 3.5, 3.8, 3.6);
     legs.push(leg);
   }
 
   const arms = [];
   for (const side of [-1, 1]) {
     const arm = group(body, 0, 45, side * 15);
-    part(arm, sphere, metal, 0, 0, 0, 7, 6, 7);
-    part(arm, box, wool, 2, -7, 0, 7, 13, 7);
-    part(arm, box, leather, 6, -14, 0, 12, 6, 6);
+    part(arm, sphere, metal, -1, 1, side * 0.8, 8.8, 5.3, 7);
+    part(arm, sphere, edge, 0.1, -1.6, side * 2, 7.6, 3.9, 5.6);
+    part(arm, sphere, wool, 2, -7, 0, 4.4, 7, 4.4);
+    part(arm, sphere, leather, 6, -14, 0, 6.6, 4.0, 3.8);
+    part(arm, sphere, bronze, -3, 0, side * 6.2, 1.35, 1.35, 1.35);
     arms.push(arm);
   }
   const sword = group(arms[1], 10, -14, 0);
   sword.rotation.y = -0.45;
   part(sword, box, leather, 0, 0, 0, 10, 4, 4);
   part(sword, box, bronze, 5, 0, 0, 4, 11, 5);
-  const blade = part(sword, box, metal, 23, 0, 0, 33, 4.5, 2.5);
-  blade.material = new THREE.MeshStandardMaterial({ color: 0xdbe8d8, roughness: 0.41 });
-  part(sword, cone, blade.material, 42, 0, 0, 2.8, 6, 2).rotation.z = -Math.PI / 2;
+  part(sword, sphere, bronze, -6, 0, 0, 2.8, 3, 2.8);
+  const steel = material(0xd3dbd1, { metalness: 0.62, roughness: 0.32 });
+  const cuttingEdge = forgedShape([[7, -3.6], [33, -3.6], [48, 0], [33, 3.6], [7, 3.6]], 1.35, 0.65);
+  part(sword, cuttingEdge, steel, 0, 0, -0.7, 1, 1, 1);
+  part(sword, box, metal, 24, 0, 1, 29, 0.9, 0.6);
   const shield = group(arms[0], 8, -10, -4);
-  const shieldFace = part(shield, new THREE.CylinderGeometry(12, 10, 3, 6), bronze, 0, 0, 0, 1, 1, 1);
-  shieldFace.rotation.x = Math.PI / 2;
-  const shieldCenter = part(shield, new THREE.CylinderGeometry(9, 8, 4, 6), cloak, 0, 0, -1, 1, 1, 1);
-  shieldCenter.rotation.x = Math.PI / 2;
-  part(shield, sphere, metal, 0, 0, -3, 4, 4, 2);
+  const kite = forgedShape([[-12, 6], [-8, 11], [0, 13], [8, 11], [12, 6], [9, -6], [0, -15], [-9, -6]], 1.6, 0.7);
+  part(shield, kite, bronze, 0, 0, -1.5, 1, 1, 1);
+  part(shield, kite, cloak, 0, 0, -2.5, 0.79, 0.84, 0.5);
+  part(shield, sphere, metal, 0, 1, -3.4, 4.3, 4.8, 2);
+  for (const [x, y] of [[-9, 7], [9, 7], [-7, -6], [7, -6], [0, -12]]) {
+    part(shield, sphere, edge, x, y, -2.1, 1.2, 1.2, 1.2);
+  }
   return { root, body, legs, arms, mantle };
 }
 
 function beastModel(scene) {
   const root = group(scene);
   const body = group(root);
-  const fur = material(0x665141);
-  const mane = material(0x3b3931);
-  const bark = material(0x767660);
-  const barkLight = material(0x949173);
-  const antler = material(0xb1a37c);
+  const pelt = surfaceMap(406, "fur");
+  const grain = surfaceMap(520, "stone");
+  const fur = material(0x84634b, { map: pelt, bumpMap: pelt, bumpScale: 1.05 });
+  const mane = material(0x484033, { map: pelt, bumpMap: pelt, bumpScale: 1 });
+  const furEdge = material(0x665341, { map: pelt, bumpMap: pelt, bumpScale: 0.78 });
+  const bark = material(0x696956, { map: grain, bumpMap: grain, bumpScale: 1.35, flatShading: true });
+  const barkLight = material(0x898671, { map: grain, bumpMap: grain, bumpScale: 1.15, flatShading: true });
+  const antler = material(0xb9a075, { map: grain, bumpMap: grain, bumpScale: 0.65 });
+  const hornTip = material(0xe0cba1, { roughness: 0.73 });
   const hoof = material(0x2d2d28);
-  const snout = material(0x8a7361);
+  const snout = material(0xa0836b, { map: pelt, bumpMap: pelt, bumpScale: 0.38 });
   const eye = new THREE.MeshStandardMaterial({ color: 0xffb64b, emissive: 0xcb6d10, emissiveIntensity: 0.8 });
-  part(body, sphere, fur, -7, 42, 0, 43, 25, 23);
-  part(body, sphere, mane, 16, 47, 0, 25, 30, 26);
+  part(body, sphere, fur, -9, 42, 0, 47, 25, 23);
+  part(body, sphere, mane, 13, 48, 0, 29, 31, 25);
   part(body, sphere, fur, -32, 40, 0, 25, 22, 21);
-  limb(body, mane, [-44, 43, 0], [-63, 32, 2], 3.6);
+  limb(body, mane, [-46, 43, 0], [-66, 32, 2], 4);
+  part(body, sphere, furEdge, -63, 33, 2, 8, 5, 4.5).rotation.z = 0.35;
 
-  for (let i = 0; i < 5; i++) {
-    const x = -39 + i * 13;
-    part(body, rock, i % 2 ? barkLight : bark, x, 56 + i * 2.5, 0, 15, 13, 20).rotation.y = i * 0.6;
+  for (let i = 0; i < 6; i++) {
+    const x = -44 + i * 12.5;
+    part(body, rock, i % 2 ? barkLight : bark, x, 57 + i * 2.8, 0, 15, 10 + i, 19 + i * 0.6).rotation.z = -0.28;
+    part(body, rock, barkLight, x + 2, 66 + i * 3.45, 0, 9.4, 5.9, 10.3).rotation.y = i * 0.84;
     for (const side of [-1, 1]) {
-      part(body, rock, bark, x + 4, 49 + i * 1.6, side * 16, 15, 11, 9).rotation.x = side * -0.35;
+      const plate = part(body, rock, bark, x + 4, 51 + i * 1.55, side * 17.8, 14, 10.5, 8.9);
+      plate.rotation.set(side * -0.57, side * (i % 2 ? 0.23 : 0.48), -0.21);
+    }
+  }
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const tuft = part(body, cone, i % 2 ? furEdge : mane, 15 - i * 7.9, 37 + i * 1.7, side * (21 - i * 0.6), 6.4, 24 - i * 2, 6);
+      tuft.rotation.set(side * 0.39, 0, Math.PI + 0.4);
     }
   }
 
   const head = group(body, 25, 52, 0);
-  part(head, sphere, mane, 5, 1, 0, 19, 19, 19);
-  part(head, sphere, snout, 20, -7, 0, 21, 12, 15);
-  part(head, sphere, hoof, 35, -7, 0, 7, 10, 10);
+  part(head, sphere, mane, 2, 2, 0, 19, 21, 16);
+  part(head, sphere, furEdge, 11, 2.2, 0, 22, 16, 14).rotation.z = -0.38;
+  part(head, sphere, snout, 27, -8, 0, 16, 10, 11);
+  part(head, sphere, mane, 25, -13, 0, 17, 5.8, 9.5);
+  part(head, sphere, hoof, 39, -7.5, 0, 5.2, 6.8, 9.1);
+  part(head, rock, barkLight, 8, 14, 0, 10.2, 5.9, 12.4).rotation.z = -0.24;
   for (const side of [-1, 1]) {
-    part(head, sphere, fur, 1, 12, side * 12, 7, 8, 5).rotation.x = side * 0.52;
-    part(head, sphere, eye, 20, 3, side * 12, 3, 2.7, 1.8);
+    part(head, sphere, fur, -3, 13, side * 15, 5.9, 10.1, 3.1).rotation.x = side * 1.07;
+    part(head, sphere, snout, -1.8, 15, side * 18.6, 2.6, 6.3, 2.2).rotation.x = side * 0.98;
+    part(head, sphere, hoof, 21, 2.8, side * 12.2, 4.8, 3.9, 2.9);
+    part(head, sphere, eye, 21.8, 2.4, side * 14.3, 2.7, 2, 1.6);
+    part(head, rock, bark, 20, 7.1, side * 12.1, 9.5, 4.4, 4.1).rotation.z = -0.36;
     const horn = [
-      [5, 13, side * 12], [0, 29, side * 19], [-11, 44, side * 28],
-      [-25, 53, side * 33], [-42, 57, side * 40],
+      [5, 13, side * 11], [2, 30, side * 18], [-8, 45, side * 31],
+      [-26, 56, side * 41], [-44, 65, side * 47],
     ];
-    for (let i = 1; i < horn.length; i++) limb(head, antler, horn[i - 1], horn[i], 5.2 - i * 0.82);
-    limb(head, antler, horn[1], [13, 41, side * 23], 2.5);
-    limb(head, antler, horn[2], [-5, 59, side * 33], 2.8);
-    limb(head, antler, horn[3], [-25, 71, side * 41], 2.3);
+    for (let i = 1; i < horn.length; i++) {
+      const radius = 6.2 - i * 1.06;
+      limb(head, antler, horn[i - 1], horn[i], radius);
+      part(head, sphere, antler, ...horn[i], radius * 0.8, radius * 0.8, radius * 0.8);
+    }
+    limb(head, hornTip, horn[1], [12, 48, side * 24], 2.7);
+    limb(head, antler, horn[2], [-9, 62, side * 32], 3.2);
+    limb(head, hornTip, [-9, 62, side * 32], [-16, 78, side * 35], 2.1);
+    limb(head, hornTip, horn[3], [-26, 76, side * 44], 2.35);
+    limb(head, hornTip, horn[4], [-58, 73, side * 48], 1.65);
   }
 
   const legs = [];
   for (const x of [-30, 23]) {
     for (const side of [-1, 1]) {
       const leg = group(body, x, 34, side * 15);
-      part(leg, sphere, fur, -2, -4, 0, 9, 14, 7);
-      limb(leg, mane, [-3, -10, 0], [1, -27, 0], 4.5);
-      part(leg, box, hoof, 3, -30, 0, 12, 8, 10);
+      part(leg, sphere, fur, -2, -4, 0, 10, 15, 7.5);
+      const knee = x < 0 ? -6 : 3;
+      limb(leg, mane, [-4, -8, 0], [knee, -19, 0], 6);
+      limb(leg, furEdge, [knee, -18, 0], [2, -29, 0], 4.2);
+      part(leg, rock, hoof, 4, -30, -2.5, 6, 4.3, 3.4);
+      part(leg, rock, hoof, 4, -30, 2.5, 6, 4.3, 3.4);
       legs.push(leg);
     }
   }
   return { root, body, head, legs, eye };
-}
-
-function randomSequence(seed) {
-  return () => {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  };
-}
-
-function instanceBatch(scene, geometry, items, doubleSide = false) {
-  const paint = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide });
-  const mesh = new THREE.InstancedMesh(geometry, paint, items.length);
-  const transform = new THREE.Object3D();
-  const tint = new THREE.Color();
-  items.forEach(([x, y, z, sx, sy, sz, color, turn = 0], index) => {
-    transform.position.set(x, y, z);
-    transform.scale.set(sx, sy, sz);
-    transform.rotation.y = turn;
-    transform.updateMatrix();
-    mesh.setMatrixAt(index, transform.matrix);
-    mesh.setColorAt(index, tint.set(color));
-  });
-  mesh.computeBoundingSphere();
-  scene.add(mesh);
-}
-
-function landscape(scene, terrain, world, grass, trees, inForest, pathY) {
-  const random = randomSequence(7393);
-  const canvasTexture = new THREE.CanvasTexture(terrain);
-  canvasTexture.colorSpace = THREE.SRGBColorSpace;
-  canvasTexture.anisotropy = 4;
-  const ground = part(scene, new THREE.PlaneGeometry(world.width, world.height), new THREE.MeshLambertMaterial({ map: canvasTexture }), world.width / 2, 0, world.height / 2, 1, 1, 1);
-  ground.rotation.x = -Math.PI / 2;
-  const outskirts = part(scene, new THREE.PlaneGeometry(7800, 7800), new THREE.MeshLambertMaterial({ color: 0x67724a }), world.width / 2, -0.35, world.height / 2, 1, 1, 1);
-  outskirts.rotation.x = -Math.PI / 2;
-
-  const hills = [];
-  for (let i = 0; i < 32; i++) {
-    const angle = i / 32 * TAU;
-    const distance = 1740 + random() * 630;
-    hills.push([world.width / 2 + Math.cos(angle) * distance, -92, world.height / 2 + Math.sin(angle) * distance,
-      210 + random() * 240, 180 + random() * 270, 180 + random() * 260, i % 3 ? 0x688575 : 0x829284, angle]);
-  }
-  instanceBatch(scene, rock, hills);
-
-  const outerTrees = [];
-  for (let i = 0; i < 170; i++) {
-    const x = -470 + random() * (world.width + 940);
-    const y = -520 + random() * (world.height + 1040);
-    if (x > -60 && x < world.width + 55 && y > -65 && y < world.height + 55) continue;
-    if (x < 360 && random() < 0.58) continue;
-    outerTrees.push({ x, y, size: 20 + random() * 43, radius: 15, turn: random() * TAU });
-  }
-  const bark = [];
-  const boughs = [];
-  const needles = [0x314b37, 0x3e563b, 0x526045, 0x3d5544, 0x53674b];
-  for (const tree of [...trees, ...outerTrees]) {
-    const height = tree.size * 2.65 + 25;
-    const radius = tree.radius * 0.58;
-    bark.push([tree.x, height * 0.3, tree.y, radius, height * 0.6, radius, 0x554b36, tree.turn]);
-    for (let i = 0; i < 3; i++) {
-      const width = tree.size * (0.85 - i * 0.17);
-      boughs.push([tree.x, height * (0.49 + i * 0.21), tree.y, width, height * 0.57, width,
-        needles[Math.floor(random() * needles.length)], tree.turn + i * 0.32]);
-    }
-  }
-  instanceBatch(scene, trunk, bark);
-  instanceBatch(scene, cone, boughs);
-
-  const rocks = [];
-  for (let i = 0; i < 170; i++) {
-    const x = random() * world.width;
-    const y = random() * world.height;
-    if (Math.abs(y - pathY(x)) < 39) continue;
-    const size = 2.5 + random() * 7;
-    rocks.push([x, size * 0.28, y, size * 1.5, size * 0.8, size, i % 3 ? 0x777f68 : 0x929176, random() * TAU]);
-  }
-  instanceBatch(scene, rock, rocks);
-
-  const grassGeometry = new THREE.BufferGeometry();
-  grassGeometry.setAttribute("position", new THREE.Float32BufferAttribute([
-    -1, 0, 0, -0.2, 0, 0, -0.8, 0.73, -0.2,
-    -0.4, 0, 0, 0.34, 0, 0, 0.18, 1.0, 0.2,
-    0.18, 0, 0.15, 0.78, 0, 0.15, 1.05, 0.66, 0.38,
-  ], 3));
-  grassGeometry.computeVertexNormals();
-  const clumps = [];
-  grass.forEach((plant, i) => {
-    if (i % 2 !== 0) return;
-    const forest = inForest(plant.x, plant.y);
-    const color = forest ? (plant.tone > 0.56 ? 0x748753 : 0x536840) : (plant.tone > 0.6 ? 0xb8a86b : 0x889451);
-    clumps.push([plant.x, 0.1, plant.y, 2 + plant.height * 0.28, plant.height * 1.25 + 2, 4, color, plant.phase]);
-  });
-  instanceBatch(scene, grassGeometry, clumps, true);
 }
 
 function shadows(scene) {
@@ -371,19 +389,15 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
 }
 
 export function createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "low-power" });
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.21;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0xb2c2af);
-  scene.fog = new THREE.FogExp2(0xb2c2af, 0.00072);
-  scene.add(new THREE.HemisphereLight(0xe5eddf, 0x675338, 2.05));
-  const sun = new THREE.DirectionalLight(0xffe3b7, 2.2);
-  sun.position.set(440, 630, -540);
-  scene.add(sun);
-
-  landscape(scene, terrain, world, grass, trees, inForest, pathY);
+  const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY);
   const shade = shadows(scene);
   const hunter = hunterModel(scene);
   const monster = beastModel(scene);
@@ -400,9 +414,13 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
   let width = 0;
   let height = 0;
   let dpr = 1;
+  let shadowTime = 0.06;
+  let renderScale = 1;
+  let previousFrame = 0;
+  let slowFrames = 0;
 
   function resize(view) {
-    const nextRatio = Math.min(view.ratio, 1.5);
+    const nextRatio = Math.min(view.ratio, view.width < 920 ? 1.3 : 1.5);
     if (!view.width || !view.height || (width === view.width && height === view.height && dpr === nextRatio)) return;
     width = view.width;
     height = view.height;
@@ -411,10 +429,22 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
     cam.aspect = aspect;
     cam.fov = aspect < 0.8 ? 69 : 58;
     cam.updateProjectionMatrix();
-    renderer.setPixelRatio(dpr);
+    renderer.setPixelRatio(dpr * renderScale);
     renderer.setSize(width, height, false);
     effects.width = Math.round(width * dpr);
     effects.height = Math.round(height * dpr);
+  }
+
+  function adjustResolution() {
+    const now = performance.now();
+    const interval = now - previousFrame;
+    previousFrame = now;
+    if (interval > 65 && interval < 4000) slowFrames++;
+    else slowFrames = Math.max(0, slowFrames - 1);
+    if (slowFrames < 6 || renderScale <= 0.7) return;
+    renderScale = Math.max(0.67, renderScale * 0.8);
+    slowFrames = 0;
+    renderer.setPixelRatio(dpr * renderScale);
   }
 
   function positionCamera(player, camera, shake, dt) {
@@ -492,12 +522,22 @@ export function createHuntScene({ canvas, effects, terrain, world, grass, trees,
 
   return {
     resize,
-    resetCamera() { ready = false; },
+    resetCamera() {
+      ready = false;
+      shadowTime = 0.06;
+    },
     render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
+      adjustResolution();
       updateModels(hunter, monster, shade, player, beast, fieldTime);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
       positionCamera(player, camera, shake, dt);
+      wilds.update(cam, player, beast, fieldTime);
+      shadowTime += dt;
+      if (shadowTime >= 0.05) {
+        renderer.shadowMap.needsUpdate = true;
+        shadowTime = 0;
+      }
       renderer.render(scene, cam);
       drawOverlay(beast, floaters, fieldTime, flash);
     },

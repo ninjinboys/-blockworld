@@ -28,7 +28,7 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 }
 #field, #field-effects { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #field { touch-action: none; }
-#field-effects { pointer-events: none; }
+#field-effects { pointer-events: none; background: radial-gradient(ellipse at 50% 44%, #10161500 39%, #10161550 100%); }
 .cover {
   position: absolute;
   inset: 0;

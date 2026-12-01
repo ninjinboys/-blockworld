@@ -794,7 +794,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=3d1");
+    const { createHuntScene } = await import("./field3d.js?v=wilds4");
     scene = createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY });
     fit();
     status.hidden = true;
