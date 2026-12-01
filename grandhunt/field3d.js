@@ -1,6 +1,6 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=detail6";
-import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=detail6";
+import { buildWilds } from "./wilds.js?v=expanse7";
+import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=expanse7";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -155,7 +155,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY }) {
+export async function createHuntScene({ canvas, effects, terrain, world, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -165,7 +165,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, grass, 
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY, details.shale.map);
+  const wilds = buildWilds(scene, terrain, world, grass, trees, inForest, pathY, details.shale.map, trailGap, lakeOutline, inLake);
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
   const monster = buildBeast(scene, details);
@@ -220,7 +220,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, grass, 
     const sin = Math.sin(camera.yaw);
     const boom = cam.aspect < 0.8 ? 278 : 242;
     let behind = Math.cos(camera.pitch) * boom;
-    for (const tree of trees) {
+    for (const tree of nearbyTrees(player.x, player.y, boom + 65)) {
       const x = player.x - tree.x;
       const z = player.y - tree.y;
       const along = x * cos + z * sin;

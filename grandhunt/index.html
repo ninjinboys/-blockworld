@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#121810">
   <meta name="description" content="平原と森で枝角獣を追う3D狩猟アクション。">
   <title>グランドハント｜Grand Hunt</title>
-  <link rel="stylesheet" href="style.css?v=iron5">
-  <script src="game.js?v=detail6" defer></script>
+  <link rel="stylesheet" href="style.css?v=expanse7">
+  <script src="game.js?v=expanse7" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハント">
@@ -20,10 +20,11 @@
         <div class="meter stamina"><span id="hunter-stamina"></span></div>
       </div>
       <div class="map-column">
-        <div class="map-panel">
-          <div class="map-heading"><span id="zone">風渡りの平原</span><span>北 ↑</span></div>
+        <button id="map-toggle" type="button" class="map-panel" aria-label="全域地図に切り替える">
+          <span class="map-heading"><span id="zone">風渡りの平原</span><span>北 ↑</span></span>
           <canvas id="map" width="164" height="96" aria-label="フィールド地図"></canvas>
-        </div>
+          <span id="map-mode" class="map-mode">周辺</span>
+        </button>
         <div class="utility">
           <button id="sound" class="square" aria-label="音をオンにする" aria-pressed="false">音 OFF</button>
           <button id="pause" class="square" aria-label="一時停止">Ⅱ</button>
@@ -73,6 +74,7 @@
         <h2 id="modal-title"></h2>
         <p id="modal-copy"></p>
         <button id="modal-primary" class="primary"></button>
+      <button id="explore" class="secondary" type="button" hidden>探索を続ける</button>
         <button id="menu" class="secondary">タイトルへ</button>
       </div>
     </section>

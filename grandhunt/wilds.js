@@ -12,22 +12,42 @@ export function randomSequence(seed) {
   };
 }
 
+const tileSize = 760;
+
 function batch(parent, geometry, items, sides = THREE.FrontSide) {
-  const brush = new THREE.MeshLambertMaterial({ color: 0xffffff, side: sides, vertexColors: geometry.hasAttribute("color") });
-  const meshes = new THREE.InstancedMesh(geometry, brush, items.length);
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff, side: sides, vertexColors: geometry.hasAttribute("color") });
+  const tiles = parent.userData.tiles;
+  const buckets = new Map();
+  for (const item of items) {
+    const col = tiles ? Math.floor(item[0] / tileSize) : 0;
+    const row = tiles ? Math.floor(item[2] / tileSize) : 0;
+    const key = col + "," + row;
+    if (!buckets.has(key)) buckets.set(key, []);
+    buckets.get(key).push(item);
+    if (tiles && !tiles.has(key)) {
+      const tile = new THREE.Group();
+      tile.userData.centerX = (col + 0.5) * tileSize;
+      tile.userData.centerZ = (row + 0.5) * tileSize;
+      tiles.set(key, tile);
+      parent.add(tile);
+    }
+  }
   const transform = new THREE.Object3D();
   const tint = new THREE.Color();
-  items.forEach(([x, y, z, sx, sy, sz, color, yaw = 0, tilt = 0], i) => {
-    transform.position.set(x, y, z);
-    transform.scale.set(sx, sy, sz);
-    transform.rotation.set(0, yaw, tilt, "YXZ");
-    transform.updateMatrix();
-    meshes.setMatrixAt(i, transform.matrix);
-    meshes.setColorAt(i, tint.set(color));
-  });
-  meshes.computeBoundingSphere();
-  parent.add(meshes);
-  return meshes;
+  for (const [key, entries] of buckets) {
+    const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
+    entries.forEach(([x, y, z, sx, sy, sz, color, yaw = 0, tilt = 0], i) => {
+      transform.position.set(x, y, z);
+      transform.scale.set(sx, sy, sz);
+      transform.rotation.set(0, yaw, tilt, "YXZ");
+      transform.updateMatrix();
+      mesh.setMatrixAt(i, transform.matrix);
+      mesh.setColorAt(i, tint.set(color));
+    });
+    mesh.computeBoundingSphere();
+    (tiles?.get(key) ?? parent).add(mesh);
+  }
+  return { material };
 }
 
 function groundMesh(scene, texture, width, height, x, z, y) {
@@ -223,7 +243,9 @@ function mountains(scene, world, random) {
   for (let ring = 0; ring < 2; ring++) {
     for (let i = 0; i < 26; i++) {
       const angle = (i + ring * 0.57) / 26 * tau;
-      const distance = 1520 + ring * 850 + random() * 310;
+      const rim = 1 / Math.max(Math.abs(Math.cos(angle)) / (world.width / 2 + 370),
+        Math.abs(Math.sin(angle)) / (world.height / 2 + 370));
+      const distance = rim + ring * 710 + random() * 300;
       peaks.push([world.width / 2 + Math.cos(angle) * distance, -136, world.height / 2 + Math.sin(angle) * distance,
         270 + random() * 305, 300 + random() * 485, 185 + random() * 295, shades[(i + ring) % shades.length], angle, (random() - 0.5) * 0.32]);
     }
@@ -332,7 +354,7 @@ function addWind(brush, wind) {
   };
 }
 
-function understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture) {
+function understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake) {
   const clumps = [];
   const scrub = [];
   const flowers = [];
@@ -363,17 +385,18 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
   const boulders = [];
   const gravel = [];
   const stoneColors = stoneTexture ? [0xd1d0c4, 0xbfcbd0, 0xd6c4a2, 0xbbc5bc] : [0x888b83, 0x777f80, 0x948876, 0x727872];
-  for (let i = 0; i < 175; i++) {
+  for (let i = 0; i < 1510; i++) {
     const x = random() * world.width, z = random() * world.height;
-    if (Math.abs(z - pathY(x)) < 45) continue;
+    if (trailGap(x, z) < 45 || inLake(x, z)) continue;
     const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
     const color = stoneColors[i % stoneColors.length];
     (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
       color, random() * tau, (random() - 0.5) * 0.6]);
   }
-  for (let i = 0; i < 190; i++) {
+  for (let i = 0; i < 630; i++) {
     const x = random() * world.width;
     const z = pathY(x) + (random() - 0.5) * 117;
+    if (inLake(x, z)) continue;
     const size = 0.65 + random() * 2.8;
     gravel.push([x, size * 0.19, z, size * 1.16, size * 0.53, size * 0.87,
       i % 3 === 0 ? 0x8f8172 : 0xa79c84, random() * tau]);
@@ -382,7 +405,7 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
   batch(scene, stone, boulders).material.map = stoneTexture;
   batch(scene, new THREE.IcosahedronGeometry(1, 0), gravel);
   const shelves = [];
-  for (const [x, z] of [[430, 356], [550, 778], [798, 395], [878, 726], [1064, 752], [1279, 737], [1550, 304]]) {
+  for (const [x, z] of [[430, 356], [550, 778], [798, 395], [878, 726], [1064, 752], [1279, 737], [1550, 304], [1600, 2310], [2960, 1720], [3970, 2700], [4510, 2230], [4950, 2440], [5170, 1220], [5650, 2040], [5620, 2940], [5810, 2043], [5880, 3530]]) {
     for (let layer = 0; layer < 3; layer++) {
       shelves.push([x + layer * 7.7, -4 - layer * 1.4, z - layer * 5, 23 + layer * 9,
         15.3 + random() * 4.5, 15 + random() * 10, layer === 0 ? 0xc1c3b6 : 0xa5aca7, 0.31 + layer * 0.23, -0.23]);
@@ -467,7 +490,40 @@ function floatingSeeds(scene, world, random) {
   };
 }
 
-export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, stoneTexture) {
+function addLake(scene, outline) {
+  const edge = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)));
+  const water = new THREE.MeshLambertMaterial({ color: 0x679eac, transparent: true, opacity: 0.72, depthWrite: false });
+  const time = { value: 0 };
+  water.onBeforeCompile = (shader) => {
+    shader.uniforms.lakeTime = time;
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `
+      #include <common>
+      varying vec2 shore;
+    `).replace("#include <begin_vertex>", `
+      #include <begin_vertex>
+      shore = position.xy;
+    `);
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
+      #include <common>
+      varying vec2 shore;
+      uniform float lakeTime;
+    `).replace("#include <color_fragment>", `
+      #include <color_fragment>
+      float swell = sin(shore.x * 0.018 + shore.y * 0.013 - lakeTime * 0.48);
+      float waves = sin(shore.x * 0.066 + shore.y * 0.14 + swell * 1.8 - lakeTime * 1.36);
+      float secondary = sin(shore.y * 0.092 - shore.x * 0.047 + lakeTime * 0.85);
+      float ripple = smoothstep(0.55, 1.0, waves * 0.74 + secondary * 0.26);
+      diffuseColor.rgb *= 0.9 + ripple * 0.20 + swell * 0.065;
+    `);
+  };
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(edge), water);
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.position.y = 0.92;
+  scene.add(mesh);
+  return time;
+}
+
+export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, stoneTexture, trailGap, lakeOutline, inLake) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
@@ -484,16 +540,26 @@ export function buildWilds(scene, canvas, world, grass, trees, inForest, pathY, 
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
-  groundMesh(scene, null, 7800, 7800, world.width / 2, world.height / 2, -0.45);
+  groundMesh(scene, null, world.width + 8400, world.height + 8400, world.width / 2, world.height / 2, -0.45);
   terrainMaterial(scene, canvas, world, trees);
   mountains(scene, world, random);
-  woodland(scene, trees, world, random);
-  understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture);
+  const groundProps = new THREE.Group();
+  groundProps.userData.tiles = new Map();
+  scene.add(groundProps);
+  woodland(groundProps, trees, world, random);
+  understory(groundProps, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake);
+  const lakeTime = addLake(scene, lakeOutline);
   const moveSeeds = floatingSeeds(scene, world, random);
 
   return {
     update(camera, player, beast, time) {
       sky.position.copy(camera.position);
+      lakeTime.value = time;
+      for (const tile of groundProps.userData.tiles.values()) {
+        const dx = player.x - tile.userData.centerX;
+        const dz = player.y - tile.userData.centerZ;
+        tile.visible = dx * dx + dz * dz < 1890 * 1890;
+      }
       wind.time.value = time;
       wind.hunter.value.set(player.x, player.y);
       wind.beast.value.set(beast.x, beast.y);

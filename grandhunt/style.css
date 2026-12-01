@@ -72,7 +72,9 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
 .stamina span { background: #dbb872; }
 .beast span { background: linear-gradient(90deg, #aa5136, #e5a065); }
 .map-column { position: absolute; top: max(18px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); display: grid; justify-items: end; gap: 5px; }
-.map-panel { padding: 8px; }
+.map-panel { position: relative; display: block; padding: 8px; pointer-events: auto; text-align: left; }
+.map-panel:hover { border-color: #d2ba89a0; }
+.map-mode { position: absolute; right: 9px; bottom: 8px; padding: 1px 4px; color: #efdbb3; background: #182022cb; font-size: 10px; }
 .map-heading { display: flex; justify-content: space-between; gap: 9px; font-size: 12px; margin-bottom: 5px; }
 .map-heading span:last-child { color: var(--gold); }
 #map { width: 148px; display: block; }
