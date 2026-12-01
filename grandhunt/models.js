@@ -80,7 +80,7 @@ export async function loadBeastTextures() {
     texture.repeat.set(...repeats);
     return texture;
   };
-  const sets = await Promise.all([["hide", [1.65, 2]], ["shale", [0.92, 0.98]]].map(async ([name, repeats]) => {
+  const sets = await Promise.all([["hide", [1.65, 2]], ["shale", [0.92, 0.98]], ["emberhide", [1, 1.5]]].map(async ([name, repeats]) => {
     const [map, normalMap] = await Promise.allSettled([
       load(name, "albedo", repeats), load(name, "normal", repeats),
     ]);
