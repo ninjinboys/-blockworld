@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=frontier10";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=ember11";
-import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=cinder12";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=trunk13";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -231,8 +231,9 @@ function updateModels(hunter, branch, ember, shade, player, beast, time, dt) {
   else poseBranchBeast(branch, beast, time);
   shade.hunter.position.set(player.x, 0.18, player.y);
   shade.hunter.rotation.y = -player.angle;
-  shade.beast.scale.set(isEmber ? 337 : 267, 1, isEmber ? 123 : 141);
-  shade.beast.position.set(beast.x - 37 * Math.cos(beast.angle), 0.2, beast.y - 37 * Math.sin(beast.angle));
+  const shadowOffset = isEmber ? 75 : 37;
+  shade.beast.scale.set(isEmber ? 425 : 267, 1, isEmber ? 177 : 141);
+  shade.beast.position.set(beast.x - shadowOffset * Math.cos(beast.angle), 0.2, beast.y - shadowOffset * Math.sin(beast.angle));
   shade.beast.rotation.y = -beast.angle;
 }
 
@@ -420,7 +421,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       overlay.fillRect(0, 0, width, height);
     }
     if (!beast.seen || beast.phase === "flee") {
-      const projected = project(beast.x, 126, beast.y);
+      const projected = project(beast.x, beast.kind === "ember" ? 241 : 126, beast.y);
       if (projected.visible) {
         const x = Math.max(22, Math.min(width - 22, projected.x));
         const top = Math.min(width <= 620 ? 144 : 119, height * 0.4);

@@ -45,8 +45,9 @@ const quests = {
   },
   ember: {
     name: "灰喉竜", location: "西の大草原", maxHealth: 225,
-    sections: [[-216, 10], [-166, 14], [-113, 20], [-33, 35], [-21, 24, -30, "leftLeg"],
-      [-21, 24, 30, "rightLeg"], [33, 29], [75, 27, 0, "throat"], [111, 22, 0, "throat"]],
+    sections: [[-300, 9], [-265, 12], [-226, 16], [-187, 22], [-145, 30], [-106, 40],
+      [-60, 52], [-23, 48], [-43, 29, -43, "leftLeg"], [-43, 29, 43, "rightLeg"],
+      [23, 42], [63, 33, 0, "throat"], [103, 26, 0, "throat"], [126, 17, 0, "throat"]],
     roarDuration: 0.92, fire: { start: 122, reach: 292, spread: 0.28, windup: 1.34, duration: 0.73 },
     reward: "灰喉竜の牙 ×1・灰羽 ×2",
     advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
@@ -1301,7 +1302,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=cinder12");
+    const { createHuntScene } = await import("./field3d.js?v=trunk13");
     scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
     fit();
     status.hidden = true;
