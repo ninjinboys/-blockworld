@@ -1302,7 +1302,7 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=hide16");
+    const { createHuntScene } = await import("./field3d.js?v=skull17");
     scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
     fit();
     status.hidden = true;

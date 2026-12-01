@@ -23,7 +23,7 @@ const profile = [
 function smoothLoftSeam(geometry, sides) {
   const normals = geometry.getAttribute("normal");
   const smooth = new THREE.Vector3(), other = new THREE.Vector3();
-  for (let first = 0; first < normals.count; first += sides + 1) {
+  for (let first = 0; first + sides < normals.count; first += sides + 1) {
     const last = first + sides;
     smooth.fromBufferAttribute(normals, first).add(other.fromBufferAttribute(normals, last)).normalize();
     normals.setXYZ(first, smooth.x, smooth.y, smooth.z);
@@ -298,14 +298,14 @@ function mouthCorner(head, material, side) {
     const c = Math.cos(angle), s = Math.sin(angle);
     for (let i = 0; i <= columns; i++) {
       const t = i / columns;
-      const topX = -4 + 32 * t, topY = -12 - 10 * t;
-      const localX = -5 + 34 * t, localY = -5 - 2.6 * t;
+      const topX = -7 + 29 * t, topY = -21 + 3.5 * t;
+      const localX = -7 + 29 * t, localY = -3 - 1.8 * t;
       const bottomX = 2 + localX * c - localY * s;
       const bottomY = -19 + localX * s + localY * c;
       for (let row = 0; row < 3; row++) {
         const v = row * 0.5;
         positions.setXYZ(3 * i + row, THREE.MathUtils.lerp(topX, bottomX, v) - (row === 1 ? 3.5 * t : 0),
-          THREE.MathUtils.lerp(topY, bottomY, v), side * (25 + 4 * Math.sin(Math.PI * t) - 2 * v));
+          THREE.MathUtils.lerp(topY, bottomY, v), side * (23 + 2.7 * Math.sin(Math.PI * t) - 2 * v));
       }
     }
     positions.needsUpdate = true;
@@ -313,35 +313,90 @@ function mouthCorner(head, material, side) {
   };
 }
 
+// The rim of each cheek rises to the brow and drops onto a flat snout.
+// Each section specifies the skull roof, bony rim, lip and half-width.
+const skullSections = [
+  [-29,15,4,-15,14], [-24,20,8,-20,18], [-18,24,12,-23,24],
+  [-11,26,16,-24,28], [-4,28,20,-23,30.5], [3,30,22,-21,31.5],
+  [9,31,23,-20,32], [15,30.5,23,-19,31], [21,29,21,-18,29.5],
+  [27,26,17,-16.5,27], [34,23,14,-15.5,24.5], [42,20,12,-15,22],
+  [51,18,10,-15,20.5], [61,17,9,-15.5,19], [69,16.5,9,-16.5,18],
+  [75,16,9,-17,17.5], [80,15,8,-17.5,16.5], [85,13,7,-17,15],
+  [88,10,5,-16,12.5], [90,7,2,-13,9], [91,2,-3,-10,4.9], [91.6,-4,-5,-7,0.8],
+];
+
 function skullGeometry() {
-  // The broad temples narrow into the muzzle. Extra sections around the eye
-  // and nostril let the side of the skull sink into those openings.
-  const sections = [
-    [-25,2,14,17],[-20,4,21,23],[-14,7,27,29],[-7,8,29,33],
-    [0,8,29,35],[7,8,29,37],[13,8,29,38],[19,8,29,37],[24,6,27,35],
-    [30,3,25,32],[37,1,23,27],[45,0,22,24],[56,-1,21,22],
-    [66,0,21,22],[73,1,21,22],[79,1,21,21],[83,0,20,19],
-    [86,-1,18,17],[88,-2,15,14],[89.5,-3,9,10],[90,-5,4,5],[90.5,-7,0.3,0.4],
-  ];
-  const sides = 48;
-  const geometry = hideGeometry(sections, sides, 0.70, [0x867477, 0xbb9894, 0xd7afa5], 122);
-  const positions = geometry.getAttribute("position");
-  const colors = geometry.getAttribute("color");
-  for (let i = 0; i < positions.count; i++) {
-    const x = positions.getX(i), y = positions.getY(i), z = positions.getZ(i);
-    const socket = ((x - 18) / 10) ** 2 + ((y - 14 + (x - 18) * 0.16) / 8) ** 2;
-    const cheek = ((x - 1) / 14) ** 2 + ((y + 1) / 12) ** 2;
-    const muzzle = ((x - 52) / 24) ** 2 + ((y - 5 + (x - 40) * 0.14) / 13) ** 2;
-    const nostril = ((x - 78) / 8) ** 2 + ((y - 5 + (x - 78) * 0.08) / 4.2) ** 2;
-    const brow = ((x - 17) / 14) ** 2 + ((y - 23 + (x - 15) * 0.25) / 4.7) ** 2;
-    const side = THREE.MathUtils.smoothstep(Math.abs(z), 9, 23);
-    const depth = Math.exp(-socket) * 7.2 + Math.exp(-cheek) * 5.2 + Math.exp(-muzzle) * 3.4 + Math.exp(-nostril) * 3;
-    positions.setZ(i, z + Math.sign(z) * (5.8 * Math.exp(-brow) - depth) * side);
-    const shade = 1 - side * (0.37 * Math.exp(-socket) + 0.18 * Math.exp(-cheek) + 0.24 * Math.exp(-nostril));
-    colors.setXYZ(i, colors.getX(i) * shade, colors.getY(i) * shade, colors.getZ(i) * shade);
+  const sides = 64;
+  const vertices = [], uv = [], colors = [], indices = [];
+  const stone = new THREE.Color(0x69616a);
+  const hide = new THREE.Color(0xbb9284);
+  const lip = new THREE.Color(0x845c59);
+  const tint = new THREE.Color();
+  const point = new THREE.Vector3();
+  const { lerp, smoothstep } = THREE.MathUtils;
+  // Unwrap the end of the snout on its own plane so its scales keep their
+  // shape as the cheek rings converge at the tip.
+  const tipRing = skullSections.findIndex(([x]) => x === 85);
+  const rings = skullSections.length + 1;
+  for (let ring = 0; ring < rings; ring++) {
+    const snoutEnd = ring > tipRing;
+    const [x, crownY, browY, lipY, width] = skullSections[snoutEnd ? ring - 1 : ring];
+    const cheekY = lerp(browY, lipY, 0.68);
+    const nearSide = [
+      [lipY - 1, 0], [lipY, width * 0.62], [lipY + 2, width * 0.80],
+      [cheekY, width * 0.86], [lerp(cheekY, browY, 0.67), width * 0.96],
+      [browY, width], [crownY - (crownY - browY) * 0.24, width * 0.49], [crownY, 0],
+    ];
+    const section = nearSide.concat(nearSide.slice(1, -1).reverse().map(([y, z]) => [y, -z]));
+    const curve = new THREE.CatmullRomCurve3(
+      section.map(([y, z]) => new THREE.Vector3(x, y, z)), true, "catmullrom", 0.23,
+    );
+    for (let col = 0; col <= sides; col++) {
+      curve.getPointAt(col / sides, point);
+      const { y, z } = point;
+      const exposed = smoothstep(Math.abs(z) / width, 0.45, 0.88);
+      const orbit = Math.exp(-(((x - 13.5) / 8.8) ** 2 + ((y - 17 + (x - 13.5) * 0.31) / 6.1) ** 2));
+      const temple = Math.exp(-(((x + 5) / 10) ** 2 + ((y - 2) / 9) ** 2));
+      const nose = Math.exp(-(((x - 77) / 7.2) ** 2 + ((y - 5) / 4) ** 2));
+      const brow = Math.exp(-(((x - 9) / 13) ** 2 + ((y - 24 + (x - 9) * 0.19) / 3.7) ** 2));
+      const ridge = Math.exp(-(((x - 36) / 28) ** 2 + ((y - 4 + (x - 36) * 0.05) / 2.8) ** 2));
+      const relief = 2.15 * brow + 2.1 * ridge - 6.8 * orbit - 4.1 * temple - 2.9 * nose;
+      vertices.push(x, y, z + Math.sign(z) * exposed * relief);
+      if (snoutEnd) uv.push(0.56 + z / 92, 0.43 + y / 108);
+      else uv.push((x + 29) / 121, col / sides);
+      const cap = smoothstep(y - browY, -13, 3) * (0.66 + 0.34 * Math.sin(x * 0.053 + y * 0.064) ** 2);
+      const gum = 1 - smoothstep(y - lipY, 1, 8);
+      tint.copy(hide).lerp(stone, cap).lerp(lip, 0.66 * gum);
+      tint.multiplyScalar(1 - exposed * (0.65 * orbit + 0.26 * temple + 0.49 * nose));
+      colors.push(tint.r, tint.g, tint.b);
+      if (ring !== tipRing && ring < rings - 1 && col < sides) {
+        const a = ring * (sides + 1) + col;
+        const b = a + sides + 1;
+        indices.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    }
   }
+  const last = (rings - 1) * (sides + 1);
+  const tip = vertices.length / 3;
+  vertices.push(91.7, -5.7, 0);
+  uv.push(0.56, 0.43 - 5.7 / 108);
+  colors.push(...colors.slice(last * 3, last * 3 + 3));
+  for (let col = 0; col < sides; col++) indices.push(tip, last + col + 1, last + col);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   smoothLoftSeam(geometry, sides);
+  const normals = geometry.getAttribute("normal");
+  const tipNormal = new THREE.Vector3();
+  for (let col = 0; col <= sides; col++) {
+    const a = tipRing * (sides + 1) + col, b = a + sides + 1;
+    point.fromBufferAttribute(normals, a).add(tipNormal.fromBufferAttribute(normals, b)).normalize();
+    normals.setXYZ(a, point.x, point.y, point.z);
+    normals.setXYZ(b, point.x, point.y, point.z);
+  }
   return geometry;
 }
 
@@ -366,12 +421,13 @@ export function buildEmberjaw(scene, details) {
   const flexSkin = skinSurface(0xffffff, folds, 0.79, 1.19, true);
   const skin = skinSurface(0xb59393, scales, 0.75, 0.97);
   const dark = skinSurface(0x57545d, scales, 0.88, 0.92);
-  const jawSkin = skinSurface(0xc6a59b, folds, 0.82, 1.08);
+  const jawSkin = skinSurface(0xffffff, folds, 0.82, 1.1, true);
   const nails = detailedSurface(0x5d5c61, details.shale, null, 0.74, 0.58);
   const ivory = new THREE.MeshStandardMaterial({ color: 0xd8c4a4, roughness: 0.66 });
-  const mouth = new THREE.MeshStandardMaterial({ color: 0x512922, roughness: 0.84 });
-  const gum = new THREE.MeshStandardMaterial({ color: 0x905f62, side: THREE.DoubleSide, roughness: 0.69 });
-  const eye = new THREE.MeshStandardMaterial({ color: 0xffbb62, emissive: 0x9c441c, emissiveIntensity: 0.66 });
+  const mouth = new THREE.MeshStandardMaterial({ color: 0x422324, roughness: 0.69 });
+  const gum = new THREE.MeshStandardMaterial({ color: 0x633a3e, side: THREE.DoubleSide, roughness: 0.67 });
+  const tongue = new THREE.MeshStandardMaterial({ color: 0x8c4a48, roughness: 0.51 });
+  const eye = new THREE.MeshStandardMaterial({ color: 0xf2a14c, emissive: 0x8e3b14, emissiveIntensity: 0.66, roughness: 0.28 });
   const black = new THREE.MeshBasicMaterial({ color: 0x1a1518 });
   const ember = new THREE.MeshStandardMaterial({ color: 0xa65238, emissive: 0xf74e1b, emissiveIntensity: 0.08 });
   const random = randomSequence(87641);
@@ -397,14 +453,16 @@ export function buildEmberjaw(scene, details) {
   part(head, skullGeometry(), headSkin, 0, 0, 0, 1, 1, 1);
   const jaw = group(head, 2, -19, 0);
   const mandible = [
-    [-12,-2,3,10],[-6,-7,8,19],[2,-11,13,25],[12,-11,15,28],[23,-11,13,27],
-    [34,-10,10,23],[46,-10,8,20],[57,-9,7,19],[67,-9,7,18],[76,-9,7,17],
-    [82,-8,6,14],[85,-7,5,11],[87,-7,3,8],[88,-7,0.4,0.6],
+    [-15,-2,2,13],[-11,-5,6,20],[-6,-9,9,24],[2,-11,11,25],[9,-12,12,25],
+    [16,-10,11,24],[24,-8,10,22],[34,-6,8,19],[45,-5,7,16],[56,-5,7,15],
+    [68,-5,6,14],[75,-5,5,13],[80,-4,5,10.5],[83,-4,3.8,8],[85,-4,2.6,4.5],[86,-4,0.4,0.5],
   ];
-  part(jaw, loft(mandible, 28, 0.79), jawSkin, 0, 0, 0, 1, 1, 1);
-  ellipsoid(jaw, mouth, 42, -5.5, 0, 35, 5.4, 19);
-  swept(jaw, ember, [[13,-3,0],[27,-2,2],[44,-3,1],[57,-5,0]], [6.5,7.2,4.5,0.3]);
-  const nozzle = group(head, 83, -24, 0);
+  part(jaw, hideGeometry(mandible, 36, 0.62, [0x7f5650, 0xb99080, 0xc5a29a], 112),
+    jawSkin, 0, 0, 0, 1, 1, 1);
+  ellipsoid(jaw, mouth, 41, 0, 0, 43, 2.3, 13);
+  ellipsoid(head, mouth, 48, -17.5, 0, 39, 1.8, 12.8);
+  swept(jaw, tongue, [[4,-2,0],[22,0,0],[40,0,0],[55,-1,0],[65,-1,0]], [5.4,6.7,5.6,3.8,0.3]);
+  const nozzle = group(head, 83, -20, 0);
   const throat = group(neck, 35, 15, 0);
   const dewlap = [
     [-27,-4,4,8],[-18,-8,12,18],[-8,-10,16,21],[4,-10,16,21],
@@ -415,22 +473,34 @@ export function buildEmberjaw(scene, details) {
   const arms = [];
   const mouthCorners = [-1, 1].map(side => mouthCorner(head, gum, side));
 
+  const toothRow = [
+    [16,-19,21.6,5.5], [22,-17.8,20.8,7], [28,-16.3,19.6,8.5],
+    [35,-15.4,17.9,9.4], [43,-14.7,16.5,11.2], [51,-14.7,15.1,8.7], [58,-15.1,14.3,8.2],
+    [64,-15.6,13.3,7.5], [70,-16,12.8,6.8], [75,-16.5,12,6.2],
+    [80,-17,10.7,5.4], [84,-16.3,8.5,4.8], [87,-15.5,5.3,3.7],
+  ];
   for (const side of [-1, 1]) {
-    ellipsoid(head, black, 18.4, 14, side * 30.5, 5.6, 3.5, 1.04).rotation.z = -0.19;
-    ellipsoid(head, eye, 19.1, 14.2, side * 31.25, 3.35, 2.63, 1.12).rotation.z = -0.20;
-    ellipsoid(head, black, 19.6, 14.2, side * 32.28, 1.43, 1.73, 0.21);
-    ellipsoid(head, ivory, 18.8, 15.1, side * 32.27, 0.35, 0.35, 0.15);
-    ellipsoid(head, black, 77.5, 5.2, side * 18.45, 4.7, 1.85, 1.12).rotation.z = -0.28;
-    swept(head, mouth, [[8,-16,side*30],[25,-19,side*29],[43,-21,side*21],
-      [64,-21,side*18],[81,-20,side*12],[86,-19,side*7]], [0.75,2.3,2.6,1.8,1.3,0.1], 8);
-    for (let tooth = 0; tooth < 13; tooth++) {
-      const x = 16 + tooth * 5.6;
-      const z = side * (27.2 - 0.69 * tooth - 0.041 * tooth * tooth);
-      const gumLine = -18.3 - Math.min(tooth * 0.4, 3.3);
-      const length = 4.5 + random() * 2.8 + Math.sin(tooth * Math.PI / 12) * 3.9;
-      swept(head, ivory, [[x,gumLine,z],[x+0.2,gumLine-length*0.47,z],[x-2.7,gumLine-length,z*0.96]], [2.3,1.65,0.06], 7);
-      if (tooth < 11) swept(jaw, ivory, [[x-0.4,-6,z*0.81],[x+1.5,-2.3,z*0.81],[x+0.2,0.1,z*0.78]],
-        [1.75,1.08,0.06], 6);
+    const socket = group(head, 13.5, 16.3, side * 25.25);
+    socket.rotation.y = side * 0.24;
+    socket.rotation.z = -0.27;
+    ellipsoid(socket, black, 0, 0, 0, 5.4, 2.7, 1.25);
+    ellipsoid(socket, eye, 0.8, 0, side * 1.02, 2.65, 2.18, 0.86);
+    ellipsoid(socket, black, 1.4, -0.10, side * 1.84, 1.24, 1.35, 0.19);
+    const nostril = ellipsoid(head, black, 77, 5, side * 14.25, 4.4, 1.85, 1.22);
+    nostril.rotation.z = -0.48;
+    for (const [i, [x, gumY, width, topLength]] of toothRow.entries()) {
+      const exposedFang = i === 3 || i === 4;
+      const z = (width - (exposedFang ? 0.85 : 2.7)) * side;
+      const length = topLength * (0.96 + random() * 0.08);
+      const radius = 1.5 + length * 0.085;
+      swept(head, ivory, [[x,gumY,z],[x-0.25,gumY-length*0.52,z],[x-length*0.22,gumY-length,z*0.97]],
+        [radius,radius*0.65,0.05], 8);
+      const lowerLength = length * 0.48;
+      const lowerZ = z * 0.86;
+      const lowerX = x - 4.5;
+      if (i < toothRow.length - 1) swept(jaw, ivory,
+        [[lowerX,-1.4,lowerZ],[lowerX+0.15,lowerLength*0.43,lowerZ],[lowerX-1.3,lowerLength,lowerZ*0.94]],
+        [radius*0.76,radius*0.46,0.05], 7);
     }
 
     // Heat shows through shallow folds under the throat as it winds up.
@@ -500,10 +570,10 @@ export function poseEmberjaw(model, beast, time, dt) {
     biting ? -0.34 : fire ? -0.17 - recoil * 0.11 : -0.11 + inhale * 0.30 + roar * 0.53 + 0.027 * Math.sin(time * 2.4));
   set(neck.rotation, "y", fallen ? Math.sin(time * 11) * 0.095 : 0);
   set(head.rotation, "z", down ? -0.15 : fire ? -0.22 : windingBite ? -0.09 :
-    biting ? -0.14 : -0.016 + roar * 0.21 - inhale * 0.09 + 0.015 * Math.sin(time * 3.1));
+    biting ? -0.14 : -0.055 + roar * 0.20 - inhale * 0.06 + 0.012 * Math.sin(time * 3.1));
   set(jaw.rotation, "z", down ? -0.13 : fire ? -0.66 - recoil * 0.16 :
     heating ? -0.1 - inhale * 0.25 : windingBite ? -0.38 - (1 - Math.min(1, beast.timer / 0.64)) * 0.3 :
-    biting ? -0.027 : 0.027 - roar * 0.92 - 0.014 * Math.sin(time * 2.6));
+    biting ? 0.046 : 0.068 - roar * 0.99 - 0.012 * Math.sin(time * 2.6));
   if (model.lastJawAngle !== jaw.rotation.z) {
     for (const updateCorner of model.mouthCorners) updateCorner(jaw.rotation.z);
     model.lastJawAngle = jaw.rotation.z;
