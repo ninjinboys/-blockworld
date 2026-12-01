@@ -8,7 +8,9 @@ const stick = byId("move-stick");
 const stickKnob = byId("stick-knob");
 const mapCanvas = byId("map");
 const map = mapCanvas.getContext("2d");
-const world = { minX: -1350, minY: -1050, maxX: 6200, maxY: 4100 };
+const oldField = { minX: -1350, minY: -1050, maxX: 6200, maxY: 4100 };
+const world = { minX: -5300, minY: -4100, maxX: 12700, maxY: 6700 };
+const expansionTileSize = 760;
 world.width = world.maxX - world.minX;
 world.height = world.maxY - world.minY;
 const surroundings = {
@@ -17,6 +19,11 @@ const surroundings = {
 };
 const huntingGround = { width: 1850, height: 1110 };
 const habitats = {
+  steppe: { name: "西の大草原", ground: "#af9357", map: "#aa8f58" },
+  pines: { name: "北西の松林", ground: "#496758", map: "#4c7462" },
+  plateau: { name: "北の雲見高原", ground: "#858a70", map: "#879375" },
+  upland: { name: "南の風切り原", ground: "#aa8651", map: "#b59a60" },
+  slate: { name: "東の灰石原", ground: "#7d827b", map: "#87938c" },
   plain: { name: "風渡りの平原", ground: "#a49158", map: "#8f8154" },
   forest: { name: "深緑の森", ground: "#405644", map: "#426550" },
   south: { name: "南の黄金原", ground: "#ad9157", map: "#a48b53" },
@@ -71,6 +78,10 @@ function inLake(x, y) {
   return Math.hypot(dx, dy) < lakeRadius(Math.atan2(dy, dx));
 }
 function habitatAt(x, y) {
+  if (x < -1950 + Math.sin(y * 0.0021) * 280) return y < -460 + Math.sin(x * 0.002) * 610 ? "pines" : "steppe";
+  if (y < -1510 + Math.sin(x * 0.0018) * 260) return "plateau";
+  if (y > 4480 + Math.cos(x * 0.002) * 310) return "upland";
+  if (x > 6700 + Math.cos(y * 0.003) * 335) return "slate";
   if (x < -625 && y < 415 + Math.sin(x * 0.01) * 135) return "west";
   if (y < -155 + Math.sin(x * 0.0013) * 123 && x < 2150) return "north";
   if (x > 4400 + Math.sin(y * 0.0027) * 183) return "ridge";
@@ -80,7 +91,7 @@ function habitatAt(x, y) {
 }
 function inForest(x, y) {
   const kind = habitatAt(x, y);
-  return kind === "forest" || kind === "west";
+  return kind === "forest" || kind === "west" || kind === "pines";
 }
 const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012) * 27 +
   1300 * smoothProgress((x - 1840) / 3900);
@@ -97,11 +108,18 @@ function northTrail(x) {
   const fraction = (x + 1040) / 2070;
   return pathY(x) - Math.sin(Math.PI * fraction) ** 1.2 * 1120;
 }
+function trailLoop(start, end, offset) {
+  return { start, end, height: (x) => pathY(x) + Math.sin(Math.PI * clamp((x - start) / (end - start), 0, 1)) * offset };
+}
 const trails = [
   { start: world.minX, end: world.maxX, height: pathY },
   { start: -1040, end: 1030, height: northTrail },
   { start: 820, end: 5820, height: lowerTrail },
   { start: 2100, end: 4700, height: shoreTrail },
+  trailLoop(-5200, -910, -2640),
+  trailLoop(1850, 9980, -4270),
+  trailLoop(-3100, 11000, 4630),
+  trailLoop(6690, 12620, 2430),
 ];
 function trailGap(x, y) {
   let best = Infinity;
@@ -142,7 +160,7 @@ function indexTree(tree) {
   if (!treeBuckets.has(key)) treeBuckets.set(key, []);
   treeBuckets.get(key).push(tree);
 }
-function nearbyTrees(x, y, radius = 87) {
+function recordedTreesNear(x, y, radius = 87) {
   const nearby = [];
   for (let col = Math.floor((x - radius) / treeCellSize); col <= Math.floor((x + radius) / treeCellSize); col++) {
     for (let row = Math.floor((y - radius) / treeCellSize); row <= Math.floor((y + radius) / treeCellSize); row++) {
@@ -168,15 +186,15 @@ function growTrees(random, region, attempts) {
     if (x >= 0 && x < huntingGround.width && y >= 0 && y < huntingGround.height) continue;
     if ((!wooded && thin > (kind === "marsh" ? 0.32 : kind === "north" ? 0.25 : 0.11)) ||
         trailGap(x, y) < 66 || inLake(x, y)) continue;
-    if (nearbyTrees(x, y).some(tree => Math.hypot(tree.x - x, tree.y - y) < 61)) continue;
+    if (recordedTreesNear(x, y).some(tree => Math.hypot(tree.x - x, tree.y - y) < 61)) continue;
     const tree = { x, y, size };
     trees.push(tree);
     indexTree(tree);
   }
 }
-const central = { x: 0, y: 0, width: world.maxX, height: world.maxY };
-const western = { x: world.minX, y: world.minY, width: -world.minX, height: world.height };
-const northern = { x: 0, y: world.minY, width: world.maxX, height: -world.minY };
+const central = { x: 0, y: 0, width: oldField.maxX, height: oldField.maxY };
+const western = { x: oldField.minX, y: oldField.minY, width: -oldField.minX, height: oldField.maxY - oldField.minY };
+const northern = { x: 0, y: oldField.minY, width: oldField.maxX, height: -oldField.minY };
 growTrees(wildRandom, central, 5200);
 growTrees(expandedRandom, western, 1470);
 growTrees(expandedRandom, northern, 1450);
@@ -208,12 +226,75 @@ coverWithGrass(wildRandom, central, 28500);
 coverWithGrass(expandedRandom, western, 7800);
 coverWithGrass(expandedRandom, northern, 7200);
 
+const terrainTiles = new Map();
+
+function insideOldField(x, y) {
+  return x >= oldField.minX && x <= oldField.maxX && y >= oldField.minY && y <= oldField.maxY;
+}
+
+function expandedTile(col, row) {
+  const key = col + "," + row;
+  if (terrainTiles.has(key)) return terrainTiles.get(key);
+  const x = col * expansionTileSize;
+  const y = row * expansionTileSize;
+  const right = x + expansionTileSize;
+  const bottom = y + expansionTileSize;
+  if (right <= world.minX || bottom <= world.minY || x >= world.maxX || y >= world.maxY ||
+      (insideOldField(x, y) && insideOldField(right, bottom))) {
+    terrainTiles.set(key, null);
+    return null;
+  }
+  const tile = { x, y, width: expansionTileSize, height: expansionTileSize, trees: [], grass: [] };
+  const random = randomGenerator(92187 ^ (col * 69371) ^ (row * 49123));
+  function outsidePreviousMap(px, py) {
+    return px >= world.minX && px <= world.maxX && py >= world.minY && py <= world.maxY && !insideOldField(px, py);
+  }
+  for (let j = 0; j < 100; j++) {
+    const px = x + (j % 10 + 0.5) * (expansionTileSize / 10) + (random() - 0.5) * 26;
+    const py = y + (Math.floor(j / 10) + 0.5) * (expansionTileSize / 10) + (random() - 0.5) * 26;
+    if (!outsidePreviousMap(px, py) || trailGap(px, py) < 68) continue;
+    const habitat = habitatAt(px, py);
+    const cover = habitat === "pines" ? 0.49 : habitat === "plateau" ? 0.29 : habitat === "slate" ? 0.085 : 0.19;
+    if (random() > cover) continue;
+    if (recordedTreesNear(px, py, 56).some(tree => Math.hypot(tree.x - px, tree.y - py) < 59)) continue;
+    const size = 23 + random() * (habitat === "pines" ? 35 : 26);
+    tile.trees.push({ x: px, y: py, size, radius: 13 + size * 0.16, turn: random() * tau, conifer: habitat === "pines" });
+  }
+  for (let j = 0; j < 830; j++) {
+    const px = x + random() * expansionTileSize;
+    const py = y + random() * expansionTileSize;
+    if (!outsidePreviousMap(px, py) || trailGap(px, py) < 31) continue;
+    if (habitatAt(px, py) === "slate" && random() < 0.48) continue;
+    tile.grass.push({ x: px, y: py, height: 4 + random() * 22, tone: random(), phase: random() * 7 });
+  }
+  terrainTiles.set(key, tile);
+  return tile;
+}
+
+function nearbyTrees(x, y, radius = 87) {
+  const result = recordedTreesNear(x, y, radius);
+  if (insideOldField(x - radius, y - radius) && insideOldField(x + radius, y + radius)) return result;
+  for (let col = Math.floor((x - radius) / expansionTileSize); col <= Math.floor((x + radius) / expansionTileSize); col++) {
+    for (let row = Math.floor((y - radius) / expansionTileSize); row <= Math.floor((y + radius) / expansionTileSize); row++) {
+      const tile = expandedTile(col, row);
+      if (!tile) continue;
+      for (const tree of tile.trees) {
+        if (Math.abs(tree.x - x) <= radius && Math.abs(tree.y - y) <= radius) result.push(tree);
+      }
+    }
+  }
+  return result;
+}
+
 const terrain = document.createElement("canvas");
 terrain.width = 3072;
 terrain.height = Math.round(terrain.width * surroundings.height / surroundings.width);
 const atlas = document.createElement("canvas");
 atlas.width = 720;
 atlas.height = Math.round(atlas.width * world.height / world.width);
+const fullAtlas = document.createElement("canvas");
+fullAtlas.width = atlas.width;
+fullAtlas.height = atlas.height;
 let overview = false;
 
 
@@ -294,11 +375,11 @@ function fitTerrainContext(g, canvas, region) {
 function paintTerrain() {
   const g = terrain.getContext("2d");
   fitTerrainContext(g, terrain, surroundings);
-  paintHabitat(g, "ground", 42, surroundings);
+  paintHabitat(g, "ground", 66, surroundings);
   polygon(g, lakeOutline, "#506d65", "#8a9271", 12);
 
   const random = randomGenerator(4947);
-  for (let i = 0; i < 6600; i++) {
+  for (let i = 0; i < 10000; i++) {
     const x = surroundings.minX + random() * surroundings.width;
     const y = surroundings.minY + random() * surroundings.height;
     const radius = 19 + random() * 135;
@@ -324,7 +405,7 @@ function paintTerrain() {
       ellipse(g, x, y, size * 1.5, size, i % 3 ? "#61574a41" : "#e1c59a55", random() * tau);
     }
   }
-  for (let i = 0; i < 138000; i++) {
+  for (let i = 0; i < 186000; i++) {
     const x = surroundings.minX + random() * surroundings.width;
     const y = surroundings.minY + random() * surroundings.height;
     const length = random() * 5 + 1;
@@ -332,8 +413,8 @@ function paintTerrain() {
     g.fillRect(x, y, length, length * 0.34);
   }
   for (let i = 0; i < 870; i++) {
-    const x = world.minX + random() * world.width;
-    const y = world.minY + random() * world.height;
+    const x = oldField.minX + random() * (oldField.maxX - oldField.minX);
+    const y = oldField.minY + random() * (oldField.maxY - oldField.minY);
     if (trailGap(x, y) < 31 || inLake(x, y)) continue;
     const size = 2 + random() * 7;
     ellipse(g, x + 2, y + 3, size * 1.4, size * 0.59, "#19221a66");
@@ -360,6 +441,17 @@ function paintAtlas() {
   for (const tree of trees) ellipse(g, tree.x, tree.y, 13, 13, "#b0ce9044");
 }
 paintAtlas();
+{
+  const g = fullAtlas.getContext("2d");
+  g.drawImage(atlas, 0, 0);
+  fitTerrainContext(g, fullAtlas, world);
+  g.strokeStyle = "#f0d5a794";
+  g.lineWidth = 58;
+  for (const trail of trails) {
+    terrainPath(g, trail);
+    g.stroke();
+  }
+}
 
 function fit() {
   const viewport = window.visualViewport;
@@ -885,7 +977,7 @@ function drawMiniMap() {
   const top = overview ? world.minY : clamp(player.y - areaHeight * 0.5, world.minY, world.maxY - areaHeight);
   const sx = w / areaWidth;
   const sy = h / areaHeight;
-  map.drawImage(atlas, (left - world.minX) * atlas.width / world.width, (top - world.minY) * atlas.height / world.height,
+  map.drawImage(overview ? fullAtlas : atlas, (left - world.minX) * atlas.width / world.width, (top - world.minY) * atlas.height / world.height,
     areaWidth * atlas.width / world.width, areaHeight * atlas.height / world.height, 0, 0, w, h);
   const targetX = (beast.x - left) * sx, targetY = (beast.y - top) * sy;
   const x = clamp(targetX, 5, w - 5), y = clamp(targetY, 5, h - 5);
@@ -1012,8 +1104,8 @@ async function launchHunt() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=valley9");
-    scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees });
+    const { createHuntScene } = await import("./field3d.js?v=frontier10");
+    scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField });
     fit();
     status.hidden = true;
     startHunt();

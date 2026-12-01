@@ -63,7 +63,7 @@ function groundHeight(x, z, world) {
 }
 
 function terrainSegments(surroundings) {
-  return [Math.ceil(surroundings.width / 86), Math.ceil(surroundings.height / 86)];
+  return [Math.ceil(surroundings.width / 116), Math.ceil(surroundings.height / 116)];
 }
 
 function meshHeight(x, z, world, surroundings) {
@@ -288,7 +288,7 @@ function hillsideTrees(world) {
   return trees;
 }
 
-function woodland(scene, trees, world, surroundings, random) {
+function woodland(scene, trees, world, surroundings, random, assets) {
   const stems = [];
   const branches = [];
   const boughs = [];
@@ -302,7 +302,7 @@ function woodland(scene, trees, world, surroundings, random) {
     const tilt = (random() - 0.5) * 0.13;
     const color = random() < 0.57 ? 0x68594b : 0x534e42;
     stems.push([tree.x, baseHeight + height * 0.45, tree.y, radius, height * 0.9, radius * 0.88, color, tree.turn, tilt]);
-    if (random() < 0.53) {
+    if (random() < (tree.conifer ? 0.12 : 0.53)) {
       for (let i = 0; i < 6; i++) {
         const angle = tree.turn + i * tau / 5;
         const reach = i === 5 ? 0 : tree.size * (0.53 + random() * 0.53);
@@ -328,9 +328,9 @@ function woodland(scene, trees, world, surroundings, random) {
         width, height * (0.42 - i * 0.036), width * (0.76 + random() * 0.25), needle, tree.turn + i * 0.57, tilt]);
     }
   }
-  batch(scene, trunk, stems.concat(branches)).material.map = barkTexture();
-  batch(scene, boughGeometry(), boughs, THREE.DoubleSide);
-  batch(scene, crownGeometry(), broadLeaves);
+  batch(scene, trunk, stems.concat(branches)).material.map = assets.bark;
+  batch(scene, assets.boughs, boughs, THREE.DoubleSide);
+  batch(scene, assets.crowns, broadLeaves);
 }
 
 function blades(seed, leafCount, spread) {
@@ -382,7 +382,7 @@ function addWind(brush, wind) {
   };
 }
 
-function understory(scene, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake) {
+function understory(scene, grass, inForest, wind, assets) {
   const clumps = [];
   const scrub = [];
   const flowers = [];
@@ -405,33 +405,47 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
       flowers.push([plant.x + 2, height - 2, plant.y + 1.2, 1.1, 1.6, 1.1, i % 2 ? 0xe9bd78 : 0xa980a7, plant.phase]);
     }
   });
-  addWind(batch(scene, blades(30, 7, 1.35), clumps, THREE.DoubleSide).material, wind);
-  addWind(batch(scene, blades(96, 9, 2.4), scrub, THREE.DoubleSide).material, wind);
+  addWind(batch(scene, assets.grass, clumps, THREE.DoubleSide).material, wind);
+  addWind(batch(scene, assets.scrub, scrub, THREE.DoubleSide).material, wind);
   batch(scene, stone, flowers);
+}
 
+function looseStone(scene, region, world, oldField, pathY, random, stoneTexture, trailGap, inLake, slab) {
   const rocks = [];
   const boulders = [];
   const gravel = [];
   const stoneColors = stoneTexture ? [0xd1d0c4, 0xbfcbd0, 0xd6c4a2, 0xbbc5bc] : [0x888b83, 0x777f80, 0x948876, 0x727872];
-  for (let i = 0; i < 1510; i++) {
-    const x = world.minX + random() * world.width, z = world.minY + random() * world.height;
-    if (trailGap(x, z) < 45 || inLake(x, z)) continue;
+  const minX = region ? region.x : oldField.minX;
+  const minZ = region ? region.y : oldField.minY;
+  const width = region ? region.width : oldField.maxX - oldField.minX;
+  const height = region ? region.height : oldField.maxY - oldField.minY;
+  function fits(x, z) {
+    if (!region) return true;
+    const previous = x >= oldField.minX && x <= oldField.maxX && z >= oldField.minY && z <= oldField.maxY;
+    return !previous && x >= world.minX && x <= world.maxX && z >= world.minY && z <= world.maxY;
+  }
+  const stones = region ? 37 : 1510;
+  for (let i = 0; i < stones; i++) {
+    const x = minX + random() * width, z = minZ + random() * height;
+    if (!fits(x, z) || trailGap(x, z) < 45 || inLake(x, z)) continue;
     const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
     const color = stoneColors[i % stoneColors.length];
     (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
       color, random() * tau, (random() - 0.5) * 0.6]);
   }
-  for (let i = 0; i < 630; i++) {
-    const x = world.minX + random() * world.width;
+  const pebbles = region ? 35 : 630;
+  for (let i = 0; i < pebbles; i++) {
+    const x = minX + random() * width;
     const z = pathY(x) + (random() - 0.5) * 117;
-    if (inLake(x, z)) continue;
+    if (z < minZ || z > minZ + height || !fits(x, z) || inLake(x, z)) continue;
     const size = 0.65 + random() * 2.8;
     gravel.push([x, size * 0.19, z, size * 1.16, size * 0.53, size * 0.87,
       i % 3 === 0 ? 0x8f8172 : 0xa79c84, random() * tau]);
   }
   batch(scene, stone, rocks).material.map = stoneTexture;
   batch(scene, stone, boulders).material.map = stoneTexture;
-  batch(scene, new THREE.IcosahedronGeometry(1, 0), gravel);
+  batch(scene, slab, gravel);
+  if (region) return;
   const shelves = [];
   for (const [x, z] of [[430, 356], [550, 778], [798, 395], [878, 726], [1064, 752], [1279, 737], [1550, 304], [1600, 2310], [2960, 1720], [3970, 2700], [4510, 2230], [4950, 2440], [5170, 1220], [5650, 2040], [5620, 2940], [5810, 2043], [5880, 3530]]) {
     for (let layer = 0; layer < 3; layer++) {
@@ -439,7 +453,7 @@ function understory(scene, grass, world, inForest, pathY, random, wind, stoneTex
         15.3 + random() * 4.5, 15 + random() * 10, layer === 0 ? 0xc1c3b6 : 0xa5aca7, 0.31 + layer * 0.23, -0.23]);
     }
   }
-  batch(scene, new THREE.IcosahedronGeometry(1, 0), shelves).material.map = stoneTexture;
+  batch(scene, slab, shelves).material.map = stoneTexture;
 }
 
 function atmosphere(scene) {
@@ -551,7 +565,39 @@ function addLake(scene, outline) {
   return time;
 }
 
-export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, lakeOutline, inLake) {
+function treeContactAsset() {
+  const image = document.createElement("canvas");
+  image.width = image.height = 32;
+  const g = image.getContext("2d");
+  const fade = g.createRadialGradient(16, 16, 4, 16, 16, 16);
+  fade.addColorStop(0, "#202923b9");
+  fade.addColorStop(0.55, "#25372667");
+  fade.addColorStop(1, "#26392400");
+  g.fillStyle = fade;
+  g.fillRect(0, 0, 32, 32);
+  return {
+    geometry: new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    texture: new THREE.CanvasTexture(image),
+  };
+}
+
+function treeContacts(parent, trees, contact) {
+  if (!trees.length) return;
+  const material = new THREE.MeshBasicMaterial({ map: contact.texture, transparent: true, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(contact.geometry, material, trees.length);
+  const pose = new THREE.Object3D();
+  for (const [i, tree] of trees.entries()) {
+    pose.position.set(tree.x - 9, 0.32, tree.y + 11);
+    pose.scale.set(tree.size * 2.1, 1, tree.size * 1.47);
+    pose.rotation.y = 0.43;
+    pose.updateMatrix();
+    mesh.setMatrixAt(i, pose.matrix);
+  }
+  mesh.computeBoundingSphere();
+  parent.add(mesh);
+}
+
+export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, lakeOutline, inLake, expandedTile, tileSize, oldField) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
@@ -573,8 +619,58 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   const groundProps = new THREE.Group();
   groundProps.userData.tiles = new Map();
   scene.add(groundProps);
-  woodland(groundProps, landscapeTrees, world, surroundings, random);
-  understory(groundProps, grass, world, inForest, pathY, random, wind, stoneTexture, trailGap, inLake);
+  const assets = {
+    bark: barkTexture(), boughs: boughGeometry(), crowns: crownGeometry(),
+    grass: blades(30, 7, 1.35), scrub: blades(96, 9, 2.4), slab: new THREE.IcosahedronGeometry(1, 0),
+  };
+  const contact = treeContactAsset();
+  woodland(groundProps, landscapeTrees, world, surroundings, random, assets);
+  understory(groundProps, grass, inForest, wind, assets);
+  looseStone(groundProps, null, world, oldField, pathY, random, stoneTexture, trailGap, inLake, assets.slab);
+  const expanded = new Map();
+
+  function updateExpanded(player) {
+    const column = Math.floor(player.x / tileSize);
+    const row = Math.floor(player.y / tileSize);
+    let next = null;
+    const visibleDistance = 2080;
+    const visibleSquared = visibleDistance ** 2;
+    const reach = Math.ceil(visibleDistance / tileSize);
+    for (const [key, entry] of expanded) {
+      const distance = (entry.x - player.x) ** 2 + (entry.z - player.y) ** 2;
+      entry.node.visible = distance <= visibleSquared;
+      if (distance > 3020 ** 2) {
+        entry.node.traverse(mesh => {
+          if (!mesh.isInstancedMesh) return;
+          mesh.material.dispose();
+          mesh.dispose();
+        });
+        scene.remove(entry.node);
+        expanded.delete(key);
+      }
+    }
+    for (let x = column - reach; x <= column + reach; x++) {
+      for (let z = row - reach; z <= row + reach; z++) {
+        const centerX = (x + 0.5) * tileSize;
+        const centerZ = (z + 0.5) * tileSize;
+        const distance = (centerX - player.x) ** 2 + (centerZ - player.y) ** 2;
+        if (distance > visibleSquared || (next && distance >= next.distance)) continue;
+        const key = x + "," + z;
+        if (expanded.has(key)) continue;
+        const tile = expandedTile(x, z);
+        if (tile) next = { key, x, z, centerX, centerZ, distance, tile };
+      }
+    }
+    if (!next) return;
+    const node = new THREE.Group();
+    const tileRandom = randomSequence(7823 ^ (next.x * 48299) ^ (next.z * 34483));
+    woodland(node, next.tile.trees, world, surroundings, tileRandom, assets);
+    understory(node, next.tile.grass, inForest, wind, assets);
+    treeContacts(node, next.tile.trees, contact);
+    looseStone(node, next.tile, world, oldField, pathY, tileRandom, stoneTexture, trailGap, inLake, assets.slab);
+    expanded.set(next.key, { node, x: next.centerX, z: next.centerZ });
+    scene.add(node);
+  }
   const lakeTime = addLake(scene, lakeOutline);
   const moveSeeds = floatingSeeds(scene, world, random);
 
@@ -582,6 +678,7 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
     update(camera, player, beast, time) {
       sky.position.copy(camera.position);
       lakeTime.value = time;
+      updateExpanded(player);
       for (const tile of groundProps.userData.tiles.values()) {
         const dx = player.x - tile.userData.centerX;
         const dz = player.y - tile.userData.centerZ;
