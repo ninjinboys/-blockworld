@@ -45,6 +45,15 @@ function groundEffects(scene, fire) {
   const fireCone = part(scene, new THREE.CircleGeometry(fire.reach, 38, -fire.spread, fire.spread * 2).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xf36b35, transparent: true, opacity: 0.34, depthWrite: false }),
     0, 0.61, 0, 1, 1, 1);
+  const diveZone = group(scene);
+  const diveFill = new THREE.MeshBasicMaterial({ color: 0xe66e34, transparent: true, opacity: 0.27, depthWrite: false });
+  const diveRim = new THREE.MeshBasicMaterial({ color: 0xffb96c, transparent: true, opacity: 0.87, depthWrite: false });
+  for (const [shape, material] of [[new THREE.CircleGeometry(1, 48), diveFill], [new THREE.RingGeometry(0.92, 1, 48), diveRim]]) {
+    const mark = new THREE.Mesh(shape.rotateX(-Math.PI / 2), material);
+    mark.position.y = material === diveRim ? 0.85 : 0.76;
+    mark.renderOrder = 2;
+    diveZone.add(mark);
+  }
   const slash = part(scene, new THREE.RingGeometry(41, 67, 26, 1, -1.04, 2.08).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, 26, 0, 1, 1, 1);
   const prints = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
@@ -56,7 +65,7 @@ function groundEffects(scene, fire) {
   sparks.frustumCulled = false;
   sparks.count = 0;
   scene.add(sparks);
-  return { warning, warningMaterial, sweep, fireCone, slash, prints, sparks };
+  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill, slash, prints, sparks };
 }
 
 const fireBillboard = new THREE.PlaneGeometry(1, 1);
@@ -203,7 +212,7 @@ function updateFlame(effects, monster, beast, time, cam, matrix, tint) {
   if (embers.count) embers.instanceColor.needsUpdate = true;
 }
 
-function updateModels(hunter, branch, ember, shade, player, beast, time, dt) {
+function updateModels(hunter, branch, ember, scarlet, shade, player, beast, time, dt) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
   const step = time * 13.8;
@@ -225,16 +234,90 @@ function updateModels(hunter, branch, ember, shade, player, beast, time, dt) {
   hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
   const isEmber = beast.kind === "ember";
-  branch.root.visible = !isEmber;
+  const isScarlet = beast.kind === "scarlet";
+  branch.root.visible = !isEmber && !isScarlet;
   ember.root.visible = isEmber;
+  if (scarlet) scarlet.rig.root.visible = isScarlet && Math.hypot(beast.x-player.x, beast.y-player.y) < 1350;
   if (isEmber) poseEmberjaw(ember, beast, time, dt);
-  else poseBranchBeast(branch, beast, time);
+  else if (isScarlet) {
+    if (scarlet?.rig.root.visible) poseScarlet(scarlet, beast, time);
+  } else poseBranchBeast(branch, beast, time);
   shade.hunter.position.set(player.x, 0.18, player.y);
   shade.hunter.rotation.y = -player.angle;
-  const shadowOffset = isEmber ? 75 : 37;
-  shade.beast.scale.set(isEmber ? 425 : 267, 1, isEmber ? 177 : 141);
+  const shadowOffset = isScarlet ? 61 : isEmber ? 75 : 37;
+  shade.beast.scale.set(isScarlet ? 397 : isEmber ? 425 : 267, 1,
+    isScarlet ? 134 + Math.min(1, beast.flight.altitude / 105) * 180 : isEmber ? 177 : 141);
+  shade.beast.visible = !isScarlet || beast.flight.altitude < 48;
   shade.beast.position.set(beast.x - shadowOffset * Math.cos(beast.angle), 0.2, beast.y - shadowOffset * Math.sin(beast.angle));
   shade.beast.rotation.y = -beast.angle;
+}
+
+function poseScarlet(scarlet, beast, time) {
+  const { rig } = scarlet;
+  rig.root.position.set(beast.x, 0, beast.y);
+  rig.root.rotation.y = -beast.angle;
+  const actorChanged = scarlet.actor !== beast;
+  const dt = actorChanged ? 0 : time - scarlet.time;
+  if (!actorChanged && scarlet.phase === beast.phase && dt < 0.03) return;
+  const progress = THREE.MathUtils.clamp(1 - beast.timer / beast.flight.duration, 0, 1);
+  const smooth = (from, to) => THREE.MathUtils.smoothstep(progress, from, to);
+  const altitude = beast.flight.altitude;
+  const wingbeat = Math.sin(time * 8);
+  const walking = !actorChanged && beast.pace !== scarlet.pace;
+  const target = { spread: walking ? 0.10 : 0.035, flap: 0, gape: 0.02, thrust: 0, neckLift: 0.03, fall: 0 };
+  switch (beast.phase) {
+    case "roar":
+      target.gape = 0.77 * Math.sin(progress * Math.PI);
+      target.spread = 0.24 + target.gape * 0.35;
+      target.neckLift = 0.20;
+      break;
+    case "takeoff":
+      target.spread = 0.04 + 0.96 * smooth(0,0.64);
+      target.flap = smooth(0.15,0.70) * 0.42 * wingbeat;
+      target.neckLift = 0.12;
+      break;
+    case "airborne":
+      target.spread = 1; target.flap = wingbeat * 0.37; target.neckLift = 0.10;
+      break;
+    case "diveAim":
+      target.spread = 0.93; target.flap = wingbeat * 0.27; target.gape = 0.14; target.thrust = -0.14;
+      break;
+    case "dive":
+      target.spread = 0.73 + 0.27 * smooth(0.48,1);
+      target.flap = -0.31 + 0.49 * smooth(0.48,1);
+      target.gape = 0.22;
+      target.thrust = -0.57 * (1-smooth(0.53,1));
+      break;
+    case "landing":
+      target.spread = 0.08 + 0.92 * (1-smooth(0.06,0.42));
+      target.flap = 0.15 * (1-smooth(0.05,0.34));
+      target.thrust = -0.18 * (1-smooth(0.07,0.37));
+      break;
+    case "biteWindup":
+      target.gape = 0.59 * smooth(0.05,0.82);
+      target.thrust = 0.18;
+      break;
+    case "bite":
+      target.gape = 0.48 * (1-smooth(0.10,0.63));
+      target.thrust = -0.30;
+      break;
+    case "down":
+      target.fall = 1;
+      target.spread = 0.36;
+      target.gape = 0.12;
+      break;
+  }
+  const blend = actorChanged || beast.phase === "down" ? 1 : 1-Math.exp(-Math.max(dt,0.016)*12);
+  for (const name of Object.keys(target)) {
+    scarlet.pose[name] = THREE.MathUtils.lerp(scarlet.pose[name] ?? target[name], target[name], blend);
+  }
+  rig.update(time, walking ? "walk" : "idle", {
+    ...scarlet.pose, altitude, flight: Math.min(altitude / 88, 1), stride: beast.pace * 0.51,
+  });
+  scarlet.actor = beast;
+  scarlet.phase = beast.phase;
+  scarlet.pace = beast.pace;
+  scarlet.time = time;
 }
 
 function poseBranchBeast(monster, beast, time) {
@@ -280,6 +363,13 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
     marks.fireCone.position.set(beast.x + Math.cos(beast.angle) * start, 0.61, beast.y + Math.sin(beast.angle) * start);
     marks.fireCone.rotation.y = -beast.angle;
     marks.fireCone.material.opacity = 0.27 + Math.sin(fieldTime * 21) * 0.09;
+  }
+  marks.diveZone.visible = (beast.phase === "diveAim" || beast.phase === "dive") && !!beast.flight?.target;
+  if (marks.diveZone.visible) {
+    const { x, y } = beast.flight.target;
+    marks.diveZone.position.set(x, 0, y);
+    marks.diveZone.scale.set(beast.quest.impactRadius, 1, beast.quest.impactRadius);
+    marks.diveFill.opacity = 0.24 + Math.sin(fieldTime * 20) * 0.065;
   }
   marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
   marks.slash.position.set(player.x, 30, player.y);
@@ -335,6 +425,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   const hunter = buildHunter(scene);
   const branch = buildBeast(scene, details);
   const ember = buildEmberjaw(scene, details);
+  let scarlet;
   const marks = groundEffects(scene, emberFire);
   const flame = fireEffects(scene);
 
@@ -382,26 +473,40 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     renderer.setPixelRatio(dpr * renderScale);
   }
 
-  function positionCamera(player, camera, shake, dt) {
+  function positionCamera(player, beast, camera, shake, dt) {
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
-    const boom = cam.aspect < 0.8 ? 278 : 242;
-    let behind = Math.cos(camera.pitch) * boom;
+    let aerialFraming = 0;
+    if (beast.flight?.altitude > 14) {
+      const x = beast.x - player.x;
+      const z = beast.y - player.y;
+      const { smoothstep } = THREE.MathUtils;
+      aerialFraming = smoothstep(beast.flight.altitude, 14, 158) *
+        (1 - smoothstep(Math.hypot(x,z), 440, 1000)) * smoothstep(x*cos+z*sin, -100, 50);
+    }
+    const boom = (cam.aspect < 0.8 ? 278 : 242) + 112 * aerialFraming;
+    const fullBehind = Math.cos(camera.pitch) * boom;
+    const side = cam.aspect < 0.8 ? 15 : 34;
+    let behind = fullBehind;
     for (const tree of nearbyTrees(player.x, player.y, boom + 65)) {
       const x = player.x - tree.x;
       const z = player.y - tree.y;
       const along = x * cos + z * sin;
-      const across = Math.abs(z * cos - x * sin);
-      if (along > 24 && along < behind && across < tree.radius + 22) {
+      const across = z * cos - x * sin;
+      if (along > 24 && along < behind && Math.abs(across) < tree.radius + 22) {
         behind = Math.min(behind, along - 19);
       }
+      const canopy = tree.size * 1.43;
+      if (aerialFraming > 0.12 && along > 70 && along < behind + canopy &&
+          Math.abs(across + side * along / fullBehind) < canopy) {
+        behind = Math.min(behind, Math.max(53, along - canopy));
+      }
     }
-    const rise = Math.sin(camera.pitch) * boom;
-    const side = cam.aspect < 0.8 ? 15 : 34;
+    const rise = Math.sin(camera.pitch) * boom - aerialFraming * (fullBehind - behind) * 0.38;
     const jolt = shake * Math.sin(performance.now() * 0.072) * 9;
     cameraTarget.set(player.x - cos * behind - sin * side, 36 + rise + jolt, player.y - sin * behind + cos * side);
     const lead = cam.aspect < 0.8 ? 77 : 97;
-    lookAt.set(player.x + cos * lead, 48, player.y + sin * lead);
+    lookAt.set(player.x + cos * lead, 48 + 83 * aerialFraming, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
     else cam.position.copy(cameraTarget);
     cam.lookAt(lookAt);
@@ -421,7 +526,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       overlay.fillRect(0, 0, width, height);
     }
     if (!beast.seen || beast.phase === "flee") {
-      const projected = project(beast.x, beast.kind === "ember" ? 241 : 126, beast.y);
+      const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude : beast.kind === "ember" ? 241 : 126;
+      const projected = project(beast.x, markerHeight, beast.y);
       if (projected.visible) {
         const x = Math.max(22, Math.min(width - 22, projected.x));
         const top = Math.min(width <= 620 ? 144 : 119, height * 0.4);
@@ -456,6 +562,13 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   }
 
   return {
+    async prepareScarlet() {
+      if (scarlet) return;
+      const { buildScarlet } = await import("./scarlet-wyvern.js?v=scarlet-hunt1");
+      const rig = buildScarlet(scene);
+      rig.root.visible = false;
+      scarlet = { rig, pose: {} };
+    },
     resize,
     resetCamera() {
       ready = false;
@@ -464,9 +577,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
-      updateModels(hunter, branch, ember, shade, player, beast, fieldTime, dt);
+      updateModels(hunter, branch, ember, scarlet, shade, player, beast, fieldTime, dt);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
-      positionCamera(player, camera, shake, dt);
+      positionCamera(player, beast, camera, shake, dt);
       updateFlame(flame, ember, beast, fieldTime, cam, transform, tint);
       transform.quaternion.identity();
       wilds.update(cam, player, beast, fieldTime);

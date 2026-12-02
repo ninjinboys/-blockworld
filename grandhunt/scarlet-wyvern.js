@@ -478,13 +478,15 @@ export function buildScarlet(scene) {
       return [1-smoothstep(step,.40,.96)*.92,.24*Math.cos(t*7)*(1-step),1-smoothstep(step,.04,.62),.10,-.14*Math.sin(step*Math.PI),.08];
     },
   };
-  function update(time, mode) {
-    const [spread, flap, flight, gape, thrust, neckLift] = (poses[mode] ?? poses.idle)(time);
-    const stride = time*4.2;
+  function update(time, mode, combat) {
+    const [open, beat, airborne, jawAngle, lean, lift] = (poses[mode] ?? poses.idle)(time);
+    const { spread = open, flap = beat, flight = airborne, gape = jawAngle, thrust = lean,
+      neckLift = lift, fall = 0, altitude = flight*(63+5*Math.sin(time*4)),
+      stride = time*4.2 } = combat ?? {};
     const walking = mode === 'walk';
     const pitch = .044*flight + .35*thrust + (walking ? .009*Math.sin(stride) : .008*Math.sin(time*2));
-    body.rotation.set(0,0,pitch);
-    body.position.set(-thrust*27, 87+flight*(63+5*Math.sin(time*4))+(walking?1.3*Math.abs(Math.sin(stride)):.72*Math.sin(time*2)),0);
+    body.rotation.set(1.43*fall,0,pitch);
+    body.position.set(-thrust*27, 87+altitude-61*fall+(walking?1.3*Math.abs(Math.sin(stride)):.72*Math.sin(time*2)),0);
     for (let i = rear - 1; i >= 0; i--) {
       const [x,y] = spine[i];
       const [nx,ny] = spine[i+1];
@@ -515,7 +517,7 @@ export function buildScarlet(scene) {
       const step = stride+i*Math.PI;
       const reach = walking ? 17*Math.sin(step) : 0;
       const lift = walking ? 9*Math.max(0, Math.cos(step)) : 0;
-      pose(-37+(i?1:-1)*9+reach,lift,29,pitch,flight);
+      pose(-37+(i?1:-1)*9+reach,lift,29,pitch,Math.max(flight,fall));
     });
     wings.forEach(pose => pose(spread,flap,time));
   }

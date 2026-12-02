@@ -52,6 +52,15 @@ const quests = {
     reward: "灰喉竜の牙 ×1・灰羽 ×2",
     advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
   },
+  scarlet: {
+    name: "紅翼竜", location: "東の灰石原", maxHealth: 255,
+    sections: [[-260,13],[-223,12],[-181,14],[-140,18],[-98,23],[-53,33],[-43,22,-29,"leg"],
+      [-43,22,29,"leg"],[0,36],[33,37],[18,22,-52,"wing"],[18,22,52,"wing"],
+      [72,24,0,"neck"],[106,19,0,"head"],[133,12,0,"head"]],
+    flightHeight: 176, impactRadius: 88,
+    reward: "紅翼竜の翼膜 ×2・黒曜の鉤 ×1",
+    advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
+  },
 };
 const questChoice = byId("quest-choice");
 let scene = null;
@@ -115,6 +124,8 @@ const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012
 quests.ember.start = [-3660, pathY(-3660)];
 quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
 quests.ember.retreat = { x: -2600, y: pathY(-2600) };
+quests.scarlet.start = [7750, pathY(7750)];
+quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -520,6 +531,7 @@ function startHunt() {
     attackCount: 0, turn: 1, pace: 0, enraged: false,
     legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
   };
+  if (kind === "scarlet") beast.flight = { altitude: 0, duration: 1, target: null, origin: null };
   elapsed = 0;
   camera.yaw = 0;
   camera.pitch = 0.47;
@@ -690,6 +702,7 @@ function nearestBeastSection(target) {
 }
 
 function separateHunter() {
+  if (beast.flight?.altitude > 26) return;
   const body = nearestBeastSection(player);
   if (body.gap >= 13) return;
   const angle = direction(body, player);
@@ -772,14 +785,20 @@ function hurtPlayer(damage) {
 }
 
 function strikeBeast() {
+  if (beast.flight?.altitude > 26) return;
   const body = nearestBeastSection(player);
   const bearing = Math.abs(angleDelta(direction(player, body), player.angle));
   if (beast.phase === "flee" || beast.phase === "down" || body.gap > 65 ||
       (body.gap > 0 && bearing > 1.04) || beast.lastAttack === player.attackId) return;
   beast.lastAttack = player.attackId;
-  const exposed = beast.phase === "stuck";
+  const exposed = beast.phase === "stuck" || beast.phase === "landing";
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
-  const damage = beast.kind === "ember" ? hitEmberjaw(body, exposed) : exposed ? 30 : rear ? 21 : 15;
+  let damage = exposed ? 30 : rear ? 21 : 15;
+  if (beast.kind === "ember") damage = hitEmberjaw(body, exposed);
+  if (beast.kind === "scarlet") {
+    damage = exposed ? (body.part === "head" || body.part === "wing" ? 35 : 28) :
+      body.part === "head" || body.part === "leg" ? 21 : 15;
+  }
   beast.health = Math.max(0, beast.health - damage);
   beast.hit = 0.18;
   shake = exposed ? 0.17 : 0.1;
@@ -790,12 +809,13 @@ function strikeBeast() {
     exposed ? 19 : 11, "#fdd894", 165);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
-    if (!beast.fled) {
+    if (!beast.fled && beast.kind !== "scarlet") {
       beast.health = 1;
       flee();
       return;
     }
     beast.phase = "down";
+    if (beast.flight) beast.flight.altitude = 0;
     endHunt(true);
     return;
   }
@@ -984,6 +1004,132 @@ function updateEmberjaw(dt, dist) {
   }
 }
 
+const scarletTiming = {
+  roar: 1.02, takeoff: 1.14, airborne: 1.55, diveAim: 0.98, dive: 0.57,
+  landing: 2.3, biteWindup: 0.62, bite: 0.3, recover: 1.07,
+};
+
+function scarletPhase(phase, duration = scarletTiming[phase]) {
+  beast.phase = phase;
+  beast.timer = duration;
+  beast.flight.duration = duration;
+}
+
+function scarletLandingPoint(target) {
+  const clear = point => !inLake(point.x, point.y) &&
+    !nearbyTrees(point.x, point.y, 85).some(tree => distance(point, tree) < tree.radius + 42);
+  const point = { x: target.x, y: target.y };
+  constrain(point, 45);
+  if (clear(point)) return point;
+  for (const radius of [65, 120, 190, 275, 420, 630]) {
+    for (let i = 0; i < 12; i++) {
+      const angle = i / 12 * tau;
+      const candidate = { x: point.x + Math.cos(angle) * radius, y: point.y + Math.sin(angle) * radius };
+      constrain(candidate, 45);
+      if (clear(candidate)) return candidate;
+    }
+  }
+  const [x, y] = beast.quest.spawn;
+  return { x, y };
+}
+
+function updateScarlet(dt, dist) {
+  const flight = beast.flight;
+  const height = beast.quest.flightHeight;
+  const progress = clamp(1 - beast.timer / flight.duration, 0, 1);
+  switch (beast.phase) {
+    case "idle":
+      if (dist >= 345) break;
+      scarletPhase("roar");
+      note(86, 0.66, "sawtooth", 0.10, 0.04, 48);
+      note(154, 0.43, "triangle", 0.13, 0.09, 86);
+      shake = 0.17;
+      break;
+    case "roar":
+      aimBeast(player, 3.8, dt);
+      if (beast.timer <= 0) scarletPhase("approach", 0.3);
+      break;
+    case "approach": {
+      const gap = nearestBeastSection(player).gap;
+      if (dist < 390 && beast.timer <= 0) {
+        const bite = beast.attackCount % 3 === 1 && gap < 62;
+        beast.attackCount++;
+        beast.tagged = false;
+        if (bite) {
+          scarletPhase("biteWindup");
+          note(131, 0.36, "triangle", 0.14, 0, 57);
+        } else {
+          flight.target = null;
+          scarletPhase("takeoff");
+          burst(beast.x, beast.y, 16, "#b8a48f", 128);
+          note(116, 0.47, "sawtooth", 0.065, 0, 71);
+        }
+      } else if (gap > 37) steerWalkBeast(player, 118, dt);
+      else aimBeast(player, 4.6, dt);
+      break;
+    }
+    case "biteWindup":
+      if (beast.timer > 0.21) aimBeast(player, 7, dt);
+      if (beast.timer <= 0) scarletPhase("bite");
+      break;
+    case "bite": {
+      walkBeast(185, dt);
+      const facing = Math.abs(angleDelta(direction(beast, player), beast.angle));
+      if (facing < 0.94 && nearestBeastSection(player).gap < 24) hurtPlayer(21);
+      if (beast.timer <= 0 && state === "play") scarletPhase("recover");
+      break;
+    }
+    case "takeoff":
+      flight.altitude = height * smoothProgress((progress - 0.18) / 0.82);
+      if (beast.timer <= 0) scarletPhase("airborne");
+      break;
+    case "airborne": {
+      const sign = beast.attackCount % 2 === 0 ? 1 : -1;
+      const orbit = direction(player, beast) + sign * 0.73;
+      aimBeast({ x: player.x + Math.cos(orbit) * 285, y: player.y + Math.sin(orbit) * 285 }, 4.2, dt);
+      beast.x += Math.cos(beast.angle) * 226 * dt;
+      beast.y += Math.sin(beast.angle) * 226 * dt;
+      constrain(beast, 45);
+      flight.altitude = height + 9 * Math.sin(progress * tau);
+      if (beast.timer <= 0) {
+        flight.origin = { x: beast.x, y: beast.y };
+        const angle = direction(beast, player);
+        flight.target = scarletLandingPoint({ x: player.x - 27 * Math.cos(angle), y: player.y - 27 * Math.sin(angle) });
+        flight.altitude = height;
+        scarletPhase("diveAim");
+        note(214, 0.7, "triangle", 0.16, 0, 68);
+      }
+      break;
+    }
+    case "diveAim":
+      aimBeast(flight.target, 7, dt);
+      if (beast.timer <= 0) {
+        beast.angle = direction(beast, flight.target);
+        scarletPhase("dive");
+        note(108, 0.39, "sawtooth", 0.12, 0, 34);
+      }
+      break;
+    case "dive": {
+      const travel = smoothProgress(progress);
+      beast.x = flight.origin.x + (flight.target.x - flight.origin.x) * travel;
+      beast.y = flight.origin.y + (flight.target.y - flight.origin.y) * travel;
+      flight.altitude = height * (1 - progress ** 1.38);
+      if (beast.timer > 0) break;
+      const impact = distance(player, flight.target);
+      if (impact < beast.quest.impactRadius) hurtPlayer(31);
+      burst(beast.x, beast.y, 30, "#bea995", 210);
+      shake = Math.max(shake, 0.3 * Math.max(0, 1 - impact / 520));
+      note(58, 0.42, "triangle", 0.16, 0, 26);
+      scarletPhase("landing");
+      break;
+    }
+    case "landing":
+    case "recover":
+      if (beast.timer <= 0) scarletPhase("approach", 0.35);
+      break;
+  }
+}
+
 function updateBeast(dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
@@ -992,6 +1138,10 @@ function updateBeast(dt) {
   if (beast.kind === "ember") {
     beast.fireAfterglow = Math.max(0, beast.fireAfterglow - dt);
     updateEmberjaw(dt, dist);
+    return;
+  }
+  if (beast.kind === "scarlet") {
+    updateScarlet(dt, dist);
     return;
   }
   switch (beast.phase) {
@@ -1125,12 +1275,20 @@ function update(dt) {
 const phaseLabels = {
   windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり", roar: "咆哮",
   biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
+  takeoff: "離陸", airborne: "飛行中", diveAim: "急降下の予兆", dive: "急降下", landing: "着地直後",
 };
 
 function huntHint() {
   if (beast.phase === "down") return "道をたどってフィールドを探索する";
   if (bannerTime > 0) return banner;
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
+  if (beast.kind === "scarlet") {
+    if (beast.phase === "diveAim" || beast.phase === "dive") return "急降下の着地点から離れる";
+    if (beast.phase === "landing") return "着地の隙に頭や翼を狙う";
+    if (beast.flight.altitude > 26) return "翼の動きに注意し、着地を待つ";
+    if (beast.phase === "biteWindup") return "首を引いたら、噛みつきを横にかわす";
+    return "飛び立つ前か、着地した直後を狙う";
+  }
   if (beast.kind === "ember") {
     if (beast.phase === "flee") return "足跡をたどって草原の奥へ向かう";
     if (beast.phase === "fireWindup" || beast.phase === "fire") return "喉が赤く光ったら横へ回避";
@@ -1290,20 +1448,20 @@ guard.addEventListener("pointerdown", (event) => {
 byId("screen-attack").addEventListener("click", () => attack());
 byId("screen-dodge").addEventListener("click", dodge);
 async function launchHunt() {
-  if (scene) {
-    startHunt();
-    return;
-  }
   if (loading) return;
   const start = byId("start");
   const status = byId("load-status");
   loading = true;
+  questChoice.disabled = true;
   start.disabled = true;
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
-    const { createHuntScene } = await import("./field3d.js?v=ash21");
-    scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
+    if (!scene) {
+      const { createHuntScene } = await import("./field3d.js?v=scarlet-hunt1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
+    }
+    if (questChoice.value === "scarlet") await scene.prepareScarlet();
     fit();
     status.hidden = true;
     startHunt();
@@ -1312,6 +1470,7 @@ async function launchHunt() {
     status.textContent = "3Dを起動できませんでした。WebGL 2に対応したブラウザで開き直してください。";
   } finally {
     loading = false;
+    questChoice.disabled = false;
     start.disabled = false;
   }
 }
