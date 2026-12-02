@@ -77,6 +77,10 @@ const floaters = [];
 let state = "title";
 let player;
 let beast;
+const wildCells = new Map();
+let wildlife = [];
+let wildSeed = 0;
+let wildlifeCheck = 0;
 let elapsed = 0;
 let fieldTime = 0;
 let shake = 0;
@@ -534,6 +538,7 @@ function startExploration() {
     attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
     hurt: 0, guard: false, stunned: 0, moving: false,
   };
+  refreshWildlife();
   camera.yaw = 0;
   camera.pitch = 0.47;
   scene.resetCamera();
@@ -579,7 +584,22 @@ function questSpawn(quest) {
     if (nearbyTrees(point.x, point.y, 140).some(tree => distance(point, tree) < tree.radius + 52)) continue;
     candidates.push(point);
   }
-  return candidates[Math.floor(Math.random() * candidates.length)] ?? { x, y };
+  const separated = candidates.filter(point => !wildlifeNear(point, 180));
+  const pool = separated.length ? separated : candidates;
+  return pool[Math.floor(Math.random() * pool.length)] ?? { x, y };
+}
+
+function createCreature(kind, x, y, angle, wild = false) {
+  const quest = quests[kind];
+  const maxHealth = wild && kind === "branch" ? 84 : quest.maxHealth;
+  const creature = {
+    kind, quest, x, y, angle, maxHealth, health: maxHealth, phase: "idle", wild,
+    timer: 0, seen: false, fled: false, hit: 0, tagged: false,
+    attackCount: 0, turn: 1, pace: 0, enraged: false,
+    legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
+  };
+  if (kind === "scarlet") creature.flight = { altitude: 0, duration: 1, target: null, origin: null };
+  return creature;
 }
 
 async function acceptQuest(kind) {
@@ -596,13 +616,7 @@ async function acceptQuest(kind) {
     if (kind === "scarlet") await scene.prepareScarlet();
     clearEncounter();
     const { x, y } = questSpawn(quest);
-    beast = {
-      kind, quest, x, y, angle: quest.spawn[2], health: quest.maxHealth, phase: "idle",
-      timer: 0, seen: false, fled: false, hit: 0, tagged: false,
-      attackCount: 0, turn: 1, pace: 0, enraged: false,
-      legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
-    };
-    if (kind === "scarlet") beast.flight = { altitude: 0, duration: 1, target: null, origin: null };
+    beast = createCreature(kind, x, y, quest.spawn[2]);
     byId("beast-name").textContent = quest.name;
     setOverview(true);
     announce(quest.name + "の討伐を受注。全域地図の金色の印へ");
@@ -617,12 +631,12 @@ async function acceptQuest(kind) {
   }
 }
 
-function endHunt(won) {
+function endHunt(won, opponent = beast) {
   state = won ? "won" : "lost";
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
   showModal(won ? "討伐成功" : "狩猟失敗",
-    won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : beast.quest.advice,
+    won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : opponent.quest.advice,
     "野営地へ戻る");
   if (won) {
     note(392, 0.22, "triangle", 0.14);
@@ -755,7 +769,7 @@ function solidMove(actor, dx, dy, radius) {
   }
 }
 
-function nearestBeastSection(target) {
+function nearestBeastSection(beast, target) {
   const dx = Math.cos(beast.angle);
   const dy = Math.sin(beast.angle);
   let nearest = null;
@@ -768,10 +782,23 @@ function nearestBeastSection(target) {
   return nearest;
 }
 
+function battleTarget(reach, swing = false) {
+  let nearest = null;
+  for (const actor of [beast, ...wildlife]) {
+    if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 ||
+        distance(player, actor) > 340 + reach || (swing && actor.phase === "flee")) continue;
+    const section = nearestBeastSection(actor, player);
+    if (section.gap >= reach || (nearest && section.gap >= nearest.section.gap)) continue;
+    const bearing = Math.abs(angleDelta(direction(player, section), player.angle));
+    if (swing && section.gap > 0 && bearing > 1.04) continue;
+    nearest = { actor, section };
+  }
+  return nearest;
+}
+
 function separateHunter() {
-  if (!activeQuest() || beast.flight?.altitude > 26) return;
-  const body = nearestBeastSection(player);
-  if (body.gap >= 13) return;
+  const body = battleTarget(13)?.section;
+  if (!body) return;
   const angle = direction(body, player);
   const room = 13 - body.gap;
   solidMove(player, Math.cos(angle) * room, Math.sin(angle) * room, 13);
@@ -781,9 +808,9 @@ function attack(angle) {
   if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
       touch.guard || keys.has("KeyK") || player.stamina < 9) return;
   if (Number.isFinite(angle)) player.angle = angle;
-  else if (activeQuest()) {
-    const body = nearestBeastSection(player);
-    if (body.gap < 104) player.angle = direction(player, body);
+  else {
+    const body = battleTarget(104)?.section;
+    if (body) player.angle = direction(player, body);
   }
   player.guard = false;
   player.attack = 0.36;
@@ -823,10 +850,10 @@ function announce(text) {
   byId("announcement").textContent = text;
 }
 
-function hurtPlayer(damage) {
+function hurtPlayer(beast, damage) {
   if (player.hurt > 0 || player.dodge > 0.035 || beast.tagged) return;
   beast.tagged = true;
-  const facing = Math.abs(angleDelta(direction(player, nearestBeastSection(player)), player.angle));
+  const facing = Math.abs(angleDelta(direction(player, nearestBeastSection(beast, player)), player.angle));
   const blocked = player.guard && facing < 1.35 && player.stamina >= 17;
   if (blocked) {
     player.stamina -= 17;
@@ -837,6 +864,7 @@ function hurtPlayer(damage) {
     note(278, 0.17, "triangle", 0.14, 0, 162);
     return;
   }
+  if (beast.wild && beast.kind === "branch") damage = Math.ceil(damage * 0.56);
   player.health = Math.max(0, player.health - damage);
   player.hurt = 0.78;
   player.attack = 0;
@@ -848,25 +876,29 @@ function hurtPlayer(damage) {
   floating("−" + damage, player.x, player.y - 21, "#ffac8a");
   burst(player.x, player.y, 12, "#e08463", 108);
   note(149, 0.22, "triangle", 0.18, 0, 49);
-  if (player.health <= 0) endHunt(false);
+  if (player.health <= 0) endHunt(false, beast);
 }
 
 function strikeBeast() {
-  if (!activeQuest() || beast.flight?.altitude > 26) return;
-  const body = nearestBeastSection(player);
-  const bearing = Math.abs(angleDelta(direction(player, body), player.angle));
-  if (beast.phase === "flee" || beast.phase === "down" || body.gap > 65 ||
-      (body.gap > 0 && bearing > 1.04) || beast.lastAttack === player.attackId) return;
-  beast.lastAttack = player.attackId;
+  if (player.lastHit === player.attackId) return;
+  const target = battleTarget(65, true);
+  if (!target) return;
+  const { actor: beast, section: body } = target;
+  player.lastHit = player.attackId;
   const exposed = beast.phase === "stuck" || beast.phase === "landing";
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
-  if (beast.kind === "ember") damage = hitEmberjaw(body, exposed);
+  if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
   if (beast.kind === "scarlet") {
     damage = exposed ? (body.part === "head" || body.part === "wing" ? 35 : 28) :
       body.part === "head" || body.part === "leg" ? 21 : 15;
   }
   beast.health = Math.max(0, beast.health - damage);
+  if (beast.wild) {
+    beast.engaged = true;
+    beast.seen = true;
+    if (beast.phase === "roam" || beast.phase === "returning") beast.phase = "idle";
+  }
   beast.hit = 0.18;
   shake = exposed ? 0.17 : 0.1;
   floating(String(damage), beast.x, beast.y - 27, exposed ? "#ffe28b" : "#fff3d2");
@@ -876,20 +908,23 @@ function strikeBeast() {
     exposed ? 19 : 11, "#fdd894", 165);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
-    if (!beast.fled && beast.kind !== "scarlet") {
+    if (!beast.wild && !beast.fled && beast.kind !== "scarlet") {
       beast.health = 1;
-      flee();
+      flee(beast);
       return;
     }
     beast.phase = "down";
     if (beast.flight) beast.flight.altitude = 0;
-    endHunt(true);
+    if (beast.wild) {
+      beast.respawnAt = fieldTime + (beast.kind === "branch" ? 95 : 270);
+      announce("野生の" + beast.quest.name + "を討伐しました");
+    } else endHunt(true);
     return;
   }
-  if (beast.kind === "branch" && beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee();
+  if (!beast.wild && beast.kind === "branch" && beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee(beast);
 }
 
-function flee() {
+function flee(beast) {
   beast.phase = "flee";
   beast.fled = true;
   beast.timer = 0;
@@ -911,9 +946,10 @@ function updatePlayer(dt) {
   }
 
   player.guard = player.attack <= 0 && player.stunned <= 0 && (keys.has("KeyK") || touch.guard) && player.stamina >= 4;
-  if (player.guard && activeQuest() && beast.seen) player.angle = direction(player, nearestBeastSection(player));
+  const guarding = player.guard ? battleTarget(245)?.section : null;
+  if (guarding) player.angle = direction(player, guarding);
   if (movement && player.attack <= 0 && player.stunned <= 0) {
-    if (!player.guard || !activeQuest() || !beast.seen) player.angle = movement.angle;
+    if (!guarding) player.angle = movement.angle;
     const speed = player.guard ? 128 : 223;
     solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
     separateHunter();
@@ -923,17 +959,17 @@ function updatePlayer(dt) {
   if (player.attack <= 0) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
 }
 
-function aimBeast(target, rate, dt) {
+function aimBeast(beast, target, rate, dt) {
   const angle = direction(beast, target);
   beast.angle += clamp(angleDelta(angle, beast.angle), -rate * dt, rate * dt);
 }
 
-function walkBeast(speed, dt) {
+function walkBeast(beast, speed, dt) {
   solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, 28);
   beast.pace += speed * dt * 0.085;
 }
 
-function steerWalkBeast(target, speed, dt) {
+function steerWalkBeast(beast, target, speed, dt) {
   const base = direction(beast, target);
   const rotations = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7];
   const safe = rotations.find((rotation) => {
@@ -944,11 +980,11 @@ function steerWalkBeast(target, speed, dt) {
     return !nearbyTrees(x, y).some((tree) => Math.hypot(x - tree.x, y - tree.y) < tree.radius + 28);
   });
   const angle = base + (safe ?? 0);
-  aimBeast({ x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, 6, dt);
-  walkBeast(speed, dt);
+  aimBeast(beast, { x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, 6, dt);
+  walkBeast(beast, speed, dt);
 }
 
-function hitEmberjaw(section, exposed) {
+function hitEmberjaw(beast, section, exposed) {
   if (exposed) return 29;
   const part = section.part;
   if (part === "throat" && beast.phase === "recover") return 26;
@@ -963,7 +999,7 @@ function hitEmberjaw(section, exposed) {
   return 20;
 }
 
-function updateEmberjaw(dt, dist) {
+function updateEmberjaw(beast, dt, dist) {
   const fire = beast.quest.fire;
   const recover = (time) => {
     beast.phase = "recover";
@@ -981,14 +1017,14 @@ function updateEmberjaw(dt, dist) {
       }
       break;
     case "roar":
-      aimBeast(player, 3.2, dt);
+      aimBeast(beast, player, 3.2, dt);
       if (beast.timer <= 0) {
         beast.phase = "approach";
         beast.timer = 0.18;
       }
       break;
     case "approach": {
-      const gap = nearestBeastSection(player).gap;
+      const gap = nearestBeastSection(beast, player).gap;
       if (dist < 390 && beast.timer <= 0 && (gap < 94 || beast.enraged)) {
         const useFire = beast.enraged && beast.attackCount % 3 === 0;
         beast.attackCount++;
@@ -997,15 +1033,15 @@ function updateEmberjaw(dt, dist) {
         beast.tagged = false;
         if (useFire) fireSound(false);
         else note(80, 0.49, "triangle", 0.13, 0, 47);
-      } else if (gap > 39) steerWalkBeast(player, beast.enraged ? 152 : 126, dt);
-      else aimBeast(player, 4.3, dt);
+      } else if (gap > 39) steerWalkBeast(beast, player, beast.enraged ? 152 : 126, dt);
+      else aimBeast(beast, player, 4.3, dt);
       break;
     }
     case "biteWindup":
     case "windup":
     case "fireWindup": {
       const breathe = beast.phase === "fireWindup";
-      if (beast.timer > (breathe ? 0.60 : 0.30)) aimBeast(player, 7.8, dt);
+      if (beast.timer > (breathe ? 0.60 : 0.30)) aimBeast(beast, player, 7.8, dt);
       if (beast.timer > 0) break;
       const bite = beast.phase === "biteWindup";
       beast.phase = breathe ? "fire" : bite ? "bite" : "charge";
@@ -1031,9 +1067,9 @@ function updateEmberjaw(dt, dist) {
         recover(bite ? 0.83 : 1.36);
         break;
       }
-      walkBeast(speed, dt);
+      walkBeast(beast, speed, dt);
       const fromCenter = (player.x - beast.x) * fx + (player.y - beast.y) * fy;
-      if (fromCenter > (bite ? 45 : -13) && nearestBeastSection(player).gap < 24) hurtPlayer(bite ? 21 : 31);
+      if (fromCenter > (bite ? 45 : -13) && nearestBeastSection(beast, player).gap < 24) hurtPlayer(beast, bite ? 21 : 31);
       if (beast.timer <= 0) recover(bite ? 0.88 : 1.14);
       break;
     }
@@ -1042,7 +1078,7 @@ function updateEmberjaw(dt, dist) {
       const mouth = { x: beast.x + Math.cos(beast.angle) * start, y: beast.y + Math.sin(beast.angle) * start };
       beast.fireProgress = Math.min(1, (1 - beast.timer / duration) * 2.65);
       const length = beast.fireProgress * reach;
-      if (distance(mouth, player) <= length && Math.abs(angleDelta(direction(mouth, player), beast.angle)) < spread) hurtPlayer(37);
+      if (distance(mouth, player) <= length && Math.abs(angleDelta(direction(mouth, player), beast.angle)) < spread) hurtPlayer(beast, 37);
       if (beast.timer <= 0) {
         beast.fireAfterglow = 0.48;
         recover(1.62);
@@ -1051,13 +1087,13 @@ function updateEmberjaw(dt, dist) {
     }
     case "flee":
       if (distance(beast, beast.quest.retreat) < 45) recover(1.15);
-      else steerWalkBeast(beast.quest.retreat, 180, dt);
+      else steerWalkBeast(beast, beast.quest.retreat, 180, dt);
       break;
     case "stuck":
     case "recover":
       if (beast.timer > 0) break;
-      if (!beast.fled && beast.health <= 81) {
-        flee();
+      if (!beast.wild && !beast.fled && beast.health <= 81) {
+        flee(beast);
       } else {
         if (!beast.enraged && beast.health <= 155) {
           beast.enraged = true;
@@ -1076,13 +1112,13 @@ const scarletTiming = {
   landing: 2.3, biteWindup: 0.62, bite: 0.3, recover: 1.07,
 };
 
-function scarletPhase(phase, duration = scarletTiming[phase]) {
+function scarletPhase(beast, phase, duration = scarletTiming[phase]) {
   beast.phase = phase;
   beast.timer = duration;
   beast.flight.duration = duration;
 }
 
-function scarletLandingPoint(target) {
+function scarletLandingPoint(beast, target) {
   const clear = point => !inLake(point.x, point.y) &&
     !nearbyTrees(point.x, point.y, 85).some(tree => distance(point, tree) < tree.radius + 42);
   const point = { x: target.x, y: target.y };
@@ -1100,60 +1136,60 @@ function scarletLandingPoint(target) {
   return { x, y };
 }
 
-function updateScarlet(dt, dist) {
+function updateScarlet(beast, dt, dist) {
   const flight = beast.flight;
   const height = beast.quest.flightHeight;
   const progress = clamp(1 - beast.timer / flight.duration, 0, 1);
   switch (beast.phase) {
     case "idle":
       if (dist >= 345) break;
-      scarletPhase("roar");
+      scarletPhase(beast, "roar");
       note(86, 0.66, "sawtooth", 0.10, 0.04, 48);
       note(154, 0.43, "triangle", 0.13, 0.09, 86);
       shake = 0.17;
       break;
     case "roar":
-      aimBeast(player, 3.8, dt);
-      if (beast.timer <= 0) scarletPhase("approach", 0.3);
+      aimBeast(beast, player, 3.8, dt);
+      if (beast.timer <= 0) scarletPhase(beast, "approach", 0.3);
       break;
     case "approach": {
-      const gap = nearestBeastSection(player).gap;
+      const gap = nearestBeastSection(beast, player).gap;
       if (dist < 390 && beast.timer <= 0) {
         const bite = beast.attackCount % 3 === 1 && gap < 62;
         beast.attackCount++;
         beast.tagged = false;
         if (bite) {
-          scarletPhase("biteWindup");
+          scarletPhase(beast, "biteWindup");
           note(131, 0.36, "triangle", 0.14, 0, 57);
         } else {
           flight.target = null;
-          scarletPhase("takeoff");
+          scarletPhase(beast, "takeoff");
           burst(beast.x, beast.y, 16, "#b8a48f", 128);
           note(116, 0.47, "sawtooth", 0.065, 0, 71);
         }
-      } else if (gap > 37) steerWalkBeast(player, 118, dt);
-      else aimBeast(player, 4.6, dt);
+      } else if (gap > 37) steerWalkBeast(beast, player, 118, dt);
+      else aimBeast(beast, player, 4.6, dt);
       break;
     }
     case "biteWindup":
-      if (beast.timer > 0.21) aimBeast(player, 7, dt);
-      if (beast.timer <= 0) scarletPhase("bite");
+      if (beast.timer > 0.21) aimBeast(beast, player, 7, dt);
+      if (beast.timer <= 0) scarletPhase(beast, "bite");
       break;
     case "bite": {
-      walkBeast(185, dt);
+      walkBeast(beast, 185, dt);
       const facing = Math.abs(angleDelta(direction(beast, player), beast.angle));
-      if (facing < 0.94 && nearestBeastSection(player).gap < 24) hurtPlayer(21);
-      if (beast.timer <= 0 && state === "play") scarletPhase("recover");
+      if (facing < 0.94 && nearestBeastSection(beast, player).gap < 24) hurtPlayer(beast, 21);
+      if (beast.timer <= 0 && state === "play") scarletPhase(beast, "recover");
       break;
     }
     case "takeoff":
       flight.altitude = height * smoothProgress((progress - 0.18) / 0.82);
-      if (beast.timer <= 0) scarletPhase("airborne");
+      if (beast.timer <= 0) scarletPhase(beast, "airborne");
       break;
     case "airborne": {
       const sign = beast.attackCount % 2 === 0 ? 1 : -1;
       const orbit = direction(player, beast) + sign * 0.73;
-      aimBeast({ x: player.x + Math.cos(orbit) * 285, y: player.y + Math.sin(orbit) * 285 }, 4.2, dt);
+      aimBeast(beast, { x: player.x + Math.cos(orbit) * 285, y: player.y + Math.sin(orbit) * 285 }, 4.2, dt);
       beast.x += Math.cos(beast.angle) * 226 * dt;
       beast.y += Math.sin(beast.angle) * 226 * dt;
       constrain(beast, 45);
@@ -1161,18 +1197,18 @@ function updateScarlet(dt, dist) {
       if (beast.timer <= 0) {
         flight.origin = { x: beast.x, y: beast.y };
         const angle = direction(beast, player);
-        flight.target = scarletLandingPoint({ x: player.x - 27 * Math.cos(angle), y: player.y - 27 * Math.sin(angle) });
+        flight.target = scarletLandingPoint(beast, { x: player.x - 27 * Math.cos(angle), y: player.y - 27 * Math.sin(angle) });
         flight.altitude = height;
-        scarletPhase("diveAim");
+        scarletPhase(beast, "diveAim");
         note(214, 0.7, "triangle", 0.16, 0, 68);
       }
       break;
     }
     case "diveAim":
-      aimBeast(flight.target, 7, dt);
+      aimBeast(beast, flight.target, 7, dt);
       if (beast.timer <= 0) {
         beast.angle = direction(beast, flight.target);
-        scarletPhase("dive");
+        scarletPhase(beast, "dive");
         note(108, 0.39, "sawtooth", 0.12, 0, 34);
       }
       break;
@@ -1183,32 +1219,32 @@ function updateScarlet(dt, dist) {
       flight.altitude = height * (1 - progress ** 1.38);
       if (beast.timer > 0) break;
       const impact = distance(player, flight.target);
-      if (impact < beast.quest.impactRadius) hurtPlayer(31);
+      if (impact < beast.quest.impactRadius) hurtPlayer(beast, 31);
       burst(beast.x, beast.y, 30, "#bea995", 210);
       shake = Math.max(shake, 0.3 * Math.max(0, 1 - impact / 520));
       note(58, 0.42, "triangle", 0.16, 0, 26);
-      scarletPhase("landing");
+      scarletPhase(beast, "landing");
       break;
     }
     case "landing":
     case "recover":
-      if (beast.timer <= 0) scarletPhase("approach", 0.35);
+      if (beast.timer <= 0) scarletPhase(beast, "approach", 0.35);
       break;
   }
 }
 
-function updateBeast(dt) {
+function updateBeast(beast, dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
   const dist = distance(player, beast);
   if (dist < 365) beast.seen = true;
   if (beast.kind === "ember") {
     beast.fireAfterglow = Math.max(0, beast.fireAfterglow - dt);
-    updateEmberjaw(dt, dist);
+    updateEmberjaw(beast, dt, dist);
     return;
   }
   if (beast.kind === "scarlet") {
-    updateScarlet(dt, dist);
+    updateScarlet(beast, dt, dist);
     return;
   }
   switch (beast.phase) {
@@ -1224,7 +1260,7 @@ function updateBeast(dt) {
         beast.phase = "stalk";
         beast.timer = 1.12;
       } else {
-        steerWalkBeast(waypoint, 172, dt);
+        steerWalkBeast(beast, waypoint, 172, dt);
       }
       break;
     }
@@ -1232,33 +1268,33 @@ function updateBeast(dt) {
     case "stalk": {
       if (dist < 247 && beast.timer <= 0) {
         beast.attackCount++;
-        beast.phase = nearestBeastSection(player).gap < 48 && beast.attackCount % 3 === 0 ? "sweepWindup" : "windup";
+        beast.phase = nearestBeastSection(beast, player).gap < 48 && beast.attackCount % 3 === 0 ? "sweepWindup" : "windup";
         beast.timer = beast.phase === "sweepWindup" ? 0.68 : 0.92;
         beast.tagged = false;
         note(79, 0.48, "triangle", 0.15, 0, 45);
         return;
       }
-      if (dist < 82) aimBeast(player, 5, dt);
+      if (dist < 82) aimBeast(beast, player, 5, dt);
       else if (beast.phase === "stalk" && dist < 310) {
         const bearing = direction(player, beast) + 0.63 * beast.turn;
-        steerWalkBeast({
+        steerWalkBeast(beast, {
           x: player.x + Math.cos(bearing) * 141,
           y: player.y + Math.sin(bearing) * 141,
         }, 145, dt);
       } else if (dist > 149 || beast.phase === "stalk") {
-        steerWalkBeast(player, 133, dt);
+        steerWalkBeast(beast, player, 133, dt);
       } else {
-        aimBeast(player, 4, dt);
+        aimBeast(beast, player, 4, dt);
       }
       break;
     }
     case "windup":
     case "sweepWindup": {
-      if (beast.timer > 0.31) aimBeast(player, 7, dt);
+      if (beast.timer > 0.31) aimBeast(beast, player, 7, dt);
       if (beast.timer > 0) break;
       if (beast.phase === "sweepWindup") {
         const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
-        if (dist < 162 && nearestBeastSection(player).gap < 67 && bearing < 1.77) hurtPlayer(23);
+        if (dist < 162 && nearestBeastSection(beast, player).gap < 67 && bearing < 1.77) hurtPlayer(beast, 23);
         burst(beast.x, beast.y + 9, 19, "#d3aa74", 111);
         beast.phase = "recover";
         beast.timer = 1.08;
@@ -1293,7 +1329,7 @@ function updateBeast(dt) {
         constrain(beast, 29);
         beast.pace += dt * 35;
         const fromCenter = (player.x - beast.x) * fx + (player.y - beast.y) * fy;
-        if (fromCenter >= -24 && nearestBeastSection(player).gap < 14) hurtPlayer(30);
+        if (fromCenter >= -24 && nearestBeastSection(beast, player).gap < 14) hurtPlayer(beast, 30);
         if (Math.random() < dt * 37) burst(beast.x, beast.y + 9, 2, "#d2aa69", 89);
         if (x !== beast.x || y !== beast.y || beast.timer <= 0) {
           beast.phase = "recover";
@@ -1305,7 +1341,7 @@ function updateBeast(dt) {
     case "recover":
     case "stuck":
       if (beast.timer <= 0) {
-        if (!beast.fled && beast.health <= 96) flee();
+        if (!beast.wild && !beast.fled && beast.health <= 96) flee(beast);
         else {
           beast.phase = inForest(beast.x, beast.y) ? "stalk" : "approach";
           beast.timer = 0.95;
@@ -1316,13 +1352,141 @@ function updateBeast(dt) {
   }
 }
 
+const wildCellSize = 900;
+const commonHabitats = new Set(["plain", "forest", "west", "north", "south", "pines", "plateau", "upland"]);
+const rareHabitats = { steppe: "ember", slate: "scarlet" };
+
+function wildSpawn(kind, home, angle) {
+  const actor = createCreature(kind, home.x, home.y, angle, true);
+  actor.home = home;
+  actor.homeAngle = angle;
+  actor.roamTimer = 0;
+  return actor;
+}
+
+function wildlifeCell(col, row) {
+  const key = col + "," + row;
+  if (wildCells.has(key)) return wildCells.get(key);
+  const random = randomGenerator(wildSeed ^ Math.imul(col, 73856093) ^ Math.imul(row, 19349663));
+  const actors = [];
+  function sample(selectKind) {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const x = (col + 0.13 + random() * 0.74) * wildCellSize;
+      const y = (row + 0.13 + random() * 0.74) * wildCellSize;
+      if (x < world.minX + 90 || x > world.maxX - 90 || y < world.minY + 90 || y > world.maxY - 90) continue;
+      const kind = selectKind(habitatAt(x, y));
+      if (!kind || distance({ x, y }, camp.board) < 410 || inLake(x, y)) continue;
+      if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
+      if (nearbyTrees(x, y, 94).some(tree => distance({ x, y }, tree) < tree.radius + 37)) continue;
+      actors.push(wildSpawn(kind, { x, y }, random() * tau));
+      break;
+    }
+  }
+  const common = habitat => commonHabitats.has(habitat) ? "branch" : null;
+  if (random() < 0.83) sample(common);
+  if (random() < 0.24) sample(common);
+  if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
+  wildCells.set(key, actors);
+  return actors;
+}
+
+function wildlifeNear(point, radius) {
+  const left = Math.floor((point.x - radius) / wildCellSize);
+  const right = Math.floor((point.x + radius) / wildCellSize);
+  const top = Math.floor((point.y - radius) / wildCellSize);
+  const bottom = Math.floor((point.y + radius) / wildCellSize);
+  for (let row = top; row <= bottom; row++) {
+    for (let col = left; col <= right; col++) {
+      if (wildlifeCell(col, row).some(other => other.phase !== "down" &&
+          (distance(point, other.home) < radius || distance(point, other) < radius))) return true;
+    }
+  }
+  return false;
+}
+
+function refreshWildlife() {
+  const nearby = [];
+  const column = Math.floor(player.x / wildCellSize);
+  const row = Math.floor(player.y / wildCellSize);
+  for (let y = row - 2; y <= row + 2; y++) {
+    for (let x = column - 2; x <= column + 2; x++) {
+      const actors = wildlifeCell(x, y);
+      actors.forEach((actor, index) => {
+        if (actor.phase === "down" && fieldTime >= actor.respawnAt && distance(player, actor.home) > 890) {
+          actor = wildSpawn(actor.kind, actor.home, actor.homeAngle);
+          actors[index] = actor;
+        }
+        if (distance(player, actor) < 1550) nearby.push(actor);
+      });
+    }
+  }
+  wildlife = nearby;
+  wildlifeCheck = fieldTime + 0.32;
+}
+
+function startWildlife() {
+  wildCells.clear();
+  wildSeed = Math.floor(Math.random() * 0x7fffffff);
+  // One common encounter just beyond the camp keeps the first outing populated.
+  const home = { x: 852, y: 365 };
+  const column = Math.floor(home.x / wildCellSize);
+  const row = Math.floor(home.y / wildCellSize);
+  wildlifeCell(column, row).push(wildSpawn("branch", home, 1.5));
+}
+
+function updateWildlife(dt) {
+  if (fieldTime >= wildlifeCheck) refreshWildlife();
+  const shelter = distance(player, camp.board) < 190;
+  for (const actor of wildlife) {
+    if (state !== "play") break;
+    if (actor.phase === "down") continue;
+    const dist = distance(player, actor);
+    if (actor.engaged && (shelter || dist > 690 || distance(actor, actor.home) > 715)) {
+      actor.engaged = false;
+      actor.phase = "returning";
+      actor.timer = 0;
+      actor.tagged = false;
+      if (actor.flight) actor.flight.target = null;
+    }
+    if (actor.phase === "returning") {
+      if (actor.flight) actor.flight.altitude = Math.max(0, actor.flight.altitude - 250 * dt);
+      if (distance(actor, actor.home) > 48) steerWalkBeast(actor, actor.home, 101, dt);
+      else if (!actor.flight?.altitude) actor.phase = "idle";
+      continue;
+    }
+    const alertRange = actor.kind === "branch" ? 136 : 208;
+    if (!shelter && (actor.engaged || dist < alertRange)) {
+      if (!actor.engaged) {
+        actor.engaged = true;
+        actor.phase = "idle";
+      }
+      updateBeast(actor, dt);
+      continue;
+    }
+    if (dist > 1050) continue;
+    actor.roamTimer -= dt;
+    if (actor.roamTimer <= 0) {
+      const walking = actor.phase !== "roam";
+      actor.phase = walking ? "roam" : "idle";
+      actor.roamTimer = walking ? 3 + Math.random() * 2 : 2 + Math.random() * 5;
+      if (walking) {
+        const turn = actor.homeAngle + fieldTime * 0.71;
+        actor.roamTarget = { x: actor.home.x + Math.cos(turn) * 106, y: actor.home.y + Math.sin(turn) * 106 };
+        if (inLake(actor.roamTarget.x, actor.roamTarget.y)) actor.roamTarget = actor.home;
+      }
+    }
+    if (actor.phase === "roam") steerWalkBeast(actor, actor.roamTarget, actor.kind === "branch" ? 33 : 44, dt);
+  }
+}
+
 function update(dt) {
   if (activeQuest()) elapsed += dt;
   bannerTime = Math.max(0, bannerTime - dt);
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
-  if (state === "play" && activeQuest()) updateBeast(dt);
+  if (state === "play" && activeQuest()) updateBeast(beast, dt);
+  if (state === "play") updateWildlife(dt);
   for (const spark of particles) {
     spark.x += spark.dx * dt;
     spark.y += spark.dy * dt;
@@ -1371,11 +1535,22 @@ function updateHud() {
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
   byId("open-board").hidden = state !== "play" || !nearBoard();
-  byId("target").hidden = !activeQuest() || !beast.seen;
-  if (activeQuest()) {
-    byId("beast-health").style.transform = "scaleX(" + beast.health / beast.quest.maxHealth + ")";
-    byId("beast-status").textContent = beast.phase === "stuck" ? (beast.kind === "ember" ? "転倒" : "角が抜けない") :
-      phaseLabels[beast.phase] || "";
+  let target = activeQuest() && beast.seen ? beast : null;
+  let closest = target ? distance(player, target) : Infinity;
+  for (const actor of wildlife) {
+    if (actor.phase === "down") continue;
+    const gap = distance(player, actor);
+    if (gap < closest && gap < (actor.engaged ? 440 : 220)) {
+      target = actor;
+      closest = gap;
+    }
+  }
+  byId("target").hidden = !target;
+  if (target) {
+    byId("beast-name").textContent = (target.wild ? "野生の" : "") + target.quest.name;
+    byId("beast-health").style.transform = "scaleX(" + target.health / target.maxHealth + ")";
+    byId("beast-status").textContent = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
+      phaseLabels[target.phase] || "";
   }
   const hint = huntHint();
   if (hint !== lastHint) {
@@ -1420,7 +1595,7 @@ function drawMiniMap() {
 
 function draw(dt) {
   if (!scene || state === "title" || !player) return;
-  scene.render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt });
+  scene.render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt });
   drawMiniMap();
 }
 
@@ -1536,11 +1711,12 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=quest-board1");
+      const { createHuntScene } = await import("./field3d.js?v=wildlife1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();
     status.hidden = true;
+    startWildlife();
     startExploration();
   } catch (error) {
     console.error("Grand Hunt 3D:", error);

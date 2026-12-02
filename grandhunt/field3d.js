@@ -1,7 +1,8 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=quest-board1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
-import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=ash21";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife1";
+import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -20,7 +21,7 @@ function shadows(scene) {
   const plane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   return {
     hunter: part(scene, plane, shade, 0, 0.18, 0, 56, 1, 43),
-    beast: part(scene, plane, shade, 0, 0.2, 0, 267, 1, 141),
+    beast: (parent) => part(parent, plane, shade, 0, 0.2, 0, 267, 1, 141),
   };
 }
 
@@ -63,7 +64,7 @@ function buildCamp(scene, camp) {
   return root;
 }
 
-function groundEffects(scene, fire) {
+function beastEffects(scene, fire) {
   const warning = group(scene);
   const warningMaterial = new THREE.MeshBasicMaterial({ color: 0xe49850, transparent: true, opacity: 0.36, depthWrite: false });
   part(warning, new THREE.PlaneGeometry(360, 116).rotateX(-Math.PI / 2), warningMaterial, 264, 0.56, 0, 1, 1, 1);
@@ -93,6 +94,10 @@ function groundEffects(scene, fire) {
     mark.renderOrder = 2;
     diveZone.add(mark);
   }
+  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill };
+}
+
+function groundEffects(scene) {
   const slash = part(scene, new THREE.RingGeometry(41, 67, 26, 1, -1.04, 2.08).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, 26, 0, 1, 1, 1);
   const prints = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
@@ -104,7 +109,7 @@ function groundEffects(scene, fire) {
   sparks.frustumCulled = false;
   sparks.count = 0;
   scene.add(sparks);
-  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill, slash, prints, sparks };
+  return { slash, prints, sparks };
 }
 
 const fireBillboard = new THREE.PlaneGeometry(1, 1);
@@ -251,7 +256,7 @@ function updateFlame(effects, monster, beast, time, cam, matrix, tint) {
   if (embers.count) embers.instanceColor.needsUpdate = true;
 }
 
-function updateModels(hunter, branch, ember, scarlet, shade, player, beast, time, dt) {
+function updateHunter(hunter, shade, player, time) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
   const step = time * 13.8;
@@ -272,24 +277,18 @@ function updateModels(hunter, branch, ember, scarlet, shade, player, beast, time
   hunter.arms[1].rotation.z = attacking ? 0.68 : player.moving ? Math.sin(step) * 0.20 : 0.02;
   hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
-  const isEmber = beast?.kind === "ember";
-  const isScarlet = beast?.kind === "scarlet";
-  branch.root.visible = beast?.kind === "branch";
-  ember.root.visible = isEmber;
-  if (scarlet) scarlet.rig.root.visible = isScarlet && Math.hypot(beast.x-player.x, beast.y-player.y) < 1350;
-  shade.hunter.position.set(player.x, 0.18, player.y);
-  shade.hunter.rotation.y = -player.angle;
-  shade.beast.visible = !!beast && (!isScarlet || beast.flight.altitude < 48);
-  if (!beast) return;
-  if (isEmber) poseEmberjaw(ember, beast, time, dt);
-  else if (isScarlet) {
-    if (scarlet?.rig.root.visible) poseScarlet(scarlet, beast, time);
-  } else poseBranchBeast(branch, beast, time);
+  shade.position.set(player.x, 0.18, player.y);
+  shade.rotation.y = -player.angle;
+}
+
+function updateBeastShadow(shadow, beast) {
+  const isEmber = beast.kind === "ember";
+  const isScarlet = beast.kind === "scarlet";
   const shadowOffset = isScarlet ? 61 : isEmber ? 75 : 37;
-  shade.beast.scale.set(isScarlet ? 397 : isEmber ? 425 : 267, 1,
-    isScarlet ? 134 + Math.min(1, beast.flight.altitude / 105) * 180 : isEmber ? 177 : 141);
-  shade.beast.position.set(beast.x - shadowOffset * Math.cos(beast.angle), 0.2, beast.y - shadowOffset * Math.sin(beast.angle));
-  shade.beast.rotation.y = -beast.angle;
+  shadow.visible = !isScarlet || beast.flight.altitude < 48;
+  shadow.scale.set(isScarlet ? 397 : isEmber ? 425 : 267, 1, isScarlet ? 134 : isEmber ? 177 : 141);
+  shadow.position.set(beast.x-shadowOffset*Math.cos(beast.angle), 0.2, beast.y-shadowOffset*Math.sin(beast.angle));
+  shadow.rotation.y = -beast.angle;
 }
 
 function poseScarlet(scarlet, beast, time) {
@@ -362,7 +361,7 @@ function poseScarlet(scarlet, beast, time) {
 
 function poseBranchBeast(monster, beast, time) {
   const running = beast.phase === "charge" || beast.phase === "flee";
-  const walking = running || beast.phase === "approach" || beast.phase === "stalk";
+  const walking = running || ["approach", "stalk", "roam", "returning"].includes(beast.phase);
   const braced = beast.phase === "windup" || beast.phase === "sweepWindup" || beast.phase === "charge";
   const down = beast.phase === "down";
   const pace = beast.pace * 0.61;
@@ -389,8 +388,8 @@ function poseBranchBeast(monster, beast, time) {
 
 }
 
-function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint) {
-  const phase = beast?.phase;
+function updateBeastEffects(marks, beast, fieldTime) {
+  const phase = beast.phase;
   marks.warning.visible = phase === "windup";
   marks.sweep.visible = phase === "sweepWindup";
   marks.warningMaterial.opacity = 0.32 + Math.sin(fieldTime * 19) * 0.095;
@@ -416,6 +415,9 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
     marks.diveZone.scale.set(beast.quest.impactRadius, 1, beast.quest.impactRadius);
     marks.diveFill.opacity = 0.24 + Math.sin(fieldTime * 20) * 0.065;
   }
+}
+
+function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint) {
   marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
   marks.slash.position.set(player.x, 30, player.y);
   marks.slash.rotation.y = -player.angle;
@@ -468,11 +470,26 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, lakeOutline, inLake, expandedTile, expansionTileSize, oldField);
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
-  const branch = buildBeast(scene, details);
-  const ember = buildEmberjaw(scene, details);
-  let scarlet;
-  const marks = groundEffects(scene, emberFire);
-  const flame = fireEffects(scene);
+  const marks = groundEffects(scene);
+  const modelPool = [];
+  const builders = {
+    branch: (parent) => buildBeast(parent, details),
+    ember: (parent) => buildEmberjaw(parent, details),
+    scarlet: buildScarlet,
+  };
+
+  function addModel(kind) {
+    const layer = group(scene);
+    layer.visible = false;
+    const rig = builders[kind](layer);
+    rig.root.visible = true;
+    const entry = {
+      kind, layer, rig, shadow: shade.beast(layer), warnings: beastEffects(layer, emberFire),
+      flame: kind === "ember" ? fireEffects(layer) : null, animation: { rig, pose: {} }, owner: null,
+    };
+    modelPool.push(entry);
+    return entry;
+  }
   const campsite = buildCamp(scene, camp);
 
   const cam = new THREE.PerspectiveCamera(62, 1, 3, 4200);
@@ -608,28 +625,46 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   }
 
   return {
-    async prepareScarlet() {
-      if (scarlet) return;
-      const { buildScarlet } = await import("./scarlet-wyvern.js?v=scarlet-hunt1");
-      const rig = buildScarlet(scene);
-      rig.root.visible = false;
-      scarlet = { rig, pose: {} };
+    prepareScarlet() {
+      if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     resize,
     resetCamera() {
       ready = false;
       shadowTime = 0.06;
     },
-    render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
+    render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
       campsite.visible = Math.hypot(player.x - camp.board.x, player.y - camp.board.y) < 1600;
-      updateModels(hunter, branch, ember, scarlet, shade, player, beast, fieldTime, dt);
+      const local = wildlife.map(actor => ({ actor, distance: Math.hypot(actor.x-player.x, actor.y-player.y) }))
+        .filter(entry => entry.distance < 1260)
+        .sort((a, b) => Number(!!b.actor.engaged)-Number(!!a.actor.engaged) || a.distance-b.distance)
+        .slice(0,6).map(entry => entry.actor);
+      if (beast && Math.hypot(beast.x-player.x, beast.y-player.y) < 1400) local.unshift(beast);
+      const selected = new Set(local);
+      for (const entry of modelPool) {
+        entry.layer.visible = false;
+        if (!selected.has(entry.owner)) entry.owner = null;
+      }
+      const airBeast = local.find(actor => actor.flight?.altitude > 14);
+      positionCamera(player, airBeast, camera, shake, dt);
+      updateHunter(hunter, shade.hunter, player, fieldTime);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
-      positionCamera(player, beast, camera, shake, dt);
-      updateFlame(flame, ember, beast, fieldTime, cam, transform, tint);
+      for (const actor of local) {
+        const entry = modelPool.find(model => model.owner === actor) ??
+          modelPool.find(model => model.owner === null && model.kind === actor.kind) ?? addModel(actor.kind);
+        entry.owner = actor;
+        entry.layer.visible = true;
+        if (actor.kind === "scarlet") poseScarlet(entry.animation, actor, fieldTime);
+        else if (actor.kind === "ember") poseEmberjaw(entry.rig, actor, fieldTime, dt);
+        else poseBranchBeast(entry.rig, actor, fieldTime);
+        updateBeastShadow(entry.shadow, actor);
+        updateBeastEffects(entry.warnings, actor, fieldTime);
+        if (entry.flame) updateFlame(entry.flame, entry.rig, actor, fieldTime, cam, transform, tint);
+      }
       transform.quaternion.identity();
-      wilds.update(cam, player, beast, fieldTime);
+      wilds.update(cam, player, local[0], fieldTime);
       shadowTime += dt;
       if (shadowTime >= 0.05) {
         renderer.shadowMap.needsUpdate = true;
