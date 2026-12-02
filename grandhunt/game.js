@@ -35,10 +35,11 @@ const habitats = {
 const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
+const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
 const quests = {
   branch: {
     name: "枝角獣", location: "風渡りの平原・深緑の森", maxHealth: 170,
-    start: [322, 584], spawn: [742, 607, 2.25],
+    spawn: [742, 607, 2.25],
     sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
     reward: "枝角 ×1・厚い毛皮 ×2",
     advice: "突進の予兆が出たら横へ回避。\n森では太い木を盾にできます。",
@@ -62,9 +63,10 @@ const quests = {
     advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
   },
 };
-const questChoice = byId("quest-choice");
+const questList = byId("quest-list");
 let scene = null;
 let loading = false;
+let accepting = false;
 const keys = new Set();
 const touch = { x: 0, y: 0, guard: false };
 let stickPointer = null;
@@ -121,10 +123,8 @@ function inForest(x, y) {
 }
 const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012) * 27 +
   1300 * smoothProgress((x - 1840) / 3900);
-quests.ember.start = [-3660, pathY(-3660)];
 quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
 quests.ember.retreat = { x: -2600, y: pathY(-2600) };
-quests.scarlet.start = [7750, pathY(7750)];
 quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
@@ -515,45 +515,106 @@ function clearInput() {
   touch.guard = false;
 }
 
-function startHunt() {
-  const kind = questChoice.value;
-  const quest = quests[kind];
-  const [x, y] = quest.start;
-  const [beastX, beastY, angle] = quest.spawn;
-  player = {
-    x, y, angle: -0.06, health: 100, stamina: 100,
-    attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
-    hurt: 0, guard: false, stunned: 0, moving: false,
-  };
-  beast = {
-    kind, quest, x: beastX, y: beastY, angle, health: quest.maxHealth, phase: "idle",
-    timer: 0, seen: false, fled: false, hit: 0, tagged: false,
-    attackCount: 0, turn: 1, pace: 0, enraged: false,
-    legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
-  };
-  if (kind === "scarlet") beast.flight = { altitude: 0, duration: 1, target: null, origin: null };
+function clearEncounter() {
+  beast = null;
   elapsed = 0;
-  camera.yaw = 0;
-  camera.pitch = 0.47;
-  scene?.resetCamera();
   shake = 0;
   flash = 0;
   bannerTime = 0;
-  lastHint = "";
   particles.length = 0;
   floaters.length = 0;
   tracks.length = 0;
   lastTrackDistance = 0;
+}
+
+function startExploration() {
+  clearEncounter();
+  player = {
+    x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
+    attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
+    hurt: 0, guard: false, stunned: 0, moving: false,
+  };
+  camera.yaw = 0;
+  camera.pitch = 0.47;
+  scene.resetCamera();
+  setOverview(false);
   clearInput();
-  state = "play";
   byId("cover").hidden = true;
-  byId("modal").hidden = true;
   byId("hud").hidden = false;
-  byId("screen-controls").hidden = false;
-  byId("target").hidden = true;
-  byId("beast-name").textContent = quest.name;
+  resumeField();
+}
+
+const nearBoard = () => distance(player, camp.board) <= camp.reach;
+const activeQuest = () => beast && beast.phase !== "down";
+
+function openQuestBoard() {
+  if (state !== "play" || !nearBoard()) return;
+  state = "board";
+  clearInput();
+  updateQuestBoard();
+  byId("quest-board").hidden = false;
+  byId("hud").inert = true;
+  byId("screen-controls").hidden = true;
   updateHud();
-  canvas.focus({ preventScroll: true });
+  byId("close-board").focus();
+}
+
+function updateQuestBoard() {
+  const active = activeQuest();
+  questList.hidden = !!active;
+  byId("abandon-quest").hidden = !active;
+  byId("board-active").hidden = !active;
+  if (active) byId("board-active").textContent = beast.quest.name + "の討伐を受注中です。";
+  byId("board-status").hidden = true;
+}
+
+function questSpawn(quest) {
+  const [x, y] = quest.spawn;
+  const habitat = habitatAt(x, y);
+  const candidates = [];
+  for (const [dx, dy] of [[0,0],[-158,42],[153,-37],[-81,-72],[83,67],[-207,-61],[201,57],[64,-107],
+    [64,255],[128,298],[-56,343],[143,-288]]) {
+    const point = { x: x + dx, y: y + dy };
+    if (habitatAt(point.x, point.y) !== habitat || inLake(point.x, point.y) || distance(player, point) < 385) continue;
+    if (nearbyTrees(point.x, point.y, 140).some(tree => distance(point, tree) < tree.radius + 52)) continue;
+    candidates.push(point);
+  }
+  return candidates[Math.floor(Math.random() * candidates.length)] ?? { x, y };
+}
+
+async function acceptQuest(kind) {
+  if (state !== "board" || accepting || activeQuest()) return;
+  const quest = quests[kind];
+  const close = byId("close-board");
+  const buttons = Array.from(questList.querySelectorAll("button"));
+  const status = byId("board-status");
+  accepting = true;
+  for (const button of [...buttons, close]) button.disabled = true;
+  status.textContent = "依頼を受注中…";
+  status.hidden = false;
+  try {
+    if (kind === "scarlet") await scene.prepareScarlet();
+    clearEncounter();
+    const { x, y } = questSpawn(quest);
+    beast = {
+      kind, quest, x, y, angle: quest.spawn[2], health: quest.maxHealth, phase: "idle",
+      timer: 0, seen: false, fled: false, hit: 0, tagged: false,
+      attackCount: 0, turn: 1, pace: 0, enraged: false,
+      legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
+    };
+    if (kind === "scarlet") beast.flight = { altitude: 0, duration: 1, target: null, origin: null };
+    byId("beast-name").textContent = quest.name;
+    setOverview(true);
+    announce(quest.name + "の討伐を受注。全域地図の金色の印へ");
+    resumeField();
+  } catch (error) {
+    console.error("Grand Hunt quest:", error);
+    status.textContent = "対象を準備できませんでした。もう一度お試しください。";
+    close.focus();
+  } finally {
+    accepting = false;
+    for (const button of [...buttons, close]) button.disabled = false;
+  }
 }
 
 function endHunt(won) {
@@ -562,7 +623,7 @@ function endHunt(won) {
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
   showModal(won ? "討伐成功" : "狩猟失敗",
     won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : beast.quest.advice,
-    "もう一度狩る");
+    "野営地へ戻る");
   if (won) {
     note(392, 0.22, "triangle", 0.14);
     note(523, 0.29, "triangle", 0.13, 0.14);
@@ -576,6 +637,7 @@ function showModal(title, copy, action) {
   byId("modal-copy").textContent = copy;
   byId("modal-primary").textContent = action;
   byId("explore").hidden = state !== "won";
+  byId("return-camp").hidden = state !== "pause" || !!activeQuest() || nearBoard();
   byId("modal").hidden = false;
   byId("screen-controls").hidden = true;
   byId("modal-primary").focus();
@@ -584,7 +646,7 @@ function showModal(title, copy, action) {
 function togglePause() {
   if (state === "play") {
     state = "pause";
-    showModal("狩猟を中断", "準備ができたら狩りを再開できます。", "狩りを再開");
+    showModal("一時停止", activeQuest() ? "準備ができたら狩りを再開できます。" : "フィールドの探索を再開できます。", "再開");
   } else if (state === "pause") {
     resumeField();
   }
@@ -593,7 +655,10 @@ function togglePause() {
 function resumeField() {
   state = "play";
   byId("modal").hidden = true;
+  byId("quest-board").hidden = true;
+  byId("hud").inert = false;
   byId("screen-controls").hidden = false;
+  updateHud();
   canvas.focus({ preventScroll: true });
 }
 
@@ -601,6 +666,8 @@ function titleScreen() {
   clearInput();
   state = "title";
   byId("modal").hidden = true;
+  byId("quest-board").hidden = true;
+  byId("hud").inert = false;
   byId("cover").hidden = false;
   byId("hud").hidden = true;
   byId("screen-controls").hidden = true;
@@ -702,7 +769,7 @@ function nearestBeastSection(target) {
 }
 
 function separateHunter() {
-  if (beast.flight?.altitude > 26) return;
+  if (!activeQuest() || beast.flight?.altitude > 26) return;
   const body = nearestBeastSection(player);
   if (body.gap >= 13) return;
   const angle = direction(body, player);
@@ -714,7 +781,7 @@ function attack(angle) {
   if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
       touch.guard || keys.has("KeyK") || player.stamina < 9) return;
   if (Number.isFinite(angle)) player.angle = angle;
-  else {
+  else if (activeQuest()) {
     const body = nearestBeastSection(player);
     if (body.gap < 104) player.angle = direction(player, body);
   }
@@ -785,7 +852,7 @@ function hurtPlayer(damage) {
 }
 
 function strikeBeast() {
-  if (beast.flight?.altitude > 26) return;
+  if (!activeQuest() || beast.flight?.altitude > 26) return;
   const body = nearestBeastSection(player);
   const bearing = Math.abs(angleDelta(direction(player, body), player.angle));
   if (beast.phase === "flee" || beast.phase === "down" || body.gap > 65 ||
@@ -844,9 +911,9 @@ function updatePlayer(dt) {
   }
 
   player.guard = player.attack <= 0 && player.stunned <= 0 && (keys.has("KeyK") || touch.guard) && player.stamina >= 4;
-  if (player.guard && beast.seen) player.angle = direction(player, nearestBeastSection(player));
+  if (player.guard && activeQuest() && beast.seen) player.angle = direction(player, nearestBeastSection(player));
   if (movement && player.attack <= 0 && player.stunned <= 0) {
-    if (!player.guard || !beast.seen) player.angle = movement.angle;
+    if (!player.guard || !activeQuest() || !beast.seen) player.angle = movement.angle;
     const speed = player.guard ? 128 : 223;
     solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
     separateHunter();
@@ -1250,12 +1317,12 @@ function updateBeast(dt) {
 }
 
 function update(dt) {
-  elapsed += dt;
+  if (activeQuest()) elapsed += dt;
   bannerTime = Math.max(0, bannerTime - dt);
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
-  if (state === "play") updateBeast(dt);
+  if (state === "play" && activeQuest()) updateBeast(dt);
   for (const spark of particles) {
     spark.x += spark.dx * dt;
     spark.y += spark.dy * dt;
@@ -1279,8 +1346,8 @@ const phaseLabels = {
 };
 
 function huntHint() {
-  if (beast.phase === "down") return "道をたどってフィールドを探索する";
   if (bannerTime > 0) return banner;
+  if (!activeQuest()) return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
   if (beast.kind === "scarlet") {
     if (beast.phase === "diveAim" || beast.phase === "dive") return "急降下の着地点から離れる";
@@ -1302,11 +1369,14 @@ function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
-  byId("beast-health").style.transform = "scaleX(" + beast.health / beast.quest.maxHealth + ")";
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
-  byId("target").hidden = !beast.seen || beast.phase === "down";
-  byId("beast-status").textContent = beast.phase === "stuck" ? (beast.kind === "ember" ? "転倒" : "角が抜けない") :
-    phaseLabels[beast.phase] || "";
+  byId("open-board").hidden = state !== "play" || !nearBoard();
+  byId("target").hidden = !activeQuest() || !beast.seen;
+  if (activeQuest()) {
+    byId("beast-health").style.transform = "scaleX(" + beast.health / beast.quest.maxHealth + ")";
+    byId("beast-status").textContent = beast.phase === "stuck" ? (beast.kind === "ember" ? "転倒" : "角が抜けない") :
+      phaseLabels[beast.phase] || "";
+  }
   const hint = huntHint();
   if (hint !== lastHint) {
     byId("hint").textContent = hint;
@@ -1317,7 +1387,7 @@ function updateHud() {
 const tracks = [];
 let lastTrackDistance = 0;
 function recordTracks(dt) {
-  if (beast.phase !== "flee") return;
+  if (beast?.phase !== "flee") return;
   lastTrackDistance += dt * 172;
   if (lastTrackDistance < 37) return;
   lastTrackDistance = 0;
@@ -1335,9 +1405,12 @@ function drawMiniMap() {
   const sy = h / areaHeight;
   map.drawImage(overview ? fullAtlas : atlas, (left - world.minX) * atlas.width / world.width, (top - world.minY) * atlas.height / world.height,
     areaWidth * atlas.width / world.width, areaHeight * atlas.height / world.height, 0, 0, w, h);
-  const targetX = (beast.x - left) * sx, targetY = (beast.y - top) * sy;
-  const x = clamp(targetX, 5, w - 5), y = clamp(targetY, 5, h - 5);
-  if (beast.phase !== "down") {
+  const cx = (camp.board.x - left) * sx, cy = (camp.board.y - top) * sy;
+  if (cx >= 3 && cx <= w - 3 && cy >= 3 && cy <= h - 3) {
+    polygon(map, [[cx, cy - 4], [cx + 4, cy + 3], [cx - 4, cy + 3]], "#b4e3c8", "#243e37", 1.2);
+  }
+  if (activeQuest()) {
+    const x = clamp((beast.x - left) * sx, 5, w - 5), y = clamp((beast.y - top) * sy, 5, h - 5);
     polygon(map, [[x, y - 4], [x + 3.9, y], [x, y + 4], [x - 3.9, y]], "#e2ad60", "#43331e", 1.25);
   }
   const px = (player.x - left) * sx, py = (player.y - top) * sy;
@@ -1352,9 +1425,9 @@ function draw(dt) {
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
-const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "Space", "Escape"]);
+const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "KeyE", "Space", "Escape"]);
 const keyboardMap = new Map([
-  ["w", "KeyW"], ["a", "KeyA"], ["s", "KeyS"], ["d", "KeyD"], ["j", "KeyJ"], ["k", "KeyK"],
+  ["w", "KeyW"], ["a", "KeyA"], ["s", "KeyS"], ["d", "KeyD"], ["j", "KeyJ"], ["k", "KeyK"], ["e", "KeyE"],
   ["arrowup", "ArrowUp"], ["arrowleft", "ArrowLeft"], ["arrowdown", "ArrowDown"], ["arrowright", "ArrowRight"],
   [" ", "Space"], ["spacebar", "Space"], ["escape", "Escape"],
 ]);
@@ -1363,6 +1436,11 @@ function controlKey(event) {
 }
 window.addEventListener("keydown", (event) => {
   const key = controlKey(event);
+  if ((key === "Escape" || key === "KeyE") && state === "board") {
+    event.preventDefault();
+    if (!accepting && !event.repeat) resumeField();
+    return;
+  }
   if (key === "Escape" && (state === "play" || state === "pause")) {
     event.preventDefault();
     if (!event.repeat) togglePause();
@@ -1374,6 +1452,7 @@ window.addEventListener("keydown", (event) => {
   if (event.repeat) return;
   if (key === "KeyJ") attack();
   if (key === "Space") dodge();
+  if (key === "KeyE") openQuestBoard();
 });
 window.addEventListener("keyup", (event) => keys.delete(controlKey(event)));
 window.addEventListener("blur", clearInput);
@@ -1447,52 +1526,76 @@ guard.addEventListener("pointerdown", (event) => {
 });
 byId("screen-attack").addEventListener("click", () => attack());
 byId("screen-dodge").addEventListener("click", dodge);
-async function launchHunt() {
+async function launchExploration() {
   if (loading) return;
   const start = byId("start");
   const status = byId("load-status");
   loading = true;
-  questChoice.disabled = true;
   start.disabled = true;
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=scarlet-hunt1");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire: quests.ember.fire });
+      const { createHuntScene } = await import("./field3d.js?v=quest-board1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
-    if (questChoice.value === "scarlet") await scene.prepareScarlet();
     fit();
     status.hidden = true;
-    startHunt();
+    startExploration();
   } catch (error) {
     console.error("Grand Hunt 3D:", error);
     status.textContent = "3Dを起動できませんでした。WebGL 2に対応したブラウザで開き直してください。";
   } finally {
     loading = false;
-    questChoice.disabled = false;
     start.disabled = false;
   }
 }
-byId("start").addEventListener("click", launchHunt);
-questChoice.addEventListener("change", () => {
-  byId("quest-location").textContent = quests[questChoice.value].location;
+byId("start").addEventListener("click", launchExploration);
+byId("open-board").addEventListener("click", openQuestBoard);
+byId("close-board").addEventListener("click", () => {
+  if (!accepting) resumeField();
 });
+byId("abandon-quest").addEventListener("click", () => {
+  if (state !== "board" || accepting || !activeQuest()) return;
+  clearEncounter();
+  updateQuestBoard();
+  announce("依頼を取り消しました");
+  updateHud();
+  questList.querySelector("button").focus();
+});
+for (const kind of ["branch", "ember", "scarlet"]) {
+  const quest = quests[kind];
+  const button = document.createElement("button");
+  const name = document.createElement("strong");
+  const location = document.createElement("small");
+  button.type = "button";
+  button.dataset.quest = kind;
+  button.setAttribute("aria-label", quest.name + "の討伐を受注");
+  name.textContent = quest.name + "の討伐";
+  location.textContent = quest.location;
+  button.append(name, location);
+  button.addEventListener("click", () => acceptQuest(kind));
+  questList.append(button);
+}
 byId("explore").addEventListener("click", () => {
   if (state === "won") resumeField();
 });
-byId("map-toggle").addEventListener("click", () => {
-  overview = !overview;
-  byId("map-mode").textContent = overview ? "全域" : "周辺";
-  byId("map-toggle").setAttribute("aria-label", overview ? "周辺地図に切り替える" : "全域地図に切り替える");
-});
+function setOverview(full) {
+  overview = full;
+  byId("map-mode").textContent = full ? "全域" : "周辺";
+  byId("map-toggle").setAttribute("aria-label", full ? "周辺地図に切り替える" : "全域地図に切り替える");
+}
+byId("map-toggle").addEventListener("click", () => setOverview(!overview));
 canvas.addEventListener("webglcontextlost", () => {
   if (state === "play") togglePause();
 });
 byId("pause").addEventListener("click", togglePause);
 byId("modal-primary").addEventListener("click", () => {
   if (state === "pause") togglePause();
-  else startHunt();
+  else if (state === "won" || state === "lost") startExploration();
+});
+byId("return-camp").addEventListener("click", () => {
+  if (state === "pause" && !activeQuest()) startExploration();
 });
 byId("menu").addEventListener("click", titleScreen);
 byId("sound").addEventListener("click", async () => {

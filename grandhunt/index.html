@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#121810">
   <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
   <title>グランドハント｜Grand Hunt</title>
-  <link rel="stylesheet" href="style.css?v=ember12">
-  <script src="game.js?v=scarlet-hunt1" defer></script>
+  <link rel="stylesheet" href="style.css?v=quest-board1">
+  <script src="game.js?v=quest-board1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハント">
@@ -30,7 +30,10 @@
           <button id="pause" class="square" aria-label="一時停止">Ⅱ</button>
         </div>
       </div>
-      <div class="field-note" id="field-note"><span class="diamond"></span><span id="hint">金色の印を頼りに灰喉竜を探す</span></div>
+      <div class="field-note" id="field-note">
+        <span class="diamond"></span><span id="hint">野営地の依頼板でクエストを受注する</span>
+        <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板 <kbd>E</kbd></button>
+      </div>
       <div class="target" id="target" hidden>
         <div class="target-head"><span class="diamond"></span><strong id="beast-name">灰喉竜</strong><span id="beast-status"></span></div>
         <div class="meter beast"><span id="beast-health"></span></div>
@@ -55,19 +58,7 @@
           <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
           <h1 id="title"><span>GRAND</span><span>HUNT</span></h1>
           <p class="jp-title">グランドハント</p>
-          <div class="quest">
-            <div class="quest-mark" aria-hidden="true"><i></i></div>
-            <div>
-              <label for="quest-choice">狩猟依頼</label>
-              <select id="quest-choice">
-                <option value="scarlet" selected>紅翼竜の討伐</option>
-                <option value="ember">灰喉竜の討伐</option>
-                <option value="branch">枝角獣の討伐</option>
-              </select>
-              <small id="quest-location">東の灰石原</small>
-            </div>
-          </div>
-          <button id="start" class="primary">狩りに出る</button>
+          <button id="start" class="primary">探索に出る</button>
           <p class="screen-guide">スティックで移動、フィールドをドラッグして視点を回す</p>
           <p id="load-status" class="load-status" role="status" hidden></p>
           <div class="cover-controls">
@@ -82,8 +73,19 @@
         <h2 id="modal-title"></h2>
         <p id="modal-copy"></p>
         <button id="modal-primary" class="primary"></button>
-      <button id="explore" class="secondary" type="button" hidden>探索を続ける</button>
+        <button id="explore" class="secondary" type="button" hidden>探索を続ける</button>
+        <button id="return-camp" class="secondary" type="button" hidden>野営地へ戻る</button>
         <button id="menu" class="secondary">タイトルへ</button>
+      </div>
+    </section>
+    <section id="quest-board" class="modal" hidden aria-labelledby="board-title" aria-modal="true" role="dialog">
+      <div class="modal-card board-card">
+        <h2 id="board-title">狩猟依頼板</h2>
+        <p id="board-active" hidden></p>
+        <div id="quest-list" class="quest-list"></div>
+        <div id="board-status" class="board-status" role="status" hidden></div>
+        <button id="abandon-quest" type="button" class="secondary" hidden>受注した依頼を取り消す</button>
+        <button id="close-board" type="button" class="secondary">閉じる</button>
       </div>
     </section>
     <p class="sr-only" id="announcement" aria-live="polite"></p>

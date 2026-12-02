@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=frontier10";
+import { buildWilds } from "./wilds.js?v=quest-board1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=ash21";
 
@@ -22,6 +22,45 @@ function shadows(scene) {
     hunter: part(scene, plane, shade, 0, 0.18, 0, 56, 1, 43),
     beast: part(scene, plane, shade, 0, 0.2, 0, 267, 1, 141),
   };
+}
+
+function buildCamp(scene, camp) {
+  const root = group(scene, camp.board.x, 0, camp.board.y);
+  root.rotation.y = -Math.PI / 2;
+  const wood = new THREE.MeshStandardMaterial({ color: 0x63442d, roughness: 0.97 });
+  const canvas = new THREE.MeshStandardMaterial({ color: 0xc9b38a, roughness: 0.96, side: THREE.DoubleSide });
+  const box = new THREE.BoxGeometry(1,1,1);
+  for (const x of [-27,27]) part(root, box, wood, x, 29, 0, 7, 58, 7);
+  part(root, box, wood, 0, 47, 0, 65, 35, 5);
+
+  const paper = document.createElement("canvas");
+  paper.width = 320;
+  paper.height = 160;
+  const ink = paper.getContext("2d");
+  ink.fillStyle = "#cfbc8c";
+  ink.fillRect(0,0,320,160);
+  ink.strokeStyle = "#765734";
+  ink.lineWidth = 5;
+  ink.strokeRect(12,12,296,136);
+  ink.fillStyle = "#373021";
+  ink.textAlign = "center";
+  ink.font = "bold 46px 'Noto Sans JP', sans-serif";
+  ink.fillText("狩猟依頼",160,105);
+  const sign = new THREE.CanvasTexture(paper);
+  sign.colorSpace = THREE.SRGBColorSpace;
+  part(root, new THREE.PlaneGeometry(53,26), new THREE.MeshStandardMaterial({ map: sign, roughness: 1 }), 0, 47, 2.65, 1,1,1);
+
+  const tent = group(root, -95, 0, -27);
+  for (const side of [-1,1]) {
+    const panel = part(tent, new THREE.PlaneGeometry(54,76), canvas, side*17, 20, 0, 1,1,1);
+    panel.rotation.x = -Math.PI/2;
+    panel.rotateY(side*0.88);
+  }
+  part(tent, box, wood, 0, 20, 35, 3,40,3);
+  part(tent, box, wood, 0, 20, -35, 3,40,3);
+  part(root, box, wood, 50, 7, -12, 19,14,18);
+  part(root, box, wood, 56, 1.8, -9, 21,3.6,20);
+  return root;
 }
 
 function groundEffects(scene, fire) {
@@ -125,9 +164,9 @@ function fireEffects(scene) {
 
 function updateFlame(effects, monster, beast, time, cam, matrix, tint) {
   const { flame, smoke, embers, glow, source } = effects;
-  const firing = beast.phase === "fire";
-  const heating = beast.phase === "fireWindup";
-  const fade = beast.kind === "ember" ? beast.fireAfterglow / 0.48 : 0;
+  const firing = beast?.phase === "fire";
+  const heating = beast?.phase === "fireWindup";
+  const fade = beast?.kind === "ember" ? beast.fireAfterglow / 0.48 : 0;
   const cooling = fade > 0;
   flame.visible = firing;
   smoke.visible = firing || cooling;
@@ -233,21 +272,22 @@ function updateModels(hunter, branch, ember, scarlet, shade, player, beast, time
   hunter.arms[1].rotation.z = attacking ? 0.68 : player.moving ? Math.sin(step) * 0.20 : 0.02;
   hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
-  const isEmber = beast.kind === "ember";
-  const isScarlet = beast.kind === "scarlet";
-  branch.root.visible = !isEmber && !isScarlet;
+  const isEmber = beast?.kind === "ember";
+  const isScarlet = beast?.kind === "scarlet";
+  branch.root.visible = beast?.kind === "branch";
   ember.root.visible = isEmber;
   if (scarlet) scarlet.rig.root.visible = isScarlet && Math.hypot(beast.x-player.x, beast.y-player.y) < 1350;
+  shade.hunter.position.set(player.x, 0.18, player.y);
+  shade.hunter.rotation.y = -player.angle;
+  shade.beast.visible = !!beast && (!isScarlet || beast.flight.altitude < 48);
+  if (!beast) return;
   if (isEmber) poseEmberjaw(ember, beast, time, dt);
   else if (isScarlet) {
     if (scarlet?.rig.root.visible) poseScarlet(scarlet, beast, time);
   } else poseBranchBeast(branch, beast, time);
-  shade.hunter.position.set(player.x, 0.18, player.y);
-  shade.hunter.rotation.y = -player.angle;
   const shadowOffset = isScarlet ? 61 : isEmber ? 75 : 37;
   shade.beast.scale.set(isScarlet ? 397 : isEmber ? 425 : 267, 1,
     isScarlet ? 134 + Math.min(1, beast.flight.altitude / 105) * 180 : isEmber ? 177 : 141);
-  shade.beast.visible = !isScarlet || beast.flight.altitude < 48;
   shade.beast.position.set(beast.x - shadowOffset * Math.cos(beast.angle), 0.2, beast.y - shadowOffset * Math.sin(beast.angle));
   shade.beast.rotation.y = -beast.angle;
 }
@@ -350,21 +390,26 @@ function poseBranchBeast(monster, beast, time) {
 }
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint) {
-  marks.warning.visible = beast.phase === "windup";
-  marks.sweep.visible = beast.phase === "sweepWindup";
+  const phase = beast?.phase;
+  marks.warning.visible = phase === "windup";
+  marks.sweep.visible = phase === "sweepWindup";
   marks.warningMaterial.opacity = 0.32 + Math.sin(fieldTime * 19) * 0.095;
-  marks.warning.position.set(beast.x, 0, beast.y);
-  marks.warning.rotation.y = -beast.angle;
-  marks.sweep.position.set(beast.x, 0.55, beast.y);
-  marks.sweep.rotation.y = -beast.angle;
-  marks.fireCone.visible = beast.phase === "fireWindup";
+  if (marks.warning.visible) {
+    marks.warning.position.set(beast.x, 0, beast.y);
+    marks.warning.rotation.y = -beast.angle;
+  }
+  if (marks.sweep.visible) {
+    marks.sweep.position.set(beast.x, 0.55, beast.y);
+    marks.sweep.rotation.y = -beast.angle;
+  }
+  marks.fireCone.visible = phase === "fireWindup";
   if (marks.fireCone.visible) {
     const start = beast.quest.fire.start;
     marks.fireCone.position.set(beast.x + Math.cos(beast.angle) * start, 0.61, beast.y + Math.sin(beast.angle) * start);
     marks.fireCone.rotation.y = -beast.angle;
     marks.fireCone.material.opacity = 0.27 + Math.sin(fieldTime * 21) * 0.09;
   }
-  marks.diveZone.visible = (beast.phase === "diveAim" || beast.phase === "dive") && !!beast.flight?.target;
+  marks.diveZone.visible = (phase === "diveAim" || phase === "dive") && !!beast.flight?.target;
   if (marks.diveZone.visible) {
     const { x, y } = beast.flight.target;
     marks.diveZone.position.set(x, 0, y);
@@ -380,8 +425,8 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   for (const track of tracks.slice(-128)) {
     const sideX = -Math.sin(track.angle);
     const sideZ = Math.cos(track.angle);
-    for (const split of beast.kind === "ember" ? [-5.4, 0, 5.4] : [-3.7, 3.7]) {
-      const side = track.side * (beast.kind === "ember" ? 24 : 12) + split;
+    for (const split of beast?.kind === "ember" ? [-5.4, 0, 5.4] : [-3.7, 3.7]) {
+      const side = track.side * (beast?.kind === "ember" ? 24 : 12) + split;
       object.position.set(track.x + sideX * side, 0.48, track.y + sideZ * side);
       object.rotation.y = -track.angle;
       object.scale.set(7, 1, 2.8);
@@ -410,7 +455,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, emberFire }) {
+export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -428,6 +473,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   let scarlet;
   const marks = groundEffects(scene, emberFire);
   const flame = fireEffects(scene);
+  const campsite = buildCamp(scene, camp);
 
   const cam = new THREE.PerspectiveCamera(62, 1, 3, 4200);
   const lookAt = new THREE.Vector3();
@@ -477,7 +523,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
     let aerialFraming = 0;
-    if (beast.flight?.altitude > 14) {
+    if (beast?.flight?.altitude > 14) {
       const x = beast.x - player.x;
       const z = beast.y - player.y;
       const { smoothstep } = THREE.MathUtils;
@@ -525,7 +571,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       overlay.fillStyle = "rgba(167,53,30," + flash * 0.53 + ")";
       overlay.fillRect(0, 0, width, height);
     }
-    if (!beast.seen || beast.phase === "flee") {
+    if (beast && (!beast.seen || beast.phase === "flee")) {
       const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude : beast.kind === "ember" ? 241 : 126;
       const projected = project(beast.x, markerHeight, beast.y);
       if (projected.visible) {
@@ -577,6 +623,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     render({ player, beast, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
+      campsite.visible = Math.hypot(player.x - camp.board.x, player.y - camp.board.y) < 1600;
       updateModels(hunter, branch, ember, scarlet, shade, player, beast, fieldTime, dt);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint);
       positionCamera(player, beast, camera, shake, dt);

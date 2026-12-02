@@ -686,7 +686,7 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
       }
       wind.time.value = time;
       wind.hunter.value.set(player.x, player.y);
-      wind.beast.value.set(beast.x, beast.y);
+      wind.beast.value.set(beast?.x ?? 1e6, beast?.y ?? 1e6);
       moveSeeds(time);
       const x = Math.round(player.x / 9) * 9;
       const z = Math.round(player.y / 9) * 9;
