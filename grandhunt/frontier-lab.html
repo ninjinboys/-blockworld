@@ -1,4 +1,66 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>GRAND HUNT / FRONTIER 生態研究所</title><style>*{box-sizing:border-box}body{margin:0;background:#151c19;color:#e6dcc9;font:14px system-ui}#stage{position:fixed;inset:0 0 135px;touch-action:none}canvas{display:block}header{position:absolute;top:0;padding:20px;pointer-events:none;text-shadow:0 2px 8px #000}small{letter-spacing:3px;color:#c3b18c}h1{font-size:36px;margin:5px 0}footer{position:fixed;bottom:0;left:0;right:0;padding:10px;min-height:135px;background:#141b17;border-top:1px solid #776d53}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}button,a{background:#2d342c;color:#e6dcc9;border:1px solid #77725f;padding:8px 12px;border-radius:4px;text-decoration:none;font:inherit}button.active{background:#88704d;color:white}#hint{font-size:11px;color:#aaa}</style><div id="stage"></div><header><small>GRAND HUNT / FRONTIER 11</small><h1 id="name">紅翼竜</h1><p id="desc">双叉冠を持つ火山性飛竜</p></header><footer><nav id="beasts"><button data-k="scarlet">紅翼竜</button><button data-k="shadow">黒影竜</button><a href="./">ゲームに戻る</a></nav><nav id="modes"><button data-m="idle">待機</button><button data-m="walk">歩行</button><button data-m="roar">咆哮</button><button data-m="attack">攻撃</button><button data-m="fly">飛行</button><button id="front">正面</button><button id="side">側面</button><button id="reset">視点リセット</button></nav><div id="hint">ドラッグ：回転／ホイール・ピンチ：拡大縮小　※モデル確認用（狩猟未実装）</div></footer><script type="module">
-import * as T from './vendor/three.module.min.js';import{buildFrontierBeast,poseFrontierBeast}from './frontier-beasts-v11.js?v=frontier11';
-const el=document.querySelector('#stage'),scene=new T.Scene();scene.background=new T.Color(0x222b28);const r=new T.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,1.5));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;el.append(r.domElement);const cam=new T.PerspectiveCamera(40,1,.5,2000);scene.add(new T.HemisphereLight(0xffeee0,0x657d74,1.55));const key=new T.DirectionalLight(0xffdfbf,2.6);key.position.set(160,310,240);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-300,right:300,top:300,bottom:-300,far:950});key.shadow.bias=-.0004;scene.add(key);const rim=new T.DirectionalLight(0xaad8ec,1.7);rim.position.set(-180,170,-220);scene.add(rim);const floor=new T.Mesh(new T.PlaneGeometry(1800,1800),new T.MeshStandardMaterial({color:0x444a40,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);let model,mode='idle',yaw=.65,pitch=.26,distance=575,center=new T.Vector3(-40,90,0);const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s);function reset(){center.x=-40;yaw=.36;pitch=.17;distance=innerWidth<600?Math.min(1250,650/Math.max(.45,innerWidth/(innerHeight-135))):650}function select(k){if(model)scene.remove(model.root);model=buildFrontierBeast(scene,k);mode='idle';$('#name').textContent=k==='scarlet'?'紅翼竜':'黒影竜';$('#desc').textContent=k==='scarlet'?'双叉冠を持つ火山性飛竜':'刃状の前脚と棘尾を持つ夜行性捕食者';$('[data-m=fly]').hidden=k!=='scarlet';all('[data-k]').forEach(b=>b.classList.toggle('active',b.dataset.k===k));all('[data-m]').forEach(b=>b.classList.toggle('active',b.dataset.m==='idle'));center.y=k==='scarlet'?95:65;reset()}select('scarlet');all('[data-k]').forEach(b=>b.onclick=()=>select(b.dataset.k));all('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;all('[data-m]').forEach(x=>x.classList.toggle('active',x===b))});$('#reset').onclick=reset;$('#front').onclick=()=>{center.x=0;yaw=Math.PI/2;pitch=0.05;distance=650};$('#side').onclick=()=>{center.x=-40;yaw=0;pitch=.12;distance=650};let pts=new Map();el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY])};el.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;if(pts.size===1){yaw-=(e.clientX-p[0])*.009;pitch=T.MathUtils.clamp(pitch+(e.clientY-p[1])*.008,-.18,1.2)}else{const q=[...pts].find(x=>x[0]!==e.pointerId)[1];distance=T.MathUtils.clamp(distance*Math.hypot(p[0]-q[0],p[1]-q[1])/Math.max(1,Math.hypot(e.clientX-q[0],e.clientY-q[1])),130,1100)}pts.set(e.pointerId,[e.clientX,e.clientY])};el.onpointerup=el.onpointercancel=e=>pts.delete(e.pointerId);el.onwheel=e=>{e.preventDefault();distance=T.MathUtils.clamp(distance+e.deltaY*.55,130,1100)};function resize(){cam.aspect=el.clientWidth/el.clientHeight;cam.updateProjectionMatrix();r.setSize(el.clientWidth,el.clientHeight)}window.addEventListener('resize',resize);resize();function tick(ms){poseFrontierBeast(model,ms/1000,mode);cam.position.set(center.x+distance*Math.cos(pitch)*Math.sin(yaw),center.y+distance*Math.sin(pitch),distance*Math.cos(pitch)*Math.cos(yaw));cam.lookAt(center);r.render(scene,cam);requestAnimationFrame(tick)}requestAnimationFrame(tick);window.labReady=true;
-</script></html>
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GRAND HUNT / FRONTIER 生態研究所</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #111714; color: #e8dfcf; font: 14px system-ui, sans-serif; }
+    #lab { display: grid; grid-template-rows: minmax(160px, 1fr) auto; height: 100dvh; }
+    #stage { min-height: 0; position: relative; overflow: hidden; touch-action: none; }
+    canvas { display: block; }
+    header { position: absolute; top: 0; left: 0; padding: 18px 22px; pointer-events: none; text-shadow: 0 2px 12px #080b09; }
+    header small { color: #cab68b; letter-spacing: .18em; }
+    h1 { font-size: clamp(26px, 5vw, 39px); margin: 3px 0; }
+    header p { color: #ddd2bf; margin: 0; }
+    footer { padding: 9px max(12px, env(safe-area-inset-right)) max(9px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border-top: 1px solid #75674c; }
+    nav { display: flex; flex-wrap: wrap; gap: 5px; }
+    nav + nav { margin-top: 5px; }
+    button, a { background: #232d26; color: #e8dfcf; border: 1px solid #696653; padding: 7px 11px; border-radius: 4px; font: inherit; cursor: pointer; text-decoration: none; }
+    button[aria-pressed="true"] { background: #a58458; border-color: #bba27b; color: #151710; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #e8c483; outline-offset: 1px; }
+    #hint { color: #b8b1a0; font-size: 11px; margin: 6px 0 0; }
+    @media (max-width: 600px) {
+      header { padding: 12px; }
+      header small, header p { font-size: 11px; }
+      button, a { padding: 6px 8px; min-height: 32px; font-size: 12px; }
+    }
+  </style>
+  <script type="module" src="./frontier-lab.js?v=frontier12"></script>
+</head>
+<body>
+  <main id="lab">
+    <div id="stage">
+      <header><small>GRAND HUNT / FRONTIER 12</small><h1 id="name">紅翼竜</h1><p id="desc">黒曜石の双叉冠を持つ火山性飛竜</p></header>
+    </div>
+    <footer>
+      <nav aria-label="生物">
+        <button type="button" data-k="scarlet">紅翼竜</button>
+        <button type="button" data-k="shadow">黒影竜</button>
+        <a href="./">ゲームに戻る</a>
+      </nav>
+      <nav aria-label="モーション">
+        <button type="button" data-m="idle">待機</button>
+        <button type="button" data-m="walk">歩行</button>
+        <button type="button" data-m="roar">咆哮</button>
+        <button type="button" data-m="attack">噛みつき</button>
+        <button type="button" data-m="spread">翼の展開</button>
+        <button type="button" data-m="fly">飛行</button>
+        <button type="button" data-m="land">着地</button>
+        <button type="button" id="pause" aria-pressed="false">一時停止</button>
+      </nav>
+      <nav aria-label="カメラ">
+        <button type="button" data-view="front">正面</button>
+        <button type="button" data-view="side">側面</button>
+        <button type="button" data-view="back">背面</button>
+        <button type="button" data-view="quarter">斜め前</button>
+        <button type="button" data-view="rear">斜め後</button>
+        <button type="button" data-view="head">頭部</button>
+        <button type="button" data-view="reset">視点リセット</button>
+      </nav>
+      <p id="hint">ドラッグで回転、ホイール・ピンチで拡大縮小。モデル確認用です。</p>
+    </footer>
+  </main>
+</body>
+</html>
