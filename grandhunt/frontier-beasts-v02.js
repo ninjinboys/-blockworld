@@ -52,7 +52,7 @@ function bindSkin(parent,mesh,bones,weightAt){
     ids.push(l,h,0,0);ws.push(1-t,t,0,0);
   }
   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(ids,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(ws,4));
-  const skin=new T.SkinnedMesh(geo,mesh.material);parent.remove(mesh);parent.add(skin);skin.add(bones[0]);skin.updateMatrixWorld(true);skin.bind(new T.Skeleton(bones));skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false;return skin;
+  const skin=new T.SkinnedMesh(geo,mesh.material);parent.remove(mesh);parent.add(skin);skin.add(bones[0]);skin.updateWorldMatrix(true,true);skin.bind(new T.Skeleton(bones));skin.castShadow=true;skin.receiveShadow=true;skin.frustumCulled=false;return skin;
 }
 function joint(parent,x,y,z){const b=new T.Bone();b.position.set(x,y,z);if(parent)parent.add(b);return b}
 function blendAt(v,anchors){
@@ -110,7 +110,7 @@ function leg(g,M,x,y,z,front=false,short=false){
   const limb=group(g,x,y,z);
   const hip=joint(null,0,0,0),knee=joint(hip,kx,-a,s*4),ankle=joint(knee,ax,-b,0);
   // Longitudinal muscle profile from shoulder/haunch to ankle, including hock.
-  const profile=[[-8,0,6,7],[0,0,front?12:19,front?12:20],[a*.28,-kx*.35,front?14:23,front?13:19],[a*.58,-kx*.7,front?11:18,front?11:16],[a,-kx,9,10],[a+b*.30,-kx-ax*.30,8,8],[a+b*.68,-kx-ax*.68,6,6.5],[a+b,-kx-ax,5,6],[a+b+5,-kx-ax,3,4]];
+  const profile=[[-8,0,6,7],[0,0,front?12:19,front?12:20],[a*.28,kx*.35,front?14:23,front?13:19],[a*.58,kx*.7,front?11:18,front?11:16],[a,kx,9,10],[a+b*.30,kx+ax*.30,8,8],[a+b*.68,kx+ax*.68,6,6.5],[a+b,kx+ax,5,6],[a+b+5,kx+ax,3,4]];
   const mesh=shell(limb,M.skin,profile,M.colors,.9);
   mesh.geometry.rotateZ(-pi/2);
   const pos=mesh.geometry.getAttribute('position');for(let i=0;i<pos.count;i++)pos.setZ(i,pos.getZ(i)+s*4*T.MathUtils.smoothstep(-pos.getY(i),0,a));mesh.geometry.computeVertexNormals();
