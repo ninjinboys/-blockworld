@@ -1,0 +1,28 @@
+:root {
+  background: #1b1917;
+  color: #f1e8d9;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: end;
+  padding-top: max(16px, env(safe-area-inset-top));
+  border-color: #564439;
+}
+header p {
+  color: #e4c3a5;
+  margin: 0 0 5px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+header p strong { color: #efae7c; margin-left: 4px; }
+#stage {
+  background: radial-gradient(ellipse at 50% 44%, #514a43 0%, #33302b 44%, #201e1b 82%);
+}
+footer { border-color: #564439; }
+@media (max-width: 480px) {
+  h1 { font-size: clamp(20px, 5.4vw, 28px); }
+  header p { font-size: 11px; }
+  footer button { min-height: 44px; }
+}

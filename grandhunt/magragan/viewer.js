@@ -1,0 +1,120 @@
+import * as THREE from "three";
+import { GLTFLoader } from "../ironjaw/vendor/loaders/GLTFLoader.js";
+import { OrbitControls } from "../ironjaw/vendor/controls/OrbitControls.js";
+
+const stage = document.querySelector("#stage");
+const status = document.querySelector("#status");
+const buttons = Array.from(document.querySelectorAll("[data-view]"));
+const views = {
+  quarter: [.49, -.12, 1],
+  front: [0, .10, 1],
+  side: [1, .08, .02],
+  back: [0, .19, -1],
+  top: [0, 1, .002],
+  breast: [.24, -.26, 1],
+};
+
+async function showModel() {
+  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.18;
+  renderer.domElement.setAttribute("aria-label", "回転・拡大できるマグラガン");
+  stage.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xcbd6e3, 0x84736b, 1.85));
+  for (const [color, intensity, x, y, z] of [
+    [0xffe2c7, 3.45, -4, 8, 6],
+    [0xccdcff, 2.32, 6, 5, -9],
+    [0xffb88e, 1.06, 5, 1.8, 8],
+  ]) {
+    const light = new THREE.DirectionalLight(color, intensity);
+    light.position.set(x, y, z);
+    scene.add(light);
+  }
+  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan1");
+  scene.add(model);
+  const meshes = [];
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    meshes.push(node);
+    const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
+      if (texture) texture.anisotropy = quality;
+    }
+  });
+  const bounds = new THREE.Box3().setFromObject(model);
+  const center = bounds.getCenter(new THREE.Vector3());
+  const camera = new THREE.PerspectiveCamera(35, 1, .04, 100);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false;
+  controls.minDistance = 1.7;
+  controls.maxDistance = 48;
+  const zoomFocus = new THREE.Vector3(-.25, -1.46, 2.58);
+  let current = "quarter";
+  let dragged = false;
+
+  function draw() {
+    renderer.render(scene, camera);
+  }
+
+  function fitModel(direction) {
+    const horizontal = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
+    const vertical = new THREE.Vector3().crossVectors(direction, horizontal);
+    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
+    let distance = 0;
+    const point = new THREE.Vector3();
+    for (const mesh of meshes) {
+      const positions = mesh.geometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).sub(center);
+        const width = Math.abs(point.dot(horizontal)) / (tan * camera.aspect);
+        const height = Math.abs(point.dot(vertical)) / tan;
+        distance = Math.max(distance, point.dot(direction) + Math.max(width, height) * 1.12);
+      }
+    }
+    return distance;
+  }
+
+  function selectView(view) {
+    current = view;
+    dragged = false;
+    const direction = new THREE.Vector3(...views[view]).normalize();
+    controls.target.copy(view === "breast" ? zoomFocus : center);
+    const distance = view === "breast" ? Math.max(5.6, 3.6 / camera.aspect) : fitModel(direction);
+    camera.position.copy(controls.target).addScaledVector(direction, distance);
+    controls.update();
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.view === view));
+    draw();
+  }
+
+  controls.addEventListener("start", () => { dragged = true; });
+  controls.addEventListener("change", draw);
+  for (const button of buttons) {
+    button.disabled = false;
+    button.addEventListener("click", () => selectView(button.dataset.view));
+  }
+  function resize() {
+    const width = stage.clientWidth;
+    const height = stage.clientHeight;
+    if (!width || !height) return;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height, false);
+    if (dragged) draw();
+    else selectView(current);
+  }
+  new ResizeObserver(resize).observe(stage);
+  const requested = new URLSearchParams(location.search).get("view");
+  if (Object.hasOwn(views, requested)) current = requested;
+  resize();
+  status.hidden = true;
+  stage.dataset.ready = "true";
+}
+
+showModel().catch(error => {
+  status.textContent = "3Dモデルを表示できませんでした。下のボタンからGLBをダウンロードできます。";
+  console.error("Magragan:", error);
+});
