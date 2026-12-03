@@ -4,7 +4,8 @@ import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
-const buttons = Array.from(document.querySelectorAll("[data-view]"));
+const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
+const motionButtons = Array.from(document.querySelectorAll("[data-motion]"));
 
 async function showModel() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -34,9 +35,12 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync("./ironjaw.glb");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb");
+  const mixer = new THREE.AnimationMixer(model);
+  const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
     if (node.isMesh) {
+      if (node.isSkinnedMesh) node.frustumCulled = false;
       for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
         if (texture) texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
       }
@@ -55,18 +59,18 @@ async function showModel() {
   shadow.addColorStop(1, "#11130d00");
   brush.fillStyle = shadow;
   brush.fillRect(0, 0, 96, 96);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.2), new THREE.MeshBasicMaterial({
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 3.45), new THREE.MeshBasicMaterial({
     map: new THREE.CanvasTexture(contact), transparent: true, depthWrite: false,
   }));
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(center.x, box.min.y - .01, center.z);
+  ground.position.set(center.x, -.012, center.z);
   scene.add(ground);
 
   const views = {
-    quarter: { direction: [3.7, .96, 1.35], distance: 2.75, target: center },
-    profile: { direction: [4, .56, .66], distance: 2.78, target: center },
-    back: { direction: [1.56, 1.1, -3.45], distance: 3.0, target: center },
-    head: { direction: [2.55, .53, 1.04], distance: 1.11, target: new THREE.Vector3(-.62, .47, .73) },
+    quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
+    profile: { direction: [4, .62, .15], distance: 4.35, target: center },
+    back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
+    head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
   };
   let current = "quarter";
   let manual = false;
@@ -80,13 +84,64 @@ async function showModel() {
     const fit = Math.max(1, (name === "head" ? .89 : 1.35) / camera.aspect);
     camera.position.copy(target).addScaledVector(new THREE.Vector3(...direction).normalize(), distance * fit);
     controls.update();
-    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.view === name));
+    for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === name));
     draw();
   }
 
-  for (const button of buttons) {
+  for (const button of viewButtons) {
     button.disabled = false;
     button.addEventListener("click", () => frame(button.dataset.view));
+  }
+  const head = model.getObjectByName("head");
+  const restHead = head?.getWorldPosition(new THREE.Vector3());
+  const movedHead = new THREE.Vector3();
+  const cameraShift = new THREE.Vector3();
+  let animationFrame = 0;
+  let prevTime = 0;
+  let motion = "stand";
+
+  function trackHead() {
+    if (!head || current !== "head" || manual) return;
+    head.getWorldPosition(movedHead).sub(restHead).add(views.head.target);
+    cameraShift.copy(movedHead).sub(controls.target);
+    camera.position.add(cameraShift);
+    controls.target.copy(movedHead);
+    camera.lookAt(controls.target);
+  }
+
+  function tick(time) {
+    animationFrame = 0;
+    mixer.update(prevTime ? Math.min((time - prevTime) / 1000, .12) : 0);
+    prevTime = time;
+    trackHead();
+    draw();
+    if (motion !== "stand" && !animationFrame) animationFrame = requestAnimationFrame(tick);
+  }
+
+  function selectMotion(name) {
+    mixer.stopAllAction();
+    motion = name;
+    for (const button of motionButtons) button.setAttribute("aria-pressed", String(button.dataset.motion === name));
+    const action = actions.get(name);
+    if (action) {
+      const looping = name === "Idle" || name === "Walk";
+      action.reset().setLoop(looping ? THREE.LoopRepeat : THREE.LoopOnce, looping ? Infinity : 1).play();
+      if (!animationFrame) {
+        prevTime = 0;
+        animationFrame = requestAnimationFrame(tick);
+      }
+    } else {
+      cancelAnimationFrame(animationFrame);
+      animationFrame = 0;
+      trackHead();
+      draw();
+    }
+  }
+
+  mixer.addEventListener("finished", () => selectMotion("Idle"));
+  for (const button of motionButtons) {
+    button.disabled = button.dataset.motion !== "stand" && !actions.has(button.dataset.motion);
+    button.addEventListener("click", () => selectMotion(button.dataset.motion));
   }
   controls.addEventListener("start", () => { manual = true; });
   controls.addEventListener("change", draw);

@@ -34,7 +34,8 @@ footer {
   padding: 12px clamp(16px, 4vw, 54px) max(12px, env(safe-area-inset-bottom));
   border-top: 1px solid #504839;
 }
-nav { display: flex; gap: 6px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.motions { flex-basis: 100%; }
 button, .download {
   min-height: 42px;
   border: 1px solid #76664c;
@@ -59,5 +60,6 @@ footer p { margin: 0; color: #bfb9a8; font-size: 13px; }
   header { padding-top: max(env(safe-area-inset-top), 13px); }
 }
 @media (max-width: 425px) {
+  button { padding-inline: 9px; }
   .download { margin-left: 0; }
 }
