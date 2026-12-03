@@ -1034,7 +1034,7 @@ function beastBodyRadius(beast) {
   return beast.quest.size ? 48 * beast.quest.size : 28;
 }
 
-function steerWalkBeast(beast, target, speed, dt) {
+function steerWalkBeast(beast, target, speed, dt, turnRate = 6) {
   const base = direction(beast, target);
   const rotations = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7];
   const radius = beastBodyRadius(beast);
@@ -1047,7 +1047,7 @@ function steerWalkBeast(beast, target, speed, dt) {
     return !nearbyTrees(x, y, radius + 59).some(tree => distance({ x, y }, tree) < tree.radius + radius);
   });
   const angle = base + (safe ?? 0);
-  aimBeast(beast, { x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, 6, dt);
+  aimBeast(beast, { x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, turnRate, dt);
   walkBeast(beast, speed, dt);
 }
 
@@ -1406,7 +1406,62 @@ function playIronjawAction(beast, dt, dist) {
   if (time >= ironjawAsset.durations[action.clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
 }
 
+function clearIronjawStep(from, to, radius) {
+  const edge = radius + 13;
+  for (const t of [.33, .67, 1]) {
+    const x = from.x + (to.x - from.x) * t;
+    const y = from.y + (to.y - from.y) * t;
+    if (x < world.minX + edge || x > world.maxX - edge || y < world.minY + edge || y > world.maxY - edge ||
+        inLake(x, y) || nearbyTrees(x, y, radius + 35).some(tree => Math.hypot(tree.x - x, tree.y - y) < tree.radius + radius)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function beginIronjawFlank(beast, dist) {
+  const size = beast.quest.size;
+  const radius = beastBodyRadius(beast);
+  const away = dist > 2 ? direction(player, beast) : beast.angle + Math.PI;
+  const aroundHunter = (angle, distance) => ({
+    x: player.x + Math.cos(angle) * distance,
+    y: player.y + Math.sin(angle) * distance,
+  });
+  // Pick the route once, so a sidestep or dodge can throw off the follow-up.
+  for (const side of [beast.turn, -beast.turn, 0]) {
+    const stepOut = aroundHunter(away + .28 * side, Math.max(dist + 48, 132 * size));
+    const flank = aroundHunter(away + .76 * side, Math.max(dist + 76, 198 * size));
+    if (!clearIronjawStep(beast, stepOut, radius) || !clearIronjawStep(stepOut, flank, radius)) continue;
+    beast.ironPath = [stepOut, flank];
+    beast.turn *= -1;
+    beast.ironPressure = 0;
+    beast.phase = "ironFlank";
+    beast.timer = 3.2;
+    return true;
+  }
+  beast.ironFlankCooldown = .9;
+  return false;
+}
+
+function updateIronjawFlank(beast, dt) {
+  if (distance(beast, beast.ironPath[0]) < 31) beast.ironPath.shift();
+  const target = beast.ironPath[0];
+  if (!target || beast.timer <= 0) {
+    beast.ironPath = null;
+    beast.ironFlankCooldown = 2.5;
+    endIronjawAction(beast, .92, "ironFace");
+    return;
+  }
+  if (Math.abs(angleDelta(direction(beast, target), beast.angle)) > .95) {
+    aimBeast(beast, target, 3.6, dt);
+    advanceIronjawMotion(beast, "Idle", dt, true);
+  } else {
+    steerWalkBeast(beast, target, 150, dt, 3.6);
+  }
+}
+
 function updateIronjaw(beast, dt, dist) {
+  beast.ironFlankCooldown = Math.max(0, (beast.ironFlankCooldown ?? 0) - dt);
   if (beast.ironAction) {
     playIronjawAction(beast, dt, dist);
     return;
@@ -1432,6 +1487,16 @@ function updateIronjaw(beast, dt, dist) {
       }
       const gap = nearestBeastSection(beast, player).gap;
       const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
+      const underfoot = dist < 138 * size;
+      const atFlank = dist < 215 * size && bearing > 1.05 && bearing < 1.96 && gap < 64;
+      beast.ironPressure = underfoot || atFlank ? (beast.ironPressure ?? 0) + dt : 0;
+      if (!beast.ironFlankCooldown && beast.timer <= 0 &&
+          beast.ironPressure >= (underfoot ? .34 : .56) && beginIronjawFlank(beast, dist)) break;
+      if (underfoot) {
+        aimBeast(beast, player, 1.55, dt);
+        advanceIronjawMotion(beast, "Idle", dt, true);
+        break;
+      }
       if (beast.timer <= 0) {
         if (dist < 311 * size && gap < 96 && bearing > 1.96) {
           beginIronjawAction(beast, "tail");
@@ -1461,6 +1526,14 @@ function updateIronjaw(beast, dt, dist) {
       }
       break;
     }
+    case "ironFlank":
+      updateIronjawFlank(beast, dt);
+      break;
+    case "ironFace":
+      aimBeast(beast, player, 3.3, dt);
+      advanceIronjawMotion(beast, "Idle", dt, true);
+      if (beast.timer <= 0) endIronjawAction(beast, .27);
+      break;
     case "ironRushWindup":
       if (beast.timer > .53) aimBeast(beast, player, 4.8, dt);
       advanceIronjawMotion(beast, "Search", dt);
@@ -1735,7 +1808,12 @@ function updateWildlife(dt) {
       actor.timer = 0;
       actor.tagged = false;
       if (actor.flight) actor.flight.target = null;
-      if (actor.kind === "ironjaw") actor.ironAction = null;
+      if (actor.kind === "ironjaw") {
+        actor.ironAction = null;
+        actor.ironPath = null;
+        actor.ironPressure = 0;
+        actor.ironFlankCooldown = 0;
+      }
     }
     if (actor.phase === "returning") {
       if (actor.flight) actor.flight.altitude = Math.max(0, actor.flight.altitude - 250 * dt);
@@ -1798,6 +1876,7 @@ const phaseLabels = {
   biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
   takeoff: "離陸", airborne: "飛行中", diveAim: "急降下の予兆", dive: "急降下", landing: "着地直後",
   ironTailWindup: "尾払いの予兆", ironTail: "尾払い", ironRushWindup: "突進の予兆", ironRush: "突進",
+  ironFlank: "回り込み", ironFace: "振り向き",
 };
 
 function huntHint() {
@@ -1805,6 +1884,7 @@ function huntHint() {
   if (!activeQuest()) return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
   if (beast.kind === "ironjaw") {
+    if (beast.phase === "ironFlank" || beast.phase === "ironFace") return "オステガルが間合いを取り直している";
     if (beast.phase === "biteWindup") return "頭を引いたら横へ回避";
     if (beast.phase === "ironTailWindup") return "尻尾が振られる前に後方から離れる";
     if (beast.phase === "ironRushWindup" || beast.phase === "ironRush") return "突進の進路から横へ離れる";
