@@ -35,7 +35,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=face1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -70,7 +70,7 @@ async function showModel() {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
     profile: { direction: [4, .62, .15], distance: 4.35, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
-    head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
+    head: { direction: [2.65, .42, 1.68], distance: 1.19, target: new THREE.Vector3(0, .79, 1.0) },
   };
   let current = "quarter";
   let manual = false;
