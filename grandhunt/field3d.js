@@ -286,9 +286,11 @@ function updateHunter(hunter, shade, player, time) {
 function updateBeastShadow(shadow, beast) {
   const isEmber = beast.kind === "ember";
   const isScarlet = beast.kind === "scarlet";
-  const shadowOffset = isScarlet ? 61 : isEmber ? 75 : 37;
+  const isIronjaw = beast.kind === "ironjaw";
+  const shadowOffset = isScarlet ? 61 : isEmber ? 75 : isIronjaw ? 45 : 37;
   shadow.visible = !isScarlet || beast.flight.altitude < 48;
-  shadow.scale.set(isScarlet ? 397 : isEmber ? 425 : 267, 1, isScarlet ? 134 : isEmber ? 177 : 141);
+  shadow.scale.set(isScarlet ? 397 : isEmber ? 425 : isIronjaw ? 485 : 267, 1,
+    isScarlet ? 134 : isEmber ? 177 : isIronjaw && beast.phase === "down" ? 213 : 141);
   shadow.position.set(beast.x-shadowOffset*Math.cos(beast.angle), 0.2, beast.y-shadowOffset*Math.sin(beast.angle));
   shadow.rotation.y = -beast.angle;
 }
@@ -392,7 +394,7 @@ function poseBranchBeast(monster, beast, time) {
 
 function updateBeastEffects(marks, beast, fieldTime) {
   const phase = beast.phase;
-  marks.warning.visible = phase === "windup";
+  marks.warning.visible = phase === "windup" || phase === "ironRushWindup";
   marks.sweep.visible = phase === "sweepWindup";
   marks.warningMaterial.opacity = 0.32 + Math.sin(fieldTime * 19) * 0.095;
   if (marks.warning.visible) {
@@ -491,6 +493,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       kind, layer, rig, shadow: shade.beast(layer), warnings: beastEffects(layer, emberFire),
       flame: kind === "ember" ? fireEffects(layer) : null, animation: { rig, pose: {} }, owner: null,
     };
+    if (kind === "ironjaw") {
+      entry.warnings.warningMaterial.color.setHex(0xb68bf0);
+      entry.warnings.warning.scale.x = .87;
+    }
     modelPool.push(entry);
     return entry;
   }
@@ -611,14 +617,22 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
     let aerialFraming = 0;
+    let ironjawFraming = 0;
     if (beast?.flight?.altitude > 14) {
       const x = beast.x - player.x;
       const z = beast.y - player.y;
       const { smoothstep } = THREE.MathUtils;
       aerialFraming = smoothstep(beast.flight.altitude, 14, 158) *
         (1 - smoothstep(Math.hypot(x,z), 440, 1000)) * smoothstep(x*cos+z*sin, -100, 50);
+    } else if (beast?.kind === "ironjaw") {
+      const x = beast.x - player.x;
+      const z = beast.y - player.y;
+      const dist = Math.hypot(x, z);
+      const { smoothstep } = THREE.MathUtils;
+      ironjawFraming = (1 - smoothstep(dist, 170, 690)) *
+        smoothstep((x * cos + z * sin) / Math.max(1, dist), .18, .75);
     }
-    const boom = (cam.aspect < 0.8 ? 278 : 242) + 112 * aerialFraming;
+    const boom = (cam.aspect < 0.8 ? 278 : 242) + 112 * aerialFraming + 65 * ironjawFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const ground = terrainAt(player.x, player.y);
@@ -631,7 +645,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const clearance = treeClearance(cameraPivot, cameraTarget, trees);
     cameraTarget.lerp(cameraPivot, 1 - clearance);
     const lead = cam.aspect < 0.8 ? 77 : 97;
-    lookAt.set(player.x+cos*lead,ground+48+83*aerialFraming,player.y+sin*lead);
+    lookAt.set(player.x + cos * lead, ground + 48 + 83 * aerialFraming + 50 * ironjawFraming, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
     else cam.position.copy(cameraTarget);
     cam.position.y = Math.max(cam.position.y, terrainAt(cam.position.x, cam.position.z) + 28);
@@ -654,7 +668,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       overlay.fillRect(0, 0, width, height);
     }
     if (beast && (!beast.seen || beast.phase === "flee")) {
-      const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude : beast.kind === "ember" ? 241 : 126;
+      const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude :
+        beast.kind === "ember" ? 241 : beast.kind === "ironjaw" ? 218 : 126;
       const projected = project(beast.x, terrainAt(beast.x,beast.y)+markerHeight, beast.y);
       if (projected.visible) {
         const x = Math.max(22, Math.min(width - 22, projected.x));
@@ -693,6 +708,12 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     prepareScarlet() {
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
+    async prepareIronjaw() {
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ironjaw1");
+      const asset = await loadIronjaw();
+      builders.ironjaw = asset.build;
+      return asset;
+    },
     resize,
     resetCamera() {
       ready = false;
@@ -713,7 +734,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         if (!selected.has(entry.owner)) entry.owner = null;
       }
       const airBeast = local.find(actor => actor.flight?.altitude > 14);
-      positionCamera(player, airBeast, camera, shake, dt);
+      const cameraBeast = airBeast ?? local.find(actor => actor.kind === "ironjaw" && actor.phase !== "down");
+      positionCamera(player, cameraBeast, camera, shake, dt);
       updateHunter(hunter, shade.hunter, player, fieldTime);
       groundActor(hunter.root,player,18);
       drape(shade.hunter);
@@ -725,8 +747,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         entry.layer.visible = true;
         if (actor.kind === "scarlet") poseScarlet(entry.animation, actor, fieldTime);
         else if (actor.kind === "ember") poseEmberjaw(entry.rig, actor, fieldTime, dt);
+        else if (actor.kind === "ironjaw") entry.rig.pose(actor, fieldTime, dt);
         else poseBranchBeast(entry.rig, actor, fieldTime);
-        groundActor(entry.rig.root,actor,actor.kind==="branch"?43:58,actor.flight?.altitude>35?0:1);
+        const footprint = actor.kind === "branch" ? 43 : actor.kind === "ironjaw" ? 78 : 58;
+        groundActor(entry.rig.root, actor, footprint, actor.flight?.altitude > 35 ? 0 : 1);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
         updateBeastEffects(entry.warnings, actor, fieldTime);

@@ -62,9 +62,19 @@ const quests = {
     reward: "紅翼竜の翼膜 ×2・黒曜の鉤 ×1",
     advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
   },
+  ironjaw: {
+    name: "断顎竜", location: "北の雲見高原", difficulty: "高難度", maxHealth: 560,
+    spawn: [1390, -2300, Math.PI / 2],
+    damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] },
+    reward: "断顎竜の重装甲 ×2・断顎竜の牙 ×1",
+    advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
+  },
 };
 const questList = byId("quest-list");
 let scene = null;
+let ironjawAsset;
+let ironjawLoad;
+let ironjawRetryAt = 0;
 let loading = false;
 let accepting = false;
 const keys = new Set();
@@ -596,12 +606,13 @@ function updateQuestBoard() {
 function questSpawn(quest) {
   const [x, y] = quest.spawn;
   const habitat = habitatAt(x, y);
+  const clearance = quest === quests.ironjaw ? 76 : 52;
   const candidates = [];
   for (const [dx, dy] of [[0,0],[-158,42],[153,-37],[-81,-72],[83,67],[-207,-61],[201,57],[64,-107],
     [64,255],[128,298],[-56,343],[143,-288]]) {
     const point = { x: x + dx, y: y + dy };
     if (habitatAt(point.x, point.y) !== habitat || inLake(point.x, point.y) || distance(player, point) < 385) continue;
-    if (nearbyTrees(point.x, point.y, 140).some(tree => distance(point, tree) < tree.radius + 52)) continue;
+    if (nearbyTrees(point.x, point.y, 140).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
     candidates.push(point);
   }
   const separated = candidates.filter(point => !wildlifeNear(point, 180));
@@ -619,7 +630,17 @@ function createCreature(kind, x, y, angle, wild = false) {
     legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
   };
   if (kind === "scarlet") creature.flight = { altitude: 0, duration: 1, target: null, origin: null };
+  if (kind === "ironjaw") creature.motion = { clip: "Idle", time: 0, sections: ironjawAsset?.sample("Idle", 0) };
   return creature;
+}
+
+function prepareIronjaw() {
+  if (ironjawAsset) return Promise.resolve(ironjawAsset);
+  ironjawLoad ??= scene.prepareIronjaw().then(asset => {
+    ironjawAsset = asset;
+    return asset;
+  }).finally(() => { ironjawLoad = null; });
+  return ironjawLoad;
 }
 
 async function acceptQuest(kind) {
@@ -634,6 +655,7 @@ async function acceptQuest(kind) {
   status.hidden = false;
   try {
     if (kind === "scarlet") await scene.prepareScarlet();
+    if (kind === "ironjaw") await prepareIronjaw();
     clearEncounter();
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
@@ -793,7 +815,8 @@ function nearestBeastSection(beast, target) {
   const dx = Math.cos(beast.angle);
   const dy = Math.sin(beast.angle);
   let nearest = null;
-  for (const [offset, radius, side = 0, part] of beast.quest.sections) {
+  const sections = beast.motion?.sections ?? beast.quest.sections;
+  for (const [offset, radius, side = 0, part] of sections) {
     const x = beast.x + dx * offset - dy * side;
     const y = beast.y + dy * offset + dx * side;
     const gap = Math.hypot(target.x - x, target.y - y) - radius;
@@ -870,10 +893,10 @@ function announce(text) {
   byId("announcement").textContent = text;
 }
 
-function hurtPlayer(beast, damage) {
+function hurtPlayer(beast, damage, contact) {
   if (player.hurt > 0 || player.dodge > 0.035 || beast.tagged) return;
   beast.tagged = true;
-  const facing = Math.abs(angleDelta(direction(player, nearestBeastSection(beast, player)), player.angle));
+  const facing = Math.abs(angleDelta(direction(player, contact ?? nearestBeastSection(beast, player)), player.angle));
   const blocked = player.guard && facing < 1.35 && player.stamina >= 17;
   if (blocked) {
     player.stamina -= 17;
@@ -905,13 +928,17 @@ function strikeBeast() {
   if (!target) return;
   const { actor: beast, section: body } = target;
   player.lastHit = player.attackId;
-  const exposed = beast.phase === "stuck" || beast.phase === "landing";
+  const exposed = beast.phase === "stuck" || beast.phase === "landing" || (beast.kind === "ironjaw" && beast.phase === "recover");
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
   if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
   if (beast.kind === "scarlet") {
     damage = exposed ? (body.part === "head" || body.part === "wing" ? 35 : 28) :
       body.part === "head" || body.part === "leg" ? 21 : 15;
+  }
+  if (beast.kind === "ironjaw") {
+    const weakPoint = body.part === "head" || body.part === "jaw" || body.part === "leg";
+    damage = exposed ? (weakPoint ? 33 : 27) : weakPoint ? 21 : 15;
   }
   beast.health = Math.max(0, beast.health - damage);
   if (beast.wild) {
@@ -928,7 +955,7 @@ function strikeBeast() {
     exposed ? 19 : 11, "#fdd894", 165);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
-    if (!beast.wild && !beast.fled && beast.kind !== "scarlet") {
+    if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
       beast.health = 1;
       flee(beast);
       return;
@@ -985,19 +1012,28 @@ function aimBeast(beast, target, rate, dt) {
 }
 
 function walkBeast(beast, speed, dt) {
-  solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, 28);
+  const ironjaw = beast.kind === "ironjaw";
+  const { x, y } = beast;
+  solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, ironjaw ? 48 : 28);
   beast.pace += speed * dt * 0.085;
+  if (ironjaw) {
+    // Drive the baked gait from distance traveled to match its planted stride.
+    const clip = speed >= 105 ? "Run" : "Walk";
+    advanceIronjawMotion(beast, clip, Math.hypot(beast.x - x, beast.y - y) / ironjawAsset.gait[clip], true);
+  }
 }
 
 function steerWalkBeast(beast, target, speed, dt) {
   const base = direction(beast, target);
   const rotations = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7];
+  const radius = beast.kind === "ironjaw" ? 48 : 28;
   const safe = rotations.find((rotation) => {
     const angle = base + rotation;
-    const x = beast.x + Math.cos(angle) * 54;
-    const y = beast.y + Math.sin(angle) * 54;
-    if (x < world.minX + 41 || x > world.maxX - 41 || y < world.minY + 41 || y > world.maxY - 41) return false;
-    return !nearbyTrees(x, y).some((tree) => Math.hypot(x - tree.x, y - tree.y) < tree.radius + 28);
+    const x = beast.x + Math.cos(angle) * (radius + 26);
+    const y = beast.y + Math.sin(angle) * (radius + 26);
+    const edge = radius + 13;
+    if (x < world.minX + edge || x > world.maxX - edge || y < world.minY + edge || y > world.maxY - edge) return false;
+    return !nearbyTrees(x, y, radius + 59).some(tree => distance({ x, y }, tree) < tree.radius + radius);
   });
   const angle = base + (safe ?? 0);
   aimBeast(beast, { x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, 6, dt);
@@ -1253,6 +1289,180 @@ function updateScarlet(beast, dt, dist) {
   }
 }
 
+// Seconds within the matching GLB clips. Recovery keeps playing the same clip.
+const ironjawActions = {
+  roar: { clip: "Roar" },
+  bite: { clip: "Bite", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
+  tail: { clip: "TailSweep", aimUntil: 0, active: [.78, 1.19], recovery: 1.30 },
+};
+
+function setIronjawMotion(beast, clip, time) {
+  beast.motion.clip = clip;
+  beast.motion.time = time;
+  beast.motion.sections = ironjawAsset.sample(clip, time);
+}
+
+function advanceIronjawMotion(beast, clip, delta, loop = false) {
+  const time = (beast.motion.clip === clip ? beast.motion.time : 0) + delta;
+  const duration = ironjawAsset.durations[clip];
+  setIronjawMotion(beast, clip, loop ? time % duration : Math.min(time, duration));
+}
+
+function beginIronjawAction(beast, action) {
+  beast.ironAction = action;
+  beast.phase = action === "roar" ? "roar" : action === "bite" ? "biteWindup" : "ironTailWindup";
+  beast.tagged = false;
+  setIronjawMotion(beast, ironjawActions[action].clip, 0);
+  note(action === "roar" ? 62 : 90, .47, "triangle", .14, 0, 39);
+}
+
+function endIronjawAction(beast, duration, phase = "approach") {
+  beast.ironAction = null;
+  beast.phase = phase;
+  beast.timer = duration;
+}
+
+function ironjawContact(beast, from, to, attackName) {
+  if (beast.tagged) return;
+  const cos = Math.cos(beast.angle);
+  const sin = Math.sin(beast.angle);
+  const dx = player.x - beast.x;
+  const dy = player.y - beast.y;
+  const forward = dx * cos + dy * sin;
+  const across = -dx * sin + dy * cos;
+  const tail = attackName === "tail";
+  for (let index = 0; index < from.length; index++) {
+    const [x, radius, z, part] = from[index];
+    if (tail ? part !== "tail" : part !== "head" && part !== "jaw") continue;
+    const along = to[index][0] - x;
+    const side = to[index][2] - z;
+    const segment = along * along + side * side;
+    const fraction = segment ? clamp(((forward - x) * along + (across - z) * side) / segment, 0, 1) : 0;
+    const localX = x + along * fraction;
+    const localZ = z + side * fraction;
+    if (Math.hypot(forward - localX, across - localZ) > radius + 13) continue;
+    const contact = { x: beast.x + cos * localX - sin * localZ, y: beast.y + sin * localX + cos * localZ };
+    hurtPlayer(beast, beast.quest.damage[attackName][Number(beast.enraged)], contact);
+    break;
+  }
+}
+
+function playIronjawAction(beast, dt, dist) {
+  const name = beast.ironAction;
+  const action = ironjawActions[name];
+  const previous = beast.motion.time;
+  if (previous < (action.aimUntil ?? .45)) aimBeast(beast, player, name === "roar" ? 2.5 : 5, dt);
+  advanceIronjawMotion(beast, action.clip, dt * (beast.enraged && name !== "roar" ? 1.13 : 1));
+  const time = beast.motion.time;
+  if (name === "roar") {
+    if (previous < .94 && time >= .94) {
+      burst(beast.x, beast.y, 19, "#9a7bb2", 133);
+      shake = Math.max(shake, .24 * Math.max(0, 1 - dist / 580));
+      note(61, .93, "sawtooth", .11, 0, 37);
+    }
+  } else {
+    const [start, end] = action.active;
+    if (previous < start && time >= start) {
+      beast.phase = name === "bite" ? "bite" : "ironTail";
+      note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
+      shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
+    }
+    if (time >= start && previous < end && !beast.tagged) {
+      const from = ironjawAsset.sample(action.clip, Math.max(start, previous));
+      const to = ironjawAsset.sample(action.clip, Math.min(end, time));
+      ironjawContact(beast, from, to, name);
+    }
+    if (time >= action.recovery) beast.phase = "recover";
+  }
+  if (time >= ironjawAsset.durations[action.clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
+}
+
+function updateIronjaw(beast, dt, dist) {
+  if (beast.ironAction) {
+    playIronjawAction(beast, dt, dist);
+    return;
+  }
+
+  switch (beast.phase) {
+    case "idle":
+      if (dist < 389) beginIronjawAction(beast, "roar");
+      else advanceIronjawMotion(beast, "Idle", dt, true);
+      break;
+    case "approach": {
+      if (!beast.enraged && beast.health <= beast.maxHealth * .43) {
+        beast.enraged = true;
+        announce("断顎竜が怒り、装甲の隙間が紫に輝く！");
+        beginIronjawAction(beast, "roar");
+        break;
+      }
+      if (dist > 630) {
+        beast.phase = "idle";
+        break;
+      }
+      const gap = nearestBeastSection(beast, player).gap;
+      const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
+      if (beast.timer <= 0) {
+        if (dist < 311 && gap < 96 && bearing > 1.96) {
+          beginIronjawAction(beast, "tail");
+          break;
+        }
+        if (dist < 285 && bearing < .48) {
+          beginIronjawAction(beast, "bite");
+          break;
+        }
+        if (dist >= 265 && dist <= (beast.enraged ? 410 : 390) && bearing < .78) {
+          beast.phase = "ironRushWindup";
+          beast.timer = beast.enraged ? .82 : .98;
+          beast.tagged = false;
+          setIronjawMotion(beast, "Search", .21);
+          note(76, .47, "triangle", .16, 0, 43);
+          break;
+        }
+      }
+      if (gap > 46 && dist > 142) {
+        const speed = gap > 101 ? (beast.enraged ? 156 : 134) : (beast.enraged ? 68 : 54);
+        steerWalkBeast(beast, player, speed, dt);
+      } else {
+        aimBeast(beast, player, beast.enraged ? 3.7 : 2.8, dt);
+        advanceIronjawMotion(beast, "Idle", dt, true);
+      }
+      break;
+    }
+    case "ironRushWindup":
+      if (beast.timer > .53) aimBeast(beast, player, 4.8, dt);
+      advanceIronjawMotion(beast, "Search", dt);
+      if (beast.timer <= 0) {
+        beast.phase = "ironRush";
+        beast.timer = .69;
+        setIronjawMotion(beast, "Run", 0);
+        note(112, .36, "sawtooth", .10, 0, 40);
+      }
+      break;
+    case "ironRush": {
+      const speed = beast.enraged ? 269 : 241;
+      const forward = 197 + speed * dt;
+      const snout = { x: beast.x + Math.cos(beast.angle) * forward, y: beast.y + Math.sin(beast.angle) * forward };
+      const obstacle = nearbyTrees(snout.x, snout.y, 80).find(tree => distance(snout, tree) < tree.radius + 26);
+      if (obstacle) {
+        burst(obstacle.x, obstacle.y, 29, "#b5a38b", 180);
+        if (dist < 520) shake = Math.max(shake, .28);
+        endIronjawAction(beast, 1.50, "recover");
+        break;
+      }
+      walkBeast(beast, speed, dt);
+      const { sections } = beast.motion;
+      ironjawContact(beast, sections, sections, "rush");
+      if (Math.random() < dt * 28) burst(beast.x, beast.y, 2, "#a6957f", 110);
+      if (beast.timer <= 0) endIronjawAction(beast, beast.enraged ? .84 : 1.15, "recover");
+      break;
+    }
+    case "recover":
+      advanceIronjawMotion(beast, "Idle", dt, true);
+      if (beast.timer <= 0) endIronjawAction(beast, .20);
+      break;
+  }
+}
+
 function updateBeast(beast, dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
@@ -1265,6 +1475,10 @@ function updateBeast(beast, dt) {
   }
   if (beast.kind === "scarlet") {
     updateScarlet(beast, dt, dist);
+    return;
+  }
+  if (beast.kind === "ironjaw") {
+    updateIronjaw(beast, dt, dist);
     return;
   }
   switch (beast.phase) {
@@ -1406,6 +1620,7 @@ function wildlifeCell(col, row) {
   if (random() < 0.83) sample(common);
   if (random() < 0.24) sample(common);
   if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
+  if (row < -1 && random() < 0.045) sample(habitat => habitat === "plateau" ? "ironjaw" : null);
   wildCells.set(key, actors);
   return actors;
 }
@@ -1436,7 +1651,20 @@ function refreshWildlife() {
           actor = wildSpawn(actor.kind, actor.home, actor.homeAngle);
           actors[index] = actor;
         }
-        if (distance(player, actor) < 1550) nearby.push(actor);
+        if (distance(player, actor) >= 1550) return;
+        if (actor.kind === "ironjaw" && !actor.motion.sections) {
+          if (!ironjawAsset) {
+            if (!ironjawLoad && fieldTime >= ironjawRetryAt) {
+              prepareIronjaw().catch(error => {
+                ironjawRetryAt = fieldTime + 20;
+                console.warn("Grand Hunt Ironjaw:", error);
+              });
+            }
+            return;
+          }
+          setIronjawMotion(actor, "Idle", 0);
+        }
+        nearby.push(actor);
       });
     }
   }
@@ -1467,10 +1695,11 @@ function updateWildlife(dt) {
       actor.timer = 0;
       actor.tagged = false;
       if (actor.flight) actor.flight.target = null;
+      if (actor.kind === "ironjaw") actor.ironAction = null;
     }
     if (actor.phase === "returning") {
       if (actor.flight) actor.flight.altitude = Math.max(0, actor.flight.altitude - 250 * dt);
-      if (distance(actor, actor.home) > 48) steerWalkBeast(actor, actor.home, 101, dt);
+      if (distance(actor, actor.home) > 48) steerWalkBeast(actor, actor.home, actor.kind === "ironjaw" ? 57 : 101, dt);
       else if (!actor.flight?.altitude) actor.phase = "idle";
       continue;
     }
@@ -1496,6 +1725,7 @@ function updateWildlife(dt) {
       }
     }
     if (actor.phase === "roam") steerWalkBeast(actor, actor.roamTarget, actor.kind === "branch" ? 33 : 44, dt);
+    else if (actor.kind === "ironjaw") advanceIronjawMotion(actor, actor.enraged ? "Idle" : "Search", dt, true);
   }
 }
 
@@ -1527,12 +1757,20 @@ const phaseLabels = {
   windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり", roar: "咆哮",
   biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
   takeoff: "離陸", airborne: "飛行中", diveAim: "急降下の予兆", dive: "急降下", landing: "着地直後",
+  ironTailWindup: "尾払いの予兆", ironTail: "尾払い", ironRushWindup: "突進の予兆", ironRush: "突進",
 };
 
 function huntHint() {
   if (bannerTime > 0) return banner;
   if (!activeQuest()) return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
+  if (beast.kind === "ironjaw") {
+    if (beast.phase === "biteWindup") return "頭を引いたら横へ回避";
+    if (beast.phase === "ironTailWindup") return "尻尾が振られる前に後方から離れる";
+    if (beast.phase === "ironRushWindup" || beast.phase === "ironRush") return "突進の進路から横へ離れる";
+    if (beast.phase === "recover") return "構え直す隙に頭や脚を狙う";
+    return beast.enraged ? "断顎竜は怒っている。攻撃をかわしてから反撃" : "頭と尻尾の予備動作を見て、攻撃の隙を狙う";
+  }
   if (beast.kind === "scarlet") {
     if (beast.phase === "diveAim" || beast.phase === "dive") return "急降下の着地点から離れる";
     if (beast.phase === "landing") return "着地の隙に頭や翼を狙う";
@@ -1569,8 +1807,10 @@ function updateHud() {
   if (target) {
     byId("beast-name").textContent = (target.wild ? "野生の" : "") + target.quest.name;
     byId("beast-health").style.transform = "scaleX(" + target.health / target.maxHealth + ")";
-    byId("beast-status").textContent = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
+    const phase = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
       phaseLabels[target.phase] || "";
+    byId("beast-status").textContent = target.kind === "ironjaw" && target.enraged ?
+      ["怒り", phase].filter(Boolean).join(" · ") : phase;
   }
   const hint = huntHint();
   if (hint !== lastHint) {
@@ -1731,7 +1971,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=contours2");
+      const { createHuntScene } = await import("./field3d.js?v=ironjaw1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();
@@ -1759,8 +1999,7 @@ byId("abandon-quest").addEventListener("click", () => {
   updateHud();
   questList.querySelector("button").focus();
 });
-for (const kind of ["branch", "ember", "scarlet"]) {
-  const quest = quests[kind];
+for (const [kind, quest] of Object.entries(quests)) {
   const button = document.createElement("button");
   const name = document.createElement("strong");
   const location = document.createElement("small");
@@ -1768,7 +2007,7 @@ for (const kind of ["branch", "ember", "scarlet"]) {
   button.dataset.quest = kind;
   button.setAttribute("aria-label", quest.name + "の討伐を受注");
   name.textContent = quest.name + "の討伐";
-  location.textContent = quest.location;
+  location.textContent = quest.difficulty ? quest.location + "・" + quest.difficulty : quest.location;
   button.append(name, location);
   button.addEventListener("click", () => acceptQuest(kind));
   questList.append(button);
