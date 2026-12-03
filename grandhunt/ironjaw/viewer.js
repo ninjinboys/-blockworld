@@ -36,7 +36,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=blackviolet1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=chestarmor1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -73,6 +73,7 @@ async function showModel() {
     profile: { direction: [4, .62, .15], distance: 4.35, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     top: { direction: [0, 1, -.001], distance: 5.38, target: new THREE.Vector3(0, center.y, center.z) },
+    chest: { direction: [1.41, .31, .91], distance: 1.76, target: new THREE.Vector3(0, .842, .312) },
     head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
   };
   const preview = new URLSearchParams(location.search).get("view");
@@ -87,7 +88,8 @@ async function showModel() {
     controls.target.copy(target);
     const centered = name === "front" || name === "top";
     for (const { light, x } of lights) light.position.x = centered ? 0 : x;
-    const fit = Math.max(1, (name === "head" || name === "front" || name === "top" ? .89 : 1.35) / camera.aspect);
+    const closeView = centered || name === "head" || name === "chest";
+    const fit = Math.max(1, (closeView ? .89 : 1.35) / camera.aspect);
     camera.position.copy(target).addScaledVector(new THREE.Vector3(...direction).normalize(), distance * fit);
     controls.update();
     for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === name));
