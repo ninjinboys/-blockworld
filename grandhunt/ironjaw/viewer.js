@@ -35,7 +35,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=frontstance1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=axisfit1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -71,9 +71,11 @@ async function showModel() {
     front: { direction: [0, 0, 1], distance: 2.88, target: new THREE.Vector3(0, .51, .31) },
     profile: { direction: [4, .62, .15], distance: 4.35, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
+    top: { direction: [0, 1, .001], distance: 5.38, target: center },
     head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
   };
-  let current = new URLSearchParams(location.search).get("view") === "front" ? "front" : "quarter";
+  const preview = new URLSearchParams(location.search).get("view");
+  let current = Object.hasOwn(views, preview) ? preview : "quarter";
   let manual = false;
   function draw() { renderer.render(scene, camera); }
 
@@ -82,7 +84,7 @@ async function showModel() {
     current = name;
     manual = false;
     controls.target.copy(target);
-    const fit = Math.max(1, (name === "head" || name === "front" ? .89 : 1.35) / camera.aspect);
+    const fit = Math.max(1, (name === "head" || name === "front" || name === "top" ? .89 : 1.35) / camera.aspect);
     camera.position.copy(target).addScaledVector(new THREE.Vector3(...direction).normalize(), distance * fit);
     controls.update();
     for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === name));
