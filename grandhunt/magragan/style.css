@@ -2,6 +2,12 @@
   background: #1b1917;
   color: #f1e8d9;
 }
+main {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
 header {
   display: flex;
   justify-content: space-between;
@@ -19,6 +25,10 @@ header p {
 header p strong { color: #efae7c; margin-left: 4px; }
 #stage {
   background: radial-gradient(ellipse at 50% 44%, #514a43 0%, #33302b 44%, #201e1b 82%);
+}
+#stage canvas {
+  position: absolute;
+  inset: 0;
 }
 footer { border-color: #564439; }
 @media (max-width: 480px) {
