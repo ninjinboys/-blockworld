@@ -6,6 +6,8 @@ const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
 const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
 const motionButtons = Array.from(document.querySelectorAll("[data-motion]"));
+const loopingMotions = new Set(["Idle", "Walk", "Run", "Search"]);
+const motionBlendSeconds = .16;
 
 async function showModel() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -36,7 +38,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=tailarmor1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=scalesmotion1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -77,7 +79,8 @@ async function showModel() {
     tail: { direction: [1.42, .70, -.30], distance: 2.62, target: new THREE.Vector3(0, .72, -.99) },
     head: { direction: [2.55, .73, 1.41], distance: 1.22, target: new THREE.Vector3(0, .73, 1.02) },
   };
-  const preview = new URLSearchParams(location.search).get("view");
+  const params = new URLSearchParams(location.search);
+  const preview = params.get("view");
   let current = Object.hasOwn(views, preview) ? preview : "quarter";
   let manual = false;
   function draw() { renderer.render(scene, camera); }
@@ -108,6 +111,9 @@ async function showModel() {
   let animationFrame = 0;
   let prevTime = 0;
   let motion = "stand";
+  let activeAction;
+  let outgoingAction;
+  let blendEnd = 0;
 
   function trackHead() {
     if (!head || current !== "head" || manual) return;
@@ -120,34 +126,54 @@ async function showModel() {
 
   function tick(time) {
     animationFrame = 0;
-    mixer.update(prevTime ? Math.min((time - prevTime) / 1000, .12) : 0);
+    mixer.update(prevTime ? Math.min((time - prevTime) / 1000, .24) : 0);
     prevTime = time;
+    if (outgoingAction && mixer.time >= blendEnd) {
+      outgoingAction.stop();
+      outgoingAction = undefined;
+    }
     trackHead();
     draw();
     if (motion !== "stand" && !animationFrame) animationFrame = requestAnimationFrame(tick);
   }
 
   function selectMotion(name) {
-    mixer.stopAllAction();
     motion = name;
     for (const button of motionButtons) button.setAttribute("aria-pressed", String(button.dataset.motion === name));
     const action = actions.get(name);
-    if (action) {
-      const looping = name === "Idle" || name === "Walk";
-      action.reset().setLoop(looping ? THREE.LoopRepeat : THREE.LoopOnce, looping ? Infinity : 1).play();
-      if (!animationFrame) {
-        prevTime = 0;
-        animationFrame = requestAnimationFrame(tick);
-      }
-    } else {
+    if (!action) {
+      mixer.stopAllAction();
+      activeAction = outgoingAction = undefined;
       cancelAnimationFrame(animationFrame);
       animationFrame = 0;
       trackHead();
       draw();
+      return;
+    }
+
+    if (outgoingAction) outgoingAction.stop();
+    outgoingAction = activeAction === action ? undefined : activeAction;
+    activeAction = action;
+    const looping = loopingMotions.has(name);
+    action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1);
+    action.clampWhenFinished = !looping;
+    action.setLoop(looping ? THREE.LoopRepeat : THREE.LoopOnce, looping ? Infinity : 1).play();
+    if (outgoingAction) {
+      outgoingAction.crossFadeTo(action, motionBlendSeconds, false);
+      blendEnd = mixer.time + motionBlendSeconds;
+    }
+    if (!animationFrame) {
+      prevTime = 0;
+      animationFrame = requestAnimationFrame(tick);
     }
   }
 
-  mixer.addEventListener("finished", () => selectMotion("Idle"));
+  mixer.addEventListener("finished", ({ action }) => {
+    if (action !== activeAction) return;
+    queueMicrotask(() => {
+      if (action === activeAction) selectMotion("Idle");
+    });
+  });
   for (const button of motionButtons) {
     button.disabled = button.dataset.motion !== "stand" && !actions.has(button.dataset.motion);
     button.addEventListener("click", () => selectMotion(button.dataset.motion));
@@ -164,6 +190,8 @@ async function showModel() {
   }
   new ResizeObserver(resize).observe(stage);
   resize();
+  const previewMotion = params.get("motion");
+  if (actions.has(previewMotion)) selectMotion(previewMotion);
   status.hidden = true;
   stage.dataset.ready = "true";
 }
