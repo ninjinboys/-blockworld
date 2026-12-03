@@ -64,7 +64,8 @@ const quests = {
   },
   ironjaw: {
     name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", maxHealth: 560,
-    size: 3,
+    // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
+    size: 1.85,
     damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] },
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
     advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
