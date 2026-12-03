@@ -35,7 +35,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=sourcefit1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=jawsquare1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -68,11 +68,12 @@ async function showModel() {
 
   const views = {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
+    front: { direction: [0, 0, 1], distance: 1.22, target: new THREE.Vector3(0, .755, 1.02) },
     profile: { direction: [4, .62, .15], distance: 4.35, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
   };
-  let current = "quarter";
+  let current = new URLSearchParams(location.search).get("view") === "front" ? "front" : "quarter";
   let manual = false;
   function draw() { renderer.render(scene, camera); }
 
@@ -81,7 +82,7 @@ async function showModel() {
     current = name;
     manual = false;
     controls.target.copy(target);
-    const fit = Math.max(1, (name === "head" ? .89 : 1.35) / camera.aspect);
+    const fit = Math.max(1, (name === "head" || name === "front" ? .89 : 1.35) / camera.aspect);
     camera.position.copy(target).addScaledVector(new THREE.Vector3(...direction).normalize(), distance * fit);
     controls.update();
     for (const button of viewButtons) button.setAttribute("aria-pressed", String(button.dataset.view === name));
@@ -101,8 +102,8 @@ async function showModel() {
   let motion = "stand";
 
   function trackHead() {
-    if (!head || current !== "head" || manual) return;
-    head.getWorldPosition(movedHead).sub(restHead).add(views.head.target);
+    if (!head || (current !== "head" && current !== "front") || manual) return;
+    head.getWorldPosition(movedHead).sub(restHead).add(views[current].target);
     cameraShift.copy(movedHead).sub(controls.target);
     camera.position.add(cameraShift);
     controls.target.copy(movedHead);
