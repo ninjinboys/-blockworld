@@ -11,7 +11,7 @@ const views = {
   side: [1, .08, .02],
   back: [0, .19, -1],
   top: [0, 1, .002],
-  breast: [0, -.035, 1],
+  breast: [0, -.08, 1],
 };
 
 async function showModel() {
@@ -34,7 +34,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan3");
+  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan4");
   scene.add(model);
   const meshes = [];
   model.traverse(node => {
@@ -52,7 +52,7 @@ async function showModel() {
   controls.enablePan = false;
   controls.minDistance = 1.7;
   controls.maxDistance = 48;
-  const zoomFocus = new THREE.Vector3(-.29, -.71, 3.46);
+  const collarFocus = new THREE.Vector3(-.29, -1.45, 3.18);
   let current = "quarter";
   let dragged = false;
 
@@ -82,8 +82,8 @@ async function showModel() {
     current = view;
     dragged = false;
     const direction = new THREE.Vector3(...views[view]).normalize();
-    controls.target.copy(view === "breast" ? zoomFocus : center);
-    const distance = view === "breast" ? Math.max(5.6, 3.6 / camera.aspect) : fitModel(direction);
+    controls.target.copy(view === "breast" ? collarFocus : center);
+    const distance = view === "breast" ? Math.max(6.8, 8.3 / camera.aspect) : fitModel(direction);
     camera.position.copy(controls.target).addScaledVector(direction, distance);
     controls.update();
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.view === view));
