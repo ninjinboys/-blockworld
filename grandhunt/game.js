@@ -38,28 +38,28 @@ const camera = { yaw: 0, pitch: 0.47 };
 const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
 const quests = {
   branch: {
-    name: "枝角獣", location: "風渡りの平原・深緑の森", maxHealth: 170,
+    name: "森角獣 セルバン", location: "風渡りの平原・深緑の森", maxHealth: 170,
     spawn: [742, 607, 2.25],
     sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
     reward: "枝角 ×1・厚い毛皮 ×2",
     advice: "突進の予兆が出たら横へ回避。\n森では太い木を盾にできます。",
   },
   ember: {
-    name: "灰喉竜", location: "西の大草原", maxHealth: 225,
+    name: "焦牙竜 バルカドン", location: "西の大草原", maxHealth: 225,
     sections: [[-300, 9], [-265, 12], [-226, 16], [-187, 22], [-145, 30], [-106, 40],
       [-60, 52], [-23, 48], [-43, 29, -43, "leftLeg"], [-43, 29, 43, "rightLeg"],
       [23, 42], [65, 28, 0, "throat"], [99, 23, 0, "throat"], [133, 14, 0, "throat"]],
     roarDuration: 0.92, fire: { start: 133, reach: 292, spread: 0.28, windup: 1.34, duration: 0.73 },
-    reward: "灰喉竜の牙 ×1・灰羽 ×2",
+    reward: "焦牙竜の牙 ×1・灰羽 ×2",
     advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
   },
   scarlet: {
-    name: "紅翼竜", location: "東の灰石原", maxHealth: 255,
+    name: "烈翼竜 アルヴォル", location: "東の灰石原", maxHealth: 255,
     sections: [[-260,13],[-223,12],[-181,14],[-140,18],[-98,23],[-53,33],[-43,22,-29,"leg"],
       [-43,22,29,"leg"],[0,36],[33,37],[18,22,-52,"wing"],[18,22,52,"wing"],
       [72,24,0,"neck"],[106,19,0,"head"],[133,12,0,"head"]],
     flightHeight: 176, impactRadius: 88,
-    reward: "紅翼竜の翼膜 ×2・黒曜の鉤 ×1",
+    reward: "烈翼竜の翼膜 ×2・黒曜の鉤 ×1",
     advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
@@ -975,7 +975,8 @@ function flee(beast) {
   beast.phase = "flee";
   beast.fled = true;
   beast.timer = 0;
-  announce(beast.kind === "ember" ? "灰喉竜が草原の奥へ逃げていく" : "枝角獣が森へ逃げていく");
+  const destination = beast.kind === "ember" ? "草原の奥" : "森";
+  announce(`${beast.quest.name}が${destination}へ逃げていく`);
   note(95, 0.52, "triangle", 0.13, 0, 52);
 }
 
@@ -1154,7 +1155,7 @@ function updateEmberjaw(beast, dt, dist) {
         if (!beast.enraged && beast.health <= 155) {
           beast.enraged = true;
           beast.attackCount = 0;
-          announce("灰喉竜の喉が熱を帯びてきた！");
+          announce(beast.quest.name + "の喉が熱を帯びてきた！");
         }
         beast.phase = "approach";
         beast.timer = 0.3;

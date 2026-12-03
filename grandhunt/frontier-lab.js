@@ -83,7 +83,7 @@ function selectSpecies(kind) {
   }
   model = models.get(kind);
   model.root.visible = true;
-  $('#name').textContent = kind === 'scarlet' ? '紅翼竜' : '黒影竜';
+  $('#name').textContent = kind === 'scarlet' ? '烈翼竜 アルヴォル' : '黒影竜';
   $('#desc').textContent = kind === 'scarlet' ? '黒曜石の双叉冠を持つ火山性飛竜' : '刃状の前脚と棘を持つ夜行性捕食者';
   modes.forEach(button => {
     button.hidden = kind === 'shadow' && ['spread','fly','land'].includes(button.dataset.m);
