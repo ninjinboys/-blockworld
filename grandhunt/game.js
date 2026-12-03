@@ -63,10 +63,9 @@ const quests = {
     advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
-    name: "断顎竜", location: "北の雲見高原", difficulty: "高難度", maxHealth: 560,
-    spawn: [1390, -2300, Math.PI / 2],
+    name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", maxHealth: 560,
     damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] },
-    reward: "断顎竜の重装甲 ×2・断顎竜の牙 ×1",
+    reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
     advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
   },
 };
@@ -140,6 +139,7 @@ const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012
 quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
 quests.ember.retreat = { x: -2600, y: pathY(-2600) };
 quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
+quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -1391,7 +1391,7 @@ function updateIronjaw(beast, dt, dist) {
     case "approach": {
       if (!beast.enraged && beast.health <= beast.maxHealth * .43) {
         beast.enraged = true;
-        announce("断顎竜が怒り、装甲の隙間が紫に輝く！");
+        announce("オステガルが闇の力をまとい、装甲の隙間が紫に輝く！");
         beginIronjawAction(beast, "roar");
         break;
       }
@@ -1589,6 +1589,7 @@ function updateBeast(beast, dt) {
 const wildCellSize = 900;
 const commonHabitats = new Set(["plain", "forest", "west", "north", "south", "pines", "plateau", "upland"]);
 const rareHabitats = { steppe: "ember", slate: "scarlet" };
+const ironjawHabitats = new Set(["ridge", "plateau"]);
 
 function wildSpawn(kind, home, angle) {
   const actor = createCreature(kind, home.x, home.y, angle, true);
@@ -1620,7 +1621,7 @@ function wildlifeCell(col, row) {
   if (random() < 0.83) sample(common);
   if (random() < 0.24) sample(common);
   if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
-  if (row < -1 && random() < 0.045) sample(habitat => habitat === "plateau" ? "ironjaw" : null);
+  if ((row < -1 || col >= 4) && random() < 0.035) sample(habitat => ironjawHabitats.has(habitat) ? "ironjaw" : null);
   wildCells.set(key, actors);
   return actors;
 }
@@ -1769,7 +1770,7 @@ function huntHint() {
     if (beast.phase === "ironTailWindup") return "尻尾が振られる前に後方から離れる";
     if (beast.phase === "ironRushWindup" || beast.phase === "ironRush") return "突進の進路から横へ離れる";
     if (beast.phase === "recover") return "構え直す隙に頭や脚を狙う";
-    return beast.enraged ? "断顎竜は怒っている。攻撃をかわしてから反撃" : "頭と尻尾の予備動作を見て、攻撃の隙を狙う";
+    return beast.enraged ? "オステガルは怒っている。攻撃をかわしてから反撃" : "頭と尻尾の予備動作を見て、攻撃の隙を狙う";
   }
   if (beast.kind === "scarlet") {
     if (beast.phase === "diveAim" || beast.phase === "dive") return "急降下の着地点から離れる";
