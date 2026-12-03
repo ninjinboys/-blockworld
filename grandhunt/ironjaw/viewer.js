@@ -8,6 +8,11 @@ const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
 const motionButtons = Array.from(document.querySelectorAll("[data-motion]"));
 const loopingMotions = new Set(["Idle", "Walk", "Run", "Search"]);
 const motionBlendSeconds = .16;
+// Ground speed matches the planted portion of each exported gait.
+const gaitSpeeds = new Map([
+  ["Walk", .308 / (.662 * 1.68)],
+  ["Run", .330 / (.446 * .92)],
+]);
 
 async function showModel() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -38,7 +43,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=scalesmotion1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=weightedmotion1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -69,6 +74,68 @@ async function showModel() {
   ground.position.set(center.x, -.012, center.z);
   scene.add(ground);
 
+  const surface = document.createElement("canvas");
+  surface.width = surface.height = 256;
+  const gravel = surface.getContext("2d");
+  let seed = 130411;
+  function randomGround() {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  }
+  for (let i = 0; i < 160; i++) {
+    const x = randomGround() * 256;
+    const y = randomGround() * 256;
+    const width = .7 + randomGround() * 2.1;
+    gravel.fillStyle = i % 4 === 0 ? "#797c694b" : "#15181252";
+    gravel.beginPath();
+    gravel.ellipse(x, y, width, width * .43, randomGround() * Math.PI, 0, 2 * Math.PI);
+    gravel.fill();
+  }
+  const surfaceMap = new THREE.CanvasTexture(surface);
+  surfaceMap.colorSpace = THREE.SRGBColorSpace;
+  surfaceMap.wrapS = surfaceMap.wrapT = THREE.RepeatWrapping;
+  surfaceMap.repeat.set(4, 4);
+  const floorLength = 6.2;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, floorLength), new THREE.MeshBasicMaterial({
+    map: surfaceMap, transparent: true, opacity: .6, depthWrite: false,
+  }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, -.021, center.z);
+  scene.add(floor);
+
+  const hips = model.getObjectByName("pelvis");
+  const restHips = hips?.getWorldPosition(new THREE.Vector3());
+  const footPins = [];
+  const contactGeometry = new THREE.PlaneGeometry(.37, .39);
+  model.traverse(node => {
+    if (!node.isBone || !/^toe[_.]?[lr]$/i.test(node.name)) return;
+    const pad = new THREE.Mesh(contactGeometry, ground.material.clone());
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = -.008;
+    scene.add(pad);
+    footPins.push({ bone: node, shadow: pad, restHeight: node.getWorldPosition(new THREE.Vector3()).y });
+  });
+
+  const groundPoint = new THREE.Vector3();
+  const footForward = new THREE.Vector3();
+  const footRotation = new THREE.Quaternion();
+  function updateContact() {
+    if (hips) {
+      hips.getWorldPosition(groundPoint);
+      ground.position.x = center.x + groundPoint.x - restHips.x;
+      ground.position.z = center.z + groundPoint.z - restHips.z;
+    }
+    for (const { bone, shadow, restHeight } of footPins) {
+      bone.getWorldPosition(groundPoint);
+      bone.getWorldQuaternion(footRotation);
+      footForward.set(0, 1, 0).applyQuaternion(footRotation);
+      const height = Math.max(0, groundPoint.y - restHeight);
+      shadow.position.x = groundPoint.x + footForward.x * .055;
+      shadow.position.z = groundPoint.z + footForward.z * .055;
+      shadow.material.opacity = .64 * Math.max(0, 1 - height / .095) ** 2;
+    }
+  }
+
   const views = {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
     front: { direction: [0, 0, 1], distance: 2.88, target: new THREE.Vector3(0, .51, .31) },
@@ -83,7 +150,10 @@ async function showModel() {
   const preview = params.get("view");
   let current = Object.hasOwn(views, preview) ? preview : "quarter";
   let manual = false;
-  function draw() { renderer.render(scene, camera); }
+  function draw() {
+    updateContact();
+    renderer.render(scene, camera);
+  }
 
   function frame(name) {
     const { direction, distance, target } = views[name];
@@ -126,7 +196,10 @@ async function showModel() {
 
   function tick(time) {
     animationFrame = 0;
-    mixer.update(prevTime ? Math.min((time - prevTime) / 1000, .24) : 0);
+    const delta = prevTime ? Math.min((time - prevTime) / 1000, .24) : 0;
+    mixer.update(delta);
+    const speed = gaitSpeeds.get(motion) ?? 0;
+    surfaceMap.offset.y = (surfaceMap.offset.y - speed * delta * surfaceMap.repeat.y / floorLength) % 1;
     prevTime = time;
     if (outgoingAction && mixer.time >= blendEnd) {
       outgoingAction.stop();
