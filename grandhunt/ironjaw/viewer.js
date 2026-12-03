@@ -35,7 +35,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=legwidth1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=frontstance1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
@@ -68,7 +68,7 @@ async function showModel() {
 
   const views = {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
-    front: { direction: [0, 0, 1], distance: 1.22, target: new THREE.Vector3(0, .755, 1.02) },
+    front: { direction: [0, 0, 1], distance: 2.88, target: new THREE.Vector3(0, .51, .31) },
     profile: { direction: [4, .62, .15], distance: 4.35, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     head: { direction: [2.55, .49, 1.41], distance: 1.18, target: new THREE.Vector3(0, .68, 1.02) },
@@ -102,7 +102,7 @@ async function showModel() {
   let motion = "stand";
 
   function trackHead() {
-    if (!head || (current !== "head" && current !== "front") || manual) return;
+    if (!head || current !== "head" || manual) return;
     head.getWorldPosition(movedHead).sub(restHead).add(views[current].target);
     cameraShift.copy(movedHead).sub(controls.target);
     camera.position.add(cameraShift);
