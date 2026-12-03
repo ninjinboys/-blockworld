@@ -24,11 +24,11 @@ async function showModel() {
   controls.maxDistance = 6;
   controls.maxPolarAngle = Math.PI * .53;
 
-  scene.add(new THREE.HemisphereLight(0xf6ead7, 0x977261, 1.72));
+  scene.add(new THREE.HemisphereLight(0xf1ecf5, 0x817689, 1.72));
   const lights = [
-    [0xffdeba, 3.0, 2.3, 3.8, 2.2],
-    [0xc4dbff, 1.36, -3.0, 2.0, 1.1],
-    [0xe5ad6a, 2.74, 1.15, 3.1, -3.4],
+    [0xf0eaf7, 3.0, 2.3, 3.8, 2.2],
+    [0xc7d8f9, 1.36, -3.0, 2.0, 1.1],
+    [0xcebde8, 2.74, 1.15, 3.1, -3.4],
   ].map(([color, intensity, x, y, z]) => {
     const light = new THREE.DirectionalLight(color, intensity);
     light.position.set(x, y, z);
@@ -36,7 +36,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=bilateral1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=blackviolet1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
