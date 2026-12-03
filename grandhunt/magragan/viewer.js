@@ -16,7 +16,7 @@ const views = {
 };
 const closeViews = {
   breast: { target: [-.29, -1.45, 3.18], distance: 6.8, portraitFit: 8.3 },
-  head: { target: [-.29, -1.02, 3.68], distance: 5.3, portraitFit: 6.2 },
+  head: { target: [-.29, -1.29, 3.39], distance: 5.3, portraitFit: 6.2 },
 };
 
 async function showModel() {
@@ -40,7 +40,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan6");
+  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan7");
   scene.add(model);
   const meshes = [];
   model.traverse(node => {
