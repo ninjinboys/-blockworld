@@ -7,7 +7,7 @@ const status = document.querySelector("#status");
 const buttons = Array.from(document.querySelectorAll("[data-view]"));
 const poseButtons = Array.from(document.querySelectorAll("[data-pose]"));
 const views = {
-  quarter: [.49, -.12, 1],
+  quarter: [.40, .12, 1],
   front: [0, .10, 1],
   side: [1, .08, .02],
   back: [0, .19, -1],
@@ -59,8 +59,9 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: standing, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan9");
+  const { scene: defaultPose, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan10");
   const models = new Map(poseScenes.map(model => [model.name, model]));
+  const standing = models.get("standing");
   const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
   for (const model of models.values()) {
     model.traverse(node => {
@@ -144,7 +145,7 @@ async function showModel() {
     meshes.length = 0;
     model.traverse(node => { if (node.isMesh) meshes.push(node); });
     new THREE.Box3().setFromObject(model).getCenter(center);
-    shadow.visible = model === standing;
+    shadow.visible = model.userData.ground === 0;
     for (const button of poseButtons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
     stage.dataset.pose = pose;
     dragged = false;
@@ -155,7 +156,7 @@ async function showModel() {
   const requested = params.get("view");
   if (Object.hasOwn(views, requested)) current = requested;
   const initialPose = params.get("pose");
-  selectPose(models.has(initialPose) ? initialPose : standing.name);
+  selectPose(models.has(initialPose) ? initialPose : defaultPose.name);
   for (const button of poseButtons) {
     button.disabled = !models.has(button.dataset.pose);
     button.addEventListener("click", () => selectPose(button.dataset.pose));
