@@ -64,12 +64,15 @@ const quests = {
   },
   ironjaw: {
     name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", maxHealth: 560,
+    size: 3,
     damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] },
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
     advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
   },
 };
 const questList = byId("quest-list");
+const ironjawRushDuration = .69;
+const ironjawRushSpeeds = [241, 269];
 let scene = null;
 let ironjawAsset;
 let ironjawLoad;
@@ -606,13 +609,13 @@ function updateQuestBoard() {
 function questSpawn(quest) {
   const [x, y] = quest.spawn;
   const habitat = habitatAt(x, y);
-  const clearance = quest === quests.ironjaw ? 76 : 52;
+  const clearance = quest.size ? 48 * quest.size : 52;
   const candidates = [];
   for (const [dx, dy] of [[0,0],[-158,42],[153,-37],[-81,-72],[83,67],[-207,-61],[201,57],[64,-107],
     [64,255],[128,298],[-56,343],[143,-288]]) {
     const point = { x: x + dx, y: y + dy };
     if (habitatAt(point.x, point.y) !== habitat || inLake(point.x, point.y) || distance(player, point) < 385) continue;
-    if (nearbyTrees(point.x, point.y, 140).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
+    if (nearbyTrees(point.x, point.y, Math.max(140, clearance + 35)).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
     candidates.push(point);
   }
   const separated = candidates.filter(point => !wildlifeNear(point, 180));
@@ -636,7 +639,8 @@ function createCreature(kind, x, y, angle, wild = false) {
 
 function prepareIronjaw() {
   if (ironjawAsset) return Promise.resolve(ironjawAsset);
-  ironjawLoad ??= scene.prepareIronjaw().then(asset => {
+  ironjawLoad ??= scene.prepareIronjaw(quests.ironjaw.size).then(asset => {
+    asset.rushZones = ironjawRushSpeeds.map(speed => ironjawRushZone(asset, speed));
     ironjawAsset = asset;
     return asset;
   }).finally(() => { ironjawLoad = null; });
@@ -829,7 +833,8 @@ function battleTarget(reach, swing = false) {
   let nearest = null;
   for (const actor of [beast, ...wildlife]) {
     if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 ||
-        distance(player, actor) > 340 + reach || (swing && actor.phase === "flee")) continue;
+        distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach : 340) + reach ||
+        (swing && actor.phase === "flee")) continue;
     const section = nearestBeastSection(actor, player);
     if (section.gap >= reach || (nearest && section.gap >= nearest.section.gap)) continue;
     const bearing = Math.abs(angleDelta(direction(player, section), player.angle));
@@ -1015,7 +1020,7 @@ function aimBeast(beast, target, rate, dt) {
 function walkBeast(beast, speed, dt) {
   const ironjaw = beast.kind === "ironjaw";
   const { x, y } = beast;
-  solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, ironjaw ? 48 : 28);
+  solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, beastBodyRadius(beast));
   beast.pace += speed * dt * 0.085;
   if (ironjaw) {
     // Drive the baked gait from distance traveled to match its planted stride.
@@ -1024,10 +1029,14 @@ function walkBeast(beast, speed, dt) {
   }
 }
 
+function beastBodyRadius(beast) {
+  return beast.quest.size ? 48 * beast.quest.size : 28;
+}
+
 function steerWalkBeast(beast, target, speed, dt) {
   const base = direction(beast, target);
   const rotations = [0, 0.62, -0.62, 1.15, -1.15, 1.7, -1.7];
-  const radius = beast.kind === "ironjaw" ? 48 : 28;
+  const radius = beastBodyRadius(beast);
   const safe = rotations.find((rotation) => {
     const angle = base + rotation;
     const x = beast.x + Math.cos(angle) * (radius + 26);
@@ -1323,6 +1332,24 @@ function endIronjawAction(beast, duration, phase = "approach") {
   beast.timer = duration;
 }
 
+function ironjawRushZone(asset, speed) {
+  let start = Infinity;
+  let end = 0;
+  let halfWidth = 0;
+  for (let i = 0; i <= 30; i++) {
+    const travel = speed * ironjawRushDuration * i / 30;
+    const time = (travel / asset.gait.Run) % asset.durations.Run;
+    for (const [forward, radius, side, part] of asset.sample("Run", time)) {
+      if (part !== "head" && part !== "jaw") continue;
+      const reach = radius + 13;
+      start = Math.min(start, forward + travel - reach);
+      end = Math.max(end, forward + travel + reach);
+      halfWidth = Math.max(halfWidth, Math.abs(side) + reach);
+    }
+  }
+  return { start, end, halfWidth };
+}
+
 function ironjawContact(beast, from, to, attackName) {
   if (beast.tagged) return;
   const cos = Math.cos(beast.angle);
@@ -1384,9 +1411,11 @@ function updateIronjaw(beast, dt, dist) {
     return;
   }
 
+  const size = beast.quest.size;
+  const rage = Number(beast.enraged);
   switch (beast.phase) {
     case "idle":
-      if (dist < 389) beginIronjawAction(beast, "roar");
+      if (dist < 389 * size) beginIronjawAction(beast, "roar");
       else advanceIronjawMotion(beast, "Idle", dt, true);
       break;
     case "approach": {
@@ -1396,31 +1425,33 @@ function updateIronjaw(beast, dt, dist) {
         beginIronjawAction(beast, "roar");
         break;
       }
-      if (dist > 630) {
+      if (dist > 630 * size) {
         beast.phase = "idle";
         break;
       }
       const gap = nearestBeastSection(beast, player).gap;
       const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
       if (beast.timer <= 0) {
-        if (dist < 311 && gap < 96 && bearing > 1.96) {
+        if (dist < 311 * size && gap < 96 && bearing > 1.96) {
           beginIronjawAction(beast, "tail");
           break;
         }
-        if (dist < 285 && bearing < .48) {
-          beginIronjawAction(beast, "bite");
-          break;
-        }
-        if (dist >= 265 && dist <= (beast.enraged ? 410 : 390) && bearing < .78) {
+        const warning = ironjawAsset.rushZones[rage];
+        if (dist >= 226 * size && dist <= warning.end && bearing < .65) {
           beast.phase = "ironRushWindup";
+          beast.rushWarning = warning;
           beast.timer = beast.enraged ? .82 : .98;
           beast.tagged = false;
           setIronjawMotion(beast, "Search", .21);
           note(76, .47, "triangle", .16, 0, 43);
           break;
         }
+        if (dist < 270 * size && bearing < .48) {
+          beginIronjawAction(beast, "bite");
+          break;
+        }
       }
-      if (gap > 46 && dist > 142) {
+      if (gap > 46 && dist > 142 * size) {
         const speed = gap > 101 ? (beast.enraged ? 156 : 134) : (beast.enraged ? 68 : 54);
         steerWalkBeast(beast, player, speed, dt);
       } else {
@@ -1434,16 +1465,16 @@ function updateIronjaw(beast, dt, dist) {
       advanceIronjawMotion(beast, "Search", dt);
       if (beast.timer <= 0) {
         beast.phase = "ironRush";
-        beast.timer = .69;
+        beast.timer = ironjawRushDuration;
         setIronjawMotion(beast, "Run", 0);
         note(112, .36, "sawtooth", .10, 0, 40);
       }
       break;
     case "ironRush": {
-      const speed = beast.enraged ? 269 : 241;
-      const forward = 197 + speed * dt;
-      const snout = { x: beast.x + Math.cos(beast.angle) * forward, y: beast.y + Math.sin(beast.angle) * forward };
-      const obstacle = nearbyTrees(snout.x, snout.y, 80).find(tree => distance(snout, tree) < tree.radius + 26);
+      const speed = ironjawRushSpeeds[rage];
+      const radius = beastBodyRadius(beast);
+      const next = { x: beast.x + Math.cos(beast.angle) * speed * dt, y: beast.y + Math.sin(beast.angle) * speed * dt };
+      const obstacle = nearbyTrees(next.x, next.y, radius + 35).find(tree => distance(next, tree) < tree.radius + radius);
       if (obstacle) {
         burst(obstacle.x, obstacle.y, 29, "#b5a38b", 180);
         if (dist < 520) shake = Math.max(shake, .28);
@@ -1468,7 +1499,7 @@ function updateBeast(beast, dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
   const dist = distance(player, beast);
-  if (dist < 365) beast.seen = true;
+  if (dist < 365 * (beast.quest.size ?? 1)) beast.seen = true;
   if (beast.kind === "ember") {
     beast.fireAfterglow = Math.max(0, beast.fireAfterglow - dt);
     updateEmberjaw(beast, dt, dist);
@@ -1613,7 +1644,8 @@ function wildlifeCell(col, row) {
       const kind = selectKind(habitatAt(x, y));
       if (!kind || distance({ x, y }, camp.board) < 410 || inLake(x, y)) continue;
       if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
-      if (nearbyTrees(x, y, 94).some(tree => distance({ x, y }, tree) < tree.radius + 37)) continue;
+      const clearance = kind === "ironjaw" ? 48 * quests.ironjaw.size : 37;
+      if (nearbyTrees(x, y, Math.max(94, clearance + 35)).some(tree => distance({ x, y }, tree) < tree.radius + clearance)) continue;
       actors.push(wildSpawn(kind, { x, y }, random() * tau));
       break;
     }
@@ -1645,15 +1677,19 @@ function refreshWildlife() {
   const nearby = [];
   const column = Math.floor(player.x / wildCellSize);
   const row = Math.floor(player.y / wildCellSize);
-  for (let y = row - 2; y <= row + 2; y++) {
-    for (let x = column - 2; x <= column + 2; x++) {
+  for (let y = row - 3; y <= row + 3; y++) {
+    for (let x = column - 3; x <= column + 3; x++) {
+      const outerRing = Math.abs(y - row) > 2 || Math.abs(x - column) > 2;
+      if (outerRing && y >= -1 && x < 4) continue;
       const actors = wildlifeCell(x, y);
       actors.forEach((actor, index) => {
-        if (actor.phase === "down" && fieldTime >= actor.respawnAt && distance(player, actor.home) > 890) {
+        if (outerRing && actor.kind !== "ironjaw") return;
+        const size = actor.quest.size ?? 1;
+        if (actor.phase === "down" && fieldTime >= actor.respawnAt && distance(player, actor.home) > 890 + (size - 1) * 365) {
           actor = wildSpawn(actor.kind, actor.home, actor.homeAngle);
           actors[index] = actor;
         }
-        if (distance(player, actor) >= 1550) return;
+        if (distance(player, actor) >= 1550 + (size - 1) * 365) return;
         if (actor.kind === "ironjaw" && !actor.motion.sections) {
           if (!ironjawAsset) {
             if (!ironjawLoad && fieldTime >= ironjawRetryAt) {
@@ -1691,7 +1727,8 @@ function updateWildlife(dt) {
     if (state !== "play") break;
     if (actor.phase === "down") continue;
     const dist = distance(player, actor);
-    if (actor.engaged && (shelter || dist > 690 || distance(actor, actor.home) > 715)) {
+    const size = actor.quest.size ?? 1;
+    if (actor.engaged && (shelter || dist > 690 * size || distance(actor, actor.home) > 715 + (size - 1) * 150)) {
       actor.engaged = false;
       actor.phase = "returning";
       actor.timer = 0;
@@ -1705,7 +1742,7 @@ function updateWildlife(dt) {
       else if (!actor.flight?.altitude) actor.phase = "idle";
       continue;
     }
-    const alertRange = actor.kind === "branch" ? 136 : 208;
+    const alertRange = actor.kind === "ironjaw" ? 365 * size : actor.kind === "branch" ? 136 : 208;
     if (!shelter && (actor.engaged || dist < alertRange)) {
       if (!actor.engaged) {
         actor.engaged = true;
@@ -1800,7 +1837,7 @@ function updateHud() {
   for (const actor of wildlife) {
     if (actor.phase === "down") continue;
     const gap = distance(player, actor);
-    if (gap < closest && gap < (actor.engaged ? 440 : 220)) {
+    if (gap < closest && gap < (actor.engaged ? 440 : 220) * (actor.quest.size ?? 1)) {
       target = actor;
       closest = gap;
     }
@@ -1973,7 +2010,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ironjaw1");
+      const { createHuntScene } = await import("./field3d.js?v=ostegal-size3");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();

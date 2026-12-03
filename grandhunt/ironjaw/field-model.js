@@ -1,9 +1,8 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 
-const scale = 175;
+const baseScale = 175;
 const sampleRate = 30;
-const gait = { Walk: .308 * scale / (.662 * 1.68), Run: .330 * scale / (.446 * .92) };
 
 // The anchor coordinates are in the GLB's standing pose, with +Z toward the head.
 const anchors = [
@@ -23,7 +22,8 @@ const anchors = [
   ["jaw", 0, .63, 1.04, 25, "jaw"],
 ];
 
-function sampleSections(model, clips) {
+function sampleSections(model, clips, size) {
+  const scale = baseScale * size;
   const mixer = new THREE.AnimationMixer(model);
   model.updateMatrixWorld(true);
   const joints = anchors.map(([name, x, y, z]) => {
@@ -33,6 +33,7 @@ function sampleSections(model, clips) {
   });
   const point = new THREE.Vector3();
   const tracks = new Map();
+  let reach = 0;
   for (const clip of clips) {
     const steps = Math.ceil(clip.duration * sampleRate);
     const frames = new Float32Array((steps + 1) * joints.length * 2);
@@ -49,12 +50,13 @@ function sampleSections(model, clips) {
         const slot = (frame * joints.length + index) * 2;
         frames[slot] = point.z * scale;
         frames[slot + 1] = -point.x * scale;
+        reach = Math.max(reach, Math.hypot(frames[slot], frames[slot + 1]) + anchors[index][4] * size);
       }
     }
     action.stop();
     tracks.set(clip.name, { steps, frames, duration: clip.duration });
   }
-  return (name, seconds) => {
+  function sample(name, seconds) {
     const { steps, frames, duration } = tracks.get(name);
     const frame = THREE.MathUtils.clamp(seconds / duration, 0, 1) * steps;
     const first = Math.min(steps - 1, Math.floor(frame));
@@ -64,12 +66,13 @@ function sampleSections(model, clips) {
       const next = slot + anchors.length * 2;
       return [
         THREE.MathUtils.lerp(frames[slot], frames[next], mix),
-        radius,
+        radius * size,
         THREE.MathUtils.lerp(frames[slot + 1], frames[next + 1], mix),
         part,
       ];
     });
-  };
+  }
+  return { sample, reach };
 }
 
 function cloneRig(source) {
@@ -92,11 +95,11 @@ function cloneRig(source) {
   return copy;
 }
 
-function buildRig(parent, source, clips) {
+function buildRig(parent, source, clips, size) {
   const root = new THREE.Group();
   const facing = new THREE.Group();
   facing.rotation.y = Math.PI / 2;
-  facing.scale.setScalar(scale);
+  facing.scale.setScalar(baseScale * size);
   const model = cloneRig(source);
   const seams = [];
   model.traverse(mesh => {
@@ -156,7 +159,7 @@ function buildRig(parent, source, clips) {
   };
 }
 
-export async function loadIronjaw() {
+export async function loadIronjaw(size) {
   const { scene, animations } = await new GLTFLoader().loadAsync(
     new URL("./ironjaw-motion.glb?v=weightedmotion1", import.meta.url).href);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
@@ -165,8 +168,8 @@ export async function loadIronjaw() {
   }
   return {
     durations,
-    gait,
-    sample: sampleSections(scene, animations),
-    build: parent => buildRig(parent, scene, animations),
+    gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
+    ...sampleSections(scene, animations, size),
+    build: parent => buildRig(parent, scene, animations, size),
   };
 }
