@@ -5,6 +5,7 @@ import { OrbitControls } from "../ironjaw/vendor/controls/OrbitControls.js";
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
 const buttons = Array.from(document.querySelectorAll("[data-view]"));
+const poseButtons = Array.from(document.querySelectorAll("[data-pose]"));
 const views = {
   quarter: [.49, -.12, 1],
   front: [0, .10, 1],
@@ -15,9 +16,27 @@ const views = {
   head: [.76, .015, 1],
 };
 const closeViews = {
-  breast: { target: [-.29, -1.45, 3.18], distance: 6.8, portraitFit: 8.3 },
-  head: { target: [-.29, -1.29, 3.39], distance: 5.3, portraitFit: 6.2 },
+  breast: { target: [-.29, -1.45, 3.18], targetKey: "frontTarget", distance: 6.8, portraitFit: 8.3 },
+  head: { target: [-.29, -1.29, 3.39], targetKey: "headTarget", distance: 5.3, portraitFit: 6.2 },
 };
+
+function createGroundShadow() {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 128;
+  const context = canvas.getContext("2d");
+  const gradient = context.createRadialGradient(64, 64, 10, 64, 64, 64);
+  gradient.addColorStop(0, "rgba(12, 10, 8, 0.53)");
+  gradient.addColorStop(.58, "rgba(12, 10, 8, 0.27)");
+  gradient.addColorStop(1, "rgba(12, 10, 8, 0)");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+  const texture = new THREE.CanvasTexture(canvas);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(6.7, 5.6),
+    new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0, -.004, -.43);
+  return shadow;
+}
 
 async function showModel() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
@@ -40,19 +59,22 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan7");
-  scene.add(model);
+  const { scene: standing, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan8");
+  const models = new Map(poseScenes.map(model => [model.name, model]));
+  const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  for (const model of models.values()) {
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
+        if (texture) texture.anisotropy = quality;
+      }
+    });
+  }
+  const shadow = createGroundShadow();
+  scene.add(shadow);
+  const center = new THREE.Vector3();
   const meshes = [];
-  model.traverse(node => {
-    if (!node.isMesh) return;
-    meshes.push(node);
-    const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
-      if (texture) texture.anisotropy = quality;
-    }
-  });
-  const bounds = new THREE.Box3().setFromObject(model);
-  const center = bounds.getCenter(new THREE.Vector3());
+  let model;
   const camera = new THREE.PerspectiveCamera(35, 1, .04, 100);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
@@ -86,9 +108,11 @@ async function showModel() {
   function selectView(view) {
     current = view;
     dragged = false;
-    const direction = new THREE.Vector3(...views[view]).normalize();
+    const direction = new THREE.Vector3(...views[view]);
+    if (view === "quarter" && model === standing) direction.set(.58, .13, 1);
+    direction.normalize();
     const close = closeViews[view];
-    if (close) controls.target.set(...close.target);
+    if (close) controls.target.set(...(model.userData[close.targetKey] ?? close.target));
     else controls.target.copy(center);
     const distance = close ? Math.max(close.distance, close.portraitFit / camera.aspect) : fitModel(direction);
     camera.position.copy(controls.target).addScaledVector(direction, distance);
@@ -113,10 +137,30 @@ async function showModel() {
     if (dragged) draw();
     else selectView(current);
   }
-  new ResizeObserver(resize).observe(stage);
-  const requested = new URLSearchParams(location.search).get("view");
+  function selectPose(pose) {
+    if (model) scene.remove(model);
+    model = models.get(pose);
+    scene.add(model);
+    meshes.length = 0;
+    model.traverse(node => { if (node.isMesh) meshes.push(node); });
+    new THREE.Box3().setFromObject(model).getCenter(center);
+    shadow.visible = model === standing;
+    for (const button of poseButtons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
+    stage.dataset.pose = pose;
+    dragged = false;
+    resize();
+  }
+
+  const params = new URLSearchParams(location.search);
+  const requested = params.get("view");
   if (Object.hasOwn(views, requested)) current = requested;
-  resize();
+  const initialPose = params.get("pose");
+  selectPose(models.has(initialPose) ? initialPose : standing.name);
+  for (const button of poseButtons) {
+    button.disabled = !models.has(button.dataset.pose);
+    button.addEventListener("click", () => selectPose(button.dataset.pose));
+  }
+  new ResizeObserver(resize).observe(stage);
   status.hidden = true;
   stage.dataset.ready = "true";
 }
