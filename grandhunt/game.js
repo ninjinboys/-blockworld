@@ -19,15 +19,15 @@ const surroundings = {
 };
 const huntingGround = { width: 1850, height: 1110 };
 const habitats = {
-  steppe: { name: "西の大草原", ground: "#af9357", map: "#aa8f58" },
+  steppe: { name: "西の大草原", ground: "#a39666", map: "#aa8f58" },
   pines: { name: "北西の松林", ground: "#496758", map: "#4c7462" },
   plateau: { name: "北の雲見高原", ground: "#858a70", map: "#879375" },
   upland: { name: "南の風切り原", ground: "#aa8651", map: "#b59a60" },
   slate: { name: "東の灰石原", ground: "#7d827b", map: "#87938c" },
-  plain: { name: "風渡りの平原", ground: "#a49158", map: "#8f8154" },
-  forest: { name: "深緑の森", ground: "#405644", map: "#426550" },
+  plain: { name: "風渡りの平原", ground: "#94915b", map: "#8f8154" },
+  forest: { name: "深緑の森", ground: "#4e6245", map: "#426550" },
   south: { name: "南の黄金原", ground: "#ad9157", map: "#a48b53" },
-  marsh: { name: "霧谷の湿地", ground: "#607b69", map: "#688976" },
+  marsh: { name: "霧谷の湿地", ground: "#687353", map: "#688976" },
   west: { name: "西の風よけ林", ground: "#5d7254", map: "#52734d" },
   north: { name: "北の風見丘", ground: "#999367", map: "#8e905e" },
   ridge: { name: "東の岩稜", ground: "#878678", map: "#818477" },
@@ -409,11 +409,36 @@ function fitTerrainContext(g, canvas, region) {
   g.setTransform(sx, 0, 0, sy, -region.minX * sx, -region.minY * sy);
 }
 
+function paintTrail(g, trail) {
+  const banks = [];
+  const n = Math.ceil((trail.end-trail.start)/24);
+  for (let i=0; i<=n; i++) {
+    const x=trail.start+(trail.end-trail.start)*i/n;
+    const y=trail.height(x);
+    const shoulder=1+.17*Math.sin(x*.018+y*.011)+.12*Math.sin(x*.041-y*.023);
+    banks.push({x,y,shoulder});
+  }
+  for (const [width,dirt] of [[43,"#91734822"],[30,"#9b7a4e40"],[21,"#aa896057"],[13,"#bd9d7064"]]) {
+    g.beginPath();
+    banks.forEach(({x,y,shoulder},i)=>{
+      if(i===0)g.moveTo(x,y-width*shoulder);
+      else g.lineTo(x,y-width*shoulder);
+    });
+    for(let i=banks.length-1;i>=0;i--){
+      const {x,y,shoulder}=banks[i];
+      g.lineTo(x,y+width*shoulder);
+    }
+    g.closePath();
+    g.fillStyle=dirt;
+    g.fill();
+  }
+}
+
 function paintTerrain() {
   const g = terrain.getContext("2d");
   fitTerrainContext(g, terrain, surroundings);
-  paintHabitat(g, "ground", 66, surroundings);
-  polygon(g, lakeOutline, "#506d65", "#8a9271", 12);
+  paintHabitat(g, "ground", 54, surroundings);
+  polygon(g, lakeOutline, "#60716b", "#85947355", 35);
 
   const random = randomGenerator(4947);
   for (let i = 0; i < 10000; i++) {
@@ -428,13 +453,7 @@ function paintTerrain() {
     g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
   }
   for (const trail of trails) {
-    g.lineCap = "round";
-    for (const [width, dirt] of [[83, "#88693f43"], [56, "#a2805266"], [37, "#b2967174"]]) {
-      terrainPath(g, trail);
-      g.lineWidth = width;
-      g.strokeStyle = dirt;
-      g.stroke();
-    }
+    paintTrail(g,trail);
     for (let i = 0; i < 3200; i++) {
       const x = trail.start + random() * (trail.end - trail.start);
       const y = trail.height(x) + (random() - 0.5) * 84;
@@ -458,9 +477,8 @@ function paintTerrain() {
     polygon(g, [[x - size, y], [x - size * 0.4, y - size * 0.72], [x + size * 0.65, y - size * 0.66], [x + size, y + 1], [x, y + 3]], "#899079a4");
   }
   for (const tree of trees) {
-    ellipse(g, tree.x + 18, tree.y + 17, tree.size * 1.31, tree.size * 0.46, "#18241b6a", 0.42);
-    ellipse(g, tree.x, tree.y + 2, tree.radius + 4, tree.radius * 0.62, "#141f17a4");
-    line(g, [[tree.x - 17, tree.y + 7], [tree.x - 3, tree.y], [tree.x + 14, tree.y + 8]], "#574c32", 4);
+    ellipse(g, tree.x + 10, tree.y + 10, tree.size * 1.22, tree.size * .63, "#26382a23", .42);
+    ellipse(g, tree.x, tree.y, tree.radius + 8, tree.radius, "#2d392c55");
   }
 }
 paintTerrain();
@@ -1711,8 +1729,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=wildlife1");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
+      const { createHuntScene } = await import("./field3d.js?v=fieldwork1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();
     status.hidden = true;
