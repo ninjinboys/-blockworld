@@ -34,7 +34,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan4");
+  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan5");
   scene.add(model);
   const meshes = [];
   model.traverse(node => {
