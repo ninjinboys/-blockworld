@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=fieldwork1";
+import { buildWilds } from "./wilds.js?v=contours2";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
@@ -460,7 +460,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire }) {
+export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -470,7 +470,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, lake, lakeRadius, lakeOutline, inLake, expandedTile, expansionTileSize, oldField);
+  const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, expandedTile, expansionTileSize, oldField, camp);
   const terrainAt=wilds.heightAt;
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
@@ -579,6 +579,34 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     renderer.setPixelRatio(dpr * renderScale);
   }
 
+  function cameraObstacle(eye, target, tree, centerHeight, radius, verticalRadius) {
+    const x = (eye.x - tree.x) / radius;
+    const y = (eye.y - centerHeight) / verticalRadius;
+    const z = (eye.z - tree.y) / radius;
+    const dx = (target.x - eye.x) / radius;
+    const dy = (target.y - eye.y) / verticalRadius;
+    const dz = (target.z - eye.z) / radius;
+    const length = dx * dx + dy * dy + dz * dz;
+    const closest = -(x * dx + y * dy + z * dz) / length;
+    if (closest <= 0) return 1;
+    const distanceSquared = (x + dx * closest) ** 2 + (y + dy * closest) ** 2 + (z + dz * closest) ** 2;
+    if (distanceSquared >= 1) return 1;
+    return THREE.MathUtils.clamp(closest - Math.sqrt((1 - distanceSquared) / length), 0.16, 1);
+  }
+
+  const cameraPivot = new THREE.Vector3();
+  function treeClearance(eye, target, trees) {
+    let clearance = 1;
+    for (const tree of trees) {
+      const ground = terrainAt(tree.x, tree.y);
+      const height = tree.height;
+      clearance = Math.min(clearance,
+        cameraObstacle(eye, target, tree, ground + height * 0.38, tree.radius + 15, height * 0.6),
+        cameraObstacle(eye, target, tree, ground + height * 0.82, tree.canopy + 12, height * 0.47));
+    }
+    return clearance;
+  }
+
   function positionCamera(player, beast, camera, shake, dt) {
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
@@ -591,38 +619,24 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         (1 - smoothstep(Math.hypot(x,z), 440, 1000)) * smoothstep(x*cos+z*sin, -100, 50);
     }
     const boom = (cam.aspect < 0.8 ? 278 : 242) + 112 * aerialFraming;
-    const fullBehind = Math.cos(camera.pitch) * boom;
+    const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
-    const ground=terrainAt(player.x,player.y);
-    const fullRise=Math.sin(camera.pitch)*boom;
-    let behind = fullBehind;
-    for (const tree of nearbyTrees(player.x, player.y, boom + 65)) {
-      const x = player.x - tree.x;
-      const z = player.y - tree.y;
-      const along = x * cos + z * sin;
-      const across = z * cos - x * sin;
-      if (along > 24 && along < behind && Math.abs(across) < tree.radius + 22) {
-        behind = Math.min(behind, along - 19);
-      }
-      const canopy = tree.size * (tree.conifer ? 1.27 : 1.48);
-      const treeBottom = terrainAt(tree.x,tree.y);
-      const height = tree.size*(tree.conifer?3.55:2.93)+36;
-      const cameraRayHeight = ground+36+fullRise*Math.min(1,along/fullBehind);
-      if (along > 70 && along < behind + canopy &&
-          cameraRayHeight > treeBottom+height*.32 && cameraRayHeight < treeBottom+height*1.18 &&
-          Math.abs(across + side * along / fullBehind) < canopy) {
-        behind = Math.min(behind, Math.max(53, along - canopy));
-      }
-    }
-    const rise = fullRise - aerialFraming * (fullBehind - behind) * 0.38;
+    const ground = terrainAt(player.x, player.y);
+    const rise = Math.sin(camera.pitch) * boom;
     const jolt = shake * Math.sin(performance.now() * 0.072) * 9;
-    cameraTarget.set(player.x-cos*behind-sin*side,ground+36+rise+jolt,player.y-sin*behind+cos*side);
-    cameraTarget.y=Math.max(cameraTarget.y,terrainAt(cameraTarget.x,cameraTarget.z)+36);
+    cameraPivot.set(player.x, ground + 39, player.y);
+    cameraTarget.set(player.x - cos * behind - sin * side, ground + 36 + rise + jolt, player.y - sin * behind + cos * side);
+    cameraTarget.y = Math.max(cameraTarget.y, terrainAt(cameraTarget.x, cameraTarget.z) + 36);
+    const trees = nearbyTrees(player.x, player.y, boom + 95);
+    const clearance = treeClearance(cameraPivot, cameraTarget, trees);
+    cameraTarget.lerp(cameraPivot, 1 - clearance);
     const lead = cam.aspect < 0.8 ? 77 : 97;
     lookAt.set(player.x+cos*lead,ground+48+83*aerialFraming,player.y+sin*lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
     else cam.position.copy(cameraTarget);
-    cam.position.y=Math.max(cam.position.y,terrainAt(cam.position.x,cam.position.z)+28);
+    cam.position.y = Math.max(cam.position.y, terrainAt(cam.position.x, cam.position.z) + 28);
+    if (ready) cam.position.lerp(cameraPivot, 1 - treeClearance(cameraPivot, cam.position, trees));
+    cam.position.y = Math.max(cam.position.y, terrainAt(cam.position.x, cam.position.z) + 28);
     cam.lookAt(lookAt);
     ready = true;
   }

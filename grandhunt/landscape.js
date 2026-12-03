@@ -15,28 +15,64 @@ function hills(x,z, period) {
   return mix(mix(hash(i,j),hash(i+1,j),fx),mix(hash(i,j+1),hash(i+1,j+1),fx),fz);
 }
 
-export function terrainShade(x,z) {
-  return 0.91 + 0.17*hills(x,z,240) + 0.075*(hills(x+21,z-14,94)-0.5);
+export function terrainShade(x, z) {
+  return 0.89 + 0.19 * hills(x, z, 290) + 0.08 * (hills(x + 21, z - 14, 99) - 0.5);
 }
 
-export function createHeightfield(world, bounds, lake, lakeRadius, trailGap) {
-  const { minX,minY,width,height } = bounds;
-  const cols=Math.ceil(width/76), rows=Math.ceil(height/76);
-  const dx=width/cols,dz=height/rows;
-  const samples=new Float32Array((cols+1)*(rows+1));
-  const source = (x,z) => {
-    const broad = hills(x,z,1030);
-    const hollow = hills(x+390,z-740,440);
-    const grading = 0.42+0.58*ease((trailGap(x,z)-22)/72);
-    const ridge = ease((-z-390)/2440)*(45+41*hills(x,z,1500)) +
-      ease((x-4570)/3170)*(28+43*hollow);
-    const land = 12+67*broad+ridge+(28*(hollow-0.49)+12*(hills(x,z,194)-0.5))*grading;
-    const nx=(x-lake.x)/lake.width,nz=(z-lake.y)/lake.height;
-    const shoreline = Math.hypot(nx,nz)/lakeRadius(Math.atan2(nz,nx));
-    const basin = shoreline < 1 ? mix(-21,0.05,ease(shoreline)) : mix(0.05,land,ease((shoreline-1)/0.84));
-    const beyond = Math.hypot(Math.max(world.minX-x,x-world.maxX,0),Math.max(world.minY-z,z-world.maxY,0));
-    const mountain = 110+630*hills(x+628,z,930)+140*hills(x,z,382);
-    return mix(basin,mountain,ease((beyond-160)/1830));
+function hill(x, z, centerX, centerZ, width, depth) {
+  return Math.exp(-(((x - centerX) / width) ** 2 + ((z - centerZ) / depth) ** 2));
+}
+
+function landform(x, z) {
+  const warp = 2 * hills(x + 621, z - 794, 1250) - 1;
+  const folds = 2 * hills(x - 490, z + 818, 550) - 1;
+  const meadow = 48 + 48 * hills(x + 208, z, 1160) + 23 * folds;
+
+  // Low hills border the meadow and leave an open valley through the center.
+  const westBank = 147 * hill(x, z, -410, -210, 930, 590);
+  const forestRise = 173 * hill(x, z, 1580, 1105, 780, 470) +
+    120 * hill(x, z, 2310, -45, 910, 510);
+  const meadowValley = 28 * hill(x, z, 880, 545, 1250, 365);
+  const northernFace = -1520 + 270 * Math.sin((x - 970) / 1080) + warp * 240;
+  const northernShelf = ease((northernFace - z) / 1070) * (274 + 104 * hills(x, z, 1670));
+  const northernPass = 130 * hill(x, z, 530, -1840, 490, 1020);
+
+  // Parallel ridges flank the lake basin and open into the eastern lowlands.
+  const eastRidge = 308 * hill(x, z, 4780 + 380 * Math.sin(z / 1180) + warp * 255, 1280, 770, 2160);
+  const slateRidges = 194 * hill(x, z, 8040 + warp * 710, 45, 1230, 1960) +
+    222 * hill(x, z, 10520 + warp * 740, 3780, 1710, 1450);
+  const southernShoulder = 225 * ease((z - 3900 + warp * 520) / 1700) * (0.7 + 0.56 * hills(x, z, 1290));
+  return meadow + westBank + forestRise - meadowValley + northernShelf - northernPass *
+    ease((northernFace - z + 400) / 950) + eastRidge + slateRidges + southernShoulder;
+}
+
+export function createHeightfield(world, bounds, lake, lakeRadius, nearestTrail, camp) {
+  const { minX, minY, width, height } = bounds;
+  const cols = Math.ceil(width / 51), rows = Math.ceil(height / 51);
+  const dx = width / cols, dz = height / rows;
+  const samples = new Float32Array((cols + 1) * (rows + 1));
+  const campHeight = landform(camp.x, camp.y);
+  const source = (x, z) => {
+    const { center, gap } = nearestTrail(x, z);
+    const grade = 1 - ease(gap / 145);
+    const base = landform(x, z);
+    const trailBed = grade > 0 ? mix(base, landform(x, center), grade * 0.63) : base;
+    const micro = (hills(x, z, 163) - 0.5) * 17 * (1 - 0.89 * grade);
+    const campDistance = Math.hypot((x - camp.x) / 253, (z - camp.y) / 173);
+    const land = mix(campHeight, trailBed + micro, ease((campDistance - 0.29) / 0.83));
+
+    const nx = (x - lake.x) / lake.width, nz = (z - lake.y) / lake.height;
+    const angle = Math.atan2(nz, nx);
+    const bank = Math.hypot(nx, nz) - lakeRadius(angle);
+    const shoreWidth = 1 / Math.hypot(Math.cos(angle) / lake.width, Math.sin(angle) / lake.height);
+    const bankDistance = bank * shoreWidth;
+    const coast = bankDistance < 0
+      ? mix(0.7, -28, ease(-bankDistance / 210))
+      : mix(0.7 + Math.min(bankDistance, 68) * 0.07, land, ease(bankDistance / 385));
+    const beyond = Math.hypot(Math.max(world.minX - x, x - world.maxX, 0),
+      Math.max(world.minY - z, z - world.maxY, 0));
+    const skyline = 230 + 550 * hills(x + 628, z, 1590) + 170 * hills(x, z, 760);
+    return mix(coast, skyline, ease((beyond - 260) / 2100));
   };
   for(let j=0;j<=rows;j++) {
     for(let i=0;i<=cols;i++) samples[j*(cols+1)+i]=source(minX+i*dx,minY+j*dz);

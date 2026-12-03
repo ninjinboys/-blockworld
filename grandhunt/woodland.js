@@ -158,10 +158,10 @@ function treeTemplate(pine,seed,distant=false) {
       const center=[x+outward*(end[0]-x)-rz*drift,by+outward*rise+(random()-.43)*(pine?.13:.21),z+outward*(end[2]-z)+rx*drift];
       const size=(pine?(.30-.17*t):(.29+.07*random()))*(.78+random()*.42);
       const inclination=(random()-.5)*(pine?2.2:1.68);
-      if(!distant || leaf%2===0) card(foliage,center,size,size*(pine?.79:.91),a+leaf*1.41,inclination);
+      if(!distant) card(foliage,center,size,size*(pine?.79:.91),a+leaf*1.41,inclination);
     }
   }
-  return { bark:toGeometry(bark), foliage:toGeometry(foliage) };
+  return { bark: toGeometry(bark), foliage: distant ? null : toGeometry(foliage) };
 }
 
 export function woodlandAssets(barkMap) {
@@ -170,16 +170,17 @@ export function woodlandAssets(barkMap) {
   const leaves=type => new THREE.MeshLambertMaterial({
     color:0xffffff,map:foliageTexture(type),side:THREE.DoubleSide,alphaTest:.41,
   });
+  const broad = leaves(false), pine = leaves(true);
+  for (const material of [bark, broad, pine]) material.userData.woodland = true;
   const species=[[false,153],[false,542],[true,741],[true,829]];
   const templates=species.map(([pine,seed])=>{
     const near=treeTemplate(pine,seed);
     const far=treeTemplate(pine,seed,true);
     near.bark.userData.distant=far.bark;
-    near.foliage.userData.distant=far.foliage;
     return near;
   });
   return {
-    bark,broad:leaves(false),pine:leaves(true),
+    bark, broad, pine,
     templates,
   };
 }
@@ -190,14 +191,12 @@ export function growWoodland(parent, trees, random, assets, batch) {
   const trunks=assets.templates.map(()=>[]);
   const crowns=assets.templates.map(()=>[]);
   for(const tree of trees) {
-    const pine=tree.conifer||random()<.21;
+    const pine=tree.conifer;
     const index=(pine?2:0)+Math.floor(random()*2);
-    const height=tree.size*(pine?3.55:2.93)+36;
-    const width=height*(.75+random()*.20);
     const wood=random()>.53?0x766653:0x61584b;
     const hues=pine?needle:palette;
-    trunks[index].push([tree.x,-1,tree.y,width,height,width,wood,tree.turn]);
-    crowns[index].push([tree.x,-1,tree.y,width,height,width,hues[Math.floor(random()*hues.length)],tree.turn]);
+    trunks[index].push([tree.x,-1,tree.y,tree.width,tree.height,tree.width,wood,tree.turn]);
+    crowns[index].push([tree.x,-1,tree.y,tree.width,tree.height,tree.width,hues[Math.floor(random()*hues.length)],tree.turn]);
   }
   assets.templates.forEach((tree,i)=>{
     batch(parent,tree.bark,trunks[i],THREE.FrontSide,assets.bark);

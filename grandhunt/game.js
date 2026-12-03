@@ -156,13 +156,22 @@ const trails = [
   trailLoop(-3100, 11000, 4630),
   trailLoop(6690, 12620, 2430),
 ];
-function trailGap(x, y) {
-  let best = Infinity;
+function nearestTrail(x, y) {
+  let nearest = y;
+  let gap = Infinity;
   for (const trail of trails) {
-    if (x >= trail.start && x <= trail.end) best = Math.min(best, Math.abs(y - trail.height(x)));
+    if (x < trail.start || x > trail.end) continue;
+    const center = trail.height(x);
+    const distance = Math.abs(y - center);
+    if (distance < gap) {
+      nearest = center;
+      gap = distance;
+    }
   }
-  return best;
+  return { center: nearest, gap };
 }
+
+const trailGap = (x, y) => nearestTrail(x, y).gap;
 
 function randomGenerator(seed) {
   return () => {
@@ -171,74 +180,91 @@ function randomGenerator(seed) {
   };
 }
 
-const rng = randomGenerator(2311);
-const trees = [
-  { x: 1258, y: 493, size: 48 },
-  { x: 1325, y: 658, size: 56 },
-  { x: 1460, y: 443, size: 67 },
-  { x: 1561, y: 631, size: 50 },
-  { x: 961, y: 254, size: 35 },
-];
-for (let i = 0; i < 270; i++) {
-  const x = 900 + rng() * 940;
-  const y = 28 + rng() * 1054;
-  const size = 23 + rng() * 36;
-  if (!inForest(x + 18, y) || (x < 1400 && Math.abs(y - pathY(x)) < 76)) continue;
-  if (Math.hypot(x - 1370, y - 557) < 77) continue;
-  if (trees.some((tree) => Math.hypot(tree.x - x, tree.y - y) < 62)) continue;
-  trees.push({ x, y, size });
-}
 const treeBuckets = new Map();
 const treeCellSize = 180;
-function indexTree(tree) {
-  const key = Math.floor(tree.x / treeCellSize) + "," + Math.floor(tree.y / treeCellSize);
-  if (!treeBuckets.has(key)) treeBuckets.set(key, []);
-  treeBuckets.get(key).push(tree);
+function treeBucket(col, row) {
+  return col + "," + row;
 }
-function recordedTreesNear(x, y, radius = 87) {
+
+function nearbyTrees(x, y, radius = 87) {
   const nearby = [];
   for (let col = Math.floor((x - radius) / treeCellSize); col <= Math.floor((x + radius) / treeCellSize); col++) {
     for (let row = Math.floor((y - radius) / treeCellSize); row <= Math.floor((y + radius) / treeCellSize); row++) {
-      const bucket = treeBuckets.get(col + "," + row);
-      if (bucket) nearby.push(...bucket);
+      const bucket = treeBuckets.get(treeBucket(col, row));
+      if (!bucket) continue;
+      for (const tree of bucket) {
+        if (Math.abs(tree.x - x) <= radius && Math.abs(tree.y - y) <= radius) nearby.push(tree);
+      }
     }
   }
   return nearby;
 }
 
-for (const tree of trees) indexTree(tree);
+const treeCover = {
+  plain: 0.13, forest: 0.63, west: 0.53, north: 0.20, south: 0.09, marsh: 0.22,
+  ridge: 0.14, steppe: 0.085, pines: 0.56, plateau: 0.16, slate: 0.07, upland: 0.11,
+};
+
+function groveCover(x, y) {
+  let cover = treeCover[habitatAt(x, y)] * 2;
+  let pines = habitatAt(x, y) === "pines" ? 2 : 0;
+  // Average around the point so a habitat boundary reads as a thinning grove.
+  for (const r of [240, 510]) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i + (r === 240 ? 0 : 0.5)) * tau / 8;
+      const kind = habitatAt(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+      cover += treeCover[kind];
+      if (kind === "pines") pines++;
+    }
+  }
+  const variation = 0.055 * Math.sin(x / 497 + Math.sin(y / 432)) * Math.cos(y / 384);
+  return { cover: cover / 18 + variation, pineChance: 0.16 + 0.72 * pines / 18 };
+}
+
+function plantWoodland() {
+  const trees = [];
+  const candidates = [];
+  const spacing = 164;
+  for (let col = Math.floor(world.minX / spacing); col <= Math.floor(world.maxX / spacing); col++) {
+    for (let row = Math.floor(world.minY / spacing); row <= Math.floor(world.maxY / spacing); row++) {
+      const seed = 72771 ^ Math.imul(col, 73856093) ^ Math.imul(row, 19349663);
+      const random = randomGenerator(seed);
+      const x = (col + 0.5 + (random() - 0.5) * 0.66) * spacing;
+      const y = (row + 0.5 + (random() - 0.5) * 0.66) * spacing;
+      if (x < world.minX || x > world.maxX || y < world.minY || y > world.maxY) continue;
+      if (inLake(x, y) || trailGap(x, y) < 84) continue;
+      if (Math.hypot((x - camp.x) / 260, (y - camp.y) / 190) < 1 ||
+          Math.hypot((x + 3415) / 530, (y - pathY(x)) / 181) < 1) continue;
+      const { cover, pineChance } = groveCover(x, y);
+      if (random() >= cover) continue;
+      const conifer = random() < pineChance;
+      const stature = (random() + random()) * 0.5;
+      const height = conifer ? 113 + stature * 74 : 102 + stature * 69;
+      const width = height * (conifer ? 0.62 + random() * 0.09 : 0.75 + random() * 0.13);
+      const radius = (conifer ? 0.068 : 0.087) * width + 4;
+      const canopy = width * (conifer ? 0.49 : 0.63);
+      candidates.push({ x, y, height, width, radius, canopy, conifer, turn: random() * tau, priority: random() });
+    }
+  }
+  candidates.sort((a, b) => a.priority - b.priority);
+  for (const tree of candidates) {
+    if (nearbyTrees(tree.x, tree.y, 190).some(other =>
+      distance(tree, other) < Math.max(141, tree.canopy + other.canopy + 32))) continue;
+    const key = treeBucket(Math.floor(tree.x / treeCellSize), Math.floor(tree.y / treeCellSize));
+    if (!treeBuckets.has(key)) treeBuckets.set(key, []);
+    treeBuckets.get(key).push(tree);
+    trees.push(tree);
+  }
+  return trees;
+}
+
+const trees = plantWoodland();
+const rng = randomGenerator(2311);
 const wildRandom = randomGenerator(6441);
 const expandedRandom = randomGenerator(6817);
-
-function growTrees(random, region, attempts) {
-  for (let i = 0; i < attempts; i++) {
-    const x = region.x + 28 + random() * (region.width - 56);
-    const y = region.y + 28 + random() * (region.height - 56);
-    const kind = habitatAt(x, y);
-    const wooded = kind === "forest" || kind === "west";
-    const size = 21 + random() * (wooded ? 43 : 25);
-    const thin = random();
-    if (x >= 0 && x < huntingGround.width && y >= 0 && y < huntingGround.height) continue;
-    if ((!wooded && thin > (kind === "marsh" ? 0.32 : kind === "north" ? 0.25 : 0.11)) ||
-        trailGap(x, y) < 66 || inLake(x, y)) continue;
-    if (recordedTreesNear(x, y).some(tree => Math.hypot(tree.x - x, tree.y - y) < 61)) continue;
-    const tree = { x, y, size };
-    trees.push(tree);
-    indexTree(tree);
-  }
-}
 const central = { x: 0, y: 0, width: oldField.maxX, height: oldField.maxY };
 const western = { x: oldField.minX, y: oldField.minY, width: -oldField.minX, height: oldField.maxY - oldField.minY };
 const northern = { x: 0, y: oldField.minY, width: oldField.maxX, height: -oldField.minY };
-growTrees(wildRandom, central, 5200);
-growTrees(expandedRandom, western, 1470);
-growTrees(expandedRandom, northern, 1450);
-trees.sort((a, b) => a.y - b.y);
-for (const tree of trees) {
-  tree.radius = 13 + tree.size * 0.16;
-  tree.hue = Math.round(rng() * 20);
-  tree.turn = rng() * tau;
-}
 
 const grass = Array.from({ length: 4500 }, () => {
   const x = rng() * huntingGround.width;
@@ -279,23 +305,10 @@ function expandedTile(col, row) {
     terrainTiles.set(key, null);
     return null;
   }
-  const tile = { x, y, width: expansionTileSize, height: expansionTileSize, trees: [], grass: [] };
+  const tile = { x, y, width: expansionTileSize, height: expansionTileSize, grass: [] };
   const random = randomGenerator(92187 ^ (col * 69371) ^ (row * 49123));
   function outsidePreviousMap(px, py) {
     return px >= world.minX && px <= world.maxX && py >= world.minY && py <= world.maxY && !insideOldField(px, py);
-  }
-  for (let j = 0; j < 100; j++) {
-    const px = x + (j % 10 + 0.5) * (expansionTileSize / 10) + (random() - 0.5) * 26;
-    const py = y + (Math.floor(j / 10) + 0.5) * (expansionTileSize / 10) + (random() - 0.5) * 26;
-    if (!outsidePreviousMap(px, py) || trailGap(px, py) < 68) continue;
-    const habitat = habitatAt(px, py);
-    const cover = habitat === "pines" ? 0.49 : habitat === "plateau" ? 0.29 : habitat === "slate" ? 0.085 : 0.19;
-    if (random() > cover) continue;
-    if (recordedTreesNear(px, py, 56).some(tree => Math.hypot(tree.x - px, tree.y - py) < 59)) continue;
-    const size = 23 + random() * (habitat === "pines" ? 35 : 26);
-    const turn = random() * tau;
-    const nearEmberTrail = Math.hypot((px + 3415) / 530, (py - pathY(px)) / 181) < 1;
-    if (!nearEmberTrail) tile.trees.push({ x: px, y: py, size, radius: 13 + size * 0.16, turn, conifer: habitat === "pines" });
   }
   for (let j = 0; j < 830; j++) {
     const px = x + random() * expansionTileSize;
@@ -306,21 +319,6 @@ function expandedTile(col, row) {
   }
   terrainTiles.set(key, tile);
   return tile;
-}
-
-function nearbyTrees(x, y, radius = 87) {
-  const result = recordedTreesNear(x, y, radius);
-  if (insideOldField(x - radius, y - radius) && insideOldField(x + radius, y + radius)) return result;
-  for (let col = Math.floor((x - radius) / expansionTileSize); col <= Math.floor((x + radius) / expansionTileSize); col++) {
-    for (let row = Math.floor((y - radius) / expansionTileSize); row <= Math.floor((y + radius) / expansionTileSize); row++) {
-      const tile = expandedTile(col, row);
-      if (!tile) continue;
-      for (const tree of tile.trees) {
-        if (Math.abs(tree.x - x) <= radius && Math.abs(tree.y - y) <= radius) result.push(tree);
-      }
-    }
-  }
-  return result;
 }
 
 const terrain = document.createElement("canvas");
@@ -374,17 +372,25 @@ function terrainPath(g, trail) {
   g.lineTo(trail.end, trail.height(trail.end));
 }
 
+const groundColors = Object.fromEntries(Object.entries(habitats).map(([kind, { ground }]) => {
+  const hex = Number.parseInt(ground.slice(1), 16);
+  return [kind, [hex >> 16, (hex >> 8) & 255, hex & 255]];
+}));
+const soilOffsets = [[0, 0], [139, 17], [-157, -29], [24, 178], [-13, -163], [96, -129], [-93, 121]];
+
 function habitatColor(x, y, colorKey) {
-  const habitat = habitats[habitatAt(x, y)];
-  if (colorKey === "map") return habitat.map;
+  if (colorKey === "map") return habitats[habitatAt(x, y)].map;
+  const color = [0, 0, 0];
+  for (const [dx, dy] of soilOffsets) {
+    const soil = groundColors[habitatAt(x + dx, y + dy)];
+    for (let channel = 0; channel < 3; channel++) color[channel] += soil[channel];
+  }
   const beyondX = Math.max(world.minX - x, x - world.maxX, 0);
   const beyondY = Math.max(world.minY - y, y - world.maxY, 0);
-  const distance = Math.hypot(beyondX, beyondY);
-  const slope = smoothProgress((distance - 220) / 1350);
-  if (slope === 0) return habitat.ground;
-  const color = parseInt(habitat.ground.slice(1), 16);
-  const channel = (value, rock) => Math.round(value * (1 - slope) + rock * slope);
-  return "rgb(" + channel(color >> 16, 118) + "," + channel((color >> 8) & 255, 124) + "," + channel(color & 255, 119) + ")";
+  const slope = smoothProgress((Math.hypot(beyondX, beyondY) - 220) / 1350);
+  const rock = [118, 124, 119];
+  const rgb = color.map((value, channel) => Math.round(value / soilOffsets.length * (1 - slope) + rock[channel] * slope));
+  return "rgb(" + rgb.join(",") + ")";
 }
 
 function paintHabitat(g, colorKey, stride, region) {
@@ -475,10 +481,6 @@ function paintTerrain() {
     const size = 2 + random() * 7;
     ellipse(g, x + 2, y + 3, size * 1.4, size * 0.59, "#19221a66");
     polygon(g, [[x - size, y], [x - size * 0.4, y - size * 0.72], [x + size * 0.65, y - size * 0.66], [x + size, y + 1], [x, y + 3]], "#899079a4");
-  }
-  for (const tree of trees) {
-    ellipse(g, tree.x + 10, tree.y + 10, tree.size * 1.22, tree.size * .63, "#26382a23", .42);
-    ellipse(g, tree.x, tree.y, tree.radius + 8, tree.radius, "#2d392c55");
   }
 }
 paintTerrain();
@@ -1729,8 +1731,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=fieldwork1");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
+      const { createHuntScene } = await import("./field3d.js?v=contours2");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();
     status.hidden = true;
