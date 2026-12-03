@@ -11,7 +11,7 @@ const views = {
   side: [1, .08, .02],
   back: [0, .19, -1],
   top: [0, 1, .002],
-  breast: [.24, -.26, 1],
+  breast: [0, -.035, 1],
 };
 
 async function showModel() {
@@ -34,7 +34,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan2");
+  const { scene: model } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan3");
   scene.add(model);
   const meshes = [];
   model.traverse(node => {
@@ -52,7 +52,7 @@ async function showModel() {
   controls.enablePan = false;
   controls.minDistance = 1.7;
   controls.maxDistance = 48;
-  const zoomFocus = new THREE.Vector3(-.25, -1.46, 2.58);
+  const zoomFocus = new THREE.Vector3(-.29, -.71, 3.46);
   let current = "quarter";
   let dragged = false;
 
