@@ -142,13 +142,20 @@ function buildRig(parent, source, clips, size) {
 
 export async function loadIronjaw(size) {
   const { scene, animations } = await new GLTFLoader().loadAsync(
-    new URL("./ironjaw-motion.glb?v=weightedmotion1", import.meta.url).href);
+    new URL("./ironjaw-motion.glb?v=down-bite1", import.meta.url).href);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
-  for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep"]) {
+  for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep", "DownBite", "DownBiteReach"]) {
     if (!durations[name]) throw new Error("Ironjaw clip missing: " + name);
   }
+  const closeBite = animations.find(clip => clip.name === "DownBite");
+  const reachBite = animations.find(clip => clip.name === "DownBiteReach");
+  const downBiteImpact = closeBite.userData?.impactTime;
+  if (!(downBiteImpact > 0 && downBiteImpact + .075 < Math.min(closeBite.duration, reachBite.duration)) ||
+      reachBite.userData?.impactTime !== downBiteImpact) {
+    throw new Error("Ironjaw downward bite is missing its impact time");
+  }
   return {
-    durations,
+    durations, downBiteImpact,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),
     build: parent => buildRig(parent, scene, animations, size),

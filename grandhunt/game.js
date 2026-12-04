@@ -67,10 +67,11 @@ const quests = {
   },
   ironjaw: {
     name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
+    damage: { ...ironjawStats.damage, downBite: [39, 47] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
-    advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
+    advice: "首を折り込んだら、足元の噛みつきを横へ回避。\n攻撃後に体勢を戻す間は、頭や脚を狙えます。",
   },
   magragan: {
     name: "爆震竜 マグラガン", location: "東の灰石原", difficulty: "高難度",
@@ -1345,9 +1346,10 @@ function updateScarlet(beast, dt, dist) {
 
 // Seconds within the matching GLB clips. Recovery keeps playing the same clip.
 const ironjawActions = {
-  roar: { clip: "Roar" },
-  bite: { clip: "Bite", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
-  tail: { clip: "TailSweep", aimUntil: 0, active: [.78, 1.19], recovery: 1.30 },
+  roar: { clip: "Roar", windup: "roar" },
+  bite: { clip: "Bite", windup: "biteWindup", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
+  tail: { clip: "TailSweep", windup: "ironTailWindup", aimUntil: 0, active: [.78, 1.19], recovery: 1.30 },
+  downBite: { clip: "DownBite", windup: "ironDownBiteWindup", aimUntil: .49, recovery: 1.07 },
 };
 
 function setIronjawMotion(beast, clip, time) {
@@ -1362,12 +1364,13 @@ function advanceIronjawMotion(beast, clip, delta, loop = false) {
   setIronjawMotion(beast, clip, loop ? time % duration : Math.min(time, duration));
 }
 
-function beginIronjawAction(beast, action) {
+function beginIronjawAction(beast, action, clip = ironjawActions[action].clip) {
   beast.ironAction = action;
-  beast.phase = action === "roar" ? "roar" : action === "bite" ? "biteWindup" : "ironTailWindup";
+  beast.phase = ironjawActions[action].windup;
   beast.tagged = false;
-  setIronjawMotion(beast, ironjawActions[action].clip, 0);
-  note(action === "roar" ? 62 : 90, .47, "triangle", .14, 0, 39);
+  beast.ironDownBitePressure = 0;
+  setIronjawMotion(beast, clip, 0);
+  if (action !== "downBite") note(action === "roar" ? 62 : 90, .47, "triangle", .14, 0, 39);
 }
 
 function endIronjawAction(beast, duration, phase = "approach") {
@@ -1421,9 +1424,9 @@ function ironjawContact(beast, from, to, attackName) {
 function playIronjawAction(beast, dt, dist) {
   const name = beast.ironAction;
   const action = ironjawActions[name];
-  const previous = beast.motion.time;
+  const { clip, time: previous } = beast.motion;
   if (previous < (action.aimUntil ?? .45)) aimBeast(beast, player, name === "roar" ? 2.5 : 5, dt);
-  advanceIronjawMotion(beast, action.clip, dt * (beast.enraged && name !== "roar" ? 1.13 : 1));
+  advanceIronjawMotion(beast, clip, dt * (beast.enraged && name !== "roar" ? 1.13 : 1));
   const time = beast.motion.time;
   if (name === "roar") {
     if (previous < .94 && time >= .94) {
@@ -1432,20 +1435,22 @@ function playIronjawAction(beast, dt, dist) {
       note(61, .93, "sawtooth", .11, 0, 37);
     }
   } else {
-    const [start, end] = action.active;
+    const downward = name === "downBite";
+    const impact = ironjawAsset.downBiteImpact;
+    const [start, end] = downward ? [impact, impact + .075] : action.active;
     if (previous < start && time >= start) {
-      beast.phase = name === "bite" ? "bite" : "ironTail";
-      note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
+      beast.phase = downward ? "ironDownBite" : name === "bite" ? "bite" : "ironTail";
+      note(downward ? 92 : name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
       shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
     }
     if (time >= start && previous < end && !beast.tagged) {
-      const from = ironjawAsset.sample(action.clip, Math.max(start, previous));
-      const to = ironjawAsset.sample(action.clip, Math.min(end, time));
+      const from = ironjawAsset.sample(clip, Math.max(start, previous));
+      const to = ironjawAsset.sample(clip, Math.min(end, time));
       ironjawContact(beast, from, to, name);
     }
     if (time >= action.recovery) beast.phase = "recover";
   }
-  if (time >= ironjawAsset.durations[action.clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
+  if (time >= ironjawAsset.durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
 }
 
 function clearIronjawStep(from, to, radius) {
@@ -1504,6 +1509,7 @@ function updateIronjawFlank(beast, dt) {
 
 function updateIronjaw(beast, dt, dist) {
   beast.ironFlankCooldown = Math.max(0, (beast.ironFlankCooldown ?? 0) - dt);
+  beast.ironDownBiteCooldown = Math.max(0, (beast.ironDownBiteCooldown ?? 0) - dt);
   if (beast.ironAction) {
     playIronjawAction(beast, dt, dist);
     return;
@@ -1511,25 +1517,42 @@ function updateIronjaw(beast, dt, dist) {
 
   const size = beast.quest.size;
   const rage = Number(beast.enraged);
+  if (beast.phase === "approach" && !beast.enraged && beast.health <= beast.maxHealth * .43) {
+    beast.enraged = true;
+    announce("オステガルが闇の力をまとい、装甲の隙間が紫に輝く！");
+    beginIronjawAction(beast, "roar");
+    return;
+  }
+  const repositioning = beast.phase === "ironFlank" || beast.phase === "ironFace";
+  const underfoot = (repositioning || beast.phase === "approach") && dist < 107 * size;
+  beast.ironDownBitePressure = underfoot ? (beast.ironDownBitePressure ?? 0) + dt : 0;
+  if (!beast.ironDownBiteCooldown && beast.ironDownBitePressure >= .25 && (repositioning || beast.timer <= 0)) {
+    beast.ironPath = null;
+    beast.ironPressure = 0;
+    if (dist > 30 && Math.abs(angleDelta(direction(beast, player), beast.angle)) > .78) {
+      beast.phase = "ironFace";
+      beast.timer = .32;
+      aimBeast(beast, player, 4.4, dt);
+      advanceIronjawMotion(beast, "Idle", dt, true);
+      return;
+    }
+    beast.ironDownBiteCooldown = 3.8;
+    const clip = dist < 65 * size ? "DownBite" : "DownBiteReach";
+    beginIronjawAction(beast, "downBite", clip);
+    return;
+  }
   switch (beast.phase) {
     case "idle":
       if (dist < 389 * size) beginIronjawAction(beast, "roar");
       else advanceIronjawMotion(beast, "Idle", dt, true);
       break;
     case "approach": {
-      if (!beast.enraged && beast.health <= beast.maxHealth * .43) {
-        beast.enraged = true;
-        announce("オステガルが闇の力をまとい、装甲の隙間が紫に輝く！");
-        beginIronjawAction(beast, "roar");
-        break;
-      }
       if (dist > 630 * size) {
         beast.phase = "idle";
         break;
       }
       const gap = nearestBeastSection(beast, player).gap;
       const bearing = Math.abs(angleDelta(direction(beast, player), beast.angle));
-      const underfoot = dist < 138 * size;
       const atFlank = dist < 215 * size && bearing > 1.05 && bearing < 1.96 && gap < 64;
       beast.ironPressure = underfoot || atFlank ? (beast.ironPressure ?? 0) + dt : 0;
       if (!beast.ironFlankCooldown && beast.timer <= 0 &&
@@ -2102,6 +2125,8 @@ function updateWildlife(dt) {
         actor.ironPath = null;
         actor.ironPressure = 0;
         actor.ironFlankCooldown = 0;
+        actor.ironDownBitePressure = 0;
+        actor.ironDownBiteCooldown = 0;
       }
       if (actor.kind === "magragan") stopMagraganPursuit(actor);
     }
@@ -2372,7 +2397,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=natural-combat1");
+      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp });
     }
     fit();
