@@ -6,7 +6,6 @@ const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
 const views = Array.from(document.querySelectorAll("[data-view]"));
 const charge = document.querySelector("#charge");
-const finish = document.querySelector("#finish");
 const directions = {
   quarter: [.86, .23, 1],
   front: [0, .075, 1],
@@ -42,82 +41,25 @@ function groundShadow(bounds) {
   return shadows;
 }
 
-function previewFinishes(geometry) {
-  if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
-  const positions = geometry.getAttribute("position");
-  const normals = geometry.getAttribute("normal");
-  const colors = new Float32Array(positions.count * 3);
-  const chargeSurface = new Float32Array(positions.count * 2);
-  const navy = new THREE.Color(0x203a55);
-  const blue = new THREE.Color(0x4e7294);
-  const silver = new THREE.Color(0xa7b8c4);
-  const color = new THREE.Color();
-  const point = new THREE.Vector3();
-  const anchors = [
-    [.51, .68], [.466, .53], [.376, .395], [.262, .368],
-    [.135, .416], [.006, .409], [-.113, .33], [-.215, .22],
-    [-.262, .073], [-.258, -.075], [-.217, -.203], [-.151, -.282],
-    [-.059, -.35], [.002, -.437], [.026, -.565], [.02, -.676],
-    [-.026, -.765], [-.103, -.847], [-.181, -.919],
-  ].map(([y, z]) => {
-    const near = new THREE.Vector3(0, y, z);
-    const surface = near.clone();
-    let distance = Infinity;
-    for (let i = 0; i < positions.count; i++) {
-      point.fromBufferAttribute(positions, i);
-      const gap = near.distanceToSquared(point);
-      if (gap < distance) {
-        distance = gap;
-        surface.copy(point);
-      }
-    }
-    return surface;
-  });
-
-  for (let i = 0; i < positions.count; i++) {
-    point.fromBufferAttribute(positions, i);
-    const { x, y, z } = point;
-    const mottling = Math.sin(x * 39 + y * 21 + z * 29) * .07 +
-      Math.cos(x * 92 + y * 71 - z * 45) * .05;
-    const underside = THREE.MathUtils.smoothstep(-normals.getY(i), .18, .83);
-    const throat = THREE.MathUtils.smoothstep(normals.getZ(i), .35, .96) *
-      THREE.MathUtils.smoothstep(z, .26, .61) * (1 - THREE.MathUtils.smoothstep(y, .02, .30));
-    color.copy(navy).lerp(blue, .32 + mottling + Math.max(normals.getY(i), 0) * .26);
-    color.lerp(silver, Math.max(underside * .91, throat * .81)).toArray(colors, i * 3);
-
-    let distance = Infinity;
-    let closest = 0;
-    for (let j = 0; j < anchors.length; j++) {
-      const gap = point.distanceToSquared(anchors[j]);
-      if (gap < distance) {
-        distance = gap;
-        closest = j;
-      }
-    }
-    chargeSurface[i * 2] = 1 - THREE.MathUtils.smoothstep(Math.sqrt(distance), .012, .068);
-    chargeSurface[i * 2 + 1] = closest * .112;
-  }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-  geometry.setAttribute("chargeSurface", new THREE.BufferAttribute(chargeSurface, 2));
-
-  const original = new THREE.MeshStandardMaterial({ color: 0xb7c1ca, roughness: .84 });
-  const painted = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .70, metalness: .04 });
+function setChargeShader(material) {
   const clock = { value: -1 };
-  painted.onBeforeCompile = shader => {
+  material.onBeforeCompile = shader => {
     shader.uniforms.chargeClock = clock;
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec2 chargeSurface;\nvarying vec2 vChargeSurface;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvChargeSurface = chargeSurface;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float chargeClock;\nvarying vec2 vChargeSurface;")
+      .replace("#include <common>", "#include <common>\nuniform float chargeClock;")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-        float pulseAge = chargeClock - vChargeSurface.y;
-        float pulse = smoothstep(0.0, 0.14, pulseAge)
-          * (1.0 - smoothstep(0.33, 0.93, pulseAge));
-        totalEmissiveRadiance += vec3(0.12, 0.59, 1.0) * 2.7 * pulse * vChargeSurface.x;
+        #ifdef USE_EMISSIVEMAP
+          float phase = clamp((vEmissiveMapUv.x - 0.04) / 0.92, 0.0, 1.0);
+          float age = chargeClock - phase * 2.0;
+          float pulse = smoothstep(0.0, 0.15, age) *
+            (1.0 - smoothstep(0.31, 0.95, age));
+          float electrocyte = 1.0 - vEmissiveMapUv.y;
+          totalEmissiveRadiance += vec3(0.1, 0.61, 1.0) * 2.4 * pulse *
+            smoothstep(0.07, 0.75, electrocyte);
+        #endif
       `);
   };
-  return { original, painted, clock };
+  return clock;
 }
 
 async function start() {
@@ -140,7 +82,7 @@ async function start() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-source1");
+  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-finish1");
   const sourceBounds = new THREE.Box3().setFromObject(model);
   const scale = 28 / (sourceBounds.max.z - sourceBounds.min.z);
   model.scale.setScalar(scale);
@@ -149,11 +91,14 @@ async function start() {
 
   const bounds = new THREE.Box3().setFromObject(model);
   const center = bounds.getCenter(new THREE.Vector3());
-  const head = new THREE.Vector3(0, .375, .735).applyMatrix4(model.matrixWorld);
-  const body = model.children.find(node => node.isMesh);
+  const head = new THREE.Vector3(...model.userData.headTarget).applyMatrix4(model.matrixWorld);
+  const body = model.getObjectByName("Zegrado_skin");
   const positions = body.geometry.getAttribute("position");
-  const appearances = previewFinishes(body.geometry);
-  body.material = appearances.original;
+  const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 6);
+  for (const map of [body.material.map, body.material.normalMap, body.material.roughnessMap]) {
+    if (map) map.anisotropy = maxAnisotropy;
+  }
+  const chargeClock = setChargeShader(body.material);
   scene.add(model, groundShadow(bounds));
 
   const perspective = new THREE.PerspectiveCamera(33, 1, .04, 250);
@@ -172,7 +117,7 @@ async function start() {
   const vertical = new THREE.Vector3();
   let current = "quarter", dragged = false;
   let aspect = 1, halfHeight = 1;
-  let charging = false, painted = false, frame = 0, chargeStart = 0;
+  let charging = false, frame = 0, chargeStart = 0;
 
   function draw() { renderer.render(scene, camera); }
 
@@ -225,7 +170,7 @@ async function start() {
 
   function chargeFrame(time) {
     if (!charging) return;
-    appearances.clock.value = ((time - chargeStart) / 1000) % 3.8;
+    chargeClock.value = ((time - chargeStart) / 1000) % 3.8;
     draw();
     frame = requestAnimationFrame(chargeFrame);
   }
@@ -239,18 +184,9 @@ async function start() {
       frame = requestAnimationFrame(chargeFrame);
     } else {
       cancelAnimationFrame(frame);
-      appearances.clock.value = -1;
+      chargeClock.value = -1;
       draw();
     }
-  }
-
-  function showPaint(active) {
-    painted = active;
-    finish.setAttribute("aria-pressed", String(active));
-    finish.textContent = active ? "元の表示に戻す" : "配色を見る";
-    body.material = active ? appearances.painted : appearances.original;
-    if (!active && charging) setCharging(false);
-    else draw();
   }
 
   function resize() {
@@ -270,13 +206,8 @@ async function start() {
     button.disabled = false;
     button.addEventListener("click", () => select(button.dataset.view));
   }
-  finish.disabled = false;
-  finish.addEventListener("click", () => showPaint(!painted));
   charge.disabled = false;
-  charge.addEventListener("click", () => {
-    if (!painted) showPaint(true);
-    setCharging(!charging);
-  });
+  charge.addEventListener("click", () => setCharging(!charging));
   status.hidden = true;
   new ResizeObserver(resize).observe(stage);
   resize();
