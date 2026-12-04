@@ -1040,8 +1040,11 @@ function updatePlayer(dt) {
   }
 
   player.guard = player.attack <= 0 && player.stunned <= 0 && (keys.has("KeyK") || touch.guard) && player.stamina >= 4;
-  const guarding = player.guard ? battleTarget(245)?.section : null;
-  if (guarding) player.angle = direction(player, guarding);
+  const guarding = player.guard ? battleTarget(245) : null;
+  if (guarding) {
+    const { actor, section } = guarding;
+    player.angle = direction(player, actor.ironAction === "downBite" ? actor : section);
+  }
   if (movement && player.attack <= 0 && player.stunned <= 0) {
     if (!guarding) player.angle = movement.angle;
     const speed = player.guard ? 128 : 223;
@@ -1392,7 +1395,7 @@ function ironjawRushReach(asset, speed) {
   return reach;
 }
 
-function sweptBeastContact(beast, from, to, parts, damage) {
+function sweptBeastContact(beast, from, to, parts, damage, guardOrigin) {
   if (beast.tagged) return;
   const cos = Math.cos(beast.angle);
   const sin = Math.sin(beast.angle);
@@ -1411,14 +1414,14 @@ function sweptBeastContact(beast, from, to, parts, damage) {
     const localZ = z + side * fraction;
     if (Math.hypot(forward - localX, across - localZ) > radius + 13) continue;
     const contact = { x: beast.x + cos * localX - sin * localZ, y: beast.y + sin * localX + cos * localZ };
-    hurtPlayer(beast, damage, contact);
+    hurtPlayer(beast, damage, guardOrigin ?? contact);
     break;
   }
 }
 
 function ironjawContact(beast, from, to, attackName) {
   sweptBeastContact(beast, from, to, attackName === "tail" ? ["tail"] : ["head", "jaw"],
-    beast.quest.damage[attackName][Number(beast.enraged)]);
+    beast.quest.damage[attackName][Number(beast.enraged)], attackName === "downBite" ? beast : undefined);
 }
 
 function playIronjawAction(beast, dt, dist) {
@@ -1440,7 +1443,12 @@ function playIronjawAction(beast, dt, dist) {
     const [start, end] = downward ? [impact, impact + .075] : action.active;
     if (previous < start && time >= start) {
       beast.phase = downward ? "ironDownBite" : name === "bite" ? "bite" : "ironTail";
-      note(downward ? 92 : name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
+      if (downward) {
+        note(148, .075, "triangle", .15, 0, 58);
+        note(65, .19, "sine", .16, .012, 34);
+      } else {
+        note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
+      }
       shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
     }
     if (time >= start && previous < end && !beast.tagged) {
@@ -2397,7 +2405,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite2");
+      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite3");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp });
     }
     fit();
