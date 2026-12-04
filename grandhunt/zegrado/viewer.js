@@ -8,14 +8,14 @@ const views = Array.from(document.querySelectorAll("[data-view]"));
 const charge = document.querySelector("#charge");
 const directions = {
   quarter: [.86, .23, 1],
-  front: [0, .14, 1],
-  side: [1, .045, .015],
+  front: [0, .075, 1],
+  side: [1, .023, 0],
   rear: [.72, .29, -1],
   top: [0, 1, .001],
   head: [.87, .12, 1],
 };
 
-function groundShadow(bounds) {
+function groundShadow(bounds, feet) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
@@ -28,13 +28,18 @@ function groundShadow(bounds) {
 
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(size.x * 1.46, size.z * 1.12),
-    new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }),
-  );
-  shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(center.x, bounds.min.y - .06, center.z);
-  return shadow;
+  const shadows = new THREE.Group();
+  const map = new THREE.CanvasTexture(canvas);
+  function mark(x, z, width, length, opacity, lift) {
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, length),
+      new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, opacity }));
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(x, bounds.min.y + lift, z);
+    shadows.add(mesh);
+  }
+  mark(center.x, center.z, size.x * 1.42, size.z * 1.08, .76, -.045);
+  for (const [x, z] of feet) mark(x, z, 2.33, 2.0, .83, -.032);
+  return shadows;
 }
 
 async function start() {
@@ -57,7 +62,7 @@ async function start() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado1");
+  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado2");
   const bounds = new THREE.Box3().setFromObject(model);
   const center = bounds.getCenter(new THREE.Vector3());
   const head = new THREE.Vector3(...model.userData.headTarget);
@@ -72,27 +77,44 @@ async function start() {
     }
     if (Number.isInteger(node.userData.chargeIndex)) electrodes.set(node.userData.chargeIndex, node.material);
   });
-  scene.add(model, groundShadow(bounds));
+  scene.add(model, groundShadow(bounds, model.userData.footContacts ?? []));
 
-  const camera = new THREE.PerspectiveCamera(33, 1, .04, 250);
+  const perspective = new THREE.PerspectiveCamera(33, 1, .04, 250);
+  const orthographic = new THREE.OrthographicCamera(-1, 1, 1, -1, .04, 250);
+  let camera = perspective;
   const controls = new OrbitControls(camera, renderer.domElement);
+  const flatViews = new Set(["front", "side", "top"]);
   controls.enablePan = false;
   controls.minDistance = 2;
   controls.maxDistance = 148;
+  controls.minZoom = .4;
+  controls.maxZoom = 5;
   const up = new THREE.Vector3(0, 1, 0);
   const point = new THREE.Vector3();
   const horizontal = new THREE.Vector3();
   const vertical = new THREE.Vector3();
   let current = "quarter", dragged = false;
+  let aspect = 1, halfHeight = 1;
   let charging = false, frame = 0, chargeStart = 0;
 
   function draw() { renderer.render(scene, camera); }
+
+  function updateProjection() {
+    perspective.aspect = aspect;
+    perspective.updateProjectionMatrix();
+    orthographic.top = halfHeight;
+    orthographic.bottom = -halfHeight;
+    orthographic.left = -halfHeight * aspect;
+    orthographic.right = halfHeight * aspect;
+    orthographic.updateProjectionMatrix();
+  }
 
   function select(view) {
     current = view;
     dragged = false;
     const close = view === "head";
-    const portrait = camera.aspect < .95;
+    const flat = flatViews.has(view);
+    const portrait = aspect < .95;
     const direction = new THREE.Vector3(...directions[view]);
     if (portrait && view === "quarter") direction.set(.60, .38, 1);
     if (portrait && view === "rear") direction.set(.57, .36, -1);
@@ -100,18 +122,25 @@ async function start() {
     const focus = close ? head : center;
     horizontal.crossVectors(up, direction).normalize();
     vertical.crossVectors(direction, horizontal);
-    const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tan = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
     let distance = close ? 6.2 : 12;
+    halfHeight = 1;
     for (let i = 0; i < positions.count; i += 5) {
       point.fromBufferAttribute(positions, i).applyMatrix4(body.matrixWorld);
       if (close && point.z < head.z - 2.2) continue;
       point.sub(focus);
-      const width = Math.abs(point.dot(horizontal)) / (tan * camera.aspect);
-      const height = Math.abs(point.dot(vertical)) / tan;
-      distance = Math.max(distance, point.dot(direction) + Math.max(width, height) * (close ? 1.23 : 1.12));
+      const width = Math.abs(point.dot(horizontal)) / aspect;
+      const height = Math.abs(point.dot(vertical));
+      const radius = Math.max(width, height);
+      if (flat) halfHeight = Math.max(halfHeight, radius * 1.17);
+      else distance = Math.max(distance, point.dot(direction) + radius / tan * (close ? 1.27 : 1.14));
     }
+    camera = flat ? orthographic : perspective;
+    controls.object = camera;
+    camera.zoom = 1;
+    updateProjection();
     controls.target.copy(focus);
-    camera.position.copy(focus).addScaledVector(direction, Math.min(controls.maxDistance, distance));
+    camera.position.copy(focus).addScaledVector(direction, flat ? 51 : Math.min(controls.maxDistance, distance));
     controls.update();
     for (const button of views) button.setAttribute("aria-pressed", String(button.dataset.view === view));
     draw();
@@ -132,11 +161,12 @@ async function start() {
   function resize() {
     const width = stage.clientWidth, height = stage.clientHeight;
     if (!width || !height) return;
-    camera.aspect = width / height;
-    camera.updateProjectionMatrix();
+    aspect = width / height;
     renderer.setSize(width, height, false);
-    if (dragged) draw();
-    else select(current);
+    if (dragged) {
+      updateProjection();
+      draw();
+    } else select(current);
   }
 
   controls.addEventListener("change", draw);
