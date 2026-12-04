@@ -170,7 +170,7 @@ def materials(asset):
     # Preserve the original scales and vein map underneath the new shell.
     base, face = asset.doc['materials'][:2]
     base['pbrMetallicRoughness']['baseColorFactor'] = [.126, .136, .141, 1.]
-    base['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = .92
+    base['extensions']['KHR_materials_emissive_strength']['emissiveStrength'] = 1.37
     face['pbrMetallicRoughness']['baseColorFactor'] = [.143, .153, .163, 1.]
 
     size, count = 512, 12
@@ -214,17 +214,21 @@ def materials(asset):
     })
 
     lever, u = np.meshgrid(np.linspace(0, 1, 256), np.linspace(0, 1, 64), indexing='ij')
-    spark = np.exp(-((u - .50 - .068 * np.sin(29 * lever)) / .23) ** 2)
-    spark *= (.68 + .20 * np.sin(32 * lever) + .11 * np.sin(117 * lever))
-    spark *= np.sin(np.pi * lever) ** .22
-    ember = texture(asset, np.stack((spark, spark ** 1.40 * .54, spark ** 2.0 * .080), axis=2) * 255)
+    cross = (u - .50 - .058 * np.sin(29 * lever)) / .28
+    core = np.exp(-cross**2)
+    rim = np.exp(-(cross / 1.56)**2) * smooth(0., .18, u) * (1 - smooth(.82, 1., u))
+    flicker = .82 + .105 * np.sin(32 * lever) + .072 * np.sin(117 * lever)
+    taper = smooth(0., .081, lever) * (1 - smooth(.925, 1., lever))
+    heat = np.stack((.84 * core + .18 * rim, .50 * core**1.24 + .064 * rim,
+                     .083 * core**2 + .012 * rim), axis=2)
+    ember = texture(asset, heat * (flicker * taper)[..., None] * 255)
     seam_id = len(asset.doc['materials'])
     asset.doc['materials'].append({
         'name': 'Molten-orange seams',
         'pbrMetallicRoughness': {'baseColorFactor': [.010, .005, .003, 1.], 'metallicFactor': 0., 'roughnessFactor': .82},
         'emissiveTexture': ember,
         'emissiveFactor': [1., .85, .69],
-        'extensions': {'KHR_materials_emissive_strength': {'emissiveStrength': 2.26}},
+        'extensions': {'KHR_materials_emissive_strength': {'emissiveStrength': 3.38}},
     })
     return plate_id, seam_id
 
@@ -299,7 +303,7 @@ def shell_plate(mesh, surface, outline, rise, seed, keel=.036):
         mesh.triangle(rings[0][i], buried, rings[0][j], flip)
 
 
-def glow(mesh, surface, polyline, width, seed, elevation=.014):
+def glow(mesh, surface, polyline, width, seed, elevation=.024):
     polyline = np.asarray(polyline)
     lengths = np.linalg.norm(np.diff(polyline, axis=0), axis=1)
     stations = np.r_[0, lengths.cumsum()]
@@ -368,19 +372,25 @@ def breast(asset, plates, seams):
             p = polygon(center, dim, angle, SCUTE, i + .18 * side)
             p[:, 0] *= side
             shell_plate(plates, surf, p, depth, i * 1.69 + .16 * side, .038)
-        for i, path in enumerate([
-            [(0.079, 1.77), (.212, 1.771), (.331, 1.770), (.480, 1.744), (.519, 1.715)],
-            [(.48, 2.076), (.507, 1.985), (.54, 1.92), (.511, 1.84), (.528, 1.782)],
-            [(.522, 1.678), (.548, 1.591), (.558, 1.507), (.615, 1.428), (.681, 1.366)],
-            [(.590, 1.737), (.696, 1.763), (.801, 1.769), (.899, 1.758)],
+        for i, (width, path) in enumerate([
+            (.064, [(.079, 1.77), (.212, 1.771), (.331, 1.770), (.480, 1.744), (.519, 1.715)]),
+            (.052, [(.48, 2.076), (.507, 1.985), (.54, 1.92), (.511, 1.84), (.528, 1.782)]),
+            (.045, [(.522, 1.678), (.548, 1.591), (.558, 1.507), (.615, 1.428), (.681, 1.366)]),
+            (.063, [(.590, 1.737), (.696, 1.763), (.801, 1.769), (.899, 1.758)]),
+            (.052, [(.124, 1.435), (.238, 1.39), (.343, 1.413), (.412, 1.392), (.515, 1.371)]),
+            (.047, [(.639, 1.40), (.758, 1.391), (.884, 1.412), (.930, 1.472)]),
+            (.059, [(.954, 1.85), (1.012, 1.802), (1.020, 1.738), (1.059, 1.677), (1.025, 1.585)]),
+            (.045, [(.990, 1.501), (1.029, 1.441), (.994, 1.372), (.942, 1.320)]),
+            (.047, [(.864, 2.009), (.935, 2.041), (1.001, 2.002), (1.034, 1.946)]),
+            (.041, [(.573, 1.185), (.653, 1.173), (.711, 1.207), (.775, 1.183)]),
         ]):
-            glow(seams, surf, np.asarray(path) * [side, 1], [.041, .032, .024, .036][i], i + side)
+            glow(seams, surf, np.asarray(path) * [side, 1], width, i + side)
     for i, split in enumerate([
         [(0, 1.29), (.027, 1.41), (-.013, 1.52)],
         [(0.014, 1.577), (.022, 1.664), (-.019, 1.771)],
         [(-.018, 1.835), (.011, 1.905), (-.012, 2.015), (0, 2.115)],
     ]):
-        glow(seams, surf, split, .047 + i * .003, 9 + i, .017)
+        glow(seams, surf, split, .065 + i * .004, 9 + i, .026)
 
 
 def spine_and_tail(asset, plates, seams):
@@ -403,10 +413,10 @@ def spine_and_tail(asset, plates, seams):
                 continue
             previous, _, old_length, _ = rows[i - 1]
             exit_z = (previous - old_length + z + l) / 2
-            arc = min(rows[i - 1][1], w) * .74
+            arc = min(rows[i - 1][1], w) * .89
             glow(seams, surface, [(-arc, exit_z+.073), (-arc*.44, exit_z+.022),
                                  (0., exit_z-.016), (arc*.51, exit_z+.025), (arc, exit_z+.056)],
-                 .066 if surface is dorsal else .054, i * 2.6, .019)
+                 .100 if surface is dorsal else .085, i * 2.6, .030)
     for side in (-1, 1):
         for i, (x, z, w, l, h) in enumerate([
             (.651, 1.003, .285, .32, .084),
@@ -417,15 +427,21 @@ def spine_and_tail(asset, plates, seams):
         ]):
             p = polygon((x, z), (w, l), -.24, SCUTE, i + .11 * side) * [side, 1]
             shell_plate(plates, dorsal, p, h, 8.2 + i, .035)
-            if i > 0:
-                glow(seams, dorsal, np.array([(x-.235,z+.28), (x-.202,z+.151), (x-.190,z+.06)]) * [side, 1],
-                     .035, i + side)
+            inside = [(x-.22, z+.19), (x-.207, z+.087), (x-.187, z-.035), (x-.205, z-.151)]
+            outside = [(x+.135, z-.142), (x+.082, z-.228), (x+.001, z-.286), (x-.094, z-.289)]
+            glow(seams, dorsal, np.asarray(inside) * [side, 1], .059, i + side, .028)
+            if i < 4:
+                glow(seams, dorsal, np.asarray(outside) * [side, 1], .050, i + side + 3, .027)
         for i, (x, z, w, l) in enumerate([
             (.376, -2.75, .145, .220), (.461, -3.245, .158, .249),
             (.546, -3.729, .166, .251), (.555, -4.187, .172, .249), (.428, -4.591, .107, .160),
         ]):
             p = polygon((x, z), (w, l), .31, SCUTE, i + .1 * side) * [side, 1]
             shell_plate(plates, tail, p, .076 + i * .009, 7.2 + i * 1.5, .046)
+            across = [(x-.154, z-.079), (x-.079, z-.118), (x+.012, z-.147), (x+.081, z-.092)]
+            inner = [(x-.163, z+.195), (x-.117, z+.125), (x-.142, z+.052)]
+            glow(seams, tail, np.asarray(across) * [side, 1], .055, i + side + 8, .028)
+            glow(seams, tail, np.asarray(inner) * [side, 1], .049, i + side + 15, .026)
         dorsal_blade(plates, dorsal, (side * .735, .37), (.123, .202), (side * .036, -.247), .475, 3.6)
         dorsal_blade(plates, dorsal, (side * .75, -.235), (.122, .175), (side * .045, -.233), .391, 5.7)
 
