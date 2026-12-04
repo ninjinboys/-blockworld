@@ -67,11 +67,19 @@ function seedFaunaHabitats() {
 function scavengeFauna(actor, dt) {
   const corpse = [beast, ...wildlife].find(other => other && other.kind !== "hyena" &&
     other.phase === "down" && distance(actor, other) < 470 && distance(actor.home, other) < 575);
-  if (!corpse) return false;
+  if (!corpse) {
+    if (actor.phase === "scavenge" || actor.phase === "feeding") {
+      actor.phase = "idle";
+      actor.walkDetour = null;
+      actor.roamTimer = .7;
+    }
+    return false;
+  }
   const offset = actor.homeAngle * 2;
   const target = { x: corpse.x + Math.cos(offset) * 59, y: corpse.y + Math.sin(offset) * 59 };
   if (distance(actor, target) > 20) {
-    actor.phase = "roam";
+    if (actor.phase !== "scavenge") actor.walkDetour = null;
+    actor.phase = "scavenge";
     steerWalkBeast(actor, target, 102, dt);
   } else {
     actor.phase = "feeding";
@@ -126,6 +134,10 @@ function faunaPursuit(actor, dt, dist) {
   } else if (actor.kind === "croc" && inLake(actor.x, actor.y)) speed *= 1.6;
   const travel = distance(actor, target);
   if (target !== player && (actor.kind === "crab" || actor.kind === "hyena")) {
+    if (actor.wild) {
+      steerWildBeast(actor, target, speed, dt, 7, player);
+      return;
+    }
     aimBeast(actor, player, 7, dt);
     if (travel > 13) {
       const yaw = direction(actor, target);

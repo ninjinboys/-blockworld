@@ -541,7 +541,8 @@ export function buildFauna(parent, kind, details) {
     const active = phase === "active";
     const resting = phase === "recover";
     const down = phase === "down";
-    const gait = phase === "approach" || phase === "roam" || phase === "returning" || (active && !["tongue","jet","gust","ember","swallow","sting"].includes(action));
+    const walking = actor.wild ? actor.walking : phase === "approach";
+    const gait = walking || (active && !["tongue","jet","gust","ember","swallow","sting"].includes(action));
     const stride = gait ? (mammals[kind]?.stride ?? .42) : 0;
     const preparing = charging ? Math.sin(p*Math.PI*.5) : active ? 1-p : 0;
     const impact = active ? Math.sin(Math.PI*p) : 0;

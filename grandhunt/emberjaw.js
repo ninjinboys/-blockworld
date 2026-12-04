@@ -598,7 +598,7 @@ export function poseEmberjaw(model, beast, time, dt) {
   const charging = phase === "charge";
   const crouch = phase === "windup" || charging;
   const running = charging || phase === "flee" || biting;
-  const movement = running || ["approach", "roam", "returning"].includes(phase);
+  const movement = running || (beast.wild ? beast.walking : phase === "approach");
   const gait = beast.pace * 0.43;
   const inhale = heating ? THREE.MathUtils.smoothstep(1 - beast.timer / beast.quest.fire.windup, 0, 0.88) : 0;
   const recoil = fire ? THREE.MathUtils.smoothstep(beast.timer / beast.quest.fire.duration, 0.46, 1) : 0;

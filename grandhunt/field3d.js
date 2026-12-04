@@ -1,8 +1,8 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=fauna1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
-import { buildFauna } from "./fauna-models.js?v=fauna1";
-import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife1";
+import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
+import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
 const TAU = Math.PI * 2;
@@ -369,7 +369,7 @@ function poseScarlet(scarlet, beast, time) {
 
 function poseBranchBeast(monster, beast, time) {
   const running = beast.phase === "charge" || beast.phase === "flee";
-  const walking = running || ["approach", "stalk", "roam", "returning"].includes(beast.phase);
+  const walking = running || (beast.wild ? beast.walking : ["approach", "stalk"].includes(beast.phase));
   const braced = beast.phase === "windup" || beast.phase === "sweepWindup" || beast.phase === "charge";
   const down = beast.phase === "down";
   const pace = beast.pace * 0.61;
