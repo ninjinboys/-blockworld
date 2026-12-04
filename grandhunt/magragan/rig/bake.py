@@ -190,12 +190,14 @@ def normals(p, triangles):
     return result / np.linalg.norm(result, axis=1, keepdims=True)
 
 
-def write_primitive(asset, vertices, triangles, material, weights):
+def write_primitive(asset, vertices, triangles, material, weights, target=None):
     attributes = {name: asset.add(values, 'VEC' + str(values.shape[1]), target=34962, bounds=name == 'POSITION')
                   for name, values in vertices.items()}
     component = 5123 if len(vertices['POSITION']) <= 65535 else 5125
+    if target is None:
+        target = {'POSITION': asset.no_offset(len(vertices['POSITION']))}
     p = {'attributes': attributes, 'indices': asset.add(triangles, 'SCALAR', component=component, target=34963),
-         'material': material, 'targets': [{'POSITION': asset.no_offset(len(vertices['POSITION']))}]}
+         'material': material, 'targets': [target]}
     return add_skin(asset, p, weights)
 
 

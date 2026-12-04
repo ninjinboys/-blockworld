@@ -64,7 +64,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan18");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan20");
   const clips = new Map(animations.map(clip => [clip.name, clip]));
   const mixer = new THREE.AnimationMixer(model);
   const root = model.getObjectByName("Root");
