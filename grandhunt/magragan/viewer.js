@@ -6,6 +6,11 @@ const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
 const buttons = Array.from(document.querySelectorAll("[data-view]"));
 const poseButtons = Array.from(document.querySelectorAll("[data-pose]"));
+const motionSelect = document.querySelector("#motion");
+const playback = document.querySelector("#playback");
+const timeline = document.querySelector("#timeline");
+const loops = new Set(["Idle", "Walk", "Fly"]);
+const aerial = new Set(["Takeoff", "Fly", "Land"]);
 const views = {
   quarter: [.40, .12, 1],
   front: [0, .10, 1],
@@ -59,23 +64,42 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: defaultPose, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan17");
-  const models = new Map(poseScenes.map(model => [model.name, model]));
-  const standing = models.get("standing");
-  const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  for (const model of models.values()) {
-    model.traverse(node => {
-      if (!node.isMesh) return;
-      for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
-        if (texture) texture.anisotropy = quality;
-      }
-    });
-  }
-  const shadow = createGroundShadow();
-  scene.add(shadow);
-  const center = new THREE.Vector3();
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan18");
+  const clips = new Map(animations.map(clip => [clip.name, clip]));
+  const mixer = new THREE.AnimationMixer(model);
+  const root = model.getObjectByName("Root");
   const meshes = [];
-  let model;
+  const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  model.traverse(node => {
+    if (!node.isMesh) return;
+    meshes.push(node);
+    // The wings can travel beyond the rest-pose bounds during a stroke.
+    node.frustumCulled = false;
+    for (const texture of [node.material.map, node.material.normalMap, node.material.roughnessMap]) {
+      if (texture) texture.anisotropy = quality;
+    }
+  });
+  const shadow = createGroundShadow();
+  scene.add(model, shadow);
+  const center = new THREE.Vector3();
+  const foldedCenter = new THREE.Vector3();
+  const openCenter = new THREE.Vector3();
+  const foldedBounds = new THREE.Box3();
+  const openBounds = new THREE.Box3();
+  const vertex = new THREE.Vector3();
+  const offset = new THREE.Vector3();
+  for (const mesh of meshes) {
+    const positions = mesh.geometry.attributes.position;
+    const delta = mesh.geometry.morphAttributes.position[0];
+    for (let i = 0; i < positions.count; i++) {
+      vertex.fromBufferAttribute(positions, i);
+      openBounds.expandByPoint(vertex);
+      offset.fromBufferAttribute(delta, i);
+      foldedBounds.expandByPoint(vertex.add(offset));
+    }
+  }
+  foldedBounds.getCenter(foldedCenter);
+  openBounds.getCenter(openCenter);
   const camera = new THREE.PerspectiveCamera(35, 1, .04, 100);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enablePan = false;
@@ -83,39 +107,63 @@ async function showModel() {
   controls.maxDistance = 48;
   let current = "quarter";
   let dragged = false;
+  let pose = "standing";
+  let selected = "";
+  let action;
+  let fading;
+  let followup;
+  let fadeUntil = 0;
+  let playing = false;
+  let frameId = 0;
+  let lastTime = 0;
 
   function draw() {
+    const air = Math.max(0, root.position.y);
+    shadow.position.x = root.position.x;
+    shadow.position.z = root.position.z - .43;
+    shadow.material.opacity = 1 / (1 + air * .78);
+    shadow.scale.set(1 + air * .17, 1 + air * .17, 1);
     renderer.render(scene, camera);
   }
 
-  function fitModel(direction) {
+  function fitModel(direction, fold) {
     const horizontal = new THREE.Vector3(0, 1, 0).cross(direction).normalize();
     const vertical = new THREE.Vector3().crossVectors(direction, horizontal);
     const tan = Math.tan(THREE.MathUtils.degToRad(camera.fov * .5));
     let distance = 0;
-    const point = new THREE.Vector3();
     for (const mesh of meshes) {
       const positions = mesh.geometry.attributes.position;
+      const delta = mesh.geometry.morphAttributes.position[0];
       for (let i = 0; i < positions.count; i++) {
-        point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld).sub(center);
-        const width = Math.abs(point.dot(horizontal)) / (tan * camera.aspect);
-        const height = Math.abs(point.dot(vertical)) / tan;
-        distance = Math.max(distance, point.dot(direction) + Math.max(width, height) * 1.12);
+        vertex.fromBufferAttribute(positions, i);
+        if (fold) vertex.addScaledVector(offset.fromBufferAttribute(delta, i), fold);
+        vertex.sub(center);
+        const width = Math.abs(vertex.dot(horizontal)) / (tan * camera.aspect);
+        const height = Math.abs(vertex.dot(vertical)) / tan;
+        distance = Math.max(distance, vertex.dot(direction) + Math.max(width, height) * 1.12);
       }
     }
-    return distance;
+    return distance + (aerial.has(selected) ? 1.30 : selected === "WingSlam" ? .95 : 0);
   }
 
   function selectView(view) {
     current = view;
     dragged = false;
+    const air = aerial.has(selected);
+    const wide = pose === "flight" || air || selected === "WingSlam";
+    center.copy(wide ? openCenter : foldedCenter);
+    if (air) center.y += .84;
     const direction = new THREE.Vector3(...views[view]);
-    if (view === "quarter" && model === standing) direction.set(.58, .13, 1);
+    if (view === "quarter" && !wide) direction.set(.58, .13, 1);
     direction.normalize();
     const close = closeViews[view];
-    if (close) controls.target.set(...(model.userData[close.targetKey] ?? close.target));
-    else controls.target.copy(center);
-    const distance = close ? Math.max(close.distance, close.portraitFit / camera.aspect) : fitModel(direction);
+    if (close) {
+      controls.target.set(...(model.userData[close.targetKey] ?? close.target));
+      controls.target.y += air ? .86 : selected === "Roar" ? .31 : 0;
+    } else controls.target.copy(center);
+    const distance = close
+      ? Math.max(close.distance, close.portraitFit / camera.aspect)
+      : fitModel(direction, wide ? 0 : 1);
     camera.position.copy(controls.target).addScaledVector(direction, distance);
     controls.update();
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.view === view));
@@ -138,29 +186,118 @@ async function showModel() {
     if (dragged) draw();
     else selectView(current);
   }
-  function selectPose(pose) {
-    if (model) scene.remove(model);
-    model = models.get(pose);
-    scene.add(model);
-    meshes.length = 0;
-    model.traverse(node => { if (node.isMesh) meshes.push(node); });
-    new THREE.Box3().setFromObject(model).getCenter(center);
-    shadow.visible = model.userData.ground === 0;
+  function renderLoop(now) {
+    frameId = 0;
+    if (!playing || !action) return;
+    const elapsed = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
+    lastTime = now;
+    mixer.update(elapsed);
+    if (followup) {
+      const next = followup;
+      followup = undefined;
+      selectMotion(next, true, false);
+    }
+    if (fading && mixer.time >= fadeUntil) {
+      fading.stop();
+      fading = undefined;
+    }
+    timeline.value = action.time;
+    draw();
+    if (!frameId) frameId = requestAnimationFrame(renderLoop);
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    playback.textContent = value ? "一時停止" : "再生";
+    if (!value) {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+    } else if (!frameId) {
+      lastTime = 0;
+      frameId = requestAnimationFrame(renderLoop);
+    }
+  }
+
+  function selectPose(next) {
+    setPlaying(false);
+    mixer.stopAllAction();
+    action = undefined;
+    fading = undefined;
+    selected = "";
+    pose = next;
+    for (const mesh of meshes) mesh.morphTargetInfluences[0] = pose === "standing" ? 1 : 0;
     for (const button of poseButtons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
     stage.dataset.pose = pose;
-    dragged = false;
-    resize();
+    delete stage.dataset.motion;
+    motionSelect.value = "";
+    playback.disabled = true;
+    timeline.disabled = true;
+    timeline.value = 0;
+    selectView(current);
   }
+
+  function selectMotion(name, play = true, refit = true) {
+    const clip = clips.get(name);
+    if (!clip) return;
+    const previous = action;
+    if (fading) fading.stop();
+    fading = undefined;
+    selected = name;
+    pose = "";
+    action = mixer.clipAction(clip);
+    action.reset().setLoop(loops.has(name) ? THREE.LoopRepeat : THREE.LoopOnce, loops.has(name) ? Infinity : 1);
+    action.clampWhenFinished = true;
+    action.play();
+    if (previous && previous !== action && playing) {
+      fading = previous.fadeOut(.16);
+      fadeUntil = mixer.time + .16;
+      action.fadeIn(.16);
+    } else if (previous && previous !== action) previous.stop();
+    motionSelect.value = name;
+    playback.disabled = false;
+    timeline.disabled = false;
+    timeline.max = clip.duration;
+    timeline.value = 0;
+    for (const button of poseButtons) button.setAttribute("aria-pressed", "false");
+    delete stage.dataset.pose;
+    stage.dataset.motion = name;
+    mixer.update(0);
+    setPlaying(play);
+    if (refit && !dragged) selectView(current);
+    else draw();
+  }
+
+  mixer.addEventListener("finished", event => {
+    if (event.action === action) followup = selected === "Takeoff" ? "Fly" : "Idle";
+  });
+  motionSelect.disabled = false;
+  motionSelect.addEventListener("change", () => selectMotion(motionSelect.value));
+  playback.addEventListener("click", () => setPlaying(!playing));
+  timeline.addEventListener("input", () => {
+    setPlaying(false);
+    if (fading) {
+      fading.stop();
+      fading = undefined;
+      action.stopFading().setEffectiveWeight(1);
+    }
+    action.time = Math.min(Number(timeline.value), action.getClip().duration - .00001);
+    mixer.update(0);
+    draw();
+  });
 
   const params = new URLSearchParams(location.search);
   const requested = params.get("view");
   if (Object.hasOwn(views, requested)) current = requested;
   const initialPose = params.get("pose");
-  selectPose(models.has(initialPose) ? initialPose : defaultPose.name);
   for (const button of poseButtons) {
-    button.disabled = !models.has(button.dataset.pose);
+    button.disabled = false;
     button.addEventListener("click", () => selectPose(button.dataset.pose));
   }
+  resize();
+  const initialClip = params.get("motion");
+  if (clips.has(initialClip)) selectMotion(initialClip, !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  else if (initialPose === "standing" || initialPose === "flight") selectPose(initialPose);
+  else selectMotion("Idle", !matchMedia("(prefers-reduced-motion: reduce)").matches);
   new ResizeObserver(resize).observe(stage);
   status.hidden = true;
   stage.dataset.ready = "true";

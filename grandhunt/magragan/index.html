@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1b1917">
-  <meta name="description" content="火山に棲む爆震竜マグラガン。岩殻と巨翼を備えた飛竜の3Dモデル。">
+  <meta name="description" content="爆震竜マグラガンの3Dモデル。待機、歩行、咆哮、離陸や飛行などのモーションを確認できます。">
   <title>爆震竜 マグラガン | GRAND HUNT</title>
   <link rel="stylesheet" href="../ironjaw/viewer.css?v=motion1">
-  <link rel="stylesheet" href="./style.css?v=magragan17">
+  <link rel="stylesheet" href="./style.css?v=magragan18">
   <script type="importmap">
     {"imports":{"three":"../vendor/three.module.min.js"}}
   </script>
-  <script type="module" src="./viewer.js?v=magragan17"></script>
+  <script type="module" src="./viewer.js?v=magragan18"></script>
 </head>
 <body>
   <main>
@@ -26,6 +26,25 @@
       <p id="status" role="status">3Dモデルを読み込み中…</p>
     </section>
     <footer>
+      <div class="motion-controls" role="group" aria-label="モーションの再生">
+        <select id="motion" aria-label="モーション" disabled>
+          <option value="" disabled>モーション</option>
+          <optgroup label="地上">
+            <option value="Idle" selected>待機</option>
+            <option value="Walk">歩行</option>
+            <option value="Roar">咆哮</option>
+            <option value="Bite">噛みつき</option>
+            <option value="WingSlam">翼の叩きつけ</option>
+          </optgroup>
+          <optgroup label="飛行">
+            <option value="Takeoff">離陸</option>
+            <option value="Fly">飛行</option>
+            <option value="Land">着地</option>
+          </optgroup>
+        </select>
+        <button id="playback" type="button" disabled>再生</button>
+        <input id="timeline" type="range" aria-label="再生位置" min="0" max="1" step="0.01" value="0" disabled>
+      </div>
       <nav aria-label="姿勢">
         <button type="button" data-pose="standing" aria-pressed="false" disabled>通常姿勢</button>
         <button type="button" data-pose="flight" aria-pressed="true" disabled>翼を広げた姿勢</button>
@@ -40,7 +59,7 @@
         <button type="button" data-view="head" aria-pressed="false" disabled>顔の斜め前</button>
       </nav>
       <p>ドラッグで回転、ホイール・ピンチで拡大</p>
-      <a class="download" href="./magragan.glb?v=magragan17" download>GLBをダウンロード</a>
+      <a class="download" href="./magragan.glb?v=magragan18" download>GLBをダウンロード</a>
     </footer>
   </main>
 </body>
