@@ -1349,7 +1349,7 @@ const ironjawActions = {
   roar: { clip: "Roar", windup: "roar" },
   bite: { clip: "Bite", windup: "biteWindup", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
   tail: { clip: "TailSweep", windup: "ironTailWindup", aimUntil: 0, active: [.78, 1.19], recovery: 1.30 },
-  downBite: { clip: "DownBite", windup: "ironDownBiteWindup", aimUntil: .49, recovery: 1.07 },
+  downBite: { clip: "DownBite", windup: "ironDownBiteWindup", aimUntil: .49, recovery: 1.25 },
 };
 
 function setIronjawMotion(beast, clip, time) {
@@ -1536,8 +1536,8 @@ function updateIronjaw(beast, dt, dist) {
       advanceIronjawMotion(beast, "Idle", dt, true);
       return;
     }
-    beast.ironDownBiteCooldown = 3.8;
     const clip = dist < 65 * size ? "DownBite" : "DownBiteReach";
+    beast.ironDownBiteCooldown = ironjawAsset.durations[clip] + 1.82;
     beginIronjawAction(beast, "downBite", clip);
     return;
   }
@@ -2397,7 +2397,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite1");
+      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite2");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp });
     }
     fit();

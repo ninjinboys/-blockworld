@@ -610,8 +610,14 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       giantFraming = (1 - smoothstep(dist, 250 * size, 670 * size)) *
         smoothstep((x * cos + z * sin) / Math.max(1, dist), -.05, .68) * (1 - .55 * aerialFraming);
     }
+    let downBiteFraming = 0;
+    if (beast?.kind === "ironjaw" && beast.ironAction === "downBite") {
+      const { time } = beast.motion;
+      const { smoothstep } = THREE.MathUtils;
+      downBiteFraming = giantFraming * smoothstep(time, .12, .53) * (1 - smoothstep(time, .71, 1.3));
+    }
     const boom = (portrait ? 278 : 242) + 112 * aerialFraming +
-      (65 + (portrait ? 405 : 270) * extraSize) * giantFraming;
+      (65 + (portrait ? 405 : 270) * extraSize) * giantFraming + (portrait ? 146 : 78) * downBiteFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const ground = terrainAt(player.x, player.y);
@@ -624,7 +630,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const clearance = treeClearance(cameraPivot, cameraTarget, trees);
     cameraTarget.lerp(cameraPivot, 1 - clearance);
     const lead = portrait ? 77 : 97;
-    const giantLift = (50 + (portrait ? 95 : 65) * extraSize) * giantFraming * clearance;
+    const giantLift = ((50 + (portrait ? 95 : 65) * extraSize) * giantFraming +
+      (portrait ? 72 : 46) * downBiteFraming) * clearance;
     lookAt.set(player.x + cos * lead, ground + 48 + 83 * aerialFraming +
       giantLift, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
@@ -690,7 +697,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostegal-down-bite1");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostegal-down-bite2");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
       return asset;
