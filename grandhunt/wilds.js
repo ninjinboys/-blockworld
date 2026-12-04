@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { createHeightfield, terrainShade } from "./landscape.js?v=contours2";
+import { createHeightfield, terrainShade } from "./landscape.js?v=fauna1";
 import { woodlandAssets, growWoodland } from "./woodland.js?v=contours2";
 
 const tau = Math.PI * 2;
@@ -354,7 +354,7 @@ function atmosphere(scene) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3550, 30, 18), new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: { sunDirection: { value: sunDirection } },
+    uniforms: { sunDirection: { value: sunDirection }, night: { value: 0 } },
     vertexShader: `
       varying vec3 sight;
       void main() {
@@ -365,6 +365,7 @@ function atmosphere(scene) {
     fragmentShader: `
       varying vec3 sight;
       uniform vec3 sunDirection;
+      uniform float night;
       float jitter(vec2 p) { return fract(sin(dot(p, vec2(39.19, 67.31))) * 12743.43); }
       float noise(vec2 p) {
         vec2 f = fract(p), i = floor(p);
@@ -383,7 +384,14 @@ function atmosphere(scene) {
         float cover = smoothstep(0.50, 0.73, clouds) * smoothstep(0.035, 0.23, elevation);
         color = mix(color, mix(vec3(0.75, 0.81, 0.88), vec3(0.99, 0.88, 0.66), pow(towardsSun, 6.0)), cover * 0.83);
         color += vec3(1.0, 0.82, 0.48) * (pow(towardsSun, 31.0) * 0.22 + smoothstep(0.9991, 0.99966, towardsSun) * 1.4);
-        gl_FragColor = vec4(color, 1.0);
+        vec3 moonAxis = normalize(vec3(-0.54, 0.48, 0.69));
+        float moonward = max(dot(ray, moonAxis), 0.0);
+        vec3 dusk = mix(vec3(.11, .16, .23), vec3(.022, .046, .11), pow(elevation, .62));
+        dusk += vec3(.60,.73,.94) * (pow(moonward, 43.0)*.13 + smoothstep(.9992,.99957,moonward)*.95);
+        vec2 stars = ray.xz / (.18 + elevation) * 310.0;
+        float pin = step(.996, jitter(floor(stars))) * (1.0 - smoothstep(.02,.20,length(fract(stars)-.5)));
+        dusk += vec3(.73,.79,.88) * pin * smoothstep(.13,.37,elevation) * (1.0 - cover);
+        gl_FragColor = vec4(mix(color, dusk, night), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -426,9 +434,9 @@ function floatingSeeds(scene, world, random, terrainAt) {
   };
 }
 
-function addLake(scene, outline) {
+function addLake(scene, outline, color = 0x679eac) {
   const edge = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)));
-  const water = new THREE.MeshLambertMaterial({ color: 0x679eac, transparent: true, opacity: 0.72, depthWrite: false });
+  const water = new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
   const time = { value: 0 };
   water.onBeforeCompile = (shader) => {
     shader.uniforms.lakeTime = time;
@@ -459,13 +467,16 @@ function addLake(scene, outline) {
   return time;
 }
 
-export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, expandedTile, tileSize, oldField, camp) {
+export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, expandedTile, tileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall = () => 0) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
   scene.fog = new THREE.FogExp2(0xb4c9d0, 0.00053);
   const sky = atmosphere(scene);
-  scene.add(new THREE.HemisphereLight(0xd4e6fb, 0xaf9375, 1.76));
+  const skyFill = new THREE.HemisphereLight(0xd4e6fb, 0xaf9375, 1.76);
+  const moonlight = new THREE.Color(0x92b6ed), sunlight = new THREE.Color(0xffe3b5);
+  const nightFog = new THREE.Color(0x415471), dayFog = new THREE.Color(0xb4c9d0);
+  scene.add(skyFill);
   const sun = new THREE.DirectionalLight(0xffe3b5, 2.65);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
@@ -476,7 +487,7 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
-  const field = createHeightfield(world, surroundings, lake, lakeRadius, nearestTrail, camp);
+  const field = createHeightfield(world, surroundings, lake, lakeRadius, nearestTrail, camp, coastWater, coastRadius);
   terrainMaterial(scene, canvas, surroundings, trees, field);
   const groundProps = new THREE.Group();
   groundProps.userData.tiles = new Map();
@@ -545,13 +556,20 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
     scene.add(node);
   }
   const lakeTime = addLake(scene, lakeOutline);
+  const seaTime = addLake(scene, coastOutline, 0x508faa);
   const moveSeeds = floatingSeeds(scene, world, random, field.at);
 
   return {
     heightAt: field.at,
     update(camera, player, beast, time) {
       sky.position.copy(camera.position);
-      lakeTime.value = time;
+      const night = nightfall(time);
+      sky.material.uniforms.night.value = night;
+      skyFill.intensity = 1.76 - night * .79;
+      sun.intensity = 2.65 - night * 1.85;
+      sun.color.copy(sunlight).lerp(moonlight, night);
+      scene.fog.color.copy(dayFog).lerp(nightFog, night);
+      lakeTime.value = seaTime.value = time;
       updateExpanded(player);
       for (const tile of groundProps.userData.tiles.values()) {
         const dx = player.x - tile.userData.centerX;

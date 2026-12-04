@@ -19,6 +19,7 @@ const surroundings = {
 };
 const huntingGround = { width: 1850, height: 1110 };
 const habitats = {
+  ...faunaBiomes,
   steppe: { name: "西の大草原", ground: "#a39666", map: "#aa8f58" },
   pines: { name: "北西の松林", ground: "#496758", map: "#4c7462" },
   plateau: { name: "北の雲見高原", ground: "#858a70", map: "#879375" },
@@ -82,6 +83,7 @@ const quests = {
   },
 };
 const questList = byId("quest-list");
+const questFilter = byId("quest-filter");
 const ironjawRushDuration = .69;
 const ironjawRushSpeeds = [241, 269];
 let scene = null;
@@ -125,17 +127,26 @@ const angleDelta = (target, origin) => Math.atan2(Math.sin(target - origin), Mat
 const edge = (y) => 1008 + Math.sin(y * 0.008) * 82 + Math.cos(y * 0.017) * 20;
 const lake = { x: 3390, y: 2210, width: 765, height: 371 };
 const lakeRadius = (angle) => 1 + 0.12 * Math.sin(angle * 3 + 0.7) + 0.074 * Math.cos(angle * 5);
-const lakeOutline = Array.from({ length: 72 }, (_, index) => {
-  const angle = index / 72 * tau;
-  const curve = lakeRadius(angle);
-  return [lake.x + Math.cos(angle) * lake.width * curve, lake.y + Math.sin(angle) * lake.height * curve];
-});
+function shoreOutline(water, radius) {
+  return Array.from({ length: 72 }, (_, index) => {
+    const angle = index / 72 * tau;
+    const curve = radius(angle);
+    return [water.x + Math.cos(angle) * water.width * curve, water.y + Math.sin(angle) * water.height * curve];
+  });
+}
+const lakeOutline = shoreOutline(lake, lakeRadius);
+const coastOutline = shoreOutline(coastWater, coastRadius);
+function inWater(x, y, water, radius) {
+  const dx = (x - water.x) / water.width;
+  const dy = (y - water.y) / water.height;
+  return Math.hypot(dx, dy) < radius(Math.atan2(dy, dx));
+}
 function inLake(x, y) {
-  const dx = (x - lake.x) / lake.width;
-  const dy = (y - lake.y) / lake.height;
-  return Math.hypot(dx, dy) < lakeRadius(Math.atan2(dy, dx));
+  return inWater(x, y, lake, lakeRadius) || (y > 5440 && inWater(x, y, coastWater, coastRadius));
 }
 function habitatAt(x, y) {
+  const biome = faunaBiomeAt(x, y);
+  if (biome) return biome;
   if (x < -1950 + Math.sin(y * 0.0021) * 280) return y < -460 + Math.sin(x * 0.002) * 610 ? "pines" : "steppe";
   if (y < -1510 + Math.sin(x * 0.0018) * 260) return "plateau";
   if (y > 4480 + Math.cos(x * 0.002) * 310) return "upland";
@@ -158,6 +169,12 @@ quests.ember.retreat = { x: -2600, y: pathY(-2600) };
 quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
 quests.magragan.spawn = [9430, pathY(9430) + 61, Math.PI];
+for (const [kind, species] of Object.entries(faunaRoster)) {
+  quests[kind] = { ...species, fauna: true, maxHealth: species.hp,
+    location: habitats[habitatAt(...species.spawn)].name };
+}
+const faunaByHabitat = Object.fromEntries(Object.keys(habitats).map(habitat => [habitat,
+  Object.keys(faunaRoster).filter(kind => faunaRoster[kind].habitats.includes(habitat))]));
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -230,6 +247,7 @@ function nearbyTrees(x, y, radius = 87) {
 
 const treeCover = {
   plain: 0.13, forest: 0.63, west: 0.53, north: 0.20, south: 0.09, marsh: 0.22,
+  dunes: 0.007, snow: 0.055, volcano: 0.01, coast: 0.024,
   ridge: 0.14, steppe: 0.085, pines: 0.56, plateau: 0.16, slate: 0.07, upland: 0.11,
 };
 
@@ -242,7 +260,7 @@ function groveCover(x, y) {
       const angle = (i + (r === 240 ? 0 : 0.5)) * tau / 8;
       const kind = habitatAt(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
       cover += treeCover[kind];
-      if (kind === "pines") pines++;
+      if (kind === "pines" || kind === "snow") pines++;
     }
   }
   const variation = 0.055 * Math.sin(x / 497 + Math.sin(y / 432)) * Math.cos(y / 384);
@@ -334,6 +352,7 @@ function expandedTile(col, row) {
     return null;
   }
   const tile = { x, y, width: expansionTileSize, height: expansionTileSize, grass: [] };
+  const herbCover = { slate: .52, dunes: .015, snow: .07, volcano: .015, coast: .16 };
   const random = randomGenerator(92187 ^ (col * 69371) ^ (row * 49123));
   function outsidePreviousMap(px, py) {
     return px >= world.minX && px <= world.maxX && py >= world.minY && py <= world.maxY && !insideOldField(px, py);
@@ -342,7 +361,8 @@ function expandedTile(col, row) {
     const px = x + random() * expansionTileSize;
     const py = y + random() * expansionTileSize;
     if (!outsidePreviousMap(px, py) || trailGap(px, py) < 31) continue;
-    if (habitatAt(px, py) === "slate" && random() < 0.48) continue;
+    const cover = herbCover[habitatAt(px, py)];
+    if ((cover !== undefined && random() >= cover) || inLake(px, py)) continue;
     tile.grass.push({ x: px, y: py, height: 4 + random() * 22, tone: random(), phase: random() * 7 });
   }
   terrainTiles.set(key, tile);
@@ -473,6 +493,7 @@ function paintTerrain() {
   fitTerrainContext(g, terrain, surroundings);
   paintHabitat(g, "ground", 54, surroundings);
   polygon(g, lakeOutline, "#60716b", "#85947355", 35);
+  polygon(g, coastOutline, "#486b72", "#81a49b", 32);
 
   const random = randomGenerator(4947);
   for (let i = 0; i < 10000; i++) {
@@ -517,6 +538,7 @@ function paintAtlas() {
   fitTerrainContext(g, atlas, world);
   paintHabitat(g, "map", 45, world);
   polygon(g, lakeOutline, "#446f83", "#95af9e", 14);
+  polygon(g, coastOutline, "#3a687e", "#9dbcae", 16);
   for (const trail of trails) {
     terrainPath(g, trail);
     g.strokeStyle = "#ead6a7aa";
@@ -568,6 +590,7 @@ function clearInput() {
 }
 
 function clearEncounter() {
+  if (beast) removeFaunaHazards(beast);
   beast = null;
   elapsed = 0;
   shake = 0;
@@ -581,6 +604,7 @@ function clearEncounter() {
 
 function startExploration() {
   clearEncounter();
+  faunaHazards.length = 0;
   player = {
     x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
     attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
@@ -615,6 +639,7 @@ function openQuestBoard() {
 function updateQuestBoard() {
   const active = activeQuest();
   questList.hidden = !!active;
+  byId("quest-filter-row").hidden = !!active;
   byId("abandon-quest").hidden = !active;
   byId("board-active").hidden = !active;
   if (active) byId("board-active").textContent = beast.quest.name + "の討伐を受注中です。";
@@ -647,6 +672,7 @@ function createCreature(kind, x, y, angle, wild = false) {
     attackCount: 0, turn: 1, pace: 0, enraged: false,
     legs: { leftLeg: 0, rightLeg: 0 }, fireProgress: 0, fireAfterglow: 0,
   };
+  if (quest.fauna) resetFauna(creature);
   if (kind === "scarlet") creature.flight = { altitude: 0, duration: 1, target: null, origin: null };
   if (kind === "ironjaw") creature.motion = { clip: "Idle", time: 0, sections: ironjawAsset?.sample("Idle", 0) };
   if (kind === "magragan") {
@@ -866,7 +892,7 @@ function nearestBeastSection(beast, target) {
 function battleTarget(reach, swing = false) {
   let nearest = null;
   for (const actor of [beast, ...wildlife]) {
-    if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 ||
+    if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 || actor.faunaState?.buried || actor.faunaState?.altitude > 65 ||
         distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach :
           actor.kind === "magragan" ? magraganAsset.reach : 340) + reach ||
         (swing && actor.phase === "flee")) continue;
@@ -969,7 +995,7 @@ function strikeBeast() {
   const { actor: beast, section: body } = target;
   player.lastHit = player.attackId;
   const exposed = beast.phase === "stuck" || beast.phase === "landing" ||
-    ((beast.kind === "ironjaw" || beast.kind === "magragan") && beast.phase === "recover");
+    ((beast.quest.fauna || beast.kind === "ironjaw" || beast.kind === "magragan") && beast.phase === "recover");
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
   if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
@@ -982,6 +1008,7 @@ function strikeBeast() {
       (beast.kind === "magragan" && body.part === "chest");
     damage = exposed ? (weakPoint ? 33 : 27) : weakPoint ? 21 : 15;
   }
+  if (beast.quest.fauna) damage = faunaGuardDamage(beast, body, damage);
   beast.health = Math.max(0, beast.health - damage);
   if (beast.wild) {
     beast.engaged = true;
@@ -1047,7 +1074,7 @@ function updatePlayer(dt) {
   }
   if (movement && player.attack <= 0 && player.stunned <= 0) {
     if (!guarding) player.angle = movement.angle;
-    const speed = player.guard ? 128 : 223;
+    const speed = (player.guard ? 128 : 223) * (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
     solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
     separateHunter();
     player.moving = true;
@@ -1077,7 +1104,7 @@ function walkBeast(beast, speed, dt) {
 }
 
 function beastBodyRadius(beast) {
-  return beast.quest.size ? 48 * beast.quest.size : 28;
+  return beast.quest.radius ?? (beast.quest.size ? 48 * beast.quest.size : 28);
 }
 
 function steerWalkBeast(beast, target, speed, dt, turnRate = 6) {
@@ -1877,6 +1904,10 @@ function updateBeast(beast, dt) {
   beast.timer -= dt;
   const dist = distance(player, beast);
   if (dist < 365 * (beast.quest.size ?? 1)) beast.seen = true;
+  if (beast.quest.fauna) {
+    updateFaunaBeast(beast, dt, dist);
+    return;
+  }
   if (beast.kind === "ember") {
     beast.fireAfterglow = Math.max(0, beast.fireAfterglow - dt);
     updateEmberjaw(beast, dt, dist);
@@ -2027,8 +2058,9 @@ function wildlifeCell(col, row) {
       if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
       const clearance = quests[kind].size ? 48 * quests[kind].size : 37;
       if (nearbyTrees(x, y, Math.max(94, clearance + 35)).some(tree => distance({ x, y }, tree) < tree.radius + clearance)) continue;
-      actors.push(wildSpawn(kind, { x, y }, random() * tau));
-      break;
+      const actor = wildSpawn(kind, { x, y }, random() * tau);
+      actors.push(actor);
+      return actor;
     }
   }
   const common = habitat => commonHabitats.has(habitat) ? "branch" : null;
@@ -2037,6 +2069,15 @@ function wildlifeCell(col, row) {
   if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
   if ((row < -1 || col >= 4) && random() < 0.035) sample(habitat => ironjawHabitats.has(habitat) ? "ironjaw" : null);
   if (col >= 8 && random() < 0.062) sample(habitat => habitat === "slate" ? "magragan" : null);
+  const faunaRandom = randomGenerator(wildSeed ^ Math.imul(col, 31121981) ^ Math.imul(row, 780001) ^ 84371);
+  if (faunaRandom() < .72) {
+    const leader = sample(habitat => {
+      const roster = faunaByHabitat[habitat];
+      let roll = faunaRandom() * roster.reduce((weight, kind) => weight + faunaRoster[kind].weight, 0);
+      return roster.find(kind => (roll -= faunaRoster[kind].weight) < 0);
+    });
+    if (leader) populateFaunaPack(actors, leader, faunaRandom);
+  }
   wildCells.set(key, actors);
   return actors;
 }
@@ -2068,7 +2109,10 @@ function refreshWildlife() {
         if (outerRing && actor.kind !== "ironjaw" && actor.kind !== "magragan") return;
         const size = actor.quest.size ?? 1;
         if (actor.phase === "down" && fieldTime >= actor.respawnAt && distance(player, actor.home) > 890 + (size - 1) * 365) {
+          const previous = actor;
           actor = wildSpawn(actor.kind, actor.home, actor.homeAngle);
+          actor.pack = previous.pack;
+          actor.leader = previous.leader;
           actors[index] = actor;
         }
         if (distance(player, actor) >= 1550 + (size - 1) * 365) return;
@@ -2112,6 +2156,7 @@ function startWildlife() {
   const column = Math.floor(home.x / wildCellSize);
   const row = Math.floor(home.y / wildCellSize);
   wildlifeCell(column, row).push(wildSpawn("branch", home, 1.5));
+  seedFaunaHabitats();
 }
 
 function updateWildlife(dt) {
@@ -2128,6 +2173,7 @@ function updateWildlife(dt) {
       actor.timer = 0;
       actor.tagged = false;
       if (actor.flight) actor.flight.target = null;
+      if (actor.quest.fauna) resetFauna(actor);
       if (actor.kind === "ironjaw") {
         actor.ironAction = null;
         actor.ironPath = null;
@@ -2148,7 +2194,8 @@ function updateWildlife(dt) {
       else if (!actor.flight?.altitude) actor.phase = "idle";
       continue;
     }
-    const alertRange = actor.quest.size ? 365 * size : actor.kind === "branch" ? 136 : 208;
+    const restingOwl = actor.kind === "owl" && faunaNightfall(fieldTime) < .5;
+    const alertRange = restingOwl ? 111 : actor.quest.alert ?? (actor.quest.size ? 365 * size : actor.kind === "branch" ? 136 : 208);
     if (!shelter && (actor.engaged || dist < alertRange)) {
       if (!actor.engaged) {
         actor.engaged = true;
@@ -2158,6 +2205,11 @@ function updateWildlife(dt) {
       continue;
     }
     if (dist > 1050) continue;
+    if (restingOwl) {
+      actor.phase = "roost";
+      continue;
+    }
+    if (actor.kind === "hyena" && scavengeFauna(actor, dt)) continue;
     actor.roamTimer -= dt;
     if (actor.roamTimer <= 0) {
       const walking = actor.phase !== "roam";
@@ -2181,6 +2233,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
+  if (state === "play") updateFaunaEffects(dt);
   if (state === "play" && activeQuest()) updateBeast(beast, dt);
   if (state === "play") updateWildlife(dt);
   for (const spark of particles) {
@@ -2405,8 +2458,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostegal-down-bite3");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp });
+      const { createHuntScene } = await import("./field3d.js?v=fauna1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall: faunaNightfall });
     }
     fit();
     status.hidden = true;
@@ -2431,7 +2484,7 @@ byId("abandon-quest").addEventListener("click", () => {
   updateQuestBoard();
   announce("依頼を取り消しました");
   updateHud();
-  questList.querySelector("button").focus();
+  (questList.querySelector("button:not([hidden])") ?? questFilter).focus();
 });
 for (const [kind, quest] of Object.entries(quests)) {
   const button = document.createElement("button");
@@ -2439,13 +2492,22 @@ for (const [kind, quest] of Object.entries(quests)) {
   const location = document.createElement("small");
   button.type = "button";
   button.dataset.quest = kind;
+  button.dataset.danger = quest.danger ?? ({ branch: 1, ember: 3, scarlet: 5, ironjaw: 7, magragan: 7 })[kind];
   button.setAttribute("aria-label", quest.name + "の討伐を受注");
   name.textContent = quest.name + "の討伐";
   location.textContent = quest.difficulty ? quest.location + "・" + quest.difficulty : quest.location;
+  if (quest.fauna) location.textContent += "・危険度 " + quest.danger + "・" + quest.element;
   button.append(name, location);
   button.addEventListener("click", () => acceptQuest(kind));
   questList.append(button);
 }
+questFilter.addEventListener("change", () => {
+  const bounds = questFilter.value.split("-").map(Number);
+  for (const button of questList.children) {
+    const danger = Number(button.dataset.danger);
+    button.hidden = danger < bounds[0] || danger > (bounds[1] ?? bounds[0]);
+  }
+});
 byId("explore").addEventListener("click", () => {
   if (state === "won") resumeField();
 });

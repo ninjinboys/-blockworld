@@ -101,7 +101,9 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
 .secondary { margin-top: 9px; background: transparent; border: 1px solid transparent; padding: 9px 16px; font-size: 14px; color: #e9d5a9; }
 .board-card { width: min(490px, 100%); padding: clamp(14px, 4vh, 30px) clamp(12px, 5vw, 26px) 16px; }
 .board-card h2 { font-size: clamp(24px, 5vw, 34px); }
-.quest-list { display: grid; gap: 8px; margin: 16px 0 8px; }
+.quest-filter { display: flex; gap: .8em; align-items: center; margin-top: 12px; }
+.quest-filter select { color: #f8edcd; background: #222c21; border: 1px solid #a68a5b; border-radius: 4px; padding: 6px 10px; font: inherit; }
+.quest-list { display: grid; gap: 8px; margin: 12px 0 8px; max-height: min(48vh, 460px); overflow: auto; overscroll-behavior: contain; padding: 2px; }
 .quest-list button { width: 100%; text-align: left; padding: 9px 13px; border: 1px solid #a68a5b; background: #2a3123; }
 .quest-list button:hover { background: #3b4633; }
 .quest-list button:disabled, .board-card > button:disabled { cursor: wait; opacity: .5; }

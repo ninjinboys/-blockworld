@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=grand-hunter-title1">
+  <link rel="stylesheet" href="style.css?v=fauna1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
-  <script src="game.js?v=ostegal-down-bite3" defer></script>
+  <script src="fauna-data.js?v=fauna1" defer></script>
+  <script src="fauna-combat.js?v=fauna1" defer></script>
+  <script src="game.js?v=fauna1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -81,6 +83,15 @@
       <div class="modal-card board-card">
         <h2 id="board-title">狩猟依頼板</h2>
         <p id="board-active" hidden></p>
+        <label id="quest-filter-row" class="quest-filter">危険度
+          <select id="quest-filter">
+            <option value="1-10">すべて</option>
+            <option value="1-2">1〜2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5-10">5以上</option>
+          </select>
+        </label>
         <div id="quest-list" class="quest-list"></div>
         <div id="board-status" class="board-status" role="status" hidden></div>
         <button id="abandon-quest" type="button" class="secondary" hidden>受注した依頼を取り消す</button>
