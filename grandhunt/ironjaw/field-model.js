@@ -1,5 +1,6 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
+import { cloneRig } from "../skinned-rig.js?v=1";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -73,26 +74,6 @@ function sampleSections(model, clips, size) {
     });
   }
   return { sample, reach };
-}
-
-function cloneRig(source) {
-  const copy = source.clone(true);
-  const nodes = new Map();
-  function pair(original, clone) {
-    nodes.set(original, clone);
-    original.children.forEach((child, index) => pair(child, clone.children[index]));
-  }
-  pair(source, copy);
-  for (const [original, clone] of nodes) {
-    if (!original.isSkinnedMesh) continue;
-    const skeleton = original.skeleton.clone();
-    skeleton.bones = original.skeleton.bones.map(bone => nodes.get(bone));
-    clone.bind(skeleton, original.bindMatrix);
-    clone.frustumCulled = false;
-    clone.castShadow = original.geometry.index.count > 3000;
-    clone.receiveShadow = true;
-  }
-  return copy;
 }
 
 function buildRig(parent, source, clips, size) {

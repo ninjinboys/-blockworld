@@ -36,6 +36,9 @@ const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
 const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
+const ironjawStats = { maxHealth: 560, damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] } };
+const magraganPower = .9;
+const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.round(value * magraganPower));
 const quests = {
   branch: {
     name: "森角獣 セルバン", location: "風渡りの平原・深緑の森", maxHealth: 170,
@@ -63,12 +66,18 @@ const quests = {
     advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
-    name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", maxHealth: 560,
+    name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
-    damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] },
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
     advice: "頭を引いたら噛みつきを横へ回避。\n尻尾を引いたら後方から離れ、攻撃後の隙を狙えます。",
+  },
+  magragan: {
+    name: "爆震竜 マグラガン", location: "東の灰石原", difficulty: "高難度",
+    maxHealth: Math.round(ironjawStats.maxHealth * magraganPower), size: 1.68, impactRadius: 156,
+    damage: { bite: magraganDamage("bite"), wing: magraganDamage("tail"), blast: magraganDamage("rush") },
+    reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
+    advice: "翼を持ち上げたら、地面の印から離れる。\n爆発をかわしたら、着地の隙に胸や脚を狙えます。",
   },
 };
 const questList = byId("quest-list");
@@ -78,6 +87,9 @@ let scene = null;
 let ironjawAsset;
 let ironjawLoad;
 let ironjawRetryAt = 0;
+let magraganAsset;
+let magraganLoad;
+let magraganRetryAt = 0;
 let loading = false;
 let accepting = false;
 const keys = new Set();
@@ -144,6 +156,7 @@ quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
 quests.ember.retreat = { x: -2600, y: pathY(-2600) };
 quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
+quests.magragan.spawn = [9430, pathY(9430) + 61, Math.PI];
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
@@ -619,7 +632,7 @@ function questSpawn(quest) {
     if (nearbyTrees(point.x, point.y, Math.max(140, clearance + 35)).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
     candidates.push(point);
   }
-  const separated = candidates.filter(point => !wildlifeNear(point, 180));
+  const separated = candidates.filter(point => !wildlifeNear(point, quest === quests.magragan ? 520 : 180));
   const pool = separated.length ? separated : candidates;
   return pool[Math.floor(Math.random() * pool.length)] ?? { x, y };
 }
@@ -635,6 +648,10 @@ function createCreature(kind, x, y, angle, wild = false) {
   };
   if (kind === "scarlet") creature.flight = { altitude: 0, duration: 1, target: null, origin: null };
   if (kind === "ironjaw") creature.motion = { clip: "Idle", time: 0, sections: ironjawAsset?.sample("Idle", 0) };
+  if (kind === "magragan") {
+    creature.motion = { clip: "Idle", time: 0, sections: magraganAsset?.sample("Idle", 0).sections };
+    creature.flight = { altitude: 0, extra: 0, target: null, origin: null, settling: false };
+  }
   return creature;
 }
 
@@ -646,6 +663,20 @@ function prepareIronjaw() {
     return asset;
   }).finally(() => { ironjawLoad = null; });
   return ironjawLoad;
+}
+
+function prepareMagragan() {
+  if (magraganAsset) return Promise.resolve(magraganAsset);
+  magraganLoad ??= scene.prepareMagragan(quests.magragan.size).then(asset => {
+    const { wing } = asset.sample("WingSlam", asset.durations.WingSlam * .54);
+    const lowest = Math.min(...wing.map(([, , y]) => y));
+    const contacts = wing.filter(([, , y]) => y <= lowest + 61);
+    const average = axis => contacts.reduce((sum, point) => sum + point[axis], 0) / contacts.length;
+    asset.wingfall = { forward: average(0), side: average(1), radius: 112 };
+    magraganAsset = asset;
+    return asset;
+  }).finally(() => { magraganLoad = null; });
+  return magraganLoad;
 }
 
 async function acceptQuest(kind) {
@@ -661,6 +692,7 @@ async function acceptQuest(kind) {
   try {
     if (kind === "scarlet") await scene.prepareScarlet();
     if (kind === "ironjaw") await prepareIronjaw();
+    if (kind === "magragan") await prepareMagragan();
     clearEncounter();
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
@@ -834,7 +866,8 @@ function battleTarget(reach, swing = false) {
   let nearest = null;
   for (const actor of [beast, ...wildlife]) {
     if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 ||
-        distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach : 340) + reach ||
+        distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach :
+          actor.kind === "magragan" ? magraganAsset.reach : 340) + reach ||
         (swing && actor.phase === "flee")) continue;
     const section = nearestBeastSection(actor, player);
     if (section.gap >= reach || (nearest && section.gap >= nearest.section.gap)) continue;
@@ -934,7 +967,8 @@ function strikeBeast() {
   if (!target) return;
   const { actor: beast, section: body } = target;
   player.lastHit = player.attackId;
-  const exposed = beast.phase === "stuck" || beast.phase === "landing" || (beast.kind === "ironjaw" && beast.phase === "recover");
+  const exposed = beast.phase === "stuck" || beast.phase === "landing" ||
+    ((beast.kind === "ironjaw" || beast.kind === "magragan") && beast.phase === "recover");
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
   if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
@@ -942,8 +976,9 @@ function strikeBeast() {
     damage = exposed ? (body.part === "head" || body.part === "wing" ? 35 : 28) :
       body.part === "head" || body.part === "leg" ? 21 : 15;
   }
-  if (beast.kind === "ironjaw") {
-    const weakPoint = body.part === "head" || body.part === "jaw" || body.part === "leg";
+  if (beast.kind === "ironjaw" || beast.kind === "magragan") {
+    const weakPoint = body.part === "head" || body.part === "jaw" || body.part === "leg" ||
+      (beast.kind === "magragan" && body.part === "chest");
     damage = exposed ? (weakPoint ? 33 : 27) : weakPoint ? 21 : 15;
   }
   beast.health = Math.max(0, beast.health - damage);
@@ -968,6 +1003,10 @@ function strikeBeast() {
     }
     beast.phase = "down";
     if (beast.flight) beast.flight.altitude = 0;
+    if (beast.kind === "magragan") {
+      beast.magmaZone = null;
+      setMagraganMotion(beast, "Idle", 0);
+    }
     if (beast.wild) {
       beast.respawnAt = fieldTime + (beast.kind === "branch" ? 95 : 270);
       announce("野生の" + beast.quest.name + "を討伐しました");
@@ -1019,14 +1058,17 @@ function aimBeast(beast, target, rate, dt) {
 }
 
 function walkBeast(beast, speed, dt) {
-  const ironjaw = beast.kind === "ironjaw";
   const { x, y } = beast;
   solidMove(beast, Math.cos(beast.angle) * speed * dt, Math.sin(beast.angle) * speed * dt, beastBodyRadius(beast));
   beast.pace += speed * dt * 0.085;
-  if (ironjaw) {
+  const travel = Math.hypot(beast.x - x, beast.y - y);
+  if (beast.kind === "ironjaw") {
     // Drive the baked gait from distance traveled to match its planted stride.
     const clip = speed >= 105 ? "Run" : "Walk";
-    advanceIronjawMotion(beast, clip, Math.hypot(beast.x - x, beast.y - y) / ironjawAsset.gait[clip], true);
+    advanceIronjawMotion(beast, clip, travel / ironjawAsset.gait[clip], true);
+  } else if (beast.kind === "magragan") {
+    advanceMagraganMotion(beast, travel > .02 ? "Walk" : "Idle",
+      travel > .02 ? travel / magraganAsset.stride : dt, true);
   }
 }
 
@@ -1185,20 +1227,21 @@ function scarletPhase(beast, phase, duration = scarletTiming[phase]) {
   beast.flight.duration = duration;
 }
 
-function scarletLandingPoint(beast, target) {
+function clearLandingPoint(beast, target, clearance = 42, fallback) {
   const clear = point => !inLake(point.x, point.y) &&
-    !nearbyTrees(point.x, point.y, 85).some(tree => distance(point, tree) < tree.radius + 42);
+    !nearbyTrees(point.x, point.y, clearance + 43).some(tree => distance(point, tree) < tree.radius + clearance);
   const point = { x: target.x, y: target.y };
-  constrain(point, 45);
+  constrain(point, clearance + 3);
   if (clear(point)) return point;
   for (const radius of [65, 120, 190, 275, 420, 630]) {
     for (let i = 0; i < 12; i++) {
       const angle = i / 12 * tau;
       const candidate = { x: point.x + Math.cos(angle) * radius, y: point.y + Math.sin(angle) * radius };
-      constrain(candidate, 45);
+      constrain(candidate, clearance + 3);
       if (clear(candidate)) return candidate;
     }
   }
+  if (fallback) return fallback;
   const [x, y] = beast.quest.spawn;
   return { x, y };
 }
@@ -1264,7 +1307,7 @@ function updateScarlet(beast, dt, dist) {
       if (beast.timer <= 0) {
         flight.origin = { x: beast.x, y: beast.y };
         const angle = direction(beast, player);
-        flight.target = scarletLandingPoint(beast, { x: player.x - 27 * Math.cos(angle), y: player.y - 27 * Math.sin(angle) });
+        flight.target = clearLandingPoint(beast, { x: player.x - 27 * Math.cos(angle), y: player.y - 27 * Math.sin(angle) });
         flight.altitude = height;
         scarletPhase(beast, "diveAim");
         note(214, 0.7, "triangle", 0.16, 0, 68);
@@ -1351,7 +1394,7 @@ function ironjawRushZone(asset, speed) {
   return { start, end, halfWidth };
 }
 
-function ironjawContact(beast, from, to, attackName) {
+function sweptBeastContact(beast, from, to, parts, damage) {
   if (beast.tagged) return;
   const cos = Math.cos(beast.angle);
   const sin = Math.sin(beast.angle);
@@ -1359,10 +1402,9 @@ function ironjawContact(beast, from, to, attackName) {
   const dy = player.y - beast.y;
   const forward = dx * cos + dy * sin;
   const across = -dx * sin + dy * cos;
-  const tail = attackName === "tail";
   for (let index = 0; index < from.length; index++) {
     const [x, radius, z, part] = from[index];
-    if (tail ? part !== "tail" : part !== "head" && part !== "jaw") continue;
+    if (!parts.includes(part)) continue;
     const along = to[index][0] - x;
     const side = to[index][2] - z;
     const segment = along * along + side * side;
@@ -1371,9 +1413,14 @@ function ironjawContact(beast, from, to, attackName) {
     const localZ = z + side * fraction;
     if (Math.hypot(forward - localX, across - localZ) > radius + 13) continue;
     const contact = { x: beast.x + cos * localX - sin * localZ, y: beast.y + sin * localX + cos * localZ };
-    hurtPlayer(beast, beast.quest.damage[attackName][Number(beast.enraged)], contact);
+    hurtPlayer(beast, damage, contact);
     break;
   }
+}
+
+function ironjawContact(beast, from, to, attackName) {
+  sweptBeastContact(beast, from, to, attackName === "tail" ? ["tail"] : ["head", "jaw"],
+    beast.quest.damage[attackName][Number(beast.enraged)]);
 }
 
 function playIronjawAction(beast, dt, dist) {
@@ -1569,6 +1616,238 @@ function updateIronjaw(beast, dt, dist) {
   }
 }
 
+const magraganAirClips = new Set(["Takeoff", "Fly", "Land"]);
+const magraganGroundMoves = {
+  roar: { clip: "Roar", phase: "roar", impact: .36 },
+  bite: { clip: "Bite", phase: "biteWindup", impact: .44 },
+  wing: { clip: "WingSlam", phase: "magmaWingWindup", impact: .54 },
+};
+const magraganLift = 122;
+const magraganTouchdown = .53;
+
+function setMagraganMotion(beast, clip, time) {
+  const { sections, lift } = magraganAsset.sample(clip, time);
+  Object.assign(beast.motion, { clip, time, sections });
+  const { flight } = beast;
+  if (magraganAirClips.has(clip)) {
+    flight.altitude = Math.max(0, flight.extra + lift);
+  } else {
+    flight.altitude = flight.extra = 0;
+    flight.settling = false;
+  }
+}
+
+function advanceMagraganMotion(beast, clip, delta, loop = false) {
+  const elapsed = (beast.motion.clip === clip ? beast.motion.time : 0) + delta;
+  const duration = magraganAsset.durations[clip];
+  setMagraganMotion(beast, clip, loop ? elapsed % duration : Math.min(elapsed, duration));
+  return beast.motion.time / duration;
+}
+
+function magraganWingMark(beast) {
+  const { forward, side, radius } = magraganAsset.wingfall;
+  const cos = Math.cos(beast.angle), sin = Math.sin(beast.angle);
+  return { x: beast.x + cos * forward - sin * side, y: beast.y + sin * forward + cos * side, radius };
+}
+
+function beginMagraganMove(beast, name) {
+  const move = magraganGroundMoves[name];
+  beast.magmaMove = name;
+  beast.phase = move.phase;
+  beast.tagged = false;
+  setMagraganMotion(beast, move.clip, 0);
+  if (name === "wing") beast.magmaZone = magraganWingMark(beast);
+  note(name === "roar" ? 72 : 101, .45, "triangle", .13, 0, 42);
+}
+
+function magraganImpact(beast, zone, kind, dist) {
+  beast.magmaZone = null;
+  const blast = kind === "blast";
+  beast.magmaFlash = { ...zone, at: fieldTime, until: fieldTime + (blast ? .51 : .31) };
+  if (distance(player, zone) <= zone.radius) hurtPlayer(beast, beast.quest.damage[kind][Number(beast.enraged)], zone);
+  burst(zone.x, zone.y, blast ? 36 : 24, "#f47a39", blast ? 267 : 178);
+  burst(zone.x, zone.y, 19, "#ffd178", 153);
+  shake = Math.max(shake, (blast ? .48 : .29) * Math.max(0, 1 - dist / 790));
+  note(blast ? 55 : 76, .54, "triangle", .15, 0, 30);
+}
+
+function playMagraganMove(beast, dt, dist) {
+  const name = beast.magmaMove;
+  const { clip, impact } = magraganGroundMoves[name];
+  const duration = magraganAsset.durations[clip];
+  const before = beast.motion.time / duration;
+  if (before < (name === "wing" ? .22 : .27)) {
+    if (name === "wing") {
+      const { forward, side } = magraganAsset.wingfall;
+      const angle = direction(beast, player) - Math.atan2(side, forward);
+      aimBeast(beast, { x: beast.x + Math.cos(angle), y: beast.y + Math.sin(angle) }, 2.35, dt);
+      beast.magmaZone = magraganWingMark(beast);
+    } else {
+      aimBeast(beast, player, name === "bite" ? 3.0 : 1.8, dt);
+    }
+  }
+  const progress = advanceMagraganMotion(beast, clip, dt * (beast.enraged && name !== "roar" ? 1.11 : 1));
+  if (before < impact && progress >= impact) {
+    if (name === "roar") {
+      burst(beast.x, beast.y, 19, "#e39a58", 140);
+      shake = Math.max(shake, .23 * Math.max(0, 1 - dist / 770));
+      note(63, .95, "sawtooth", .10, .04, 33);
+    } else if (name === "wing") {
+      beast.phase = "magmaWing";
+      magraganImpact(beast, beast.magmaZone, "wing", dist);
+    } else {
+      beast.phase = "bite";
+      note(94, .23, "triangle", .12, 0, 41);
+    }
+  }
+  if (name === "bite" && progress >= impact && before < .535) {
+    const from = magraganAsset.sample(clip, Math.max(impact, before) * duration).sections;
+    const to = magraganAsset.sample(clip, Math.min(.535, progress) * duration).sections;
+    sweptBeastContact(beast, from, to, ["head", "jaw"], beast.quest.damage.bite[Number(beast.enraged)]);
+  }
+  if (name !== "roar" && progress >= .69) beast.phase = "recover";
+  if (progress >= 1) {
+    beast.magmaMove = null;
+    beast.phase = "recover";
+    beast.timer = name === "roar" ? .3 : .38;
+  }
+}
+
+function beginMagraganFlight(beast) {
+  beast.phase = "takeoff";
+  beast.tagged = false;
+  Object.assign(beast.flight, { extra: 0, target: null, origin: null });
+  setMagraganMotion(beast, "Takeoff", 0);
+  burst(beast.x, beast.y, 18, "#b6a08a", 110);
+  note(88, .53, "sawtooth", .072, 0, 43);
+}
+
+function updateMagragan(beast, dt, dist) {
+  const { flight } = beast;
+  if (beast.magmaMove) {
+    playMagraganMove(beast, dt, dist);
+    return;
+  }
+  switch (beast.phase) {
+    case "idle":
+      if (dist < 585) beginMagraganMove(beast, "roar");
+      else advanceMagraganMotion(beast, "Idle", dt, true);
+      break;
+    case "approach": {
+      if (!beast.enraged && beast.health <= beast.maxHealth * .43) {
+        beast.enraged = true;
+        announce("マグラガンの装甲が赤熱した！");
+        beginMagraganMove(beast, "roar");
+        break;
+      }
+      const facing = Math.abs(angleDelta(direction(beast, player), beast.angle));
+      const wing = magraganAsset.wingfall;
+      const wingAngle = Math.abs(angleDelta(direction(beast, player) - Math.atan2(wing.side, wing.forward), beast.angle));
+      const wingRange = Math.abs(dist - Math.hypot(wing.forward, wing.side)) < wing.radius * .86;
+      if (dist < 671 && beast.timer <= 0) {
+        const count = beast.attackCount++;
+        if (count % 3 === 2 || dist < 214 || dist > 526) beginMagraganFlight(beast);
+        else if (wingRange && wingAngle < 1.92 && (count % 3 === 1 || facing > .80)) beginMagraganMove(beast, "wing");
+        else if (facing < 1.03 && dist < 469) beginMagraganMove(beast, "bite");
+        else beginMagraganFlight(beast);
+        break;
+      }
+      if (nearestBeastSection(beast, player).gap > 33) steerWalkBeast(beast, player, beast.enraged ? 84 : 71, dt, 2.45);
+      else {
+        aimBeast(beast, player, 2.13, dt);
+        advanceMagraganMotion(beast, "Idle", dt, true);
+      }
+      break;
+    }
+    case "takeoff": {
+      const duration = magraganAsset.durations.Takeoff;
+      const seconds = Math.min(duration, beast.motion.time + dt);
+      const progress = seconds / duration;
+      flight.extra = magraganLift * smoothProgress((progress - .56) / .44);
+      setMagraganMotion(beast, "Takeoff", seconds);
+      if (progress >= 1) {
+        beast.phase = "airborne";
+        beast.timer = beast.enraged ? 1.32 : 1.7;
+        setMagraganMotion(beast, "Fly", 0);
+      }
+      break;
+    }
+    case "airborne": {
+      const turn = direction(player, beast) + (beast.attackCount % 2 ? .85 : -.85);
+      aimBeast(beast, { x: player.x + Math.cos(turn) * 334, y: player.y + Math.sin(turn) * 334 }, 2.2, dt);
+      const speed = beast.enraged ? 211 : 191;
+      beast.x += speed * Math.cos(beast.angle) * dt;
+      beast.y += speed * Math.sin(beast.angle) * dt;
+      constrain(beast, beastBodyRadius(beast));
+      advanceMagraganMotion(beast, "Fly", dt, true);
+      if (beast.timer <= 0) {
+        flight.origin = { x: beast.x, y: beast.y };
+        flight.target = clearLandingPoint(beast, player, beastBodyRadius(beast), beast.home);
+        beast.magmaZone = { ...flight.target, radius: beast.quest.impactRadius };
+        beast.phase = "magmaAim";
+        beast.timer = beast.enraged ? 1.12 : 1.28;
+        note(198, .75, "triangle", .13, 0, 65);
+      }
+      break;
+    }
+    case "magmaAim":
+      aimBeast(beast, flight.target, 3.4, dt);
+      advanceMagraganMotion(beast, "Fly", dt, true);
+      if (beast.timer <= 0) {
+        beast.angle = direction(beast, flight.target);
+        beast.phase = "magmaDive";
+        setMagraganMotion(beast, "Land", 0);
+      }
+      break;
+    case "magmaDive": {
+      const duration = magraganAsset.durations.Land;
+      const seconds = Math.min(duration, beast.motion.time + dt);
+      const travel = smoothProgress(seconds / (duration * magraganTouchdown));
+      beast.x = flight.origin.x + (flight.target.x - flight.origin.x) * travel;
+      beast.y = flight.origin.y + (flight.target.y - flight.origin.y) * travel;
+      flight.extra = magraganLift * (1 - travel);
+      setMagraganMotion(beast, "Land", seconds);
+      if (travel >= 1) {
+        magraganImpact(beast, beast.magmaZone, "blast", dist);
+        flight.target = flight.origin = null;
+        beast.phase = "landing";
+      }
+      break;
+    }
+    case "landing":
+      if (advanceMagraganMotion(beast, "Land", dt) >= 1) {
+        beast.phase = "recover";
+        beast.timer = beast.enraged ? .49 : .78;
+      }
+      break;
+    case "recover":
+      advanceMagraganMotion(beast, "Idle", dt, true);
+      if (beast.timer <= 0) {
+        beast.phase = "approach";
+        beast.timer = .42;
+      }
+      break;
+  }
+}
+
+function stopMagraganPursuit(beast) {
+  const { flight } = beast;
+  beast.magmaMove = beast.magmaZone = null;
+  flight.target = flight.origin = null;
+  if (flight.altitude > 20 && beast.motion.clip !== "Land") {
+    flight.extra = flight.altitude - magraganAsset.sample("Land", 0).lift;
+    setMagraganMotion(beast, "Land", 0);
+  }
+  flight.settling = beast.motion.clip === "Land";
+  if (!flight.settling) setMagraganMotion(beast, "Idle", 0);
+}
+
+function settleMagragan(beast, dt) {
+  const { flight } = beast;
+  flight.extra *= Math.exp(-dt * 4.1);
+  if (advanceMagraganMotion(beast, "Land", dt) >= 1) setMagraganMotion(beast, "Idle", 0);
+}
+
 function updateBeast(beast, dt) {
   beast.hit = Math.max(0, beast.hit - dt);
   beast.timer -= dt;
@@ -1585,6 +1864,10 @@ function updateBeast(beast, dt) {
   }
   if (beast.kind === "ironjaw") {
     updateIronjaw(beast, dt, dist);
+    return;
+  }
+  if (beast.kind === "magragan") {
+    updateMagragan(beast, dt, dist);
     return;
   }
   switch (beast.phase) {
@@ -1718,7 +2001,7 @@ function wildlifeCell(col, row) {
       const kind = selectKind(habitatAt(x, y));
       if (!kind || distance({ x, y }, camp.board) < 410 || inLake(x, y)) continue;
       if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
-      const clearance = kind === "ironjaw" ? 48 * quests.ironjaw.size : 37;
+      const clearance = quests[kind].size ? 48 * quests[kind].size : 37;
       if (nearbyTrees(x, y, Math.max(94, clearance + 35)).some(tree => distance({ x, y }, tree) < tree.radius + clearance)) continue;
       actors.push(wildSpawn(kind, { x, y }, random() * tau));
       break;
@@ -1729,6 +2012,7 @@ function wildlifeCell(col, row) {
   if (random() < 0.24) sample(common);
   if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
   if ((row < -1 || col >= 4) && random() < 0.035) sample(habitat => ironjawHabitats.has(habitat) ? "ironjaw" : null);
+  if (col >= 8 && random() < 0.062) sample(habitat => habitat === "slate" ? "magragan" : null);
   wildCells.set(key, actors);
   return actors;
 }
@@ -1757,7 +2041,7 @@ function refreshWildlife() {
       if (outerRing && y >= -1 && x < 4) continue;
       const actors = wildlifeCell(x, y);
       actors.forEach((actor, index) => {
-        if (outerRing && actor.kind !== "ironjaw") return;
+        if (outerRing && actor.kind !== "ironjaw" && actor.kind !== "magragan") return;
         const size = actor.quest.size ?? 1;
         if (actor.phase === "down" && fieldTime >= actor.respawnAt && distance(player, actor.home) > 890 + (size - 1) * 365) {
           actor = wildSpawn(actor.kind, actor.home, actor.homeAngle);
@@ -1775,6 +2059,18 @@ function refreshWildlife() {
             return;
           }
           setIronjawMotion(actor, "Idle", 0);
+        }
+        if (actor.kind === "magragan" && !actor.motion.sections) {
+          if (!magraganAsset) {
+            if (!magraganLoad && fieldTime >= magraganRetryAt) {
+              prepareMagragan().catch(error => {
+                magraganRetryAt = fieldTime + 20;
+                console.warn("Grand Hunt Magragan:", error);
+              });
+            }
+            return;
+          }
+          setMagraganMotion(actor, "Idle", 0);
         }
         nearby.push(actor);
       });
@@ -1814,14 +2110,19 @@ function updateWildlife(dt) {
         actor.ironPressure = 0;
         actor.ironFlankCooldown = 0;
       }
+      if (actor.kind === "magragan") stopMagraganPursuit(actor);
     }
     if (actor.phase === "returning") {
+      if (actor.flight?.settling) {
+        settleMagragan(actor, dt);
+        continue;
+      }
       if (actor.flight) actor.flight.altitude = Math.max(0, actor.flight.altitude - 250 * dt);
-      if (distance(actor, actor.home) > 48) steerWalkBeast(actor, actor.home, actor.kind === "ironjaw" ? 57 : 101, dt);
+      if (distance(actor, actor.home) > 48) steerWalkBeast(actor, actor.home, actor.quest.size ? 57 : 101, dt);
       else if (!actor.flight?.altitude) actor.phase = "idle";
       continue;
     }
-    const alertRange = actor.kind === "ironjaw" ? 365 * size : actor.kind === "branch" ? 136 : 208;
+    const alertRange = actor.quest.size ? 365 * size : actor.kind === "branch" ? 136 : 208;
     if (!shelter && (actor.engaged || dist < alertRange)) {
       if (!actor.engaged) {
         actor.engaged = true;
@@ -1844,6 +2145,7 @@ function updateWildlife(dt) {
     }
     if (actor.phase === "roam") steerWalkBeast(actor, actor.roamTarget, actor.kind === "branch" ? 33 : 44, dt);
     else if (actor.kind === "ironjaw") advanceIronjawMotion(actor, actor.enraged ? "Idle" : "Search", dt, true);
+    else if (actor.kind === "magragan") advanceMagraganMotion(actor, "Idle", dt, true);
   }
 }
 
@@ -1877,10 +2179,19 @@ const phaseLabels = {
   takeoff: "離陸", airborne: "飛行中", diveAim: "急降下の予兆", dive: "急降下", landing: "着地直後",
   ironTailWindup: "尾払いの予兆", ironTail: "尾払い", ironRushWindup: "突進の予兆", ironRush: "突進",
   ironFlank: "回り込み", ironFace: "振り向き",
+  magmaWingWindup: "翼の叩きつけの予兆", magmaWing: "翼の叩きつけ",
+  magmaAim: "着地爆発の予兆", magmaDive: "急降下",
 };
 
-function huntHint() {
+function huntHint(target) {
   if (bannerTime > 0) return banner;
+  if (target?.kind === "magragan") {
+    if (target.phase === "magmaAim" || target.phase === "magmaDive") return "赤い円の外に出て着地の爆発を避ける";
+    if (target.phase === "magmaWingWindup") return "翼が叩きつけられる場所から離れる";
+    if (target.phase === "landing" || target.phase === "recover") return "動きが止まった隙に胸や脚を狙う";
+    if (target.phase === "biteWindup") return "頭を引いたら横に回避する";
+    return "翼の予備動作を見て、攻撃後の隙を狙う";
+  }
   if (!activeQuest()) return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
   if (beast.kind === "ironjaw") {
@@ -1929,10 +2240,10 @@ function updateHud() {
     byId("beast-health").style.transform = "scaleX(" + target.health / target.maxHealth + ")";
     const phase = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
       phaseLabels[target.phase] || "";
-    byId("beast-status").textContent = target.kind === "ironjaw" && target.enraged ?
-      ["怒り", phase].filter(Boolean).join(" · ") : phase;
+    const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : "";
+    byId("beast-status").textContent = rage && target.enraged ? [rage, phase].filter(Boolean).join(" · ") : phase;
   }
-  const hint = huntHint();
+  const hint = huntHint(beast?.kind === "magragan" && activeQuest() && beast.seen ? beast : target);
   if (hint !== lastHint) {
     byId("hint").textContent = hint;
     lastHint = hint;
@@ -2091,7 +2402,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostegal-size3");
+      const { createHuntScene } = await import("./field3d.js?v=magragan-hunt1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
     }
     fit();

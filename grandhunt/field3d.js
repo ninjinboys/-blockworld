@@ -94,7 +94,7 @@ function beastEffects(scene, fire) {
     mark.renderOrder = 2;
     diveZone.add(mark);
   }
-  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill };
+  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill, diveRim };
 }
 
 function groundEffects(scene) {
@@ -288,6 +288,14 @@ function updateBeastShadow(shadow, beast) {
   const isScarlet = beast.kind === "scarlet";
   const isIronjaw = beast.kind === "ironjaw";
   const size = beast.quest.size ?? 1;
+  if (beast.kind === "magragan") {
+    const airborne = THREE.MathUtils.smoothstep(beast.flight.altitude, 12, 225);
+    const offset = 31 * size;
+    shadow.scale.set(455 * size, 1, (162 + 145 * airborne) * size);
+    shadow.position.set(beast.x - offset * Math.cos(beast.angle), .2, beast.y - offset * Math.sin(beast.angle));
+    shadow.rotation.y = -beast.angle;
+    return;
+  }
   const shadowOffset = (isScarlet ? 61 : isEmber ? 75 : isIronjaw ? 45 : 37) * size;
   shadow.visible = !isScarlet || beast.flight.altitude < 48;
   shadow.scale.set((isScarlet ? 397 : isEmber ? 425 : isIronjaw ? 485 : 267) * size, 1,
@@ -421,6 +429,20 @@ function updateBeastEffects(marks, beast, fieldTime) {
     marks.fireCone.rotation.y = -beast.angle;
     marks.fireCone.material.opacity = 0.27 + Math.sin(fieldTime * 21) * 0.09;
   }
+  if (beast.kind === "magragan") {
+    const flash = !beast.magmaZone && beast.magmaFlash?.until > fieldTime ? beast.magmaFlash : null;
+    const zone = beast.magmaZone ?? flash;
+    marks.diveZone.visible = !!zone;
+    if (zone) {
+      const progress = flash ? (fieldTime - flash.at) / (flash.until - flash.at) : 0;
+      const radius = zone.radius * (flash ? .33 + .67 * progress : 1);
+      marks.diveZone.position.set(zone.x, 0, zone.y);
+      marks.diveZone.scale.set(radius, 1, radius);
+      marks.diveFill.opacity = flash ? .38 * (1 - progress) : .33 + .075 * Math.sin(fieldTime * 23);
+      marks.diveRim.opacity = flash ? .95 * (1 - progress) : .93;
+    }
+    return;
+  }
   marks.diveZone.visible = (phase === "diveAim" || phase === "dive") && !!beast.flight?.target;
   if (marks.diveZone.visible) {
     const { x, y } = beast.flight.target;
@@ -429,6 +451,8 @@ function updateBeastEffects(marks, beast, fieldTime) {
     marks.diveFill.opacity = 0.24 + Math.sin(fieldTime * 20) * 0.065;
   }
 }
+
+const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan";
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint, terrainAt) {
   marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
@@ -504,6 +528,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     };
     if (kind === "ironjaw") {
       entry.warnings.warningMaterial.color.setHex(0xb68bf0);
+    } else if (kind === "magragan") {
+      entry.warnings.diveFill.color.setHex(0xd73e24);
+      entry.warnings.diveRim.color.setHex(0xff8b49);
     }
     modelPool.push(entry);
     return entry;
@@ -625,7 +652,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const cos = Math.cos(camera.yaw);
     const sin = Math.sin(camera.yaw);
     let aerialFraming = 0;
-    let ironjawFraming = 0;
+    let giantFraming = 0;
     const portrait = cam.aspect < 0.8;
     const extraSize = (beast?.quest.size ?? 1) - 1;
     if (beast?.flight?.altitude > 14) {
@@ -634,17 +661,18 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       const { smoothstep } = THREE.MathUtils;
       aerialFraming = smoothstep(beast.flight.altitude, 14, 158) *
         (1 - smoothstep(Math.hypot(x,z), 440, 1000)) * smoothstep(x*cos+z*sin, -100, 50);
-    } else if (beast?.kind === "ironjaw") {
+    }
+    if (isGiant(beast)) {
       const x = beast.x - player.x;
       const z = beast.y - player.y;
       const dist = Math.hypot(x, z);
       const { smoothstep } = THREE.MathUtils;
       const size = beast.quest.size;
-      ironjawFraming = (1 - smoothstep(dist, 250 * size, 670 * size)) *
-        smoothstep((x * cos + z * sin) / Math.max(1, dist), -.05, .68);
+      giantFraming = (1 - smoothstep(dist, 250 * size, 670 * size)) *
+        smoothstep((x * cos + z * sin) / Math.max(1, dist), -.05, .68) * (1 - .55 * aerialFraming);
     }
     const boom = (portrait ? 278 : 242) + 112 * aerialFraming +
-      (65 + (portrait ? 405 : 270) * extraSize) * ironjawFraming;
+      (65 + (portrait ? 405 : 270) * extraSize) * giantFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const ground = terrainAt(player.x, player.y);
@@ -657,7 +685,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const clearance = treeClearance(cameraPivot, cameraTarget, trees);
     cameraTarget.lerp(cameraPivot, 1 - clearance);
     const lead = portrait ? 77 : 97;
-    const giantLift = (50 + (portrait ? 95 : 65) * extraSize) * ironjawFraming * clearance;
+    const giantLift = (50 + (portrait ? 95 : 65) * extraSize) * giantFraming * clearance;
     lookAt.set(player.x + cos * lead, ground + 48 + 83 * aerialFraming +
       giantLift, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
@@ -683,7 +711,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     }
     if (beast && (!beast.seen || beast.phase === "flee")) {
       const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude :
-        beast.kind === "ember" ? 241 : beast.kind === "ironjaw" ? 218 * beast.quest.size : 126;
+        beast.kind === "ember" ? 241 : isGiant(beast) ? 218 * beast.quest.size + (beast.flight?.altitude ?? 0) : 126;
       const projected = project(beast.x, terrainAt(beast.x,beast.y)+markerHeight, beast.y);
       if (projected.visible) {
         const x = Math.max(22, Math.min(width - 22, projected.x));
@@ -723,9 +751,15 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostegal-size3");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=magragan-hunt1");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
+      return asset;
+    },
+    async prepareMagragan(size) {
+      const { loadMagragan } = await import("./magragan/field-model.js?v=magragan-hunt1");
+      const asset = await loadMagragan(size);
+      builders.magragan = asset.build;
       return asset;
     },
     resize,
@@ -748,7 +782,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         if (!selected.has(entry.owner)) entry.owner = null;
       }
       const airBeast = local.find(actor => actor.flight?.altitude > 14);
-      const cameraBeast = airBeast ?? local.find(actor => actor.kind === "ironjaw" && actor.phase !== "down");
+      const cameraBeast = airBeast ?? local.find(actor => isGiant(actor) && actor.phase !== "down");
       positionCamera(player, cameraBeast, camera, shake, dt);
       updateHunter(hunter, shade.hunter, player, fieldTime);
       groundActor(hunter.root,player,18);
@@ -761,9 +795,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         entry.layer.visible = true;
         if (actor.kind === "scarlet") poseScarlet(entry.animation, actor, fieldTime);
         else if (actor.kind === "ember") poseEmberjaw(entry.rig, actor, fieldTime, dt);
-        else if (actor.kind === "ironjaw") entry.rig.pose(actor, fieldTime, dt);
+        else if (isGiant(actor)) entry.rig.pose(actor, fieldTime, dt);
         else poseBranchBeast(entry.rig, actor, fieldTime);
-        const footprint = actor.kind === "branch" ? 43 : actor.kind === "ironjaw" ? 78 * actor.quest.size : 58;
+        const footprint = actor.kind === "branch" ? 43 : isGiant(actor) ? 78 * actor.quest.size : 58;
         groundActor(entry.rig.root, actor, footprint, actor.flight?.altitude > 35 ? 0 : 1);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
