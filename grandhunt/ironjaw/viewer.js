@@ -20,7 +20,7 @@ async function showModel() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.19;
-  renderer.domElement.setAttribute("aria-label", "回転・拡大できる砕骨竜 オステガル");
+  renderer.domElement.setAttribute("aria-label", "回転・拡大できる砕骨竜 オステルガル");
   stage.append(renderer.domElement);
 
   const scene = new THREE.Scene();

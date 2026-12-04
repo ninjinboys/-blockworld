@@ -67,7 +67,7 @@ const quests = {
     advice: "空中でこちらに向き直ったら横へ移動。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
-    name: "砕骨竜 オステガル", danger: 7, location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
+    name: "砕骨竜 オステルガル", danger: 7, location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
     damage: { ...ironjawStats.damage, downBite: [39, 47] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
@@ -1600,7 +1600,7 @@ function updateIronjaw(beast, dt, dist) {
   const rage = Number(beast.enraged);
   if (beast.phase === "approach" && !beast.enraged && beast.health <= beast.maxHealth * .43) {
     beast.enraged = true;
-    announce("オステガルが闇の力をまとい、装甲の隙間が紫に輝く！");
+    announce("オステルガルが闇の力をまとい、装甲の隙間が紫に輝く！");
     beginIronjawAction(beast, "roar");
     return;
   }
