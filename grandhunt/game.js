@@ -45,7 +45,7 @@ const quests = {
     spawn: [742, 607, 2.25],
     sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
     reward: "枝角 ×1・厚い毛皮 ×2",
-    advice: "突進の予兆が出たら横へ回避。\n森では太い木を盾にできます。",
+    advice: "頭を下げて踏ん張ったら横へ回避。\n森では太い木を盾にできます。",
   },
   ember: {
     name: "焦牙竜 バルカドン", location: "西の大草原", maxHealth: 225,
@@ -63,7 +63,7 @@ const quests = {
       [72,24,0,"neck"],[106,19,0,"head"],[133,12,0,"head"]],
     flightHeight: 176, impactRadius: 88,
     reward: "烈翼竜の翼膜 ×2・黒曜の鉤 ×1",
-    advice: "地面に印が出たら、急降下する前に円の外へ。\n着地直後は頭や翼を狙えます。",
+    advice: "空中でこちらに向き直ったら横へ移動。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
     name: "砕骨竜 オステガル", location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
@@ -77,7 +77,7 @@ const quests = {
     maxHealth: Math.round(ironjawStats.maxHealth * magraganPower), size: 1.68, impactRadius: 156,
     damage: { bite: magraganDamage("bite"), wing: magraganDamage("tail"), blast: magraganDamage("rush") },
     reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
-    advice: "翼を持ち上げたら、地面の印から離れる。\n爆発をかわしたら、着地の隙に胸や脚を狙えます。",
+    advice: "翼を振り上げたら翼の届く範囲から離れる。\n爆発をかわしたら、着地の隙に胸や脚を狙えます。",
   },
 };
 const questList = byId("quest-list");
@@ -658,7 +658,7 @@ function createCreature(kind, x, y, angle, wild = false) {
 function prepareIronjaw() {
   if (ironjawAsset) return Promise.resolve(ironjawAsset);
   ironjawLoad ??= scene.prepareIronjaw(quests.ironjaw.size).then(asset => {
-    asset.rushZones = ironjawRushSpeeds.map(speed => ironjawRushZone(asset, speed));
+    asset.rushReach = ironjawRushSpeeds.map(speed => ironjawRushReach(asset, speed));
     ironjawAsset = asset;
     return asset;
   }).finally(() => { ironjawLoad = null; });
@@ -1376,22 +1376,17 @@ function endIronjawAction(beast, duration, phase = "approach") {
   beast.timer = duration;
 }
 
-function ironjawRushZone(asset, speed) {
-  let start = Infinity;
-  let end = 0;
-  let halfWidth = 0;
+function ironjawRushReach(asset, speed) {
+  let reach = 0;
   for (let i = 0; i <= 30; i++) {
     const travel = speed * ironjawRushDuration * i / 30;
     const time = (travel / asset.gait.Run) % asset.durations.Run;
-    for (const [forward, radius, side, part] of asset.sample("Run", time)) {
+    for (const [forward, radius, , part] of asset.sample("Run", time)) {
       if (part !== "head" && part !== "jaw") continue;
-      const reach = radius + 13;
-      start = Math.min(start, forward + travel - reach);
-      end = Math.max(end, forward + travel + reach);
-      halfWidth = Math.max(halfWidth, Math.abs(side) + reach);
+      reach = Math.max(reach, forward + travel + (radius + 13));
     }
   }
-  return { start, end, halfWidth };
+  return reach;
 }
 
 function sweptBeastContact(beast, from, to, parts, damage) {
@@ -1549,10 +1544,8 @@ function updateIronjaw(beast, dt, dist) {
           beginIronjawAction(beast, "tail");
           break;
         }
-        const warning = ironjawAsset.rushZones[rage];
-        if (dist >= 226 * size && dist <= warning.end && bearing < .65) {
+        if (dist >= 226 * size && dist <= ironjawAsset.rushReach[rage] && bearing < .65) {
           beast.phase = "ironRushWindup";
-          beast.rushWarning = warning;
           beast.timer = beast.enraged ? .82 : .98;
           beast.tagged = false;
           setIronjawMotion(beast, "Search", .21);
@@ -2174,48 +2167,22 @@ function update(dt) {
 }
 
 const phaseLabels = {
-  windup: "突進の予兆", sweepWindup: "角なぎ払い", charge: "突進", flee: "逃走中", recover: "隙あり", roar: "咆哮",
-  biteWindup: "噛みつきの予兆", bite: "噛みつき", fireWindup: "喉が赤く光る", fire: "炎を吐いている",
-  takeoff: "離陸", airborne: "飛行中", diveAim: "急降下の予兆", dive: "急降下", landing: "着地直後",
-  ironTailWindup: "尾払いの予兆", ironTail: "尾払い", ironRushWindup: "突進の予兆", ironRush: "突進",
-  ironFlank: "回り込み", ironFace: "振り向き",
-  magmaWingWindup: "翼の叩きつけの予兆", magmaWing: "翼の叩きつけ",
-  magmaAim: "着地爆発の予兆", magmaDive: "急降下",
+  flee: "逃走中",
+  recover: "隙あり",
+  landing: "着地直後",
 };
 
 function huntHint(target) {
   if (bannerTime > 0) return banner;
-  if (target?.kind === "magragan") {
-    if (target.phase === "magmaAim" || target.phase === "magmaDive") return "赤い円の外に出て着地の爆発を避ける";
-    if (target.phase === "magmaWingWindup") return "翼が叩きつけられる場所から離れる";
-    if (target.phase === "landing" || target.phase === "recover") return "動きが止まった隙に胸や脚を狙う";
-    if (target.phase === "biteWindup") return "頭を引いたら横に回避する";
-    return "翼の予備動作を見て、攻撃後の隙を狙う";
+  if (!activeQuest()) {
+    if (target?.engaged) return "";
+    return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   }
-  if (!activeQuest()) return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
   if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
-  if (beast.kind === "ironjaw") {
-    if (beast.phase === "ironFlank" || beast.phase === "ironFace") return "オステガルが間合いを取り直している";
-    if (beast.phase === "biteWindup") return "頭を引いたら横へ回避";
-    if (beast.phase === "ironTailWindup") return "尻尾が振られる前に後方から離れる";
-    if (beast.phase === "ironRushWindup" || beast.phase === "ironRush") return "突進の進路から横へ離れる";
-    if (beast.phase === "recover") return "構え直す隙に頭や脚を狙う";
-    return beast.enraged ? "オステガルは怒っている。攻撃をかわしてから反撃" : "頭と尻尾の予備動作を見て、攻撃の隙を狙う";
+  if (beast.phase === "flee") {
+    return beast.kind === "ember" ? "足跡をたどって草原の奥へ向かう" : "足跡をたどって森へ向かう";
   }
-  if (beast.kind === "scarlet") {
-    if (beast.phase === "diveAim" || beast.phase === "dive") return "急降下の着地点から離れる";
-    if (beast.phase === "landing") return "着地の隙に頭や翼を狙う";
-    if (beast.flight.altitude > 26) return "翼の動きに注意し、着地を待つ";
-    if (beast.phase === "biteWindup") return "首を引いたら、噛みつきを横にかわす";
-    return "飛び立つ前か、着地した直後を狙う";
-  }
-  if (beast.kind === "ember") {
-    if (beast.phase === "flee") return "足跡をたどって草原の奥へ向かう";
-    if (beast.phase === "fireWindup" || beast.phase === "fire") return "喉が赤く光ったら横へ回避";
-    return "横から脚を狙う。火を吐いた直後は喉が無防備";
-  }
-  if (inForest(player.x, player.y)) return "太い木のそばで突進を誘う";
-  return beast.fled ? "足跡をたどって森へ向かう" : "突進を横にかわし、振り向く前に攻撃";
+  return "";
 }
 
 function updateHud() {
@@ -2223,7 +2190,8 @@ function updateHud() {
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
-  byId("open-board").hidden = state !== "play" || !nearBoard();
+  const board = byId("open-board");
+  board.hidden = state !== "play" || !nearBoard();
   let target = activeQuest() && beast.seen ? beast : null;
   let closest = target ? distance(player, target) : Infinity;
   for (const actor of wildlife) {
@@ -2243,11 +2211,13 @@ function updateHud() {
     const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : "";
     byId("beast-status").textContent = rage && target.enraged ? [rage, phase].filter(Boolean).join(" · ") : phase;
   }
-  const hint = huntHint(beast?.kind === "magragan" && activeQuest() && beast.seen ? beast : target);
+  const hint = huntHint(target);
   if (hint !== lastHint) {
     byId("hint").textContent = hint;
+    byId("hint").hidden = !hint;
     lastHint = hint;
   }
+  byId("field-note").hidden = !hint && board.hidden;
 }
 
 const tracks = [];
@@ -2402,8 +2372,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=magragan-hunt1");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire: quests.ember.fire });
+      const { createHuntScene } = await import("./field3d.js?v=natural-combat1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp });
     }
     fit();
     status.hidden = true;

@@ -64,37 +64,21 @@ function buildCamp(scene, camp) {
   return root;
 }
 
-function beastEffects(scene, fire) {
-  const warning = group(scene);
-  const warningMaterial = new THREE.MeshBasicMaterial({ color: 0xe49850, transparent: true, opacity: 0.36, depthWrite: false });
-  part(warning, new THREE.PlaneGeometry(360, 116, 14, 5).rotateX(-Math.PI / 2), warningMaterial, 264, 0.56, 0, 1, 1, 1);
-  const arrow = new THREE.Shape();
-  arrow.moveTo(-24, -14);
-  arrow.lineTo(8, -14);
-  arrow.lineTo(8, -25);
-  arrow.lineTo(32, 0);
-  arrow.lineTo(8, 25);
-  arrow.lineTo(8, 14);
-  arrow.lineTo(-24, 14);
-  arrow.closePath();
-  const chevron = new THREE.ShapeGeometry(arrow).rotateX(-Math.PI / 2);
-  for (let x = 151; x <= 420; x += 72) {
-    part(warning, chevron, warningMaterial, x, 0.65, 0, 0.66, 1, 0.66);
+function magraganImpactEffect(scene) {
+  const root = group(scene);
+  root.visible = false;
+  const fill = new THREE.MeshBasicMaterial({ color: 0xd73e24, transparent: true, depthWrite: false });
+  const rim = new THREE.MeshBasicMaterial({ color: 0xff8b49, transparent: true, depthWrite: false });
+  for (const [shape, material, height] of [
+    [new THREE.RingGeometry(0, 1, 48, 6), fill, 0.76],
+    [new THREE.RingGeometry(0.92, 1, 48), rim, 0.85],
+  ]) {
+    const mesh = new THREE.Mesh(shape.rotateX(-Math.PI / 2), material);
+    mesh.position.y = height;
+    mesh.renderOrder = 2;
+    root.add(mesh);
   }
-  const sweep = part(scene, new THREE.RingGeometry(0, 162, 40, 7, -1.77, 3.54).rotateX(-Math.PI / 2), warningMaterial, 0, 0.55, 0, 1, 1, 1);
-  const fireCone = part(scene, new THREE.RingGeometry(0, fire.reach, 38, 9, -fire.spread, fire.spread * 2).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0xf36b35, transparent: true, opacity: 0.34, depthWrite: false }),
-    0, 0.61, 0, 1, 1, 1);
-  const diveZone = group(scene);
-  const diveFill = new THREE.MeshBasicMaterial({ color: 0xe66e34, transparent: true, opacity: 0.27, depthWrite: false });
-  const diveRim = new THREE.MeshBasicMaterial({ color: 0xffb96c, transparent: true, opacity: 0.87, depthWrite: false });
-  for (const [shape, material] of [[new THREE.RingGeometry(0, 1, 48, 6), diveFill], [new THREE.RingGeometry(0.92, 1, 48), diveRim]]) {
-    const mark = new THREE.Mesh(shape.rotateX(-Math.PI / 2), material);
-    mark.position.y = material === diveRim ? 0.85 : 0.76;
-    mark.renderOrder = 2;
-    diveZone.add(mark);
-  }
-  return { warning, warningMaterial, sweep, fireCone, diveZone, diveFill, diveRim };
+  return { root, fill, rim };
 }
 
 function groundEffects(scene) {
@@ -401,55 +385,15 @@ function poseBranchBeast(monster, beast, time) {
 
 }
 
-function updateBeastEffects(marks, beast, fieldTime) {
-  const phase = beast.phase;
-  marks.warning.visible = phase === "windup" || phase === "ironRushWindup";
-  marks.sweep.visible = phase === "sweepWindup";
-  marks.warningMaterial.opacity = 0.32 + Math.sin(fieldTime * 19) * 0.095;
-  if (marks.warning.visible) {
-    marks.warning.position.set(beast.x, 0, beast.y);
-    marks.warning.rotation.y = -beast.angle;
-    if (phase === "ironRushWindup") {
-      const { start, end, halfWidth } = beast.rushWarning;
-      const lengthScale = (end - start) / 360;
-      const offset = start - 84 * lengthScale;
-      marks.warning.scale.set(lengthScale, 1, halfWidth / 58);
-      marks.warning.position.x += Math.cos(beast.angle) * offset;
-      marks.warning.position.z += Math.sin(beast.angle) * offset;
-    }
-  }
-  if (marks.sweep.visible) {
-    marks.sweep.position.set(beast.x, 0.55, beast.y);
-    marks.sweep.rotation.y = -beast.angle;
-  }
-  marks.fireCone.visible = phase === "fireWindup";
-  if (marks.fireCone.visible) {
-    const start = beast.quest.fire.start;
-    marks.fireCone.position.set(beast.x + Math.cos(beast.angle) * start, 0.61, beast.y + Math.sin(beast.angle) * start);
-    marks.fireCone.rotation.y = -beast.angle;
-    marks.fireCone.material.opacity = 0.27 + Math.sin(fieldTime * 21) * 0.09;
-  }
-  if (beast.kind === "magragan") {
-    const flash = !beast.magmaZone && beast.magmaFlash?.until > fieldTime ? beast.magmaFlash : null;
-    const zone = beast.magmaZone ?? flash;
-    marks.diveZone.visible = !!zone;
-    if (zone) {
-      const progress = flash ? (fieldTime - flash.at) / (flash.until - flash.at) : 0;
-      const radius = zone.radius * (flash ? .33 + .67 * progress : 1);
-      marks.diveZone.position.set(zone.x, 0, zone.y);
-      marks.diveZone.scale.set(radius, 1, radius);
-      marks.diveFill.opacity = flash ? .38 * (1 - progress) : .33 + .075 * Math.sin(fieldTime * 23);
-      marks.diveRim.opacity = flash ? .95 * (1 - progress) : .93;
-    }
-    return;
-  }
-  marks.diveZone.visible = (phase === "diveAim" || phase === "dive") && !!beast.flight?.target;
-  if (marks.diveZone.visible) {
-    const { x, y } = beast.flight.target;
-    marks.diveZone.position.set(x, 0, y);
-    marks.diveZone.scale.set(beast.quest.impactRadius, 1, beast.quest.impactRadius);
-    marks.diveFill.opacity = 0.24 + Math.sin(fieldTime * 20) * 0.065;
-  }
+function updateMagraganImpact(effect, flash, fieldTime) {
+  effect.root.visible = !!flash && fieldTime < flash.until;
+  if (!effect.root.visible) return;
+  const progress = (fieldTime - flash.at) / (flash.until - flash.at);
+  const radius = flash.radius * (.33 + .67 * progress);
+  effect.root.position.set(flash.x, 0, flash.y);
+  effect.root.scale.set(radius, 1, radius);
+  effect.fill.opacity = .38 * (1 - progress);
+  effect.rim.opacity = .95 * (1 - progress);
 }
 
 const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan";
@@ -495,7 +439,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, emberFire }) {
+export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -523,15 +467,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const rig = builders[kind](layer);
     rig.root.visible = true;
     const entry = {
-      kind, layer, rig, shadow: shade.beast(layer), warnings: beastEffects(layer, emberFire),
+      kind, layer, rig, shadow: shade.beast(layer),
+      impact: kind === "magragan" ? magraganImpactEffect(layer) : null,
       flame: kind === "ember" ? fireEffects(layer) : null, animation: { rig, pose: {} }, owner: null,
     };
-    if (kind === "ironjaw") {
-      entry.warnings.warningMaterial.color.setHex(0xb68bf0);
-    } else if (kind === "magragan") {
-      entry.warnings.diveFill.color.setHex(0xd73e24);
-      entry.warnings.diveRim.color.setHex(0xff8b49);
-    }
     modelPool.push(entry);
     return entry;
   }
@@ -801,9 +740,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         groundActor(entry.rig.root, actor, footprint, actor.flight?.altitude > 35 ? 0 : 1);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
-        updateBeastEffects(entry.warnings, actor, fieldTime);
-        const {warning,sweep,fireCone,diveZone}=entry.warnings;
-        for(const decal of [warning,sweep,fireCone,diveZone]) drape(decal);
+        if (entry.impact) {
+          updateMagraganImpact(entry.impact, actor.magmaFlash, fieldTime);
+          drape(entry.impact.root);
+        }
         if (entry.flame) updateFlame(entry.flame, entry.rig, actor, fieldTime, cam, transform, tint, terrainAt);
       }
       transform.quaternion.identity();
