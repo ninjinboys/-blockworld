@@ -189,7 +189,7 @@ async function showModel() {
   function renderLoop(now) {
     frameId = 0;
     if (!playing || !action) return;
-    const elapsed = lastTime ? Math.min((now - lastTime) / 1000, .05) : 0;
+    const elapsed = lastTime ? (now - lastTime) / 1000 : 0;
     lastTime = now;
     mixer.update(elapsed);
     if (followup) {
@@ -270,6 +270,7 @@ async function showModel() {
   mixer.addEventListener("finished", event => {
     if (event.action === action) followup = selected === "Takeoff" ? "Fly" : "Idle";
   });
+  document.addEventListener("visibilitychange", () => { lastTime = 0; });
   motionSelect.disabled = false;
   motionSelect.addEventListener("change", () => selectMotion(motionSelect.value));
   playback.addEventListener("click", () => setPlaying(!playing));
