@@ -32,25 +32,38 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .cover {
   position: absolute;
   inset: 0;
+  display: grid;
+  place-items: center;
+  align-items: safe center;
   overflow: auto;
-  background: linear-gradient(90deg, #11170feb 0%, #14180fc4 25%, #15190e24 59%, #14170a15 100%),
-    linear-gradient(0deg, #11170fe8, transparent 33%),
-    url("cover.webp?v=iron5") 58% center / cover no-repeat, radial-gradient(ellipse at 69% 35%, #98754c, #31402a 44%, #151e15 82%);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: #000;
 }
-.cover-inner { min-height: 100%; display: grid; align-items: center; max-width: 1600px; padding: 5vh clamp(28px, 8vw, 136px); margin-inline: auto; }
-.cover-content { width: min(100%, 540px); }
+.cover-content {
+  width: min(100%, 1240px);
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 4vh, 40px);
+}
+#title { margin: 0; width: 100%; text-align: center; }
+#title img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(var(--viewport-height, 100vh) - 148px);
+  object-fit: contain;
+}
 .crest { display: flex; align-items: center; gap: 11px; color: var(--gold); margin-bottom: clamp(12px, 2.5vh, 27px); }
 .crest span { width: 31px; height: 1px; background: currentColor; opacity: .64; }
 .crest i, .diamond { display: inline-block; height: 9px; width: 9px; transform: rotate(45deg); border: 1px solid currentColor; color: var(--gold); flex: none; }
-h1 { margin: 0; font: 500 clamp(69px, 10vw, 151px)/.77 Georgia, serif; letter-spacing: -.065em; text-shadow: 0 6px 52px #161b12, 0 1px 2px #31261d; color: #f5e9cc; }
-h1 span { display: block; }
-h1 span + span { color: #e6c691; margin-top: .06em; }
-.jp-title { color: #eee0b9; margin: clamp(19px, 3vh, 31px) 0 clamp(21px, 4.8vh, 49px); font-size: clamp(14px, 1.45vw, 20px); font-weight: 600; letter-spacing: .32em; }
 .primary { min-height: 49px; min-width: min(225px, 100%); padding: 10px 26px; border: 1px solid #f4dba7; background: #ebcd91; color: #242015; font-weight: 750; letter-spacing: .13em; transition: background .2s; }
 .primary:hover { background: #fff0c7; }
-.cover-controls, .key-guide { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; font-size: 13px; color: #e5dcc1; }
-.screen-guide { margin: 18px 0 9px; color: #f3e9ce; font-size: 14px; }
-.load-status { max-width: 34ch; color: #eacb8c; margin: 10px 0; font-size: 14px; line-height: 1.5; }
+.cover-actions { max-width: 100%; text-align: center; }
+#start { border-color: #8e7552; background: #120e0a; color: #f0dbb5; letter-spacing: .17em; }
+#start:hover, #start:active { background: #2d2115; }
+.key-guide { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; font-size: 13px; color: #e5dcc1; }
+.load-status { max-width: 34ch; color: #eacb8c; margin: 10px auto 0; font-size: 14px; line-height: 1.5; }
 .primary:disabled { opacity: .6; cursor: wait; }
 kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4ad7c99; border-radius: 3px; padding: 2px 5px; margin-right: 3px; font: 12px ui-monospace, monospace; color: #f1e3c1; }
 .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #0c100b; }
@@ -121,13 +134,6 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
 @media (max-width: 850px) {
   .field-note { top: 111px; }
 }
-@media (max-width: 620px) {
-  .cover { background-position: center, center, 65% center, center; }
-  .cover-inner { align-items: end; padding: 36vh 24px max(28px, env(safe-area-inset-bottom)); }
-  .cover { background-image: linear-gradient(0deg, #121810 4%, #121810d9 36%, #12181037 73%), linear-gradient(90deg, #12181075, transparent), url("cover.webp?v=iron5"), radial-gradient(ellipse at 69% 25%, #98754c, #31402a 48%, #151e15 82%); }
-  h1 { font-size: clamp(59px, 14vw, 91px); }
-  .cover-controls { gap: 8px; }
-}
 @container hunt (max-width: 620px) {
   .hunter { left: max(10px, env(safe-area-inset-left)); top: max(10px, env(safe-area-inset-top)); }
   .map-column { right: max(10px, env(safe-area-inset-right)); top: max(10px, env(safe-area-inset-top)); }
@@ -154,7 +160,7 @@ kbd { background: #20241c; border: 1px solid #a790646b; border-bottom-color: #c4
   .key-guide { display: none; }
 }
 @media (any-pointer: coarse) {
-  .key-guide, .cover-controls { display: none; }
+  .key-guide { display: none; }
   #open-board kbd { display: none; }
 }
 @container hunt (max-width: 520px) {

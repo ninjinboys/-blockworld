@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#121810">
+  <meta name="theme-color" content="#000000">
   <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
-  <title>グランドハント｜Grand Hunt</title>
-  <link rel="stylesheet" href="style.css?v=quest-board1">
+  <title>グランドハンター｜Grand Hunter</title>
+  <link rel="stylesheet" href="style.css?v=grand-hunter-title1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
   <script src="game.js?v=magragan-hunt1" defer></script>
 </head>
 <body>
-  <main id="game" aria-label="グランドハント">
+  <main id="game" aria-label="グランドハンター">
     <canvas id="field" aria-label="平原と森の3D狩猟フィールド" tabindex="-1"></canvas>
     <canvas id="field-effects" aria-hidden="true"></canvas>
     <section id="hud" class="hud" hidden aria-label="狩猟情報">
@@ -56,17 +56,13 @@
       </div>
     </div>
     <section id="cover" class="cover" aria-labelledby="title">
-      <div class="cover-inner">
-        <div class="cover-content">
-          <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
-          <h1 id="title"><span>GRAND</span><span>HUNT</span></h1>
-          <p class="jp-title">グランドハント</p>
-          <button id="start" class="primary">探索に出る</button>
-          <p class="screen-guide">スティックで移動、フィールドをドラッグして視点を回す</p>
+      <div class="cover-content">
+        <h1 id="title">
+          <img src="assets/grand-hunter-title.webp" width="1774" height="887" alt="GRAND HUNTER グランドハンター" fetchpriority="high">
+        </h1>
+        <div class="cover-actions">
+          <button id="start" class="primary" type="button">タップして開始</button>
           <p id="load-status" class="load-status" role="status" hidden></p>
-          <div class="cover-controls">
-            <span><kbd>WASD</kbd> / <kbd>矢印</kbd> 移動</span><span><kbd>J</kbd> 攻撃</span><span><kbd>Space</kbd> 回避</span><span><kbd>K</kbd> 盾</span>
-          </div>
         </div>
       </div>
     </section>
