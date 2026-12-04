@@ -560,23 +560,66 @@ paintAtlas();
   }
 }
 
+let fitFrame = 0;
+let landscape;
 function fit() {
   const viewport = window.visualViewport;
-  if (viewport?.width > 0 && viewport.height > 0) {
-    stage.style.setProperty("--viewport-width", viewport.width + "px");
-    stage.style.setProperty("--viewport-height", viewport.height + "px");
-    stage.style.setProperty("--viewport-left", viewport.offsetLeft + "px");
-    stage.style.setProperty("--viewport-top", viewport.offsetTop + "px");
-  }
+  const width = viewport?.width || window.innerWidth;
+  const height = viewport?.height || window.innerHeight;
+  stage.style.setProperty("--viewport-width", width + "px");
+  stage.style.setProperty("--viewport-height", height + "px");
+  stage.style.setProperty("--viewport-left", (viewport?.offsetLeft ?? 0) + "px");
+  stage.style.setProperty("--viewport-top", (viewport?.offsetTop ?? 0) + "px");
+  stage.toggleAttribute("data-landscape", width / height >= 4 / 3 && height <= 540);
+  const wide = width > height;
+  if (landscape !== undefined && landscape !== wide) clearInput();
+  landscape = wide;
   view.width = canvas.clientWidth;
   view.height = canvas.clientHeight;
   view.ratio = Math.min(devicePixelRatio || 1, 2);
   scene?.resize(view);
 }
-window.addEventListener("resize", fit);
-window.visualViewport?.addEventListener("resize", fit);
-window.visualViewport?.addEventListener("scroll", fit);
+
+function scheduleFit() {
+  if (fitFrame) return;
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = 0;
+    fit();
+  });
+}
+window.addEventListener("resize", scheduleFit);
+window.visualViewport?.addEventListener("resize", scheduleFit);
+window.visualViewport?.addEventListener("scroll", scheduleFit);
+screen.orientation?.addEventListener?.("change", scheduleFit);
 fit();
+
+const fullscreenButtons = document.querySelectorAll("[data-fullscreen]");
+if (matchMedia("(any-pointer: coarse)").matches && document.fullscreenEnabled && stage.requestFullscreen) {
+  for (const button of fullscreenButtons) {
+    button.hidden = false;
+    button.addEventListener("click", async () => {
+      try {
+        if (document.fullscreenElement === stage) {
+          await document.exitFullscreen();
+        } else {
+          await stage.requestFullscreen();
+          if (document.fullscreenElement === stage) await screen.orientation?.lock?.("landscape");
+        }
+      } catch {
+        // Manual rotation also works when a browser declines an orientation lock.
+      }
+    });
+  }
+  document.addEventListener("fullscreenchange", () => {
+    const active = document.fullscreenElement === stage;
+    for (const button of fullscreenButtons) {
+      button.setAttribute("aria-pressed", String(active));
+      button.setAttribute("aria-label", active ? "全画面を終了する" : "全画面にする");
+      if (button.closest(".cover-buttons")) button.textContent = active ? "全画面を終了" : "全画面";
+    }
+    scheduleFit();
+  });
+}
 
 function clearInput() {
   keys.clear();

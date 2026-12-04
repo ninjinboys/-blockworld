@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=fauna1">
+  <link rel="stylesheet" href="style.css?v=landscape1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
   <script src="fauna-data.js?v=fauna1" defer></script>
   <script src="fauna-combat.js?v=wildlife-walk1" defer></script>
-  <script src="game.js?v=wildlife-walk1" defer></script>
+  <script src="game.js?v=landscape1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -33,6 +33,7 @@
         <div class="utility">
           <button id="sound" class="square" aria-label="音をオンにする" aria-pressed="false">音 OFF</button>
           <button id="pause" class="square" aria-label="一時停止">Ⅱ</button>
+          <button type="button" class="square" data-fullscreen aria-label="全画面にする" aria-pressed="false" hidden>⛶</button>
         </div>
       </div>
       <div class="field-note" id="field-note">
@@ -63,7 +64,11 @@
           <img src="assets/grand-hunter-title.webp" width="1774" height="887" alt="GRAND HUNTER グランドハンター" fetchpriority="high">
         </h1>
         <div class="cover-actions">
-          <button id="start" class="primary" type="button">タップして開始</button>
+          <div class="cover-buttons">
+            <button id="start" class="primary" type="button">タップして開始</button>
+            <button type="button" class="square" data-fullscreen aria-label="全画面にする" aria-pressed="false" hidden>全画面</button>
+          </div>
+          <p class="landscape-tip">スマホを横向きにすると横画面で遊べます。</p>
           <p id="load-status" class="load-status" role="status" hidden></p>
         </div>
       </div>
