@@ -59,7 +59,7 @@ async function showModel() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: defaultPose, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan16");
+  const { scene: defaultPose, scenes: poseScenes } = await new GLTFLoader().loadAsync("./magragan.glb?v=magragan17");
   const models = new Map(poseScenes.map(model => [model.name, model]));
   const standing = models.get("standing");
   const quality = Math.min(4, renderer.capabilities.getMaxAnisotropy());
