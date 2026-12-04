@@ -21,6 +21,7 @@ header, footer { border-color: #36454f; }
 #stage {
   background: radial-gradient(ellipse at 48% 50%, #46545e 0%, #2d3943 53%, #19222a 100%);
 }
+#stage > canvas { position: absolute; inset: 0; }
 footer { background: #161c22; }
 button, .download { background: #232e38; border-color: #536c7e; }
 button[aria-pressed="true"] { color: #15232e; border-color: #a6d0ec; background: #aac9dc; }
@@ -31,4 +32,10 @@ footer p { color: #b4c4cf; }
   header { flex-wrap: wrap; }
   footer { gap: 8px; }
   footer nav:first-child { flex-basis: 100%; }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  main { grid-template-rows: auto minmax(190px, 1fr) auto; }
+  header { padding-block: 8px; }
+  h1 { font-size: clamp(24px, 4vw, 32px); }
+  footer { padding-block: 6px max(6px, env(safe-area-inset-bottom)); }
 }

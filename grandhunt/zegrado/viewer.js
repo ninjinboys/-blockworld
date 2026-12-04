@@ -15,7 +15,7 @@ const directions = {
   head: [.87, .12, 1],
 };
 
-function groundShadow(bounds) {
+function groundShadow(bounds, model) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
@@ -37,7 +37,12 @@ function groundShadow(bounds) {
     mesh.position.set(x, bounds.min.y + lift, z);
     shadows.add(mesh);
   }
-  mark(center.x, center.z, size.x * 1.42, size.z * 1.08, .76, -.045);
+  mark(center.x, center.z, size.x * 1.42, size.z * 1.08, .7, -.045);
+  for (const [x, z, width, length] of model.userData.footprints ?? []) {
+    const foot = new THREE.Vector3(x, 0, z).applyMatrix4(model.matrixWorld);
+    const scale = model.scale.x;
+    mark(foot.x, foot.z, width * scale * 2.25, length * scale * 2.15, .82, -.023);
+  }
   return shadows;
 }
 
@@ -82,7 +87,7 @@ async function start() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-finish1");
+  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-stance1");
   const sourceBounds = new THREE.Box3().setFromObject(model);
   const scale = 28 / (sourceBounds.max.z - sourceBounds.min.z);
   model.scale.setScalar(scale);
@@ -99,7 +104,7 @@ async function start() {
     if (map) map.anisotropy = maxAnisotropy;
   }
   const chargeClock = setChargeShader(body.material);
-  scene.add(model, groundShadow(bounds));
+  scene.add(model, groundShadow(bounds, model));
 
   const perspective = new THREE.PerspectiveCamera(33, 1, .04, 250);
   const orthographic = new THREE.OrthographicCamera(-1, 1, 1, -1, .04, 250);
