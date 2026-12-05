@@ -2,7 +2,7 @@
 
 Usage: python bake.py model.glb output.glb [--reference upright-vertices.npy]
 The optional reference supplies the original sculpt coordinates in the current
-vertex order for the first bind. A previously skinned GLB can be rebaked directly.
+vertex order when binding the mesh. A GLB with the current rig keeps its weights.
 """
 
 import argparse
@@ -159,10 +159,25 @@ def limb_masks(p, reference):
     return fore/normalization,hind/normalization
 
 
+def limb_weights(points, chain, pad_start, pad_end):
+    shoulder, knee, ankle, digits = (PIVOTS[bone] for bone in chain)
+    upper = knee - shoulder
+    lower = ankle - knee
+    # Blend through a cross-section of the bent limb at the actual joint.
+    hinge = upper / np.linalg.norm(upper) + lower / np.linalg.norm(lower)
+    hinge /= np.linalg.norm(hinge)
+    shin = ease(-.055, .048, (points - knee) @ hinge)
+    pad = 1 - ease(pad_start, pad_end, points[:, 1])
+    toe_axis = digits - ankle
+    toe_axis /= np.linalg.norm(toe_axis)
+    toes = ease(-.030, .045, (points - digits) @ toe_axis)
+    toes *= 1 - ease(-.582, -.534, points[:, 1])
+    return ((1 - shin) * (1 - pad), shin * (1 - pad), pad * (1 - toes), pad * toes)
+
+
 def welded_weights(p, faces, reference):
     weld, orig, lookup = np.unique(p,axis=0,return_index=True,return_inverse=True)
     source = reference[orig] if reference is not None else None
-    x,y,z = weld.T
     weights = axial_weights(weld)
     head_rigid, jaw = bind_jaw(weld,source)
     weights *= (1-head_rigid)[:,None]
@@ -173,16 +188,14 @@ def welded_weights(p, faces, reference):
     fore,hind = limb_masks(weld,source)
     weights *= (1-fore-hind)[:,None]
     for side, sign in (("L",-1),("R",1)):
-        window = x*sign >= (0 if sign==1 else np.finfo("f4").eps)
-        for family, mix, boundaries in (
-            ("Fore",fore,(-.500,-.394,-.599,-.530)),
-            ("Hind",hind,(-.503,-.413,-.603,-.531)),
+        window = weld[:, 0] * sign >= (0 if sign == 1 else np.finfo("f4").eps)
+        for family, mix, pad_start, pad_end in (
+            ("Fore", fore, -.599, -.530),
+            ("Hind", hind, -.603, -.531),
         ):
-            a,b,c,d=boundaries
-            elbow,pad = (1-ease(a,b,y)),(1-ease(c,d,y))
-            reach = window*mix
-            for bone,factor in zip(LEGS[family+side],(1-elbow,elbow*(1-pad),pad),strict=True):
-                weights[:,BONE[bone]] += reach*factor
+            chain = LEGS[family + side]
+            for bone, factor in zip(chain, limb_weights(weld, chain, pad_start, pad_end), strict=True):
+                weights[:, BONE[bone]] += window * mix * factor
 
     # Smooth across the actual shared surface, including split UV vertices.
     tri=lookup[faces]
@@ -213,13 +226,16 @@ def add_skin(glb, attr, joint, weight):
 
 def find_soles(points, joint, weight):
     soles = {}
-    for key, chain in LEGS.items():
-        foot = chain[-1]
-        exact = (joint[:,0]==BONE[foot]) & (weight[:,0]>65000)
-        support = points[exact & (points[:,1]<-.58)]
-        if len(support)<10:
+    for key, (_, _, foot, toes) in LEGS.items():
+        toe_joint = joint == BONE[toes]
+        pad_weight = (weight * ((joint == BONE[foot]) | toe_joint)).sum(axis=1)
+        is_sole = (pad_weight > 65000) & (points[:, 1] < -.58)
+        if is_sole.sum() < 10:
             raise ValueError(f"Missing weight-bearing pad for {key}")
-        soles[key] = np.unique(support,axis=0)-PIVOTS[foot]
+        support = points[is_sole] - PIVOTS[foot]
+        toe_weight = (weight[is_sole] * toe_joint[is_sole]).sum(axis=1) / pad_weight[is_sole]
+        pad = np.unique(np.column_stack((support, toe_weight)), axis=0)
+        soles[key] = pad[:, :3], pad[:, 3:]
     return soles
 
 
@@ -250,7 +266,7 @@ def skeleton(glb, mesh_count, extras):
     )):
         marker(f"Organ{i}",parent,at)
     for key,(x,z,_,_) in zip(LEGS,extras["footprints"],strict=True):
-        marker("Contact"+key, LEGS[key][-1], (x,-.655,z))
+        marker("Contact"+key, LEGS[key][2], (x,-.655,z))
 
     matrices = np.stack([transform(-PIVOTS[name]).T for name in JOINTS])
     glb.doc["skins"] = [{
@@ -326,7 +342,9 @@ def main():
     attrib=skin["attributes"]
     p=glb.read(attrib["POSITION"])
     faces=glb.read(skin["indices"]).reshape(-1,3)
-    if "JOINTS_0" in attrib:
+    original_skins = glb.original.get("skins", [])
+    joint_names = [glb.original["nodes"][i].get("name") for i in original_skins[0]["joints"]] if original_skins else []
+    if "JOINTS_0" in attrib and joint_names == list(JOINTS):
         joint,weight=(glb.read(attrib[key]) for key in ("JOINTS_0","WEIGHTS_0"))
     else:
         source=np.load(args.reference) if args.reference else None

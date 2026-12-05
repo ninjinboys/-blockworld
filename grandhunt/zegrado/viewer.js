@@ -9,7 +9,7 @@ const views = Array.from(document.querySelectorAll("[data-view]"));
 const motionSelect = document.querySelector("#motion");
 const playback = document.querySelector("#playback");
 const timeline = document.querySelector("#timeline");
-const loopClips = new Set(["Idle","Walk","Swim"]);
+const skeletonButton = document.querySelector("#skeleton");
 const wideClips = new Set(["SpineBurst","WaterStrike","ThunderBind","SkyRoar"]);
 const flatViews = new Set(["front","side","top"]);
 const directions = {
@@ -89,7 +89,7 @@ async function start() {
     light.position.set(x,y,z);
     scene.add(light);
   }
-  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-motion1");
+  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-rig2");
   const clips = new Map(animations.map(clip=>[clip.name,clip]));
   const mixer = new THREE.AnimationMixer(model);
   const sourceBounds = new THREE.Box3().setFromObject(model);
@@ -111,7 +111,17 @@ async function start() {
     if (map) map.anisotropy = anisotropy;
   }
   const shadow = groundShadow(bounds,model);
-  scene.add(model,shadow.shadows);
+  const skeleton = new THREE.SkeletonHelper(model);
+  // The first link leads to the root motion control above the body.
+  skeleton.geometry.setDrawRange(2, Infinity);
+  skeleton.material.vertexColors = false;
+  skeleton.material.color.setHex(0xffc783);
+  skeleton.material.depthTest = false;
+  skeleton.material.depthWrite = false;
+  skeleton.material.toneMapped = false;
+  skeleton.renderOrder = 8;
+  skeleton.visible = false;
+  scene.add(model,shadow.shadows,skeleton);
   const effects = zegradoEffects(scene,model,body.material);
 
   const perspective = new THREE.PerspectiveCamera(33,1,.04,250);
@@ -260,7 +270,7 @@ async function start() {
     motionSelect.value = name;
     if (name) {
       const clip = clips.get(name);
-      const loop = loopClips.has(name);
+      const loop = name === "Idle";
       activeAction = mixer.clipAction(clip).reset().setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce,loop ? Infinity : 1);
       activeAction.clampWhenFinished = true;
       activeAction.play();
@@ -295,6 +305,12 @@ async function start() {
   }
   motionSelect.disabled = false;
   motionSelect.addEventListener("change",()=>selectMotion(motionSelect.value));
+  skeletonButton.disabled = false;
+  skeletonButton.addEventListener("click",()=>{
+    skeleton.visible = !skeleton.visible;
+    skeletonButton.setAttribute("aria-pressed",String(skeleton.visible));
+    draw();
+  });
   playback.addEventListener("click",()=>{
     if (!activeAction) return;
     if (!playing && activeAction.time >= activeAction.getClip().duration-.015) activeAction.reset().play();

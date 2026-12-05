@@ -57,6 +57,10 @@ footer p { color: #b4c4cf; }
   footer { gap: 8px; }
   footer nav { flex-basis: 100%; }
 }
+@media (max-width: 360px) {
+  .motion-controls { flex-wrap: wrap; }
+  #timeline { flex: 1 1 60px; }
+}
 @media (orientation: landscape) and (max-height: 480px) {
   main { grid-template-rows: auto minmax(190px, 1fr) auto; }
   header { padding-block: 8px; }

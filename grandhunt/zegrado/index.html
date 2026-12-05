@@ -7,11 +7,11 @@
   <meta name="description" content="GRAND HUNTの雷脊竜 ゼグラード。歩行・遊泳から天雷咆哮まで、3Dでモーションを確認できます。">
   <title>雷脊竜 ゼグラード | GRAND HUNT</title>
   <link rel="stylesheet" href="../ironjaw/viewer.css?v=motion1">
-  <link rel="stylesheet" href="./style.css?v=zegrado-motion1">
+  <link rel="stylesheet" href="./style.css?v=zegrado-rig2">
   <script type="importmap">
     {"imports":{"three":"../vendor/three.module.min.js"}}
   </script>
-  <script type="module" src="./viewer.js?v=zegrado-motion1"></script>
+  <script type="module" src="./viewer.js?v=zegrado-rig2"></script>
 </head>
 <body>
   <main>
@@ -50,6 +50,7 @@
         </select>
         <button id="playback" type="button" disabled>再生</button>
         <input id="timeline" type="range" aria-label="再生位置" min="0" max="1" step="0.01" value="0" disabled>
+        <button id="skeleton" type="button" aria-pressed="false" disabled>骨格</button>
       </div>
       <nav aria-label="カメラの角度">
         <button type="button" data-view="quarter" aria-pressed="true" disabled>斜め前</button>
@@ -59,7 +60,7 @@
         <button type="button" data-view="top" aria-pressed="false" disabled>上面</button>
         <button type="button" data-view="head" aria-pressed="false" disabled>顔の拡大</button>
       </nav>
-      <a class="download" href="./zegrado.glb?v=zegrado-motion1" download="zegrado.glb">GLBをダウンロード</a>
+      <a class="download" href="./zegrado.glb?v=zegrado-rig2" download="zegrado.glb">GLBをダウンロード</a>
       <p>ドラッグで回転、ホイール・ピンチで拡大</p>
     </footer>
   </main>

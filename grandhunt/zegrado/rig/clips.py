@@ -26,11 +26,13 @@ TAIL = ("Tail1", "Tail2", "Tail3", "Tail4", "Tail5")
 LEGS = {}
 for side, sign in (("L", -1), ("R", 1)):
     for family, parent, points in (
-        ("Fore", "Chest", ((.191, -.232, .611), (.320, -.447, .509), (.338, -.565, .690))),
-        ("Hind", "Pelvis", ((.177, -.270, .114), (.304, -.453, .211), (.350, -.561, .033))),
+        ("Fore", "Chest", ((.191, -.232, .611), (.320, -.447, .509),
+                           (.338, -.565, .690), (.365, -.623, .807))),
+        ("Hind", "Pelvis", ((.177, -.270, .114), (.304, -.453, .211),
+                            (.350, -.561, .033), (.359, -.625, .156))),
     ):
         key = family + side
-        chain = tuple(key + joint for joint in ("Upper", "Lower", "Foot"))
+        chain = tuple(key + joint for joint in ("Upper", "Lower", "Foot", "Toes"))
         LEGS[key] = chain
         for name, (x, y, z) in zip(chain, points, strict=True):
             JOINTS[name] = (parent, (x * sign, y, z))
@@ -41,7 +43,9 @@ REST_OFFSETS = {
     name: PIVOTS[name] - PIVOTS[parent] if parent else PIVOTS[name]
     for name, (parent, _) in JOINTS.items()
 }
-GAIT_PHASES = {"ForeL": 0., "HindL": .75, "ForeR": .5, "HindR": .25}
+STRIDE_ORDER = ("HindL", "ForeL", "HindR", "ForeR")
+WALK_DURATION = 4.65
+HUNT_DURATION = 4.33
 
 
 def ease(low, high, value):
@@ -85,6 +89,8 @@ class Foot:
     offset: tuple = (0., 0., 0.)
     pitch: float = 0.
     yaw: float = 0.
+    curl: float = 0.
+    follows_body: bool = False
 
 
 @dataclass
@@ -101,33 +107,64 @@ class Pose:
             self.turn(name, vertical*sin(tau*(phase-.12*i)), strength*(.57+.15*i)*sin(tau*(phase-.135*i)))
 
 
+def plane_basis(direction, normal):
+    line = direction / np.linalg.norm(direction)
+    return np.column_stack((line, np.cross(normal, line), normal))
+
+
+def limb_rotation(before, after, rest_normal, normal):
+    return plane_basis(after, normal) @ plane_basis(before, rest_normal).T
+
+
 def leg_frame(world, key, target, soles):
-    upper, lower, foot = LEGS[key]
+    upper, lower, foot, toes = LEGS[key]
     parent, _ = JOINTS[upper]
     upper_rest, knee_rest, foot_rest = (PIVOTS[joint] for joint in (upper, lower, foot))
     upper_vector = knee_rest - upper_rest
     lower_vector = foot_rest - knee_rest
     upper_length = np.linalg.norm(upper_vector)
     lower_length = np.linalg.norm(lower_vector)
-    hip = (world[parent] @ np.r_[REST_OFFSETS[upper], 1.])[:3]
+    parent_pose = world[parent]
+    hip = (parent_pose @ np.r_[REST_OFFSETS[upper], 1.])[:3]
 
     paw = Rotation.from_euler("xyz", (target.pitch, target.yaw, 0.)).as_matrix()
-    heel_height = -np.min(soles[key] @ paw[1]) + np.min(soles[key][:, 1])
-    ankle = foot_rest + target.offset + (0., heel_height, 0.)
+    toe_turn = Rotation.from_rotvec((target.curl, 0., 0.)).as_matrix()
+    ankle = foot_rest + target.offset
+    if target.follows_body:
+        ankle = (parent_pose @ np.r_[ankle - PIVOTS[parent], 1.])[:3]
+        paw = parent_pose[:3, :3] @ paw
+    else:
+        pads, toe_share = soles[key]
+        digit = pads - REST_OFFSETS[toes]
+        soles_curled = pads + ((digit @ toe_turn.T) - digit) * toe_share
+        ankle[1] += np.min(pads[:, 1]) - np.min(soles_curled @ paw[1])
+
     axis = ankle - hip
     distance = np.linalg.norm(axis)
     axis /= max(distance, 1e-9)
-    distance = np.clip(distance, abs(upper_length-lower_length)+.002, upper_length+lower_length-.003)
+    distance = np.clip(distance, abs(upper_length - lower_length) + .002, upper_length + lower_length - .003)
     ankle = hip + axis * distance
-    bend = world[parent][:3, :3] @ upper_vector
-    pole = bend - axis*(bend @ axis)
-    pole /= max(np.linalg.norm(pole), 1e-9)
-    along = (upper_length**2 - lower_length**2 + distance**2)/(2*distance)
-    knee = hip + along*axis + sqrt(max(0., upper_length**2-along**2))*pole
 
-    world[upper] = transform(hip, axis_rotation(upper_vector, knee - hip))
-    world[lower] = transform(knee, axis_rotation(lower_vector, ankle - knee))
+    rest_reach = foot_rest - upper_rest
+    rest_axis = rest_reach / np.linalg.norm(rest_reach)
+    rest_bend = upper_vector - rest_axis * (upper_vector @ rest_axis)
+    # Transport the original bend to the new limb axis. The shoulder and
+    # shank use the same plane instead of independently twisting to aim.
+    transported = axis_rotation(rest_reach, axis) @ rest_bend
+    body_bend = parent_pose[:3, :3] @ rest_bend
+    pole = transported * .75 + body_bend * .25
+    pole -= axis * (pole @ axis)
+    pole /= np.linalg.norm(pole)
+    normal = np.cross(pole, axis)
+    rest_normal = np.cross(rest_bend, rest_axis)
+    rest_normal /= np.linalg.norm(rest_normal)
+
+    along = (upper_length**2 - lower_length**2 + distance**2) / (2 * distance)
+    knee = hip + along * axis + sqrt(max(0., upper_length**2 - along**2)) * pole
+    world[upper] = transform(hip, limb_rotation(upper_vector, knee - hip, rest_normal, normal))
+    world[lower] = transform(knee, limb_rotation(lower_vector, ankle - knee, rest_normal, normal))
     world[foot] = transform(ankle, paw)
+    world[toes] = world[foot] @ transform(REST_OFFSETS[toes], toe_turn)
 
 
 def frame(pose, soles):
@@ -147,33 +184,79 @@ def frame(pose, soles):
     ])
 
 
-def stride(phase, distance=.150, duty=.72, clearance=.058):
-    phase %= 1.
-    if phase < duty:
-        return Foot((0., 0., distance*(.5-phase/duty)))
-    recovery = (phase-duty)/(1.-duty)
-    lift = sin(pi*recovery)**2
-    pitch = .19*lift*sin(tau*recovery)
-    return Foot((.012*lift, clearance*lift, distance*(ease(0,1,recovery)-.5)), pitch)
+WALK_TRAVEL = curve(
+    (0., 0.), (.33, .019), (.78, .080), (1.27, .153),
+    (1.88, .251), (2.53, .357), (3.18, .458), (3.80, .547),
+    (4.29, .596), (WALK_DURATION, .608),
+)
+HUNT_TRAVEL = curve(
+    (0., 0.), (.61, -.054), (.87, -.025), (1.17, .041), (1.77, .207),
+    (2.38, .399), (2.99, .587), (3.62, .748), (HUNT_DURATION, .827),
+)
+SWIM_TRAVEL = curve(
+    (0., 0.), (.39, .044), (.90, .146), (1.63, .310),
+    (2.39, .478), (3.14, .640), (3.76, .730), (4.30, .755),
+)
 
 
-def gait(t, period=1.96, distance=.150, clearance=.058, amount=1.):
-    phase = t/period
-    sway = sin(tau*phase)
-    rise = .5-.5*cos(2*tau*phase-.4)
-    p = Pose((.025*amount*sway, amount*(-.031+.013*rise), -.009*amount*sway))
-    p.turn("Pelvis", -.018*amount, .048*amount*sway, .050*amount*sway)
-    p.turn("Chest", .039*amount, -.072*amount*sway, -.075*amount*sway)
-    p.turn("NeckBase", -.034*amount, .039*amount*sway)
-    p.turn("Neck", .022*amount*rise, -.019*amount*sway)
-    p.turn("Head", -.022*amount*rise, -.013*amount*sway)
-    p.whip(phase-.09, .075*amount, .017*amount)
-    for key, shift in GAIT_PHASES.items():
-        pad = stride(phase + shift, distance=distance, clearance=clearance)
-        sign = -1 if key.endswith("L") else 1
-        x,y,z = pad.offset
-        p.feet[key] = Foot((sign*x*amount,y*amount,z*amount), pad.pitch*amount)
+def plant_schedule(travel, first, period, swing, stop):
+    schedules = {}
+    for i, key in enumerate(STRIDE_ORDER):
+        steps = []
+        leave = first + i * period / len(STRIDE_ORDER)
+        while leave + swing <= stop:
+            land = leave + swing
+            # Pick a landing point ahead of the shoulder, then keep that
+            # world point fixed until this leg lifts again.
+            place = travel(land + (period - swing) * .55)
+            steps.append((leave, land, place))
+            leave += period
+        schedules[key] = tuple(steps)
+    return schedules
+
+
+WALK_STEPS = plant_schedule(WALK_TRAVEL, .19, 1.46, .37, 4.60)
+HUNT_STEPS = plant_schedule(HUNT_TRAVEL, .70, 1.08, .29, 4.29)
+
+
+def step_at(t, steps, side, clearance):
+    planted = 0.
+    for leave, land, next_place in steps:
+        if t < leave:
+            break
+        if t < land:
+            phase = (t - leave) / (land - leave)
+            lift = sin(pi * phase)**2
+            # Ease into and out of the plant in all three directions.
+            swing = phase**3 * (10. + phase * (-15. + 6. * phase))
+            z = planted + (next_place - planted) * swing
+            pitch = .19 * lift * sin(tau * phase)
+            toes = -.24 * lift * sin(pi * phase)
+            return Foot((side * .014 * lift, clearance * lift, z), pitch, curl=toes)
+        planted = next_place
+    return Foot((0., 0., planted))
+
+
+def travel_gait(t, travel, steps, period, amount, clearance):
+    phase = t / period
+    sway = sin(tau * (phase - .06))
+    rise = .5 - .5 * cos(2 * tau * phase - .37)
+    p = Pose((.017 * amount * sway, amount * (-.027 + .016 * rise), travel(t)))
+    p.turn("Pelvis", -.015 * amount, .045 * amount * sway, .035 * amount * sway)
+    p.turn("Chest", .032 * amount, -.056 * amount * sway, -.047 * amount * sway)
+    p.turn("NeckBase", -.026 * amount, .034 * amount * sway)
+    p.turn("Neck", .018 * amount * rise, -.013 * amount * sway)
+    p.turn("Head", -.018 * amount * rise, -.010 * amount * sway)
+    p.whip(phase - .11, .070 * amount, .015 * amount)
+    for key, path in steps.items():
+        side = -1 if key.endswith("L") else 1
+        p.feet[key] = step_at(t, path, side, clearance)
     return p
+
+
+def walk(t):
+    amount = envelope(t, .04, .49, 4.10, WALK_DURATION)
+    return travel_gait(t, WALK_TRAVEL, WALK_STEPS, 1.46, amount, .052)
 
 
 def idle(t):
@@ -191,24 +274,25 @@ def idle(t):
 
 
 def swim(t):
-    phase = t/2.15
-    wave = sin(tau*phase)
-    lift = .365+.018*sin(tau*(phase-.14))
-    p = Pose((.039*wave,lift,.047*cos(tau*phase)))
-    p.turn("Pelvis", .012, -.129*sin(tau*(phase-.10)), .047*wave)
-    p.turn("Chest", -.021, .191*sin(tau*(phase+.11)), -.068*wave)
-    p.turn("NeckBase", -.034, -.112*sin(tau*(phase+.13)))
-    p.turn("Neck", .024, .047*sin(tau*(phase+.23)))
-    p.turn("Head", -.023, -.061*wave)
-    p.whip(phase-.13, .314, .031)
+    phase = t / 2.04
+    thrust = .19 + .81 * envelope(t, 0., .52, 3.48, 4.30)
+    wave = sin(tau * phase)
+    p = Pose((.034 * wave * thrust, .349 + .014 * thrust * sin(tau * (phase - .15)), SWIM_TRAVEL(t)))
+    p.turn("Pelvis", .010, -.135 * thrust * sin(tau * (phase - .09)), .024 * thrust * wave)
+    p.turn("Chest", -.015, .177 * thrust * sin(tau * (phase + .13)), -.039 * thrust * wave)
+    p.turn("NeckBase", -.025, -.111 * thrust * sin(tau * (phase + .13)))
+    p.turn("Neck", .014, .023 * thrust * wave)
+    p.turn("Head", .006, -.031 * thrust * wave)
+    p.whip(phase - .095, .264 * thrust, .026 * thrust)
     for key in LEGS:
         side = -1 if key.endswith("L") else 1
         fore = key.startswith("Fore")
-        pulse = sin(tau*(phase+.125*side-(0. if fore else .25)))
-        x = side*(-.050 + .016*pulse)
-        y = lift + (.115 if fore else .139) + .016*pulse
-        z = (-.131 if fore else -.103) - .028*pulse
-        p.feet[key] = Foot((x,y,z), .39+.11*pulse, .095*side)
+        drift = sin(tau * (phase + .16 * side - (0. if fore else .29))) * thrust
+        x = side * ((.028 if fore else .020) + .014 * drift)
+        y = (.151 if fore else .152) + .012 * drift
+        z = (-.131 if fore else -.144) - .024 * drift
+        p.feet[key] = Foot((x, y, z), .132 + .093 * drift, .095 * side,
+                          curl=.11 + .06 * drift, follows_body=True)
     return p
 
 
@@ -232,7 +316,7 @@ def thunder_fang(t):
     wind = envelope(t, .02, .49, .57, .78)
     hit = envelope(t, .58, .814, .855, 1.48)
     snap = envelope(t,.28,.743,.770,.843)
-    p = Pose((-.051*wind+.031*hit,-.052*wind-.035*hit,-.095*wind+.170*hit))
+    p = Pose((-.051*wind+.031*hit,-.052*wind-.035*hit,-.095*wind+.163*hit))
     p.turn("Pelvis", .057*wind, -.082*wind+.057*hit)
     p.turn("Chest", -.077*wind+.136*hit, -.108*wind+.16*hit, .055*wind-.038*hit)
     p.turn("NeckBase", -.128*wind+.118*hit, .102*wind-.132*hit)
@@ -240,9 +324,7 @@ def thunder_fang(t):
     p.turn("Head", -.085*snap+.052*hit)
     p.turn("Jaw", .57*snap+.036*hit)
     p.whip(t*.54,.095*(wind+hit),.044*hit)
-    lead = envelope(t,.57,.826,1.04,1.62)
-    raise_pad = envelope(t,.57,.686,.725,.83)+envelope(t,1.05,1.28,1.36,1.62)
-    p.feet["ForeR"] = Foot((.027*lead,.055*raise_pad,.159*lead),-.09*raise_pad)
+    p.feet["ForeR"] = step_at(t, ((.52, .803, .157), (1.084, 1.60, 0.)), 1, .061)
     return p
 
 
@@ -254,21 +336,6 @@ RUSH_STEPS = {
     "ForeR": ((.512,.774,.287),(.967,1.188,.535),(1.360,1.620,.565)),
     "HindL": ((.524,.800,.315),(.984,1.208,.550),(1.352,1.670,.565)),
 }
-
-
-def rush_foot(key, t):
-    distance = 0.
-    for start, end, place in RUSH_STEPS[key]:
-        if t < start:
-            break
-        if t < end:
-            phase = (t-start)/(end-start)
-            lift = sin(pi*phase)**2
-            side = -1 if key.endswith("L") else 1
-            return Foot((side*.028*lift,.093*lift,distance+(place-distance)*ease(0,1,phase)),
-                        .26*lift*sin(tau*phase))
-        distance = place
-    return Foot((0.,0.,distance))
 
 
 def lightning_rush(t):
@@ -284,7 +351,10 @@ def lightning_rush(t):
     p.turn("Head", -.084*load-.032*run)
     p.turn("Jaw", .077*run+.041*stop)
     p.whip(1.46*t-.11,.095*run+.039*stop,.028*run)
-    p.feet = {key:rush_foot(key,t) for key in LEGS}
+    p.feet = {
+        key: step_at(t, RUSH_STEPS[key], -1 if key.endswith("L") else 1, .091)
+        for key in LEGS
+    }
     return p
 
 
@@ -376,20 +446,21 @@ def sky_roar(t):
 
 
 def overcharge(t):
-    surge = envelope(t,.79,1.20,3.51,4.31)
-    p = gait(max(0.,t-.77),period=.94,distance=.141,clearance=.049,amount=surge)
-    preload = envelope(t,.03,.65,.87,1.09)
-    p.shift = (p.shift[0],p.shift[1]-.058*preload,p.shift[2]-.052*preload)
-    p.turn("Chest", .083*preload + p.turns["Chest"][0], p.turns["Chest"][1], p.turns["Chest"][2])
-    p.turn("Head", -.164*preload + p.turns["Head"][0], p.turns["Head"][1])
-    p.turn("Jaw", .15*preload+.061*surge)
+    surge = envelope(t, .72, 1.18, 3.65, HUNT_DURATION)
+    p = travel_gait(t, HUNT_TRAVEL, HUNT_STEPS, 1.08, surge, .056)
+    preload = envelope(t, .03, .65, .87, 1.09)
+    p.shift = (p.shift[0], p.shift[1] - .058 * preload, p.shift[2])
+    for name, pitch in (("Chest", .083), ("Head", -.124)):
+        base, yaw, roll = p.turns[name]
+        p.turn(name, base + pitch * preload, yaw, roll)
+    p.turn("Jaw", .15 * preload + .061 * surge)
     return p
 
 
 CLIPS = {
     "Idle": (4.8, idle),
-    "Walk": (1.96, gait),
-    "Swim": (2.15, swim),
+    "Walk": (WALK_DURATION, walk),
+    "Swim": (4.30, swim),
     "Charge": (3.72, charge),
     "ThunderFang": (1.67, thunder_fang),
     "LightningRush": (2.26, lightning_rush),
@@ -398,5 +469,5 @@ CLIPS = {
     "WaterStrike": (3.04, water_strike),
     "ThunderBind": (2.93, thunder_bind),
     "SkyRoar": (4.60, sky_roar),
-    "Overcharge": (4.33, overcharge),
+    "Overcharge": (HUNT_DURATION, overcharge),
 }
