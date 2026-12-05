@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { createHeightfield, terrainShade } from "./landscape.js?v=fauna1";
+import { createHeightfield, terrainShade } from "./landscape.js?v=zegrado-sea1";
 import { woodlandAssets, growWoodland } from "./woodland.js?v=contours2";
 
 const tau = Math.PI * 2;
@@ -134,7 +134,7 @@ function paintCanopyShadows(canvas, trees) {
   }
 }
 
-function terrainMaterial(scene, canvas, surroundings, trees, field) {
+function terrainMaterial(scene, canvas, surroundings, trees, field, waterTime, waterLevel) {
   paintCanopyShadows(canvas, trees);
   const map = new THREE.CanvasTexture(canvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -153,11 +153,18 @@ function terrainMaterial(scene, canvas, surroundings, trees, field) {
     shader.uniforms.meadow = { value: detail };
     shader.uniforms.meadowWeight = detailWeight;
     shader.uniforms.meadowRepeat = { value: new THREE.Vector2(surroundings.width / 130, surroundings.height / 130) };
+    shader.uniforms.waterTime = waterTime;
+    shader.uniforms.waterLevel = { value: waterLevel };
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float groundHeight;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\ngroundHeight = position.y;");
     shader.fragmentShader = shader.fragmentShader.replace("#include <map_pars_fragment>", `
       #include <map_pars_fragment>
       uniform sampler2D meadow;
       uniform float meadowWeight;
       uniform vec2 meadowRepeat;
+      uniform float waterTime;
+      uniform float waterLevel;
+      varying float groundHeight;
     `).replace("#include <map_fragment>", `
       #include <map_fragment>
       vec2 groundUv = vMapUv * meadowRepeat;
@@ -165,6 +172,15 @@ function terrainMaterial(scene, canvas, surroundings, trees, field) {
       float softness = dot(grain, vec3(0.299, 0.587, 0.114));
       float detail = clamp(0.55 + softness * 1.94, 0.57, 1.53);
       diffuseColor.rgb *= mix(1.0, detail, meadowWeight);
+      if (groundHeight < waterLevel) {
+        vec2 p = groundUv * 12.0;
+        float crosslight = sin(p.x + 1.6 * sin(p.y * .74 - waterTime * .85) + waterTime)
+          * sin(p.y - 1.7 * sin(p.x * .68 + waterTime * .53));
+        float caustics = pow(.5 + .5 * crosslight, 11.0);
+        float light = 1.0 - smoothstep(0.0, 342.0, waterLevel - groundHeight);
+        diffuseColor.rgb *= mix(vec3(.68, .89, .94), vec3(.89, 1.02, 1.01), light);
+        diffuseColor.rgb += caustics * light * vec3(.095, .18, .16);
+      }
     `);
   };
 }
@@ -304,7 +320,7 @@ function understory(scene, grass, inForest, wind, assets) {
   batch(scene, stone, flowers);
 }
 
-function looseStone(scene, region, world, oldField, pathY, random, stoneTexture, trailGap, inLake, slab) {
+function looseStone(scene, region, world, oldField, pathY, random, stoneTexture, trailGap, isWater, slab) {
   const rocks = [];
   const boulders = [];
   const gravel = [];
@@ -321,7 +337,7 @@ function looseStone(scene, region, world, oldField, pathY, random, stoneTexture,
   const stones = region ? 37 : 1510;
   for (let i = 0; i < stones; i++) {
     const x = minX + random() * width, z = minZ + random() * height;
-    if (!fits(x, z) || trailGap(x, z) < 45 || inLake(x, z)) continue;
+    if (!fits(x, z) || trailGap(x, z) < 45 || isWater(x, z)) continue;
     const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
     const color = stoneColors[i % stoneColors.length];
     (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
@@ -331,7 +347,7 @@ function looseStone(scene, region, world, oldField, pathY, random, stoneTexture,
   for (let i = 0; i < pebbles; i++) {
     const x = minX + random() * width;
     const z = pathY(x) + (random() - 0.5) * 117;
-    if (z < minZ || z > minZ + height || !fits(x, z) || inLake(x, z)) continue;
+    if (z < minZ || z > minZ + height || !fits(x, z) || isWater(x, z)) continue;
     const size = 0.65 + random() * 2.8;
     gravel.push([x, size * 0.19, z, size * 1.16, size * 0.53, size * 0.87,
       i % 3 === 0 ? 0x8f8172 : 0xa79c84, random() * tau]);
@@ -434,40 +450,96 @@ function floatingSeeds(scene, world, random, terrainAt) {
   };
 }
 
-function addLake(scene, outline, color = 0x679eac) {
-  const edge = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, -y)));
-  const water = new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.72, depthWrite: false });
-  const time = { value: 0 };
+function seaSurfaceGeometry(coastline) {
+  const rows = [0, 47, 118, 270, 520, 940, 1780, 3400, 6950];
+  const vertices = [], normals = [], offshore = [], indices = [];
+  const stride = coastline.length;
+  rows.forEach((distance, row) => {
+    coastline.forEach(([x, shore], col) => {
+      vertices.push(x, 0, shore + distance);
+      normals.push(0, 1, 0);
+      offshore.push(distance);
+      if (!row || !col) return;
+      const corner = row * stride + col;
+      const here = corner - stride;
+      indices.push(here - 1, corner - 1, here, here, corner - 1, corner);
+    });
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute("offshore", new THREE.Float32BufferAttribute(offshore, 1));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+function addWater(scene, geometry, level, time, underwater, ocean) {
+  const water = new THREE.MeshLambertMaterial({ color: ocean ? 0x4395ae : 0x679eac,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
+  water.customProgramCacheKey = () => ocean ? "sea-surface" : "lake-surface";
   water.onBeforeCompile = (shader) => {
-    shader.uniforms.lakeTime = time;
+    shader.uniforms.waterTime = time;
+    shader.uniforms.underwater = underwater;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `
       #include <common>
       varying vec2 shore;
+      ${ocean ? "attribute float offshore; varying float coastDistance;" : ""}
     `).replace("#include <begin_vertex>", `
       #include <begin_vertex>
-      shore = position.xy;
+      shore = position.xz;
+      ${ocean ? "coastDistance = offshore;" : ""}
     `);
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
       #include <common>
       varying vec2 shore;
-      uniform float lakeTime;
+      uniform float waterTime;
+      uniform float underwater;
+      ${ocean ? "varying float coastDistance;" : ""}
     `).replace("#include <color_fragment>", `
       #include <color_fragment>
-      float swell = sin(shore.x * 0.018 + shore.y * 0.013 - lakeTime * 0.48);
-      float waves = sin(shore.x * 0.066 + shore.y * 0.14 + swell * 1.8 - lakeTime * 1.36);
-      float secondary = sin(shore.y * 0.092 - shore.x * 0.047 + lakeTime * 0.85);
-      float ripple = smoothstep(0.55, 1.0, waves * 0.74 + secondary * 0.26);
-      diffuseColor.rgb *= 0.9 + ripple * 0.20 + swell * 0.065;
+      float swell = sin(shore.x * .011 + shore.y * .018 - waterTime * .74);
+      float crosswave = sin(shore.y * .079 - shore.x * .026 + waterTime * 1.2 + swell * .86);
+      float ripple = pow(.5 + .5 * crosswave, 7.0) * (.64 + .36 * swell);
+      diffuseColor.rgb *= .84 + ripple * .42 + swell * .09;
+      diffuseColor.a = mix(.78, .59, underwater);
+      ${ocean ? `
+        float shoal = 1.0 - smoothstep(26.0, 695.0, coastDistance);
+        float breaker = .5 + .5 * sin(coastDistance * .137 + waterTime * 1.65 + 1.8 * swell);
+        float foam = pow(breaker, 12.0) * (1.0 - smoothstep(7.0, 105.0, coastDistance));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.145, .44, .41), shoal * .68);
+        diffuseColor.rgb += vec3(.52, .61, .60) * foam * (.63 + .37 * crosswave);
+        diffuseColor.a -= shoal * .27 * (1.0 - underwater);
+      ` : ""}
+      diffuseColor.rgb += vec3(.025, .083, .13) * underwater;
     `);
   };
-  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(edge), water);
-  mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.92;
+  const mesh = new THREE.Mesh(geometry, water);
+  mesh.position.y = level;
   scene.add(mesh);
-  return time;
 }
 
-export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, expandedTile, tileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall = () => 0) {
+function buildReefs(parent, world, sea, random, assets) {
+  const boulders = [], fronds = [];
+  for (let i = 0; i < 290; i++) {
+    const x = world.minX + random() * world.width;
+    const z = sea.shore(x) + 92 + random() * 1320;
+    if (z >= world.maxY + 340) continue;
+    const radius = 8 + random() ** 2 * 59;
+    const yaw = random() * tau;
+    boulders.push([x, -radius * .17, z, radius, radius * .52, radius * .66, i % 2 ? 0x556465 : 0x7b7867, yaw]);
+    for (let j = 0; j < 7; j++) {
+      const angle = yaw + tau * j / 7;
+      const reach = radius + 8 + random() * 36;
+      const sx = x + Math.cos(angle) * reach, sz = z + Math.sin(angle) * reach;
+      if (sz < sea.shore(sx) + 54) continue;
+      fronds.push([sx, 0, sz, 7, 14 + random() * 31, 8, j % 3 ? 0x405e49 : 0x6e7855, angle]);
+    }
+  }
+  batch(parent, assets.slab, boulders);
+  batch(parent, assets.grass, fronds, THREE.DoubleSide);
+}
+
+export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, expandedTile, tileSize, oldField, camp, sea, nightfall = () => 0) {
   const random = randomSequence(7393);
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
@@ -476,6 +548,8 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   const skyFill = new THREE.HemisphereLight(0xd4e6fb, 0xaf9375, 1.76);
   const moonlight = new THREE.Color(0x92b6ed), sunlight = new THREE.Color(0xffe3b5);
   const nightFog = new THREE.Color(0x415471), dayFog = new THREE.Color(0xb4c9d0);
+  const shallows = new THREE.Color(0x2d7388), abyss = new THREE.Color(0x123b57);
+  const waterTime = { value: 0 }, underwater = { value: 0 };
   scene.add(skyFill);
   const sun = new THREE.DirectionalLight(0xffe3b5, 2.65);
   sun.castShadow = true;
@@ -487,8 +561,8 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
 
-  const field = createHeightfield(world, surroundings, lake, lakeRadius, nearestTrail, camp, coastWater, coastRadius);
-  terrainMaterial(scene, canvas, surroundings, trees, field);
+  const field = createHeightfield(world, surroundings, lake, lakeRadius, nearestTrail, camp, sea);
+  terrainMaterial(scene, canvas, surroundings, trees, field, waterTime, sea.level);
   const groundProps = new THREE.Group();
   groundProps.userData.tiles = new Map();
   groundProps.userData.heightAt = field.at;
@@ -499,7 +573,8 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   };
   growWoodland(groundProps, trees, random, assets.woodland, batch);
   understory(groundProps, grass, inForest, wind, assets);
-  looseStone(groundProps, null, world, oldField, pathY, random, stoneTexture, trailGap, inLake, assets.slab);
+  looseStone(groundProps, null, world, oldField, pathY, random, stoneTexture, trailGap, isWater, assets.slab);
+  buildReefs(groundProps, world, sea, randomSequence(10261), assets);
   const expanded = new Map();
 
   function detailFor(tile, distance) {
@@ -551,12 +626,13 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
     const tileRandom = randomSequence(7823 ^ (next.x * 48299) ^ (next.z * 34483));
     node.userData.heightAt = field.at;
     understory(node, next.tile.grass, inForest, wind, assets);
-    looseStone(node, next.tile, world, oldField, pathY, tileRandom, stoneTexture, trailGap, inLake, assets.slab);
+    looseStone(node, next.tile, world, oldField, pathY, tileRandom, stoneTexture, trailGap, isWater, assets.slab);
     expanded.set(next.key, { node, x: next.centerX, z: next.centerZ });
     scene.add(node);
   }
-  const lakeTime = addLake(scene, lakeOutline);
-  const seaTime = addLake(scene, coastOutline, 0x508faa);
+  const lakeEdge = new THREE.Shape(lakeOutline.map(([x, y]) => new THREE.Vector2(x, -y)));
+  addWater(scene, new THREE.ShapeGeometry(lakeEdge).rotateX(-Math.PI / 2), sea.level, waterTime, underwater, false);
+  addWater(scene, seaSurfaceGeometry(sea.outline), sea.level, waterTime, underwater, true);
   const moveSeeds = floatingSeeds(scene, world, random, field.at);
 
   return {
@@ -564,12 +640,19 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
     update(camera, player, beast, time) {
       sky.position.copy(camera.position);
       const night = nightfall(time);
+      const below = camera.position.y < sea.level && isWater(camera.position.x, camera.position.z);
+      const depth = below ? THREE.MathUtils.smoothstep(sea.level - camera.position.y, 0, 350) : 0;
+      underwater.value = Number(below);
       sky.material.uniforms.night.value = night;
-      skyFill.intensity = 1.76 - night * .79;
-      sun.intensity = 2.65 - night * 1.85;
+      sky.visible = !below;
+      skyFill.intensity = (1.76 - night * .79) * (below ? .82 - .16 * depth : 1);
+      sun.intensity = (2.65 - night * 1.85) * (below ? .68 - .39 * depth : 1);
       sun.color.copy(sunlight).lerp(moonlight, night);
-      scene.fog.color.copy(dayFog).lerp(nightFog, night);
-      lakeTime.value = seaTime.value = time;
+      if (below) scene.fog.color.copy(shallows).lerp(abyss, depth).multiplyScalar(1 - .42 * night);
+      else scene.fog.color.copy(dayFog).lerp(nightFog, night);
+      scene.fog.density = below ? .00165 + depth * .0011 : .00053;
+      scene.background.copy(scene.fog.color);
+      waterTime.value = time;
       updateExpanded(player);
       for (const tile of groundProps.userData.tiles.values()) {
         const dx = player.x - tile.userData.centerX;

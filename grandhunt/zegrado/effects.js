@@ -4,7 +4,7 @@ const smooth = (a, b, t) => THREE.MathUtils.smoothstep(t, a, b);
 const pulse = (t, start, peak, hold, end) => smooth(start, peak, t) * (1 - smooth(hold, end, t));
 const waterStrikeLevel = 2.16;
 
-function animateSeams(material) {
+export function animateSeams(material) {
   const wave = { value: -3 };
   const level = { value: 0 };
   material.onBeforeCompile = shader => {
@@ -27,7 +27,7 @@ function animateSeams(material) {
   };
 }
 
-function electricRibbons(scene) {
+export function electricRibbons(scene) {
   const capacity = 3360;
   const points = new Float32Array(capacity * 3);
   const edge = new Float32Array(capacity);

@@ -4,25 +4,30 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
+  <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=field-ui2">
+  <link rel="stylesheet" href="style.css?v=zegrado-sea1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
-  <script src="fauna-data.js?v=field-ui2" defer></script>
-  <script src="fauna-combat.js?v=field-ui2" defer></script>
-  <script src="game.js?v=field-ui3" defer></script>
+  <script src="fauna-data.js?v=zegrado-sea1" defer></script>
+  <script src="fauna-combat.js?v=zegrado-sea1" defer></script>
+  <script src="zegrado/hunt.js?v=zegrado-sea1" defer></script>
+  <script src="game.js?v=zegrado-sea1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
-    <canvas id="field" aria-label="平原と森の3D狩猟フィールド" tabindex="-1"></canvas>
+    <canvas id="field" aria-label="陸と海の3D狩猟フィールド" tabindex="-1"></canvas>
     <canvas id="field-effects" aria-hidden="true"></canvas>
     <section id="hud" class="hud" hidden aria-label="狩猟情報">
       <div class="hunter">
         <div class="hunter-head"><strong>狩人</strong><span id="health-number">100 / 100</span></div>
         <div class="meter hp"><span id="hunter-health"></span></div>
         <div class="meter stamina"><span id="hunter-stamina"></span></div>
+        <div id="oxygen" class="oxygen" hidden>
+          <div class="oxygen-head"><span>酸素</span><span id="oxygen-seconds"></span></div>
+          <div id="oxygen-meter" class="meter" role="meter" aria-label="酸素" aria-valuemin="0"><span id="oxygen-fill"></span></div>
+        </div>
       </div>
       <div class="map-column">
         <button id="map-toggle" type="button" class="map-panel" aria-label="全域地図に切り替える">
@@ -47,6 +52,10 @@
         <span id="stick-knob" aria-hidden="true"></span>
       </div>
       <div class="screen-actions" role="group" aria-label="戦闘操作">
+        <div id="swim-controls" class="swim-controls" role="group" aria-label="潜水操作" hidden>
+          <button type="button" data-swim="1" aria-keyshortcuts="R" title="浮上 (R)">浮上</button>
+          <button type="button" data-swim="-1" aria-keyshortcuts="C" title="潜る (C)">潜る</button>
+        </div>
         <button type="button" id="screen-guard" aria-label="盾を構える（長押し）">盾</button>
         <button type="button" id="screen-dodge">回避</button>
         <button type="button" id="screen-attack" class="screen-attack">攻撃</button>

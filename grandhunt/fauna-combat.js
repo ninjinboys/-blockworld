@@ -39,7 +39,7 @@ function validFaunaHome(quest, x, y) {
   const point = { x, y };
   const clearance = quest.radius + 9;
   return x > world.minX + 90 && x < world.maxX - 90 && y > world.minY + 90 && y < world.maxY - 90 &&
-    distance(point, camp.board) > 440 && quest.habitats.includes(habitatAt(x, y)) && !inLake(x, y) &&
+    distance(point, camp.board) > 440 && quest.habitats.includes(habitatAt(x, y)) && !isWater(x, y) &&
     !nearbyTrees(x, y, clearance + 72).some(tree => distance(point, tree) < clearance + tree.radius);
 }
 
@@ -121,17 +121,17 @@ function faunaPursuit(actor, dt, dist) {
   let target = player;
   let speed = actor.quest.speed;
   const side = actor.turn;
-  if (actor.kind === "croc" && !inLake(actor.x, actor.y) && dist > 148) {
-    const [cx, cy] = habitatAt(actor.x, actor.y) === "coast" ? [coastWater.x, coastWater.y] : [lake.x, lake.y];
+  if (actor.kind === "croc" && !isWater(actor.x, actor.y) && dist > 148) {
+    const [cx, cy] = habitatAt(actor.x, actor.y) === "coast" ? [actor.x, sea.shore(actor.x) + 135] : [lake.x, lake.y];
     const yaw = direction({ x: cx, y: cy }, actor);
     const water = { x: actor.x - Math.cos(yaw)*100, y: actor.y - Math.sin(yaw)*100 };
-    if (inLake(water.x, water.y)) target = water;
+    if (isWater(water.x, water.y)) target = water;
   } else if (actor.kind === "wolf" || actor.kind === "hyena" || actor.kind === "crab") {
     const yaw = direction(player, actor) + side * (actor.kind === "wolf" ? .64 : .97);
     const radius = actor.kind === "crab" ? 112 : actor.kind === "hyena" ? 84 : 111;
     target = { x: player.x + Math.cos(yaw) * radius, y: player.y + Math.sin(yaw) * radius };
     if (dist > 245) target = player;
-  } else if (actor.kind === "croc" && inLake(actor.x, actor.y)) speed *= 1.6;
+  } else if (actor.kind === "croc" && isWater(actor.x, actor.y)) speed *= 1.6;
   const travel = distance(actor, target);
   if (target !== player && (actor.kind === "crab" || actor.kind === "hyena")) {
     if (actor.wild) {
@@ -194,7 +194,7 @@ function faunaDischarge(actor, tint, reach, action) {
     const x = actor.x + Math.cos(actor.angle) * along;
     const y = actor.y + Math.sin(actor.angle) * along;
     burst(x, y, action === "tongue" ? 2 : 5, tint, 44 + along * .37);
-    if (action === "ember" && along > 65 && !inLake(x, y)) {
+    if (action === "ember" && along > 65 && !isWater(x, y)) {
       faunaHazards.push({ x, y, actor, remaining: 2.65, sparks: 0 });
     }
   }
@@ -248,7 +248,7 @@ function finishFaunaMove(actor) {
 
 function updateFaunaBeast(actor, dt, dist) {
   const motion = actor.faunaState;
-  if (actor.kind === "croc") actor.inWater = inLake(actor.x, actor.y);
+  if (actor.kind === "croc") actor.inWater = isWater(actor.x, actor.y);
   if (actor.kind === "chameleon") {
     const concealed = actor.phase === "idle" || actor.phase === "approach";
     motion.camouflage = clamp(motion.camouflage + dt * (concealed ? 1.15 : -3.55), 0, 1);

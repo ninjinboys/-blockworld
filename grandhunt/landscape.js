@@ -46,7 +46,7 @@ function landform(x, z) {
     ease((northernFace - z + 400) / 950) + eastRidge + slateRidges + southernShoulder;
 }
 
-export function createHeightfield(world, bounds, lake, lakeRadius, nearestTrail, camp, sea, seaRadius) {
+export function createHeightfield(world, bounds, lake, lakeRadius, nearestTrail, camp, sea) {
   const { minX, minY, width, height } = bounds;
   const cols = Math.ceil(width / 51), rows = Math.ceil(height / 51);
   const dx = width / cols, dz = height / rows;
@@ -58,8 +58,8 @@ export function createHeightfield(world, bounds, lake, lakeRadius, nearestTrail,
     const bank = Math.hypot(nx, nz) - radius(angle);
     const width = 1 / Math.hypot(Math.cos(angle) / water.width, Math.sin(angle) / water.height);
     const distance = bank * width;
-    return distance < 0 ? mix(.7, -depth, ease(-distance / 210)) :
-      mix(.7 + Math.min(distance, 68)*.07, ground, ease(distance / 385));
+    return distance < 0 ? mix(sea.level, sea.level - depth, ease(-distance / 210)) :
+      mix(sea.level + Math.min(distance, 68)*.07, ground, ease(distance / 385));
   }
   const source = (x, z) => {
     const { center, gap } = nearestTrail(x, z);
@@ -74,14 +74,21 @@ export function createHeightfield(world, bounds, lake, lakeRadius, nearestTrail,
     const campDistance = Math.hypot((x - camp.x) / 253, (z - camp.y) / 173);
     const land = mix(campHeight, trailBed + micro, ease((campDistance - 0.29) / 0.83));
 
-    const basin = shoreline(x, z, land, lake, lakeRadius, 28);
-    const coast = sea && x > sea.x-sea.width-750 && x < sea.x+sea.width+750 && z > sea.y-sea.height-750 ?
-      shoreline(x, z, basin, sea, seaRadius, 54) : basin;
+    const offshore = z - sea.shore(x);
+    if (offshore >= 0) {
+      const channels = hills(x, z, 610);
+      const shelf = 109 * ease(offshore / (245 + 82 * channels));
+      const drop = 305 * ease((offshore - 195) / (671 - 150 * channels));
+      const relief = (hills(x, z, 174) - .5) * 37 * ease(offshore / 340);
+      return sea.level - shelf - drop + relief;
+    }
+    const basin = shoreline(x, z, land, lake, lakeRadius, 111);
+    const sand = sea.level + Math.min(85, -offshore) * .17;
+    const coast = mix(sand, basin, ease(-offshore / 455));
     const beyond = Math.hypot(Math.max(world.minX - x, x - world.maxX, 0),
       Math.max(world.minY - z, z - world.maxY, 0));
     const skyline = 230 + 550 * hills(x + 628, z, 1590) + 170 * hills(x, z, 760);
-    const marine = sea && z > sea.y-sea.height*.8 && Math.abs(x-sea.x)<sea.width*.61;
-    return mix(coast, skyline, ease((beyond - (marine ? 1500 : 260)) / 2100));
+    return mix(coast, skyline, ease((beyond - 260) / 2100) * ease(-offshore / 420));
   };
   for(let j=0;j<=rows;j++) {
     for(let i=0;i<=cols;i++) samples[j*(cols+1)+i]=source(minX+i*dx,minY+j*dz);

@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=fauna1";
+import { buildWilds } from "./wilds.js?v=zegrado-sea1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
 import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
@@ -246,26 +246,39 @@ function updateFlame(effects, monster, beast, time, cam, matrix, tint, terrainAt
 function updateHunter(hunter, shade, player, time) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
-  const step = time * 13.8;
-  const duck = player.dodge > 0;
+  const swimming = player.swimming;
+  const paddling = swimming && (player.moving || player.swimInput || player.dodge > 0);
+  const step = time * (swimming ? 8.7 : 13.8);
+  const duck = player.dodge > 0 && !swimming;
   const attacking = player.attack > 0;
-  hunter.body.position.y = duck ? 15 : player.moving ? Math.abs(Math.sin(step)) * 2.7 : Math.sin(time * 2.5) * 0.55;
-  hunter.body.rotation.z = duck ? -(1 - player.dodge / 0.32) * TAU : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
-  hunter.mantle.rotation.z = player.moving ? -0.24 - Math.sin(step) * 0.14 : -0.08;
+  const stroke = Math.sin(step);
+  if (swimming) {
+    const lean = (player.submerged ? 1.31 : .97) - .27 * player.swimInput + (paddling ? .06 * stroke : 0);
+    hunter.body.position.set(-Math.sin(lean) * 37, 36 - 37 * Math.cos(lean) + Math.sin(step * .5) * 1.5, 0);
+    hunter.body.rotation.z = -lean;
+  } else {
+    hunter.body.position.set(0, duck ? 15 : player.moving ? Math.abs(stroke) * 2.7 : Math.sin(time * 2.5) * 0.55, 0);
+    hunter.body.rotation.z = duck ? -(1 - player.dodge / 0.32) * TAU : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
+  }
+  hunter.mantle.rotation.z = swimming ? -.52 - stroke * .11 : player.moving ? -0.24 - stroke * .14 : -0.08;
   hunter.helm.rotation.y = player.guard ? -0.08 : 0;
+  hunter.helm.rotation.z = swimming ? .42 : 0;
   hunter.root.visible = !(player.hurt > 0.35 && !player.guard && Math.sin(player.hurt * 47) > 0.5);
+  const strideAngle = player.moving ? player.moveAngle - player.angle : 0;
   hunter.legs.forEach((leg, i) => {
-    const gait = player.moving ? Math.sin(step + i * Math.PI) : 0;
-    leg.rotation.z = gait * 0.62 + (i === 0 ? 0.13 : -0.13);
-    hunter.knees[i].rotation.z = -Math.max(0, gait) * 0.83 - 0.13;
+    const gait = (swimming ? paddling : player.moving) ? Math.sin(step + i * Math.PI) : 0;
+    leg.rotation.z = gait * Math.cos(strideAngle) * (swimming ? .34 : .62) + (i === 0 ? 0.13 : -0.13);
+    leg.rotation.x = gait * Math.sin(strideAngle) * .31;
+    hunter.knees[i].rotation.z = -Math.max(0, gait) * (swimming ? .48 : .83) - (swimming ? .37 : .13);
   });
-  hunter.arms[0].rotation.z = player.guard ? 1.12 : player.moving ? -Math.sin(step) * 0.25 : 0.22;
+  hunter.arms[0].rotation.z = player.guard ? 1.12 : swimming ? .53 - stroke * .28 : player.moving ? -stroke * 0.25 : 0.22;
   hunter.arms[0].rotation.y = player.guard ? -0.94 : -0.11;
-  hunter.arms[1].rotation.z = attacking ? 0.68 : player.moving ? Math.sin(step) * 0.20 : 0.02;
+  hunter.arms[1].rotation.z = attacking ? (swimming ? 1.28 : .68) : swimming ? .37 + stroke * .29 : player.moving ? stroke * 0.20 : 0.02;
   hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
 
   shade.position.set(player.x, 0.18, player.y);
   shade.rotation.y = -player.angle;
+  shade.visible = !swimming;
 }
 
 function updateBeastShadow(shadow, beast) {
@@ -283,6 +296,13 @@ function updateBeastShadow(shadow, beast) {
   const isScarlet = beast.kind === "scarlet";
   const isIronjaw = beast.kind === "ironjaw";
   const size = beast.quest.size ?? 1;
+  if (beast.kind === "zegrado") {
+    shadow.visible = !beast.swimming;
+    shadow.scale.set(818, 1, 290);
+    shadow.position.set(beast.x, .2, beast.y);
+    shadow.rotation.y = -beast.angle;
+    return;
+  }
   if (beast.kind === "magragan") {
     const airborne = THREE.MathUtils.smoothstep(beast.flight.altitude, 12, 225);
     const offset = 31 * size;
@@ -407,12 +427,12 @@ function updateMagraganImpact(effect, flash, fieldTime) {
   effect.rim.opacity = .95 * (1 - progress);
 }
 
-const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan";
+const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan" || actor?.kind === "zegrado";
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint, terrainAt) {
   marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
-  marks.slash.position.set(player.x, terrainAt(player.x,player.y)+30, player.y);
-  marks.slash.rotation.y = -player.angle;
+  marks.slash.position.set(player.x, player.elevation + (player.swimming ? 44 : 30), player.y);
+  marks.slash.rotation.set(0, -player.angle, player.swimming ? -.24 : 0, "YXZ");
   marks.slash.material.opacity = Math.min(player.attack * 2.25, 0.52);
 
   let count = 0;
@@ -436,7 +456,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   for (const spark of particles.slice(-100)) {
     if (spark.time <= 0) continue;
     const life = spark.time / spark.max;
-    object.position.set(spark.x, terrainAt(spark.x,spark.y)+5+Math.sin(life*Math.PI)*30, spark.y);
+    object.position.set(spark.x, (spark.elevation ?? terrainAt(spark.x,spark.y)+5)+Math.sin(life*Math.PI)*30, spark.y);
     object.scale.setScalar(spark.size * (0.65 + life * 0.42));
     object.rotation.y = fieldTime + count;
     object.updateMatrix();
@@ -450,7 +470,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall }) {
+export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -460,7 +480,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall);
+  const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, expandedTile, expansionTileSize, oldField, camp, sea, nightfall);
   const terrainAt=wilds.heightAt;
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
@@ -534,6 +554,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   const tint = new THREE.Color();
   const overlay = effects.getContext("2d");
   let ready = false;
+  let wasSubmerged = false;
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -604,6 +625,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     let aerialFraming = 0;
     let giantFraming = 0;
     const portrait = cam.aspect < 0.8;
+    if (wasSubmerged !== player.submerged) ready = false;
+    wasSubmerged = player.submerged;
     const extraSize = (beast?.quest.size ?? 1) - 1;
     const altitude = beast?.flight?.altitude ?? beast?.faunaState?.altitude ?? 0;
     if (altitude > 14) {
@@ -628,11 +651,38 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       const { smoothstep } = THREE.MathUtils;
       downBiteFraming = giantFraming * smoothstep(time, .12, .53) * (1 - smoothstep(time, .71, 1.3));
     }
+    if (player.submerged) {
+      const boom = (portrait ? 220 : 195) + 93 * giantFraming;
+      const lead = portrait ? 70 : 89;
+      const ceiling = sea.level - 7;
+      const start = Math.max(terrainAt(player.x, player.y) + 13, Math.min(ceiling, player.elevation + 36));
+      const height = Math.min(ceiling, start + (camera.pitch - .41) * 108);
+      const sideways = portrait ? 16 : 30;
+      cameraTarget.set(player.x, start, player.y);
+      // Keep the eye on the wet side of the bank as the swimmer crosses a shelf.
+      for (let i = 1; i <= 10; i++) {
+        const progress = i / 10;
+        const x = player.x - (cos * boom + sin * sideways) * progress;
+        const z = player.y - (sin * boom - cos * sideways) * progress;
+        const floor = terrainAt(x, z) + 13;
+        if (floor >= ceiling || !isWater(x, z)) break;
+        cameraTarget.set(x, Math.max(floor, THREE.MathUtils.lerp(start, height, progress)), z);
+      }
+      if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, .01) * 15));
+      else cam.position.copy(cameraTarget);
+      const floor = terrainAt(cam.position.x, cam.position.z) + 12;
+      if (floor >= ceiling || !isWater(cam.position.x, cam.position.z)) cam.position.copy(cameraTarget);
+      else cam.position.y = Math.max(floor, Math.min(ceiling, cam.position.y));
+      lookAt.set(player.x + cos * lead, player.elevation + 43 + (camera.pitch - .47) * -100, player.y + sin * lead);
+      cam.lookAt(lookAt);
+      ready = true;
+      return;
+    }
     const boom = (portrait ? 278 : 242) + 112 * aerialFraming +
       (65 + (portrait ? 405 : 270) * extraSize) * giantFraming + (portrait ? 146 : 78) * downBiteFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
-    const ground = terrainAt(player.x, player.y);
+    const ground = player.elevation;
     const rise = Math.sin(camera.pitch) * boom;
     const jolt = shake * Math.sin(performance.now() * 0.072) * 9;
     cameraPivot.set(player.x, ground + 39, player.y);
@@ -668,9 +718,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       overlay.fillRect(0, 0, width, height);
     }
     if (beast && (!beast.seen || beast.phase === "flee")) {
-      const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude :
+      const markerHeight = beast.kind === "zegrado" ? 260 : beast.kind === "scarlet" ? 156 + beast.flight.altitude :
         beast.kind === "ember" ? 241 : isGiant(beast) ? 218 * beast.quest.size + (beast.flight?.altitude ?? 0) : 126;
-      const projected = project(beast.x, terrainAt(beast.x,beast.y)+markerHeight, beast.y);
+      const projected = project(beast.x, (beast.elevation ?? terrainAt(beast.x,beast.y))+markerHeight, beast.y);
       if (projected.visible) {
         const x = Math.max(22, Math.min(width - 22, projected.x));
         const top = Math.min(width <= 620 ? 144 : 119, height * 0.4);
@@ -690,7 +740,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       }
     }
     for (const label of floaters) {
-      const pos = project(label.x, terrainAt(label.x,label.y)+85+(0.8-label.time)*55, label.y);
+      const pos = project(label.x, (label.elevation ?? terrainAt(label.x,label.y)+85)+(0.8-label.time)*55, label.y);
       if (!pos.visible) continue;
       overlay.globalAlpha = Math.min(1, label.time * 3);
       overlay.font = "bold 18px sans-serif";
@@ -720,6 +770,13 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       builders.magragan = asset.build;
       return asset;
     },
+    async prepareZegrado() {
+      const { loadZegrado } = await import("./zegrado/field-model.js?v=zegrado-sea1");
+      const asset = await loadZegrado();
+      builders.zegrado = asset.build;
+      return asset;
+    },
+    heightAt: terrainAt,
     resize,
     resetCamera() {
       ready = false;
@@ -743,7 +800,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       const cameraBeast = airBeast ?? local.find(actor => isGiant(actor) && actor.phase !== "down");
       positionCamera(player, cameraBeast, camera, shake, dt);
       updateHunter(hunter, shade.hunter, player, fieldTime);
-      groundActor(hunter.root,player,18);
+      if (player.swimming) hunter.root.position.y = player.elevation;
+      else groundActor(hunter.root,player,18);
       drape(shade.hunter);
       updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint,terrainAt);
       for (const actor of local) {
@@ -757,7 +815,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         else if (isGiant(actor)) entry.rig.pose(actor, fieldTime, dt);
         else poseBranchBeast(entry.rig, actor, fieldTime);
         const footprint = actor.quest.radius ?? (actor.kind === "branch" ? 43 : isGiant(actor) ? 78 * actor.quest.size : 58);
-        groundActor(entry.rig.root, actor, footprint, (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 35 ? 0 : 1);
+        if (actor.kind === "zegrado") entry.rig.effects(actor, fieldTime, cam, sea.level);
+        else groundActor(entry.rig.root, actor, footprint, (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 35 ? 0 : 1);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
         if (entry.impact) {

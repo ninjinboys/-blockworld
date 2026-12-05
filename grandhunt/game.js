@@ -6,6 +6,8 @@ const canvas = byId("field");
 const effects = byId("field-effects");
 const stick = byId("move-stick");
 const stickKnob = byId("stick-knob");
+const swimControls = byId("swim-controls");
+const oxygenMeter = byId("oxygen");
 const mapCanvas = byId("map");
 const map = mapCanvas.getContext("2d");
 const oldField = { minX: -1350, minY: -1050, maxX: 6200, maxY: 4100 };
@@ -32,6 +34,7 @@ const habitats = {
   west: { name: "西の風よけ林", ground: "#5d7254", map: "#52734d" },
   north: { name: "北の風見丘", ground: "#999367", map: "#8e905e" },
   ridge: { name: "東の岩稜", ground: "#878678", map: "#818477" },
+  ocean: { name: "蒼海", ground: "#64736a", map: "#2c617c" },
 };
 const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
@@ -76,6 +79,10 @@ const quests = {
     damage: { bite: magraganDamage("bite"), wing: magraganDamage("tail"), blast: magraganDamage("rush") },
     reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
   },
+  zegrado: {
+    name: "雷脊竜 ゼグラード", danger: 7, maxHealth: 530, size: 1.95, radius: 78,
+    reward: "雷脊竜の黒装甲 ×2・蓄電棘 ×1",
+  },
 };
 const questList = byId("quest-list");
 const questFilter = byId("quest-filter");
@@ -88,10 +95,13 @@ let ironjawRetryAt = 0;
 let magraganAsset;
 let magraganLoad;
 let magraganRetryAt = 0;
+let zegradoAsset;
+let zegradoLoad;
 let loading = false;
 let accepting = false;
 const keys = new Set();
 const touch = { x: 0, y: 0, guard: false };
+const swimPointers = new Map();
 let stickPointer = null;
 let cameraPointer = null;
 let guardPointer = null;
@@ -119,6 +129,21 @@ const angleDelta = (target, origin) => Math.atan2(Math.sin(target - origin), Mat
 const edge = (y) => 1008 + Math.sin(y * 0.008) * 82 + Math.cos(y * 0.017) * 20;
 const lake = { x: 3390, y: 2210, width: 765, height: 371 };
 const lakeRadius = (angle) => 1 + 0.12 * Math.sin(angle * 3 + 0.7) + 0.074 * Math.cos(angle * 5);
+const maxOxygen = 55;
+const floatOffset = 42;
+const sea = {
+  level: .92,
+  shore(x) {
+    const westBluff = 2650 * (1 - smoothProgress((x + 1980) / 2700));
+    const eastHeadland = 970 * smoothProgress((x - 4000) / 4570);
+    return 4710 + westBluff + eastHeadland + 166 * Math.sin((x - 720) / 845) + 64 * Math.sin(x / 313);
+  },
+};
+const coastSteps = Math.ceil(surroundings.width / 38);
+sea.outline = Array.from({ length: coastSteps + 1 }, (_, i) => {
+  const x = surroundings.minX + i * surroundings.width / coastSteps;
+  return [x, sea.shore(x)];
+});
 function shoreOutline(water, radius) {
   return Array.from({ length: 72 }, (_, index) => {
     const angle = index / 72 * tau;
@@ -127,16 +152,21 @@ function shoreOutline(water, radius) {
   });
 }
 const lakeOutline = shoreOutline(lake, lakeRadius);
-const coastOutline = shoreOutline(coastWater, coastRadius);
 function inWater(x, y, water, radius) {
   const dx = (x - water.x) / water.width;
   const dy = (y - water.y) / water.height;
   return Math.hypot(dx, dy) < radius(Math.atan2(dy, dx));
 }
-function inLake(x, y) {
-  return inWater(x, y, lake, lakeRadius) || (y > 5440 && inWater(x, y, coastWater, coastRadius));
+function isWater(x, y) {
+  return y > sea.shore(x) || inWater(x, y, lake, lakeRadius);
+}
+function waterDepth(x, y) {
+  return isWater(x, y) ? Math.max(0, sea.level - scene.heightAt(x, y)) : 0;
 }
 function habitatAt(x, y) {
+  const offshore = y - sea.shore(x);
+  if (offshore > 0) return "ocean";
+  if (offshore > -460) return "coast";
   const biome = faunaBiomeAt(x, y);
   if (biome) return biome;
   if (x < -1950 + Math.sin(y * 0.0021) * 280) return y < -460 + Math.sin(x * 0.002) * 610 ? "pines" : "steppe";
@@ -161,6 +191,7 @@ quests.ember.retreat = { x: -2600, y: pathY(-2600) };
 quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
 quests.magragan.spawn = [9430, pathY(9430) + 61, Math.PI];
+quests.zegrado.spawn = [2360, sea.shore(2360) + 610, -Math.PI / 2];
 for (const [kind, species] of Object.entries(faunaRoster)) {
   quests[kind] = { ...species, fauna: true, maxHealth: species.hp };
 }
@@ -187,6 +218,10 @@ const trails = [
   { start: -1040, end: 1030, height: northTrail },
   { start: 820, end: 5820, height: lowerTrail },
   { start: 2100, end: 4700, height: shoreTrail },
+  { start: 830, end: 2350, height: (x) => {
+    const progress = smoothProgress((x - 830) / 1520);
+    return lowerTrail(830) + (sea.shore(2350) - 93 - lowerTrail(830)) * progress;
+  } },
   trailLoop(-5200, -910, -2640),
   trailLoop(1850, 9980, -4270),
   trailLoop(-3100, 11000, 4630),
@@ -269,7 +304,7 @@ function plantWoodland() {
       const x = (col + 0.5 + (random() - 0.5) * 0.66) * spacing;
       const y = (row + 0.5 + (random() - 0.5) * 0.66) * spacing;
       if (x < world.minX || x > world.maxX || y < world.minY || y > world.maxY) continue;
-      if (inLake(x, y) || trailGap(x, y) < 84) continue;
+      if (isWater(x, y) || trailGap(x, y) < 84) continue;
       if (Math.hypot((x - camp.x) / 260, (y - camp.y) / 190) < 1 ||
           Math.hypot((x + 3415) / 530, (y - pathY(x)) / 181) < 1) continue;
       const { cover, pineChance } = groveCover(x, y);
@@ -314,7 +349,7 @@ function coverWithGrass(random, region, attempts) {
     const x = region.x + random() * region.width;
     const y = region.y + random() * region.height;
     if (x >= 0 && x < huntingGround.width && y >= 0 && y < huntingGround.height) continue;
-    if (trailGap(x, y) < 36 || inLake(x, y)) continue;
+    if (trailGap(x, y) < 36 || isWater(x, y)) continue;
     const kind = habitatAt(x, y);
     if (kind === "ridge" && random() < 0.52) continue;
     grass.push({ x, y, height: 4 + random() * (kind === "marsh" ? 27 : 16), tone: random(), phase: random() * 7 });
@@ -353,7 +388,7 @@ function expandedTile(col, row) {
     const py = y + random() * expansionTileSize;
     if (!outsidePreviousMap(px, py) || trailGap(px, py) < 31) continue;
     const cover = herbCover[habitatAt(px, py)];
-    if ((cover !== undefined && random() >= cover) || inLake(px, py)) continue;
+    if ((cover !== undefined && random() >= cover) || isWater(px, py)) continue;
     tile.grass.push({ x: px, y: py, height: 4 + random() * 22, tone: random(), phase: random() * 7 });
   }
   terrainTiles.set(key, tile);
@@ -406,9 +441,16 @@ function line(g, points, color, width = 1) {
 
 function terrainPath(g, trail) {
   g.beginPath();
-  g.moveTo(trail.start, trail.height(trail.start));
-  for (let x = trail.start + 17; x <= trail.end; x += 17) g.lineTo(x, trail.height(x));
-  g.lineTo(trail.end, trail.height(trail.end));
+  const steps = Math.ceil((trail.end - trail.start) / 17);
+  let drawing = false;
+  for (let i = 0; i <= steps; i++) {
+    const x = trail.start + i / steps * (trail.end - trail.start);
+    const y = trail.height(x);
+    const dry = y < sea.shore(x) - 22;
+    if (dry && drawing) g.lineTo(x, y);
+    else if (dry) g.moveTo(x, y);
+    drawing = dry;
+  }
 }
 
 const groundColors = Object.fromEntries(Object.entries(habitats).map(([kind, { ground }]) => {
@@ -418,6 +460,13 @@ const groundColors = Object.fromEntries(Object.entries(habitats).map(([kind, { g
 const soilOffsets = [[0, 0], [139, 17], [-157, -29], [24, 178], [-13, -163], [96, -129], [-93, 121]];
 
 function habitatColor(x, y, colorKey) {
+  const offshore = y - sea.shore(x);
+  if (offshore > 0) {
+    const depth = smoothProgress(offshore / 980);
+    const pale = colorKey === "map" ? [70, 137, 147] : [168, 147, 111];
+    const dark = colorKey === "map" ? [29, 68, 100] : [77, 97, 92];
+    return "rgb(" + pale.map((value, i) => Math.round(value + (dark[i] - value) * depth)).join(",") + ")";
+  }
   if (colorKey === "map") return habitats[habitatAt(x, y)].map;
   const color = [0, 0, 0];
   for (const [dx, dy] of soilOffsets) {
@@ -455,27 +504,36 @@ function fitTerrainContext(g, canvas, region) {
 }
 
 function paintTrail(g, trail) {
-  const banks = [];
+  const runs = [];
+  let bank = [];
   const n = Math.ceil((trail.end-trail.start)/24);
   for (let i=0; i<=n; i++) {
     const x=trail.start+(trail.end-trail.start)*i/n;
     const y=trail.height(x);
-    const shoulder=1+.17*Math.sin(x*.018+y*.011)+.12*Math.sin(x*.041-y*.023);
-    banks.push({x,y,shoulder});
-  }
-  for (const [width,dirt] of [[43,"#91734822"],[30,"#9b7a4e40"],[21,"#aa896057"],[13,"#bd9d7064"]]) {
-    g.beginPath();
-    banks.forEach(({x,y,shoulder},i)=>{
-      if(i===0)g.moveTo(x,y-width*shoulder);
-      else g.lineTo(x,y-width*shoulder);
-    });
-    for(let i=banks.length-1;i>=0;i--){
-      const {x,y,shoulder}=banks[i];
-      g.lineTo(x,y+width*shoulder);
+    if (y > sea.shore(x) - 32) {
+      if (bank.length > 1) runs.push(bank);
+      bank = [];
+      continue;
     }
-    g.closePath();
-    g.fillStyle=dirt;
-    g.fill();
+    const shoulder=1+.17*Math.sin(x*.018+y*.011)+.12*Math.sin(x*.041-y*.023);
+    bank.push({x,y,shoulder});
+  }
+  if (bank.length > 1) runs.push(bank);
+  for (const [width,dirt] of [[43,"#91734822"],[30,"#9b7a4e40"],[21,"#aa896057"],[13,"#bd9d7064"]]) {
+    for (const banks of runs) {
+      g.beginPath();
+      banks.forEach(({x,y,shoulder},i)=>{
+        if(i===0)g.moveTo(x,y-width*shoulder);
+        else g.lineTo(x,y-width*shoulder);
+      });
+      for(let i=banks.length-1;i>=0;i--){
+        const {x,y,shoulder}=banks[i];
+        g.lineTo(x,y+width*shoulder);
+      }
+      g.closePath();
+      g.fillStyle=dirt;
+      g.fill();
+    }
   }
 }
 
@@ -484,7 +542,6 @@ function paintTerrain() {
   fitTerrainContext(g, terrain, surroundings);
   paintHabitat(g, "ground", 54, surroundings);
   polygon(g, lakeOutline, "#60716b", "#85947355", 35);
-  polygon(g, coastOutline, "#486b72", "#81a49b", 32);
 
   const random = randomGenerator(4947);
   for (let i = 0; i < 10000; i++) {
@@ -504,6 +561,7 @@ function paintTerrain() {
       const x = trail.start + random() * (trail.end - trail.start);
       const y = trail.height(x) + (random() - 0.5) * 84;
       const size = 0.8 + random() * 3.4;
+      if (y > sea.shore(x)) continue;
       ellipse(g, x, y, size * 1.5, size, i % 3 ? "#61574a41" : "#e1c59a55", random() * tau);
     }
   }
@@ -517,7 +575,7 @@ function paintTerrain() {
   for (let i = 0; i < 870; i++) {
     const x = oldField.minX + random() * (oldField.maxX - oldField.minX);
     const y = oldField.minY + random() * (oldField.maxY - oldField.minY);
-    if (trailGap(x, y) < 31 || inLake(x, y)) continue;
+    if (trailGap(x, y) < 31 || isWater(x, y)) continue;
     const size = 2 + random() * 7;
     ellipse(g, x + 2, y + 3, size * 1.4, size * 0.59, "#19221a66");
     polygon(g, [[x - size, y], [x - size * 0.4, y - size * 0.72], [x + size * 0.65, y - size * 0.66], [x + size, y + 1], [x, y + 3]], "#899079a4");
@@ -529,7 +587,7 @@ function paintAtlas() {
   fitTerrainContext(g, atlas, world);
   paintHabitat(g, "map", 45, world);
   polygon(g, lakeOutline, "#446f83", "#95af9e", 14);
-  polygon(g, coastOutline, "#3a687e", "#9dbcae", 16);
+  line(g, sea.outline, "#a2cfc2", 23);
   for (const trail of trails) {
     terrainPath(g, trail);
     g.strokeStyle = "#ead6a7aa";
@@ -614,6 +672,7 @@ if (matchMedia("(any-pointer: coarse)").matches && document.fullscreenEnabled &&
 
 function clearInput() {
   keys.clear();
+  swimPointers.clear();
   stickPointer = null;
   cameraPointer = null;
   stickKnob.style.transform = "";
@@ -640,6 +699,7 @@ function startExploration() {
   faunaHazards.length = 0;
   player = {
     x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
+    elevation: scene.heightAt(camp.x, camp.y), oxygen: maxOxygen, swimming: false, submerged: false, swimInput: 0,
     attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
     hurt: 0, guard: false, stunned: 0, moving: false,
   };
@@ -687,7 +747,8 @@ function questSpawn(quest) {
   for (const [dx, dy] of [[0,0],[-158,42],[153,-37],[-81,-72],[83,67],[-207,-61],[201,57],[64,-107],
     [64,255],[128,298],[-56,343],[143,-288]]) {
     const point = { x: x + dx, y: y + dy };
-    if (habitatAt(point.x, point.y) !== habitat || inLake(point.x, point.y) || distance(player, point) < 385) continue;
+    if (habitatAt(point.x, point.y) !== habitat || distance(player, point) < 385) continue;
+    if (quest === quests.zegrado ? waterDepth(point.x, point.y) < 235 : isWater(point.x, point.y)) continue;
     if (nearbyTrees(point.x, point.y, Math.max(140, clearance + 35)).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
     candidates.push(point);
   }
@@ -712,6 +773,7 @@ function createCreature(kind, x, y, angle, wild = false) {
     creature.motion = { clip: "Idle", time: 0, sections: magraganAsset?.sample("Idle", 0).sections };
     creature.flight = { altitude: 0, extra: 0, target: null, origin: null, settling: false };
   }
+  if (kind === "zegrado") resetZegrado(creature);
   return creature;
 }
 
@@ -739,6 +801,15 @@ function prepareMagragan() {
   return magraganLoad;
 }
 
+function prepareZegrado() {
+  if (zegradoAsset) return Promise.resolve(zegradoAsset);
+  zegradoLoad ??= scene.prepareZegrado().then(asset => {
+    zegradoAsset = asset;
+    return asset;
+  }).finally(() => { zegradoLoad = null; });
+  return zegradoLoad;
+}
+
 async function acceptQuest(kind) {
   if (state !== "board" || accepting || activeQuest()) return;
   const quest = quests[kind];
@@ -753,6 +824,7 @@ async function acceptQuest(kind) {
     if (kind === "scarlet") await scene.prepareScarlet();
     if (kind === "ironjaw") await prepareIronjaw();
     if (kind === "magragan") await prepareMagragan();
+    if (kind === "zegrado") await prepareZegrado();
     clearEncounter();
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
@@ -892,9 +964,18 @@ function constrain(actor, radius) {
 function solidMove(actor, dx, dy, radius) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
   for (let i = 0; i < steps; i++) {
+    const { x: previousX, y: previousY } = actor;
     actor.x += dx / steps;
     actor.y += dy / steps;
     constrain(actor, radius);
+    if (actor.kind && actor.kind !== "zegrado" && waterDepth(actor.x, actor.y) > 59) {
+      const limit = Math.max(59, waterDepth(previousX, previousY));
+      if (waterDepth(actor.x, actor.y) > limit) {
+        if (waterDepth(actor.x, previousY) <= limit) actor.y = previousY;
+        else if (waterDepth(previousX, actor.y) <= limit) actor.x = previousX;
+        else { actor.x = previousX; actor.y = previousY; }
+      }
+    }
     for (const tree of nearbyTrees(actor.x, actor.y, radius + 28)) {
       const x = actor.x - tree.x;
       const y = actor.y - tree.y;
@@ -909,16 +990,22 @@ function solidMove(actor, dx, dy, radius) {
   }
 }
 
+const hunterCombatHeight = () => player.elevation + (player.swimming ? 39 : 43);
+
 function nearestBeastSection(beast, target) {
   const dx = Math.cos(beast.angle);
   const dy = Math.sin(beast.angle);
   let nearest = null;
   const sections = beast.motion?.sections ?? beast.quest.sections;
-  for (const [offset, radius, side = 0, part] of sections) {
+  const vertical = target === player && (player.swimming || beast.kind === "zegrado");
+  const base = vertical ? beast.elevation ?? scene.heightAt(beast.x, beast.y) : 0;
+  const aim = vertical ? hunterCombatHeight() : 0;
+  for (const [offset, radius, side = 0, part, height = 39] of sections) {
     const x = beast.x + dx * offset - dy * side;
     const y = beast.y + dy * offset + dx * side;
-    const gap = Math.hypot(target.x - x, target.y - y) - radius;
-    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part };
+    const elevation = base + height;
+    const gap = Math.hypot(target.x - x, target.y - y, vertical ? aim - elevation : 0) - radius;
+    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part, elevation };
   }
   return nearest;
 }
@@ -928,7 +1015,7 @@ function battleTarget(reach, swing = false) {
   for (const actor of [beast, ...wildlife]) {
     if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 || actor.faunaState?.buried || actor.faunaState?.altitude > 65 ||
         distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach :
-          actor.kind === "magragan" ? magraganAsset.reach : 340) + reach ||
+          actor.kind === "magragan" ? magraganAsset.reach : actor.kind === "zegrado" ? zegradoAsset.reach : 340) + reach ||
         (swing && actor.phase === "flee")) continue;
     const section = nearestBeastSection(actor, player);
     if (section.gap >= reach || (nearest && section.gap >= nearest.section.gap)) continue;
@@ -954,6 +1041,7 @@ function attack(angle) {
   else {
     const body = battleTarget(104)?.section;
     if (body) player.angle = direction(player, body);
+    else player.angle = moveDirection()?.angle ?? player.angle;
   }
   player.guard = false;
   player.attack = 0.36;
@@ -970,21 +1058,22 @@ function dodge() {
   player.stamina -= 22;
   player.dodgeAngle = moveDirection()?.angle ?? player.angle;
   player.angle = player.dodgeAngle;
-  burst(player.x, player.y + 8, 9, "#d5bf7b", 90);
+  burst(player.x, player.y + 8, 9, player.swimming ? "#a6e6f5" : "#d5bf7b", 90,
+    player.swimming ? hunterCombatHeight() : undefined);
   note(144, 0.13, "sine", 0.08, 0, 46);
 }
 
-function burst(x, y, count, color, speed) {
+function burst(x, y, count, color, speed, elevation) {
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * tau;
     const momentum = speed * (0.27 + Math.random() * 0.73);
     const time = 0.26 + Math.random() * 0.32;
-    particles.push({ x, y, dx: Math.cos(angle) * momentum, dy: Math.sin(angle) * momentum, time, max: time, size: 1.4 + Math.random() * 3, color });
+    particles.push({ x, y, elevation, dx: Math.cos(angle) * momentum, dy: Math.sin(angle) * momentum, time, max: time, size: 1.4 + Math.random() * 3, color });
   }
 }
 
-function floating(text, x, y, color) {
-  floaters.push({ text, x, y, color, time: 0.8 });
+function floating(text, x, y, color, elevation) {
+  floaters.push({ text, x, y, color, elevation, time: 0.8 });
 }
 
 function announce(text) {
@@ -993,6 +1082,8 @@ function announce(text) {
 
 function hurtPlayer(beast, damage, contact) {
   if (player.hurt > 0 || player.dodge > 0.035 || beast.tagged) return;
+  if (player.submerged && beast.kind !== "zegrado" && hunterCombatHeight() < scene.heightAt(beast.x, beast.y) - 27) return;
+  const elevation = player.swimming ? hunterCombatHeight() : undefined;
   beast.tagged = true;
   const facing = Math.abs(angleDelta(direction(player, contact ?? nearestBeastSection(beast, player)), player.angle));
   const blocked = player.guard && facing < 1.35 && player.stamina >= 17;
@@ -1000,8 +1091,8 @@ function hurtPlayer(beast, damage, contact) {
     player.stamina -= 17;
     player.hurt = 0.42;
     shake = 0.18;
-    floating("防御", player.x, player.y - 23, "#f6dd95");
-    burst(player.x, player.y, 13, "#f3dc9a", 150);
+    floating("防御", player.x, player.y - 23, "#f6dd95", elevation);
+    burst(player.x, player.y, 13, "#f3dc9a", 150, elevation);
     note(278, 0.17, "triangle", 0.14, 0, 162);
     return;
   }
@@ -1014,8 +1105,8 @@ function hurtPlayer(beast, damage, contact) {
   shake = 0.28;
   const away = direction(beast, player);
   solidMove(player, Math.cos(away) * 29, Math.sin(away) * 29, 13);
-  floating("−" + damage, player.x, player.y - 21, "#ffac8a");
-  burst(player.x, player.y, 12, "#e08463", 108);
+  floating("−" + damage, player.x, player.y - 21, "#ffac8a", elevation);
+  burst(player.x, player.y, 12, "#e08463", 108, elevation);
   note(149, 0.22, "triangle", 0.18, 0, 49);
   if (player.health <= 0) endHunt(false);
 }
@@ -1027,7 +1118,7 @@ function strikeBeast() {
   const { actor: beast, section: body } = target;
   player.lastHit = player.attackId;
   const exposed = beast.phase === "stuck" || beast.phase === "landing" ||
-    ((beast.quest.fauna || beast.kind === "ironjaw" || beast.kind === "magragan") && beast.phase === "recover");
+    ((beast.quest.fauna || beast.kind === "ironjaw" || beast.kind === "magragan" || beast.kind === "zegrado") && beast.phase === "recover");
   const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
   if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
@@ -1040,6 +1131,10 @@ function strikeBeast() {
       (beast.kind === "magragan" && body.part === "chest");
     damage = exposed ? (weakPoint ? 33 : 27) : weakPoint ? 21 : 15;
   }
+  if (beast.kind === "zegrado") {
+    const weakPoint = body.part === "head" || body.part === "limb";
+    damage = exposed ? (weakPoint ? 34 : 26) : weakPoint ? 22 : 15;
+  }
   if (beast.quest.fauna) damage = faunaGuardDamage(beast, body, damage);
   beast.health = Math.max(0, beast.health - damage);
   if (beast.wild) {
@@ -1049,11 +1144,13 @@ function strikeBeast() {
   }
   beast.hit = 0.18;
   shake = exposed ? 0.17 : 0.1;
-  floating(String(damage), beast.x, beast.y - 27, exposed ? "#ffe28b" : "#fff3d2");
+  const elevation = player.swimming || beast.kind === "zegrado" ? body.elevation : undefined;
+  floating(String(damage), elevation === undefined ? beast.x : body.x,
+    elevation === undefined ? beast.y - 27 : body.y, exposed ? "#ffe28b" : "#fff3d2", elevation);
   const impactDistance = Math.max(0, body.gap);
   const impactAngle = direction(player, body);
   burst(player.x + Math.cos(impactAngle) * impactDistance, player.y + Math.sin(impactAngle) * impactDistance,
-    exposed ? 19 : 11, "#fdd894", 165);
+    exposed ? 19 : 11, "#fdd894", 165, player.swimming ? hunterCombatHeight() : undefined);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
     if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
@@ -1067,6 +1164,7 @@ function strikeBeast() {
       beast.magmaZone = null;
       setMagraganMotion(beast, "Idle", 0);
     }
+    if (beast.kind === "zegrado") settleZegrado(beast);
     if (beast.wild) {
       beast.respawnAt = fieldTime + (beast.kind === "branch" ? 95 : 270);
       announce("野生の" + beast.quest.name + "を討伐しました");
@@ -1084,6 +1182,30 @@ function flee(beast) {
   note(95, 0.52, "triangle", 0.13, 0, 52);
 }
 
+function updateHunterWater(dt) {
+  const floor = scene.heightAt(player.x, player.y);
+  const afloat = waterDepth(player.x, player.y) >= floatOffset + 8;
+  if (afloat) {
+    const surface = sea.level - floatOffset;
+    player.swimInput = Number(keys.has("KeyR") || swimPointers.has(1)) - Number(keys.has("KeyC") || swimPointers.has(-1));
+    const previous = player.swimming ? player.elevation : surface;
+    const lift = player.stunned > 0 ? 0 : player.swimInput * (player.attack > 0 ? 81 : 108);
+    player.elevation = clamp(previous + lift * dt, floor + 8, surface);
+  } else {
+    player.elevation = floor;
+    player.swimInput = 0;
+    swimPointers.clear();
+  }
+  player.swimming = afloat;
+  player.submerged = afloat && player.elevation + 49 < sea.level;
+  player.oxygen = clamp(player.oxygen + (player.submerged ? -dt : dt * 19), 0, maxOxygen);
+  if (player.oxygen <= 0 && player.submerged) {
+    player.health = Math.max(0, player.health - 11 * dt);
+    flash = Math.max(flash, .12);
+    if (player.health <= 0) endHunt(false);
+  }
+}
+
 function updatePlayer(dt) {
   const movement = moveDirection();
   const attackBefore = player.attack;
@@ -1091,9 +1213,12 @@ function updatePlayer(dt) {
   player.hurt = Math.max(0, player.hurt - dt);
   player.stunned = Math.max(0, player.stunned - dt);
   player.moving = false;
+  const waterResistance = player.swimming ? .79 : 1;
   if (player.dodge > 0) {
     player.dodge = Math.max(0, player.dodge - dt);
-    solidMove(player, Math.cos(player.dodgeAngle) * 395 * dt, Math.sin(player.dodgeAngle) * 395 * dt, 13);
+    solidMove(player, Math.cos(player.dodgeAngle) * 395 * waterResistance * dt,
+      Math.sin(player.dodgeAngle) * 395 * waterResistance * dt, 13);
+    updateHunterWater(dt);
     return;
   }
 
@@ -1103,13 +1228,17 @@ function updatePlayer(dt) {
     const { actor, section } = guarding;
     player.angle = direction(player, actor.ironAction === "downBite" ? actor : section);
   }
-  if (movement && player.attack <= 0 && player.stunned <= 0) {
-    if (!guarding) player.angle = movement.angle;
-    const speed = (player.guard ? 128 : 223) * (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
+  if (movement && player.stunned <= 0) {
+    if (!guarding && player.attack <= 0) player.angle = movement.angle;
+    const speed = (player.guard ? 128 : player.attack > 0 ? 172 : 223) * waterResistance *
+      (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
     solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
-    separateHunter();
+    player.moveAngle = movement.angle;
     player.moving = true;
   }
+  updateHunterWater(dt);
+  if (state !== "play") return;
+  if (player.moving) separateHunter();
   if (attackBefore > 0 && player.attack <= 0.24 && player.attack >= 0.12) strikeBeast();
   if (player.attack <= 0) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
 }
@@ -1292,7 +1421,7 @@ function scarletPhase(beast, phase, duration = scarletTiming[phase]) {
 }
 
 function clearLandingPoint(beast, target, clearance = 42, fallback) {
-  const clear = point => !inLake(point.x, point.y) &&
+  const clear = point => !isWater(point.x, point.y) &&
     !nearbyTrees(point.x, point.y, clearance + 43).some(tree => distance(point, tree) < tree.radius + clearance);
   const point = { x: target.x, y: target.y };
   constrain(point, clearance + 3);
@@ -1527,7 +1656,7 @@ function clearIronjawStep(from, to, radius) {
     const x = from.x + (to.x - from.x) * t;
     const y = from.y + (to.y - from.y) * t;
     if (x < world.minX + edge || x > world.maxX - edge || y < world.minY + edge || y > world.maxY - edge ||
-        inLake(x, y) || nearbyTrees(x, y, radius + 35).some(tree => Math.hypot(tree.x - x, tree.y - y) < tree.radius + radius)) {
+        isWater(x, y) || nearbyTrees(x, y, radius + 35).some(tree => Math.hypot(tree.x - x, tree.y - y) < tree.radius + radius)) {
       return false;
     }
   }
@@ -1958,6 +2087,10 @@ function updateBeast(beast, dt) {
     updateMagragan(beast, dt, dist);
     return;
   }
+  if (beast.kind === "zegrado") {
+    updateZegrado(beast, dt, dist);
+    return;
+  }
   switch (beast.phase) {
     case "idle":
       if (dist < 322) {
@@ -2083,7 +2216,7 @@ function wildPathClear(actor, target, stayOnLand = false) {
     const samples = Math.ceil(length / 35);
     for (let step = 1; step <= samples; step++) {
       const t = step / samples;
-      if (inLake(actor.x + dx * t, actor.y + dy * t)) return false;
+      if (isWater(actor.x + dx * t, actor.y + dy * t)) return false;
     }
   }
   const trees = nearbyTrees(actor.x + dx / 2, actor.y + dy / 2, length / 2 + radius + 68);
@@ -2105,7 +2238,7 @@ function steerWildBeast(actor, target, speed, dt, turnRate, faceTarget = null) {
     return false;
   }
   const patrol = actor.phase === "roam" || actor.phase === "returning" || actor.phase === "scavenge";
-  const stayOnLand = patrol && !inLake(actor.x, actor.y);
+  const stayOnLand = patrol && !isWater(actor.x, actor.y);
   const bearing = direction(actor, target);
   const lookAhead = Math.min(gap, beastBodyRadius(actor) + 63);
   const routePoint = (angle, length) => ({ x: actor.x + Math.cos(angle) * length, y: actor.y + Math.sin(angle) * length });
@@ -2143,7 +2276,7 @@ function steerWildBeast(actor, target, speed, dt, turnRate, faceTarget = null) {
 }
 
 function chooseRoamTarget(actor) {
-  const stayOnLand = !inLake(actor.x, actor.y);
+  const stayOnLand = !isWater(actor.x, actor.y);
   const prefersHome = distance(actor, actor.home) > 165;
   const bias = prefersHome ? direction(actor, actor.home) : actor.angle + (Math.random() - .5) * 2.25;
   for (const length of [185, 108, 62]) {
@@ -2207,7 +2340,7 @@ function wildlifeCell(col, row) {
       const y = (row + 0.13 + roll() * 0.74) * wildCellSize;
       if (x < world.minX + 90 || x > world.maxX - 90 || y < world.minY + 90 || y > world.maxY - 90) continue;
       const kind = selectKind(habitatAt(x, y), x, y);
-      if (!kind || distance({ x, y }, camp.board) < 410 || inLake(x, y)) continue;
+      if (!kind || distance({ x, y }, camp.board) < 410 || isWater(x, y)) continue;
       if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
       const clearance = quests[kind].size ? 48 * quests[kind].size : 37;
       if (nearbyTrees(x, y, Math.max(94, clearance + 35)).some(tree => distance({ x, y }, tree) < tree.radius + clearance)) continue;
@@ -2404,6 +2537,15 @@ function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
+  oxygenMeter.hidden = !player.swimming && player.oxygen >= maxOxygen;
+  swimControls.hidden = !player.swimming;
+  if (!oxygenMeter.hidden) {
+    oxygenMeter.toggleAttribute("data-low", player.oxygen < 12);
+    const seconds = Math.ceil(player.oxygen);
+    byId("oxygen-seconds").textContent = seconds + " 秒";
+    byId("oxygen-meter").setAttribute("aria-valuenow", String(seconds));
+    byId("oxygen-fill").style.transform = "scaleX(" + player.oxygen / maxOxygen + ")";
+  }
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
   const board = byId("open-board");
   board.hidden = state !== "play" || !nearBoard();
@@ -2423,7 +2565,7 @@ function updateHud() {
     byId("beast-health").style.transform = "scaleX(" + target.health / target.maxHealth + ")";
     const phase = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
       phaseLabels[target.phase] || "";
-    const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : "";
+    const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : target.kind === "zegrado" ? "極電" : "";
     byId("beast-status").textContent = rage && target.enraged ? [rage, phase].filter(Boolean).join(" · ") : phase;
   }
 }
@@ -2469,9 +2611,10 @@ function draw(dt) {
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
-const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "KeyE", "Space", "Escape"]);
+const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "KeyE", "KeyC", "KeyR", "Space", "Escape"]);
 const keyboardMap = new Map([
   ["w", "KeyW"], ["a", "KeyA"], ["s", "KeyS"], ["d", "KeyD"], ["j", "KeyJ"], ["k", "KeyK"], ["e", "KeyE"],
+  ["c", "KeyC"], ["r", "KeyR"],
   ["arrowup", "ArrowUp"], ["arrowleft", "ArrowLeft"], ["arrowdown", "ArrowDown"], ["arrowright", "ArrowRight"],
   [" ", "Space"], ["spacebar", "Space"], ["escape", "Escape"],
 ]);
@@ -2541,6 +2684,9 @@ stick.addEventListener("pointerdown", (event) => {
 stick.addEventListener("pointermove", moveStick);
 
 function releasePointer(event) {
+  for (const [direction, id] of swimPointers) {
+    if (id === event.pointerId) swimPointers.delete(direction);
+  }
   if (event.pointerId === stickPointer) {
     stickPointer = null;
     touch.x = 0;
@@ -2568,8 +2714,23 @@ guard.addEventListener("pointerdown", (event) => {
   touch.guard = true;
   guard.setPointerCapture?.(event.pointerId);
 });
-byId("screen-attack").addEventListener("click", () => attack());
+const attackButton = byId("screen-attack");
+attackButton.addEventListener("pointerdown", event => {
+  if (event.button === 0) attack();
+});
+attackButton.addEventListener("click", event => {
+  if (!event.detail) attack();
+});
 byId("screen-dodge").addEventListener("click", dodge);
+for (const button of swimControls.querySelectorAll("button")) {
+  const direction = Number(button.dataset.swim);
+  button.addEventListener("pointerdown", (event) => {
+    if (state !== "play" || !player.swimming || event.button !== 0 || swimPointers.has(direction)) return;
+    swimPointers.set(direction, event.pointerId);
+    button.setPointerCapture?.(event.pointerId);
+  });
+}
+byId("oxygen-meter").setAttribute("aria-valuemax", String(maxOxygen));
 async function launchExploration() {
   if (loading) return;
   const start = byId("start");
@@ -2580,8 +2741,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=field-ui3");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall: faunaNightfall });
+      const { createHuntScene } = await import("./field3d.js?v=zegrado-sea1");
+      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();
     status.hidden = true;

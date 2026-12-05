@@ -102,14 +102,11 @@ const faunaBiomes = {
   volcano: { name: "黒熔火山", ground: "#574946", map: "#875d50" },
   coast: { name: "蒼海沿岸", ground: "#c0a982", map: "#cdb888" },
 };
-const coastWater = { x: 10100, y: 6870, width: 2170, height: 1140 };
-const coastRadius = angle => 1 + .07 * Math.cos(angle * 5) + .055 * Math.sin(angle * 3);
 
 function faunaBiomeAt(x, y) {
   if (x < -2240 + 165 * Math.sin(y / 520) && y > 2280 + 235 * Math.sin(x / 740)) return "dunes";
   if (x > -920 && x < 4620 && y < -2900 + 185 * Math.sin(x / 700)) return "snow";
   if (x > 10650 + 240 * Math.sin(y / 640) && y > -1120 && y < 3090) return "volcano";
-  if (x > 7410 && y > 5120 + 160 * Math.sin(x / 730)) return "coast";
   return undefined;
 }
 
