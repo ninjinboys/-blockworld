@@ -42,44 +42,39 @@ const magraganPower = .9;
 const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.round(value * magraganPower));
 const quests = {
   branch: {
-    name: "森角獣 セルバン", danger: 1, location: "風渡りの平原・深緑の森", maxHealth: 170,
+    name: "森角獣 セルバン", danger: 1, maxHealth: 170,
     spawn: [742, 607, 2.25],
     sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
     reward: "枝角 ×1・厚い毛皮 ×2",
-    advice: "頭を下げて踏ん張ったら横へ回避。\n森では太い木を盾にできます。",
   },
   ember: {
-    name: "焦牙竜 バルカドン", danger: 3, location: "西の大草原", maxHealth: 225,
+    name: "焦牙竜 バルカドン", danger: 3, maxHealth: 225,
     sections: [[-300, 9], [-265, 12], [-226, 16], [-187, 22], [-145, 30], [-106, 40],
       [-60, 52], [-23, 48], [-43, 29, -43, "leftLeg"], [-43, 29, 43, "rightLeg"],
       [23, 42], [65, 28, 0, "throat"], [99, 23, 0, "throat"], [133, 14, 0, "throat"]],
     roarDuration: 0.92, fire: { start: 133, reach: 292, spread: 0.28, windup: 1.34, duration: 0.73 },
     reward: "焦牙竜の牙 ×1・灰羽 ×2",
-    advice: "喉が赤く光ったら横へ回避。\n火を吐き終えた直後や、横から脚を狙えます。",
   },
   scarlet: {
-    name: "烈翼竜 アルヴォル", danger: 5, location: "東の灰石原", maxHealth: 255,
+    name: "烈翼竜 アルヴォル", danger: 5, maxHealth: 255,
     sections: [[-260,13],[-223,12],[-181,14],[-140,18],[-98,23],[-53,33],[-43,22,-29,"leg"],
       [-43,22,29,"leg"],[0,36],[33,37],[18,22,-52,"wing"],[18,22,52,"wing"],
       [72,24,0,"neck"],[106,19,0,"head"],[133,12,0,"head"]],
     flightHeight: 176, impactRadius: 88,
     reward: "烈翼竜の翼膜 ×2・黒曜の鉤 ×1",
-    advice: "空中でこちらに向き直ったら横へ移動。\n着地直後は頭や翼を狙えます。",
   },
   ironjaw: {
-    name: "砕骨竜 オステルガル", danger: 7, location: "東の岩稜", difficulty: "高難度", ...ironjawStats,
+    name: "砕骨竜 オステルガル", danger: 7, ...ironjawStats,
     damage: { ...ironjawStats.damage, downBite: [39, 47] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
-    advice: "首を折り込んだら、足元の噛みつきを横へ回避。\n攻撃後に体勢を戻す間は、頭や脚を狙えます。",
   },
   magragan: {
-    name: "爆震竜 マグラガン", danger: 7, location: "東の灰石原", difficulty: "高難度",
+    name: "爆震竜 マグラガン", danger: 7,
     maxHealth: Math.round(ironjawStats.maxHealth * magraganPower), size: 1.68, impactRadius: 156,
     damage: { bite: magraganDamage("bite"), wing: magraganDamage("tail"), blast: magraganDamage("rush") },
     reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
-    advice: "翼を振り上げたら翼の届く範囲から離れる。\n爆発をかわしたら、着地の隙に胸や脚を狙えます。",
   },
 };
 const questList = byId("quest-list");
@@ -113,9 +108,6 @@ let elapsed = 0;
 let fieldTime = 0;
 let shake = 0;
 let flash = 0;
-let banner = "";
-let bannerTime = 0;
-let lastHint = "";
 let lastFrame = performance.now();
 let audio;
 let soundOn = false;
@@ -170,8 +162,7 @@ quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
 quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
 quests.magragan.spawn = [9430, pathY(9430) + 61, Math.PI];
 for (const [kind, species] of Object.entries(faunaRoster)) {
-  quests[kind] = { ...species, fauna: true, maxHealth: species.hp,
-    location: habitats[habitatAt(...species.spawn)].name };
+  quests[kind] = { ...species, fauna: true, maxHealth: species.hp };
 }
 const faunaByHabitat = Object.fromEntries(Object.keys(habitats).map(habitat => [habitat,
   Object.keys(faunaRoster).filter(kind => faunaRoster[kind].habitats.includes(habitat))]));
@@ -638,7 +629,6 @@ function clearEncounter() {
   elapsed = 0;
   shake = 0;
   flash = 0;
-  bannerTime = 0;
   particles.length = 0;
   floaters.length = 0;
   tracks.length = 0;
@@ -685,7 +675,7 @@ function updateQuestBoard() {
   byId("quest-filter-row").hidden = !!active;
   byId("abandon-quest").hidden = !active;
   byId("board-active").hidden = !active;
-  if (active) byId("board-active").textContent = beast.quest.name + "の討伐を受注中です。";
+  if (active) byId("board-active").textContent = "受注中　" + beast.quest.name;
   byId("board-status").hidden = true;
 }
 
@@ -767,12 +757,11 @@ async function acceptQuest(kind) {
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
     byId("beast-name").textContent = quest.name;
-    setOverview(true);
-    announce(quest.name + "の討伐を受注。全域地図の金色の印へ");
+    announce(quest.name + "の討伐を受注しました");
     resumeField();
   } catch (error) {
     console.error("Grand Hunt quest:", error);
-    status.textContent = "対象を準備できませんでした。もう一度お試しください。";
+    status.textContent = "対象の読み込みに失敗しました";
     close.focus();
   } finally {
     accepting = false;
@@ -780,13 +769,12 @@ async function acceptQuest(kind) {
   }
 }
 
-function endHunt(won, opponent = beast) {
+function endHunt(won) {
   state = won ? "won" : "lost";
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
-  showModal(won ? "討伐成功" : "狩猟失敗",
-    won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : opponent.quest.advice,
-    "野営地へ戻る");
+  const result = won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : "";
+  showModal(won ? "討伐成功" : "狩猟失敗", "野営地へ戻る", result);
   if (won) {
     note(392, 0.22, "triangle", 0.14);
     note(523, 0.29, "triangle", 0.13, 0.14);
@@ -794,10 +782,12 @@ function endHunt(won, opponent = beast) {
   }
 }
 
-function showModal(title, copy, action) {
+function showModal(title, action, copy = "") {
   clearInput();
   byId("modal-title").textContent = title;
-  byId("modal-copy").textContent = copy;
+  const details = byId("modal-copy");
+  details.textContent = copy;
+  details.hidden = !copy;
   byId("modal-primary").textContent = action;
   byId("explore").hidden = state !== "won";
   byId("return-camp").hidden = state !== "pause" || !!activeQuest() || nearBoard();
@@ -809,7 +799,7 @@ function showModal(title, copy, action) {
 function togglePause() {
   if (state === "play") {
     state = "pause";
-    showModal("一時停止", activeQuest() ? "準備ができたら狩りを再開できます。" : "フィールドの探索を再開できます。", "再開");
+    showModal("一時停止", "再開");
   } else if (state === "pause") {
     resumeField();
   }
@@ -997,8 +987,6 @@ function floating(text, x, y, color) {
 }
 
 function announce(text) {
-  banner = text;
-  bannerTime = 2.4;
   byId("announcement").textContent = text;
 }
 
@@ -1028,7 +1016,7 @@ function hurtPlayer(beast, damage, contact) {
   floating("−" + damage, player.x, player.y - 21, "#ffac8a");
   burst(player.x, player.y, 12, "#e08463", 108);
   note(149, 0.22, "triangle", 0.18, 0, 49);
-  if (player.health <= 0) endHunt(false, beast);
+  if (player.health <= 0) endHunt(false);
 }
 
 function strikeBeast() {
@@ -1091,8 +1079,7 @@ function flee(beast) {
   beast.phase = "flee";
   beast.fled = true;
   beast.timer = 0;
-  const destination = beast.kind === "ember" ? "草原の奥" : "森";
-  announce(`${beast.quest.name}が${destination}へ逃げていく`);
+  announce(beast.quest.name + "が逃走中");
   note(95, 0.52, "triangle", 0.13, 0, 52);
 }
 
@@ -1180,7 +1167,7 @@ function hitEmberjaw(beast, section, exposed) {
   if (before < 60 && beast.legs[part] >= 60) {
     beast.phase = "stuck";
     beast.timer = 2.05;
-    announce("脚を崩した！ 攻撃のチャンス");
+    announce(beast.quest.name + "が転倒しました");
   }
   return 20;
 }
@@ -1284,7 +1271,6 @@ function updateEmberjaw(beast, dt, dist) {
         if (!beast.enraged && beast.health <= 155) {
           beast.enraged = true;
           beast.attackCount = 0;
-          announce(beast.quest.name + "の喉が熱を帯びてきた！");
         }
         beast.phase = "approach";
         beast.timer = 0.3;
@@ -1600,7 +1586,7 @@ function updateIronjaw(beast, dt, dist) {
   const rage = Number(beast.enraged);
   if (beast.phase === "approach" && !beast.enraged && beast.health <= beast.maxHealth * .43) {
     beast.enraged = true;
-    announce("オステルガルが闇の力をまとい、装甲の隙間が紫に輝く！");
+    announce("オステルガルが怒りました");
     beginIronjawAction(beast, "roar");
     return;
   }
@@ -1833,7 +1819,7 @@ function updateMagragan(beast, dt, dist) {
     case "approach": {
       if (!beast.enraged && beast.health <= beast.maxHealth * .43) {
         beast.enraged = true;
-        announce("マグラガンの装甲が赤熱した！");
+        announce("マグラガンが赤熱しました");
         beginMagraganMove(beast, "roar");
         break;
       }
@@ -2387,7 +2373,6 @@ function updateWildlife(dt) {
 
 function update(dt) {
   if (activeQuest()) elapsed += dt;
-  bannerTime = Math.max(0, bannerTime - dt);
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
@@ -2412,22 +2397,7 @@ function update(dt) {
 
 const phaseLabels = {
   flee: "逃走中",
-  recover: "隙あり",
-  landing: "着地直後",
 };
-
-function huntHint(target) {
-  if (bannerTime > 0) return banner;
-  if (!activeQuest()) {
-    if (target?.engaged) return "";
-    return nearBoard() ? "野営地でクエストを受注できる" : "野営地の依頼板でクエストを受注する";
-  }
-  if (!beast.seen) return "金色の印を頼りに" + beast.quest.name + "を探す";
-  if (beast.phase === "flee") {
-    return beast.kind === "ember" ? "足跡をたどって草原の奥へ向かう" : "足跡をたどって森へ向かう";
-  }
-  return "";
-}
 
 function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
@@ -2455,13 +2425,6 @@ function updateHud() {
     const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : "";
     byId("beast-status").textContent = rage && target.enraged ? [rage, phase].filter(Boolean).join(" · ") : phase;
   }
-  const hint = huntHint(target);
-  if (hint !== lastHint) {
-    byId("hint").textContent = hint;
-    byId("hint").hidden = !hint;
-    lastHint = hint;
-  }
-  byId("field-note").hidden = !hint && board.hidden;
 }
 
 const tracks = [];
@@ -2488,10 +2451,6 @@ function drawMiniMap() {
   const cx = (camp.board.x - left) * sx, cy = (camp.board.y - top) * sy;
   if (cx >= 3 && cx <= w - 3 && cy >= 3 && cy <= h - 3) {
     polygon(map, [[cx, cy - 4], [cx + 4, cy + 3], [cx - 4, cy + 3]], "#b4e3c8", "#243e37", 1.2);
-  }
-  if (activeQuest()) {
-    const x = clamp((beast.x - left) * sx, 5, w - 5), y = clamp((beast.y - top) * sy, 5, h - 5);
-    polygon(map, [[x, y - 4], [x + 3.9, y], [x, y + 4], [x - 3.9, y]], "#e2ad60", "#43331e", 1.25);
   }
   const px = (player.x - left) * sx, py = (player.y - top) * sy;
   ellipse(map, px, py, 4.1, 4.1, "#25372b");
@@ -2616,7 +2575,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-details1");
+      const { createHuntScene } = await import("./field3d.js?v=field-ui2");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall: faunaNightfall });
     }
     fit();
@@ -2625,7 +2584,7 @@ async function launchExploration() {
     startExploration();
   } catch (error) {
     console.error("Grand Hunt 3D:", error);
-    status.textContent = "3Dを起動できませんでした。WebGL 2に対応したブラウザで開き直してください。";
+    status.textContent = "3Dを起動できませんでした";
   } finally {
     loading = false;
     start.disabled = false;
@@ -2647,16 +2606,14 @@ byId("abandon-quest").addEventListener("click", () => {
 for (const [kind, quest] of Object.entries(quests).sort(([, a], [, b]) => a.danger - b.danger)) {
   const button = document.createElement("button");
   const name = document.createElement("strong");
-  const location = document.createElement("small");
+  const details = document.createElement("small");
   button.type = "button";
   button.dataset.quest = kind;
   button.dataset.danger = quest.danger;
   button.setAttribute("aria-label", quest.name + "の討伐を受注");
   name.textContent = quest.name + "の討伐";
-  location.textContent = quest.difficulty ? quest.location + "・" + quest.difficulty : quest.location;
-  location.textContent += "・危険度 " + quest.danger;
-  if (quest.fauna) location.textContent += "・" + quest.element;
-  button.append(name, location);
+  details.textContent = "危険度 " + quest.danger;
+  button.append(name, details);
   button.addEventListener("click", () => acceptQuest(kind));
   questList.append(button);
 }

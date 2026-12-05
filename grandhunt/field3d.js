@@ -660,34 +660,12 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     return { x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2, visible: point.z < 1 };
   }
 
-  function drawOverlay(beast, floaters, fieldTime, flash) {
+  function drawOverlay(floaters, flash) {
     overlay.setTransform(dpr, 0, 0, dpr, 0, 0);
     overlay.clearRect(0, 0, width, height);
     if (flash > 0) {
       overlay.fillStyle = "rgba(167,53,30," + flash * 0.53 + ")";
       overlay.fillRect(0, 0, width, height);
-    }
-    if (beast && (!beast.seen || beast.phase === "flee")) {
-      const markerHeight = beast.kind === "scarlet" ? 156 + beast.flight.altitude :
-        beast.kind === "ember" ? 241 : isGiant(beast) ? 218 * beast.quest.size + (beast.flight?.altitude ?? 0) : 126;
-      const projected = project(beast.x, terrainAt(beast.x,beast.y)+markerHeight, beast.y);
-      if (projected.visible) {
-        const x = Math.max(22, Math.min(width - 22, projected.x));
-        const top = Math.min(width <= 620 ? 144 : 119, height * 0.4);
-        const bottom = height - Math.min(125, height * 0.27);
-        const y = Math.max(top, Math.min(bottom, projected.y)) + Math.sin(fieldTime * 3.7) * 4;
-        overlay.save();
-        overlay.translate(x, y);
-        overlay.rotate(Math.PI / 4);
-        overlay.fillStyle = "#372e1c";
-        overlay.strokeStyle = "#f0cf87";
-        overlay.lineWidth = 2;
-        overlay.fillRect(-8, -8, 16, 16);
-        overlay.strokeRect(-8, -8, 16, 16);
-        overlay.fillStyle = "#ffe4aa";
-        overlay.fillRect(-3, -3, 6, 6);
-        overlay.restore();
-      }
     }
     for (const label of floaters) {
       const pos = project(label.x, terrainAt(label.x,label.y)+85+(0.8-label.time)*55, label.y);
@@ -774,7 +752,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         shadowTime = 0;
       }
       renderer.render(scene, cam);
-      drawOverlay(beast, floaters, fieldTime, flash);
+      drawOverlay(floaters, flash);
     },
   };
 }

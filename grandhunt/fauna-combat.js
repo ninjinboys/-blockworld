@@ -172,7 +172,6 @@ function faunaConnect(actor, reach, spread, radial = false) {
   if (action === "sting") {
     player.poisonUntil = fieldTime + 4.4;
     player.poisonTick = fieldTime + .85;
-    player.poisonSource = actor;
     floating("毒", player.x, player.y - 40, "#dcb9e4");
   }
   if (actor.kind === "sabertooth" && action === "bite") {
@@ -207,7 +206,7 @@ function updateFaunaEffects(dt) {
     player.health = Math.max(0, player.health - 3);
     floating("−3", player.x, player.y - 23, "#dcb9e4");
     if (!player.health) {
-      endHunt(false, player.poisonSource);
+      endHunt(false);
       return;
     }
   }

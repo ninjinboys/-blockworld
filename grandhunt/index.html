@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="平原と森で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=landscape1">
+  <link rel="stylesheet" href="style.css?v=field-ui2">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
-  <script src="fauna-data.js?v=fauna1" defer></script>
-  <script src="fauna-combat.js?v=wildlife-walk1" defer></script>
-  <script src="game.js?v=ostelgar-details1" defer></script>
+  <script src="fauna-data.js?v=field-ui2" defer></script>
+  <script src="fauna-combat.js?v=field-ui2" defer></script>
+  <script src="game.js?v=field-ui2" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -20,7 +20,7 @@
     <canvas id="field-effects" aria-hidden="true"></canvas>
     <section id="hud" class="hud" hidden aria-label="狩猟情報">
       <div class="hunter">
-        <div class="hunter-head"><span class="diamond"></span><strong>狩人</strong><span id="health-number">100 / 100</span></div>
+        <div class="hunter-head"><strong>狩人</strong><span id="health-number">100 / 100</span></div>
         <div class="meter hp"><span id="hunter-health"></span></div>
         <div class="meter stamina"><span id="hunter-stamina"></span></div>
       </div>
@@ -36,16 +36,10 @@
           <button type="button" class="square" data-fullscreen aria-label="全画面にする" aria-pressed="false" hidden>⛶</button>
         </div>
       </div>
-      <div class="field-note" id="field-note">
-        <span class="diamond"></span><span id="hint">野営地の依頼板でクエストを受注する</span>
-        <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板 <kbd>E</kbd></button>
-      </div>
+      <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板</button>
       <div class="target" id="target" hidden>
-        <div class="target-head"><span class="diamond"></span><strong id="beast-name"></strong><span id="beast-status"></span></div>
+        <div class="target-head"><strong id="beast-name"></strong><span id="beast-status"></span></div>
         <div class="meter beast"><span id="beast-health"></span></div>
-      </div>
-      <div class="key-guide">
-        <span><kbd>WASD</kbd> / <kbd>矢印</kbd> 移動</span><span><kbd>J</kbd> 攻撃</span><span><kbd>Space</kbd> 回避</span><span><kbd>K</kbd> 盾</span><span><kbd>Esc</kbd> 一時停止</span>
       </div>
     </section>
     <div id="screen-controls" class="screen-controls" hidden>
@@ -53,7 +47,7 @@
         <span id="stick-knob" aria-hidden="true"></span>
       </div>
       <div class="screen-actions" role="group" aria-label="戦闘操作">
-        <button type="button" id="screen-guard" aria-label="盾を構える（長押し）"><span>盾</span><small>長押し</small></button>
+        <button type="button" id="screen-guard" aria-label="盾を構える（長押し）">盾</button>
         <button type="button" id="screen-dodge">回避</button>
         <button type="button" id="screen-attack" class="screen-attack">攻撃</button>
       </div>
@@ -68,7 +62,6 @@
             <button id="start" class="primary" type="button">タップして開始</button>
             <button type="button" class="square" data-fullscreen aria-label="全画面にする" aria-pressed="false" hidden>全画面</button>
           </div>
-          <p class="landscape-tip">スマホを横向きにすると横画面で遊べます。</p>
           <p id="load-status" class="load-status" role="status" hidden></p>
         </div>
       </div>
@@ -77,7 +70,7 @@
       <div class="modal-card">
         <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
         <h2 id="modal-title"></h2>
-        <p id="modal-copy"></p>
+        <p id="modal-copy" hidden></p>
         <button id="modal-primary" class="primary"></button>
         <button id="explore" class="secondary" type="button" hidden>探索を続ける</button>
         <button id="return-camp" class="secondary" type="button" hidden>野営地へ戻る</button>
