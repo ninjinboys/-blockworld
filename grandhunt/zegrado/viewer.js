@@ -87,7 +87,7 @@ async function start() {
     light.position.set(x, y, z);
     scene.add(light);
   }
-  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-detailfix1");
+  const { scene: model } = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-anatomy1");
   const sourceBounds = new THREE.Box3().setFromObject(model);
   const scale = 28 / (sourceBounds.max.z - sourceBounds.min.z);
   model.scale.setScalar(scale);
