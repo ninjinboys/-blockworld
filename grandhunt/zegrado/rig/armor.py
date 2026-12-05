@@ -159,6 +159,32 @@ def texture(glb, pixels, jpeg=False):
     return {"index": index}
 
 
+def black_scales(glb):
+    skin = glb.doc["materials"][0]
+    albedo = skin["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+    image_index = glb.doc["textures"][albedo]["source"]
+    view = glb.doc["bufferViews"][glb.doc["images"][image_index]["bufferView"]]
+    start = view.get("byteOffset", 0)
+    with Image.open(BytesIO(glb.buffer[start:start + view["byteLength"]])) as image:
+        tones = np.interp(np.arange(256), (0, 41, 64, 113, 170, 255), (5, 12, 18, 25, 30, 36))
+        shade = image.convert("L").point(tones.round().astype(int).tolist())
+    stream = BytesIO()
+    shade.convert("RGB").save(stream, format="JPEG", quality=94, optimize=True)
+    glb.replace_image(image_index, stream.getvalue())
+    skin["name"] = "Zegrado | Black scales"
+    skin["emissiveFactor"] = [0., 0., 0.]
+    skin.setdefault("extensions", {})["KHR_materials_specular"] = {"specularFactor": .50}
+    iris = glb.doc["materials"][1]
+    iris["pbrMetallicRoughness"]["baseColorFactor"] = [.006, .006, .006, 1.]
+    iris["emissiveFactor"] = [.012, .056, .20]
+    pupil = glb.doc["materials"][2]["pbrMetallicRoughness"]
+    pupil["baseColorFactor"] = [.004, .004, .004, 1.]
+    extensions = glb.doc.setdefault("extensionsUsed", [])
+    for extension in ("KHR_materials_specular", "KHR_materials_emissive_strength"):
+        if extension not in extensions:
+            extensions.append(extension)
+
+
 def materials(glb):
     rng = np.random.default_rng(646952)
     size = 512
@@ -170,32 +196,35 @@ def materials(glb):
     layers = .5 + .5 * np.sin(2 * np.pi * (y * 42 + .29 * islands + .16 * np.sin(2 * np.pi * x)))
     engraving = (layers ** 9) * (.32 + .68 * ease(-.4, .45, laminations + .4 * islands))
     scars = ease(.8, 1.7, laminations + .44 * grit) * ease(-.6, 0., islands)
-    color = 8 * islands + 3.1 * grit + .59 * grain - 7 * engraving + 13 * scars
-    base = texture(glb, np.array([70., 89., 109.]) + color[..., None], jpeg=True)
+    color = 23. + 5.5 * islands + 2.7 * grit + .55 * grain - 5 * engraving + 10 * scars
+    base = texture(glb, np.repeat(np.clip(color, 9., 39.)[..., None], 3, axis=2), jpeg=True)
     relief = .030 * islands + .017 * grit + .003 * grain - .041 * engraving + .023 * scars
     dy, dx = np.gradient(relief)
     normal = np.stack((-dx * 7.7, -dy * 7.7, np.ones_like(x)), axis=-1)
     normal /= np.linalg.norm(normal, axis=2, keepdims=True)
     bump = texture(glb, (1 + normal) * 127.5)
-    rough = .53 + .061 * islands + .11 * engraving - .10 * scars
+    rough = .58 + .061 * islands + .11 * engraving - .10 * scars
     occlusion = 1 - .31 * engraving
     metallic = .76 - .21 * engraving
     orm = texture(glb, np.stack((occlusion, rough, metallic), axis=2) * 255, jpeg=True)
 
     strength = (1 - np.arange(64) / 63)[:, None]
-    light = np.broadcast_to(strength ** 1.3, (64, 16))
-    light_map = texture(glb, light[..., None] * np.array([151., 214., 255.]))
+    light = np.broadcast_to(strength, (64, 16))
+    # A compact bright core and a wider blue rim both sit inside the slit.
+    light_map = texture(glb, np.stack((90. * light ** 2.2, 182. * light ** 1.23, 255. * light ** .88), axis=2))
     plate = len(glb.doc["materials"])
     glb.doc["materials"].extend((
-        {"name": "Zegrado | Armored scales",
+        {"name": "Zegrado | Black armor",
          "pbrMetallicRoughness": {"baseColorTexture": base, "metallicRoughnessTexture": orm,
-                                  "metallicFactor": .28, "roughnessFactor": 1.},
+                                  "metallicFactor": .18, "roughnessFactor": 1.},
          "normalTexture": bump | {"scale": .61},
-         "occlusionTexture": orm | {"strength": .7}},
-        {"name": "Zegrado | Blue-white armor seams",
-         "pbrMetallicRoughness": {"baseColorFactor": [.004, .018, .029, 1.],
+         "occlusionTexture": orm | {"strength": .7},
+         "extensions": {"KHR_materials_specular": {"specularFactor": .44}}},
+        {"name": "Zegrado | Blue energy in armor seams",
+         "pbrMetallicRoughness": {"baseColorFactor": [.002, .002, .002, 1.],
                                   "metallicFactor": 0., "roughnessFactor": .72},
-         "emissiveTexture": light_map, "emissiveFactor": [.24, .55, .84]},
+         "emissiveTexture": light_map, "emissiveFactor": [.23, .66, 1.],
+         "extensions": {"KHR_materials_emissive_strength": {"emissiveStrength": 2.15}}},
     ))
     return plate, plate + 1
 
@@ -265,7 +294,8 @@ def scute(mesh, surface, center, perimeter, rise, seed, tone):
             height = fair + rise * (depth * (1 - .20 * v) + (.18 * ridge + chip) * (1 - size ** 2))
             sheen = tone * shade * (1 + .16 * ridge + .071 * np.cos(i * 1.1 + seed))
             uv = (site[0] * .013 + seed * .17, site[1] * 3.0 + height * .4 + seed * .27)
-            loop.append(mesh.point(sample, height, uv, np.clip([sheen * .94, sheen, sheen * 1.035], 0., 1.)))
+            tint = float(np.clip(sheen, 0., 1.))
+            loop.append(mesh.point(sample, height, uv, (tint, tint, tint)))
         rings.append(loop)
     for outer, inner in zip(rings[:-1], rings[1:], strict=True):
         mesh.connect(outer, inner)
@@ -275,8 +305,8 @@ def scute(mesh, surface, center, perimeter, rise, seed, tone):
     fair = float((curvature(*uv_apex) @ crown)[0] - sample[3])
     height = rise * 1.10 + np.clip(fair, -.068, .017)
     tip = mesh.point(sample, height, (apex[0] * .013 + seed * .17,
-                     apex[1] * 3.0 + height * .4 + seed * .27), (tone * .71, tone * .76, tone * .78))
-    underside = mesh.point(surface.sample(center), -.025, (0., 0.), (.12, .14, .17))
+                     apex[1] * 3.0 + height * .4 + seed * .27), (tone * .76,) * 3)
+    underside = mesh.point(surface.sample(center), -.025, (0., 0.), (.14,) * 3)
     for i in range(len(local)):
         j = (i + 1) % len(local)
         mesh.faces.extend(((rings[-1][i], rings[-1][j], tip), (rings[0][i], underside, rings[0][j])))
@@ -284,21 +314,21 @@ def scute(mesh, surface, center, perimeter, rise, seed, tone):
 
 def slit(mesh, surface, edge, center, width, seed):
     """Expose a short line of energized skin under the outer lip of a plate."""
-    path = center + (edge - center) * 1.099
+    path = center + (edge - center) * 1.055
     rows = []
     for i, site in enumerate(path):
         phase = i / (len(path) - 1)
-        fade = .08 + .86 * np.sin(np.pi * phase) ** .68
+        fade = .055 + .945 * np.sin(np.pi * phase) ** .53
         across = site - center
         thickness = width * fade * (.89 + .11 * np.cos(i * 1.14 + seed))
         row = []
-        for step, lumen in ((-1., .05), (0., .88), (1., .06)):
+        for step, lumen in ((-1., 0.), (-.36, .51), (0., 1.), (.34, .56), (1., 0.)):
             coord = site + across * thickness * step
             order = .04 + .92 * np.clip((1.45 - coord[1]) / 2.65, 0., 1.)
-            row.append(mesh.point(surface.sample(coord), .015, (order, 1 - fade * lumen), (.62, .82, 1.)))
+            row.append(mesh.point(surface.sample(coord), .015, (order, 1 - fade * lumen), (1., 1., 1.)))
         rows.append(row)
     for a, b in zip(rows, rows[1:]):
-        for i in range(2):
+        for i in range(len(a) - 1):
             mesh.faces.extend(((a[i], a[i + 1], b[i + 1]), (a[i], b[i + 1], b[i])))
 
 
@@ -309,21 +339,21 @@ def place_shell(surface, plates, seams):
         (47., .755, 24., .131, .039, -.21, .96, True),
         (76., .580, 25., .172, .039, -.27, 1., True),
         (108., .718, 25., .142, .026, .39, .95, True),
-        (134., .775, 24., .125, .022, .29, .90, False),
+        (134., .775, 24., .125, .022, .29, .90, True),
         (157., .787, 20., .109, .019, .22, .86, True),
         (143., .584, 25., .125, .017, .22, .79, False),
         # Offset the rows so that the seams break up along the flank.
         (41., .511, 18., .139, .034, -.16, .94, True),
         (36., .297, 19., .132, .030, -.17, .88, True),
-        (71., .313, 21., .139, .035, -.23, .93, False),
+        (71., .313, 21., .139, .035, -.23, .93, True),
         (95., .213, 19., .107, .034, -.19, .80, True),
-        (39., .092, 20., .124, .035, -.18, .92, False),
+        (39., .092, 20., .124, .035, -.18, .92, True),
         (67., .045, 21., .118, .036, -.12, .86, True),
         # Finer bands follow the tail in segments between the discharge organs.
         (49., -.156, 23., .118, .027, -.26, .87, True),
-        (51., -.343, 23., .112, .025, -.21, .84, False),
+        (51., -.343, 23., .112, .025, -.21, .84, True),
         (54., -.526, 25., .105, .022, -.19, .86, True),
-        (47., -.696, 24., .098, .019, -.14, .82, False),
+        (47., -.696, 24., .098, .019, -.14, .82, True),
         (58., -.845, 22., .090, .016, -.16, .79, False),
     )
     for side in (-1, 1):
@@ -334,9 +364,9 @@ def place_shell(surface, plates, seams):
             mirror = np.array([side, 1])
             scute(plates, surface, center * mirror, rim * mirror, rise, seed, tone)
             if luminous:
-                edge = rim[19:35]
+                edge = rim[1:17] if angle >= 108. and z > .6 else rim[19:36]
                 slit(seams, surface, (edge if side == 1 else edge[::-1]) * mirror,
-                     center * mirror, .081 if z > .1 else .089, seed)
+                     center * mirror, .139 if z > .1 else .121, seed)
 
 
 def main():
@@ -349,6 +379,7 @@ def main():
         raise ValueError("Use the skinned GLB before armor fitting")
     plates, seams = Mesh(), Mesh()
     place_shell(Surface(glb), plates, seams)
+    black_scales(glb)
     plate_mat, seam_mat = materials(glb)
     plates.attach(glb, "ArmorScutes", plate_mat)
     seams.attach(glb, "ArmorSeams", seam_mat)

@@ -142,7 +142,7 @@ function buildRig(parent, source, clips, size) {
 
 export async function loadIronjaw(size) {
   const { scene, animations } = await new GLTFLoader().loadAsync(
-    new URL("./ironjaw-motion.glb?v=down-bite3", import.meta.url).href);
+    new URL("./ironjaw-motion.glb?v=ostelgar-black1", import.meta.url).href);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
   for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep", "DownBite", "DownBiteReach"]) {
     if (!durations[name]) throw new Error("Ironjaw clip missing: " + name);

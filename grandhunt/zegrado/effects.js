@@ -4,23 +4,20 @@ const smooth = (a, b, t) => THREE.MathUtils.smoothstep(t, a, b);
 const pulse = (t, start, peak, hold, end) => smooth(start, peak, t) * (1 - smooth(hold, end, t));
 const waterStrikeLevel = 2.16;
 
-function animateOrgans(material, strength = 1) {
+function animateSeams(material) {
   const wave = { value: -3 };
   const level = { value: 0 };
-  const gain = { value: strength };
   material.onBeforeCompile = shader => {
     shader.uniforms.chargeClock = wave;
     shader.uniforms.chargeLevel = level;
-    shader.uniforms.chargeGain = gain;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float chargeClock;\nuniform float chargeLevel;\nuniform float chargeGain;")
+      .replace("#include <common>", "#include <common>\nuniform float chargeClock;\nuniform float chargeLevel;")
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         #ifdef USE_EMISSIVEMAP
           float order = clamp((vEmissiveMapUv.x - 0.04) / 0.92, 0.0, 1.0);
           float age = chargeClock - order * 2.0;
           float pulse = smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.31, 0.97, age));
-          float organ = smoothstep(0.07, 0.75, 1.0 - vEmissiveMapUv.y);
-          totalEmissiveRadiance += vec3(0.13, 0.63, 1.0) * (2.8 * pulse + 1.8 * chargeLevel) * organ * chargeGain;
+          totalEmissiveRadiance *= 1.0 + 1.35 * pulse + 0.92 * chargeLevel;
         #endif
       `);
   };
@@ -194,9 +191,8 @@ function waterSurface(scene) {
   };
 }
 
-export function zegradoEffects(scene, model, material, armorSeams) {
-  const glow = animateOrgans(material);
-  const glowSeams = armorSeams && animateOrgans(armorSeams, .71);
+export function zegradoEffects(scene, model, armorSeams) {
+  const glowSeams = armorSeams && animateSeams(armorSeams);
   const ribbons = electricRibbons(scene);
   const water = waterSurface(scene);
   const organs = Array.from({ length: 11 }, (_, i) => model.getObjectByName(`Organ${i}`));
@@ -327,7 +323,6 @@ export function zegradoEffects(scene, model, material, armorSeams) {
       }
     }
 
-    glow(wave,energy);
     glowSeams?.(wave,energy);
     ribbons.finish();
   };

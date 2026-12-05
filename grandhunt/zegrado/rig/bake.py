@@ -79,6 +79,18 @@ class Glb:
             self.doc["bufferViews"][copy]["byteStride"] = view["byteStride"]
         return copy
 
+    def replace_image(self, index, payload):
+        view = self.doc["bufferViews"][self.doc["images"][index]["bufferView"]]
+        start = view.get("byteOffset", 0)
+        end = start + (view["byteLength"] + 3) // 4 * 4
+        replacement = payload + bytes(-len(payload) % 4)
+        shift = len(replacement) - (end - start)
+        self.buffer[start:end] = replacement
+        view["byteLength"] = len(payload)
+        for other in self.doc["bufferViews"]:
+            if other.get("byteOffset", 0) >= end:
+                other["byteOffset"] += shift
+
     def accessor(self, spec):
         idx = len(self.doc["accessors"])
         self.doc["accessors"].append(spec)

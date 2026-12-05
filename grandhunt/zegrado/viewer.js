@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "../ironjaw/vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "../ironjaw/vendor/controls/OrbitControls.js";
-import { zegradoEffects } from "./effects.js?v=zegrado-armor1";
+import { zegradoEffects } from "./effects.js?v=zegrado-black1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -79,17 +79,17 @@ async function start() {
   stage.append(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xddecff,0x8eacae,2.05));
+  scene.add(new THREE.HemisphereLight(0xefefef,0xa0a0a0,2.05));
   for (const [color,strength,x,y,z] of [
-    [0xf6e9db,3.34,7,12,9],
-    [0xb6dafc,2.8,-7,6,-11],
-    [0xc7e6fc,1.17,-9,2,10],
+    [0xf4f4f4,3.34,7,12,9],
+    [0xdbdbdb,2.8,-7,6,-11],
+    [0xe5e5e5,1.17,-9,2,10],
   ]) {
     const light = new THREE.DirectionalLight(color,strength);
     light.position.set(x,y,z);
     scene.add(light);
   }
-  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-armor1");
+  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-black1");
   const clips = new Map(animations.map(clip=>[clip.name,clip]));
   const mixer = new THREE.AnimationMixer(model);
   const sourceBounds = new THREE.Box3().setFromObject(model);
@@ -125,7 +125,7 @@ async function start() {
   skeleton.renderOrder = 8;
   skeleton.visible = false;
   scene.add(model,shadow.shadows,skeleton);
-  const effects = zegradoEffects(scene,model,body.material,model.getObjectByName("ArmorSeams")?.material);
+  const effects = zegradoEffects(scene,model,model.getObjectByName("ArmorSeams")?.material);
 
   const perspective = new THREE.PerspectiveCamera(33,1,.04,250);
   const orthographic = new THREE.OrthographicCamera(-1,1,1,-1,.04,250);
