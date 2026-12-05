@@ -757,6 +757,7 @@ async function acceptQuest(kind) {
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
     byId("beast-name").textContent = quest.name;
+    setOverview(true);
     announce(quest.name + "の討伐を受注しました");
     resumeField();
   } catch (error) {
@@ -2452,6 +2453,10 @@ function drawMiniMap() {
   if (cx >= 3 && cx <= w - 3 && cy >= 3 && cy <= h - 3) {
     polygon(map, [[cx, cy - 4], [cx + 4, cy + 3], [cx - 4, cy + 3]], "#b4e3c8", "#243e37", 1.2);
   }
+  if (activeQuest()) {
+    const x = clamp((beast.x - left) * sx, 5, w - 5), y = clamp((beast.y - top) * sy, 5, h - 5);
+    polygon(map, [[x, y - 4], [x + 3.9, y], [x, y + 4], [x - 3.9, y]], "#e2ad60", "#43331e", 1.25);
+  }
   const px = (player.x - left) * sx, py = (player.y - top) * sy;
   ellipse(map, px, py, 4.1, 4.1, "#25372b");
   ellipse(map, px, py, 2.6, 2.6, "#f6eed0");
@@ -2575,7 +2580,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=field-ui2");
+      const { createHuntScene } = await import("./field3d.js?v=field-ui3");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall: faunaNightfall });
     }
     fit();
