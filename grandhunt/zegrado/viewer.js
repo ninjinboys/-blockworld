@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "../ironjaw/vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "../ironjaw/vendor/controls/OrbitControls.js";
-import { zegradoEffects } from "./effects.js?v=zegrado-motion1";
+import { zegradoEffects } from "./effects.js?v=zegrado-armor1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -89,7 +89,7 @@ async function start() {
     light.position.set(x,y,z);
     scene.add(light);
   }
-  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-rig2");
+  const {scene:model,animations} = await new GLTFLoader().loadAsync("./zegrado.glb?v=zegrado-armor1");
   const clips = new Map(animations.map(clip=>[clip.name,clip]));
   const mixer = new THREE.AnimationMixer(model);
   const sourceBounds = new THREE.Box3().setFromObject(model);
@@ -107,8 +107,11 @@ async function start() {
   const body = model.getObjectByName("Zegrado_skin");
   const positions = body.geometry.getAttribute("position");
   const anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(),6);
-  for (const map of [body.material.map,body.material.normalMap,body.material.roughnessMap]) {
-    if (map) map.anisotropy = anisotropy;
+  for (const part of [body,model.getObjectByName("ArmorScutes")]) {
+    if (!part) continue;
+    for (const map of [part.material.map,part.material.normalMap,part.material.roughnessMap]) {
+      if (map) map.anisotropy = anisotropy;
+    }
   }
   const shadow = groundShadow(bounds,model);
   const skeleton = new THREE.SkeletonHelper(model);
@@ -122,7 +125,7 @@ async function start() {
   skeleton.renderOrder = 8;
   skeleton.visible = false;
   scene.add(model,shadow.shadows,skeleton);
-  const effects = zegradoEffects(scene,model,body.material);
+  const effects = zegradoEffects(scene,model,body.material,model.getObjectByName("ArmorSeams")?.material);
 
   const perspective = new THREE.PerspectiveCamera(33,1,.04,250);
   const orthographic = new THREE.OrthographicCamera(-1,1,1,-1,.04,250);

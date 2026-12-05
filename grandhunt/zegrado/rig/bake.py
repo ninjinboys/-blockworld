@@ -6,6 +6,7 @@ vertex order when binding the mesh. A GLB with the current rig keeps its weights
 """
 
 import argparse
+from copy import deepcopy
 from itertools import product
 import json
 from pathlib import Path
@@ -29,19 +30,23 @@ AXIAL = (
 
 
 class Glb:
-    def __init__(self, path):
+    def __init__(self, path, *, append=False):
         payload = path.read_bytes()
         magic, version, size, json_size = struct.unpack_from("<4sIII", payload)
         if (magic, version, size) != (b"glTF", 2, len(payload)):
             raise ValueError("Expected a glTF 2 binary")
         self.original = json.loads(payload[20:20+json_size])
         self.binary = payload[28+json_size:]
-        self.doc = {name: self.original[name] for name in (
+        self.copies = {}
+        if append:
+            self.doc = deepcopy(self.original)
+            self.buffer = bytearray(self.binary)
+            return
+        self.doc = {name: deepcopy(self.original[name]) for name in (
             "asset", "materials", "textures", "samplers", "images", "extensionsUsed"
         ) if name in self.original}
         self.doc.update(bufferViews=[], accessors=[])
         self.buffer = bytearray()
-        self.copies = {}
         for image in self.doc["images"]:
             image["bufferView"] = self.copy_view(image["bufferView"])
 
@@ -344,7 +349,8 @@ def main():
     faces=glb.read(skin["indices"]).reshape(-1,3)
     original_skins = glb.original.get("skins", [])
     joint_names = [glb.original["nodes"][i].get("name") for i in original_skins[0]["joints"]] if original_skins else []
-    if "JOINTS_0" in attrib and joint_names == list(JOINTS):
+    reuse_weights = "JOINTS_0" in attrib and joint_names == list(JOINTS)
+    if reuse_weights:
         joint,weight=(glb.read(attrib[key]) for key in ("JOINTS_0","WEIGHTS_0"))
     else:
         source=np.load(args.reference) if args.reference else None
@@ -354,13 +360,16 @@ def main():
     meshes,nodes=[],[]
     for i,mesh in enumerate(glb.original["meshes"]):
         parts=[]
-        for original in mesh["primitives"]:
+        for j, original in enumerate(mesh["primitives"]):
             attr={
                 name:glb.copy(acc) for name,acc in original["attributes"].items()
                 if name not in ("JOINTS_0","WEIGHTS_0")
             }
-            if i==0:
+            if i == j == 0:
                 add_skin(glb,attr,joint,weight)
+            elif reuse_weights and "JOINTS_0" in original["attributes"]:
+                for name in ("JOINTS_0", "WEIGHTS_0"):
+                    attr[name] = glb.copy(original["attributes"][name])
             else:
                 count=glb.original["accessors"][original["attributes"]["POSITION"]]["count"]
                 rj=np.zeros((count,4),dtype=np.uint8)
