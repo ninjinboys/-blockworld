@@ -43,7 +43,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-black1");
+  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {

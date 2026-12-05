@@ -2616,7 +2616,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-black1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-details1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, inLake, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, coastWater, coastRadius, coastOutline, nightfall: faunaNightfall });
     }
     fit();
