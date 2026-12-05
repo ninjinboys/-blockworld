@@ -23,15 +23,39 @@ header, footer { border-color: #36454f; }
 }
 #stage > canvas { position: absolute; inset: 0; }
 footer { background: #161c22; }
-button, .download { background: #232e38; border-color: #536c7e; }
+button, .download, #motion { background: #232e38; border-color: #536c7e; }
 button[aria-pressed="true"] { color: #15232e; border-color: #a6d0ec; background: #aac9dc; }
 button:hover:enabled, .download:hover, button:focus-visible, a:focus-visible { border-color: #b9dcef; outline-color: #b9dcef; }
-#charge[aria-pressed="true"] { background: #accde9; }
+.motion-controls {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 8px;
+}
+#motion {
+  min-height: 42px;
+  padding: 6px 9px;
+  border: 1px solid #536c7e;
+  border-radius: 3px;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
+#playback { min-width: 78px; }
+#timeline {
+  flex: 0 1 210px;
+  min-width: 60px;
+  accent-color: #aac9dc;
+}
+#motion:focus-visible, #timeline:focus-visible {
+  outline: 2px solid #b9dcef;
+  outline-offset: 2px;
+}
 footer p { color: #b4c4cf; }
 @media (max-width: 650px) {
   header { flex-wrap: wrap; }
   footer { gap: 8px; }
-  footer nav:first-child { flex-basis: 100%; }
+  footer nav { flex-basis: 100%; }
 }
 @media (orientation: landscape) and (max-height: 480px) {
   main { grid-template-rows: auto minmax(190px, 1fr) auto; }
