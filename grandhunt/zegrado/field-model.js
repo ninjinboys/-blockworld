@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../ironjaw/vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
+import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=apex-moves1";
 import { animateSeams, electricRibbons } from "./effects.js?v=zegrado-sea1";
 
 const anchors = [
@@ -14,11 +15,85 @@ const anchors = [
 ];
 const travelClips = new Set(["Walk", "Swim", "LightningRush", "Overcharge"]);
 const sectionsStride = anchors.length * 3;
+const isLimb = name => /^(Fore|Hind)/.test(name);
+
+function fightClips(model, clips) {
+  const paws = ["ForeL", "ForeR", "HindL", "HindR"];
+  const legs = Object.fromEntries(paws.map(name => [name, [name + "Upper", name + "Lower", name + "Foot"]]));
+  const author = fieldPoseAuthor(model, clips, legs);
+  const added = [];
+  for (const swimming of [false, true]) {
+    const suffix = swimming ? "Water" : "";
+    added.push(author.clip("BellyDive" + suffix, 2.62, (rig, t) => {
+      const bend = poseCurve(t, 0, 0, .28, .34, .82, 1, 1.14, .69, 1.38, 0);
+      const pulse = poseCurve(t, 0, 0, 1.03, 0, 1.24, 1, 1.38, .84, 1.64, .1, 2.45, 0);
+      if (swimming) rig.load("Swim", .52 + t * .65, 1, isLimb);
+      rig.shift("Root", .023 * bend - .036 * pulse, -.096 * bend + .057 * pulse, -.065 * bend + .093 * pulse);
+      rig.turn("Pelvis", -.11 * bend + .17 * pulse, -.13 * bend, -.12 * bend);
+      rig.turn("Chest", .22 * bend + .16 * pulse, .20 * bend, .28 * bend - .16 * pulse);
+      rig.turn("NeckBase", .22 * bend + .12 * pulse, -.095 * bend, -.15 * bend);
+      rig.turn("Neck", .20 * bend, .09 * pulse, -.09 * bend);
+      rig.turn("Head", -.15 * bend + .20 * pulse);
+      rig.turn("Jaw", .41 * pulse);
+      for (let i = 1; i <= 5; i++) {
+        const ripple = poseCurve(t - .047 * (i - 1), 0, 0, .84, -.55, 1.23, 1, 1.46, -.23, 2.09, 0);
+        rig.turn("Tail" + i, (.13 + .011 * i) * ripple, (.17 + .029 * i) * ripple);
+      }
+      if (!swimming) for (const paw of paws) rig.foot(paw);
+    }));
+    for (const [side, sign] of [["L", -1], ["R", 1]]) {
+      added.push(author.clip("Coil" + side + suffix, 2.18, (rig, t) => {
+        const twist = poseCurve(t, 0, 0, .47, -.81, .73, -1, .89, -.79, 1.10, 1, 1.27, .88, 1.68, .18, 2.18, 0);
+        const strain = poseCurve(t, 0, 0, .45, .36, .85, .64, 1.11, 1, 1.57, .24, 2.18, 0);
+        if (swimming) rig.load("Swim", .45 + t * .61, 1, isLimb);
+        rig.shift("Root", -sign * .047 * twist, -.082 * strain, -.057 * strain);
+        rig.turn("Pelvis", -.076 * strain, -sign * .41 * twist, sign * .16 * twist);
+        rig.turn("Chest", -.041 * strain, sign * .56 * twist, -sign * .24 * twist);
+        rig.turn("NeckBase", .14 * strain, sign * .13 * twist);
+        rig.turn("Head", -.04 * strain, -sign * .15 * twist);
+        rig.turn("Jaw", .16 * strain);
+        for (let i = 1; i <= 5; i++) {
+          const coil = poseCurve(t - (i - 1) * .07, 0, 0, .60, -1, .83, -.8, 1.08, 1, 1.31, .74, 1.86, 0);
+          rig.turn("Tail" + i, -.11 * strain * Math.sin(i * .6), -sign * (.27 + i * .035) * coil, sign * .10 * coil);
+        }
+        if (!swimming) for (const paw of paws) rig.foot(paw);
+      }));
+    }
+  }
+  const revised = clips.map(clip =>
+    author.clip(clip.name, clip.duration, (rig, t) => {
+      rig.load(clip.name, t);
+      const swimming = clip.name === "Swim";
+      const phase = Math.min(1, t / clip.duration);
+      const envelope = Math.sin(phase * Math.PI);
+      if (swimming || clip.name === "Walk") {
+        const power = envelope ** 1.5 * Math.sin(t * (swimming ? 3.08 : 5.12) - .37);
+        rig.turn("Chest", -.021 * power, .081 * power, -.083 * power);
+        rig.turn("NeckBase", .028 * power, -.065 * power, .057 * power);
+        rig.turn("Head", -.019 * power, -.019 * power);
+        for (let i = 1; i <= 5; i++) {
+          const whip = envelope * Math.sin(t * 3.08 - i * .62 - .37);
+          rig.turn("Tail" + i, -.029 * whip, swimming ? (.043 + .012 * i) * whip : .027 * power);
+        }
+      } else {
+        const force = poseCurve(phase, 0, 0, .21, .24, .51, 1, .71, .43, 1, 0);
+        const rise = clip.name === "Charge" || clip.name === "SkyRoar" || clip.name === "SpineBurst";
+        const hit = clip.name === "Idle" ? .26 : 1;
+        rig.turn("Chest", (rise ? -.13 : .054) * force * hit);
+        rig.turn("NeckBase", (rise ? .11 : -.048) * force * hit);
+        for (let i = 1; i <= 5; i++) {
+          const wake = envelope * Math.sin(t * 5.7 - i * .69);
+          rig.turn("Tail" + i, .026 * wake * hit, .065 * wake * hit);
+        }
+      }
+    }));
+  return [...revised, ...added];
+}
 
 function fieldClips(animations) {
   const clips = new Map(), travel = new Map();
   const swim = animations.find(clip => clip.name === "Swim");
-  const isLimb = track => /^(Fore|Hind)/.test(track.name);
+  const custom = new Set(animations.map(clip => clip.name));
   for (const source of animations) {
     const clip = source.clone();
     const position = clip.tracks.find(track => track.name === "Root.position");
@@ -31,9 +106,9 @@ function fieldClips(animations) {
       }
     }
     clips.set(clip.name, clip);
-    if (clip.name === "Swim") continue;
-    const limbs = swim.tracks.filter(isLimb).map(track => track.clone().scale(clip.duration / swim.duration));
-    const submerged = new THREE.AnimationClip(clip.name + "Water", clip.duration, [...clip.tracks.filter(track => !isLimb(track)), ...limbs]);
+    if (clip.name === "Swim" || clip.name.endsWith("Water") || custom.has(clip.name + "Water")) continue;
+    const limbs = swim.tracks.filter(track => isLimb(track.name)).map(track => track.clone().scale(clip.duration / swim.duration));
+    const submerged = new THREE.AnimationClip(clip.name + "Water", clip.duration, [...clip.tracks.filter(track => !isLimb(track.name)), ...limbs]);
     clips.set(submerged.name, submerged);
   }
   return { clips, travel };
@@ -97,11 +172,13 @@ function fieldLightning(layer, model) {
   const from = new THREE.Vector3(), to = new THREE.Vector3();
   return (actor, fieldTime, camera, surface) => {
     const { clip, time } = actor.motion;
-    const { discharge, charge, beam } = actor.zegrado;
+    const { discharge, charge, beam, bellyArc } = actor.zegrado;
     const alive = actor.phase !== "down";
     const pulse = alive ? Math.min(1, discharge * 4) : 0;
     armor.material.emissiveIntensity = baseline * (alive ? 1 : .12);
-    seams(clip === "Charge" || clip === "SkyRoar" ? time * 1.45 : -3, alive ? charge * .65 + pulse : 0);
+    const bellyCharge = clip === "BellyDive" ? poseCurve(time, 0, 0, .49, .45, 1.2, 1, 1.45, .12, 2.62, 0) : 0;
+    seams(clip === "Charge" || clip === "SkyRoar" || clip === "BellyDive" ? time * 1.45 : -3,
+      alive ? charge * .65 + pulse + bellyCharge * .89 : 0);
     ribbons.begin(fieldTime, camera);
     const bodyArc = alive && (actor.enraged || clip === "Charge" || (clip === "LightningRush" && time > .4 && time < 1.55));
     if (bodyArc || pulse) {
@@ -118,13 +195,21 @@ function fieldLightning(layer, model) {
     }
     if (pulse && (clip === "ThunderFang" || clip === "LightningRush")) {
       ribbons.bolt(head, bite, pulse, 8, 4.5);
-    } else if (pulse && clip === "TailSweep") {
+    } else if (pulse && (clip === "TailSweep" || clip.startsWith("Coil"))) {
       fin.getWorldPosition(to);
       ribbons.bolt(joints[8], to, pulse, 16, 4.5);
     } else if (pulse && clip === "ThunderBind" && beam) {
       to.set(beam.x, beam.elevation, beam.y);
       ribbons.bolt(head, to, pulse, 26, 6.5);
       ribbons.bolt(bite, to, pulse * .72, 19, 3.5);
+    } else if (pulse && clip === "BellyDive" && bellyArc) {
+      from.set(bellyArc.x, bellyArc.elevation, bellyArc.y);
+      for (let i = 0; i < 7; i++) {
+        const angle = i * Math.PI * 2 / 7;
+        const span = bellyArc.radius * (.68 + .12 * (i % 3));
+        to.set(from.x + Math.cos(angle) * span, from.y + 5 * (i % 4), from.z + Math.sin(angle) * span);
+        ribbons.bolt(joints[2 + i % 5], to, pulse, 21, 5.8);
+      }
     } else if (pulse && ["SpineBurst", "WaterStrike", "SkyRoar"].includes(clip)) {
       const water = clip === "WaterStrike";
       const radius = water ? 382 : clip === "SkyRoar" ? 338 : 249;
@@ -197,8 +282,9 @@ function buildRig(layer, source, clips, scale, sole) {
 }
 
 export async function loadZegrado() {
-  const { scene, animations } = await new GLTFLoader().loadAsync(new URL("./zegrado.glb?v=zegrado-black1", import.meta.url).href);
+  const { scene, animations: source } = await new GLTFLoader().loadAsync(new URL("./zegrado.glb?v=zegrado-black1", import.meta.url).href);
   const bounds = new THREE.Box3().setFromObject(scene);
+  const animations = fightClips(scene, source);
   // The 28 m body uses the same field scale as the other large monsters.
   const scale = 1160 / (bounds.max.z - bounds.min.z), sole = -bounds.min.y;
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));

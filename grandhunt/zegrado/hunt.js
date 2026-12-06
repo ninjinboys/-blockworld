@@ -10,6 +10,9 @@ const zegradoMoves = {
   WaterStrike: { impacts: [1.41], radius: 382, height: 93, damage: [50, 60] },
   ThunderBind: { impacts: [1.01, 1.43, 1.85], damage: [18, 22] },
   SkyRoar: { impacts: [1.78], radius: 338, height: 174, damage: [63, 75] },
+  BellyDive: { impacts: [1.24], damage: [45, 57] },
+  CoilL: { window: [.94, 1.44], parts: ["tail"], damage: [48, 59] },
+  CoilR: { window: [.94, 1.44], parts: ["tail"], damage: [48, 59] },
 };
 
 function zegradoPose(beast, clip, time) {
@@ -36,7 +39,7 @@ function zegradoHeight(beast, target, dt) {
 
 function resetZegrado(beast) {
   beast.elevation = scene.heightAt(beast.x, beast.y);
-  beast.zegrado = { home: { x: beast.x, y: beast.y }, charge: 0, discharge: 0, surges: 0, beam: null };
+  beast.zegrado = { home: { x: beast.x, y: beast.y }, charge: 0, discharge: 0, surges: 0, beam: null, closeTime: 0 };
   zegradoHeight(beast, undefined, 4);
   zegradoPose(beast, beast.swimming ? "Swim" : "Idle", 0);
 }
@@ -94,8 +97,12 @@ function beginZegradoMove(beast, clip) {
   beast.phase = "strike";
   beast.tagged = false;
   beast.zegrado.beam = null;
+  beast.zegrado.bellyArc = null;
+  beast.zegrado.closeTime = 0;
+  beast.zegrado.lastMove = clip;
   beast.zegrado.discharge = 0;
   beast.zegrado.aimHeight = hunterCombatHeight();
+  beast.apexGuard = clip === "BellyDive" ? { x: beast.x, y: beast.y } : null;
   zegradoPose(beast, clip, 0);
   if (clip === "SkyRoar" || clip === "Charge") note(86, .67, "triangle", .13, 0, 41);
 }
@@ -121,6 +128,24 @@ function zegradoBurst(beast, clip, move, damage) {
   const { zegrado } = beast;
   zegrado.discharge = .36;
   const height = hunterCombatHeight();
+  if (clip === "BellyDive") {
+    const pelvis = zegradoPosition(beast, beast.motion.sections[6]);
+    const chest = zegradoPosition(beast, beast.motion.sections[7]);
+    const x = (pelvis.x + chest.x) / 2, y = (pelvis.y + chest.y) / 2;
+    const core = (pelvis.elevation + chest.elevation) / 2;
+    const floor = scene.heightAt(x, y);
+    const low = Math.max(floor + 24, core - (beast.swimming ? 217 : 163));
+    const high = Math.max(low, core + 39);
+    const elevation = clamp(zegrado.aimHeight, low, high);
+    const radius = beast.swimming ? 173 : 151;
+    zegrado.bellyArc = { x, y, elevation, radius };
+    if (distance(player, zegrado.bellyArc) <= radius && Math.abs(height - elevation) <= (beast.swimming ? 74 : 59)) {
+      hurtPlayer(beast, damage, beast.apexGuard);
+    }
+    burst(x, y, 22, "#8cd9ff", 186, elevation);
+    shake = Math.max(shake, .26 * Math.max(0, 1 - distance(player, zegrado.bellyArc) / 480));
+    return;
+  }
   if (clip === "ThunderBind") {
     const cos = Math.cos(beast.angle), sin = Math.sin(beast.angle);
     const dx = player.x - head.x, dy = player.y - head.y;
@@ -149,9 +174,11 @@ function playZegradoMove(beast, dt) {
   const move = zegradoMoves[clip];
   const { zegrado } = beast;
   const duration = zegradoAsset.durations[clip];
-  const next = Math.min(duration, time + dt * (beast.enraged && clip !== "SkyRoar" ? 1.26 : 1.09));
+  const impact = move.window?.[0] ?? move.impacts?.[0] ?? 1.52;
+  const next = Math.min(duration, time + apexAttackDelta(time, impact, dt, beast.enraged && clip !== "SkyRoar" ? 1.22 : 1.08));
   const before = { x: beast.x, y: beast.y, elevation: beast.elevation, angle: beast.angle, sections };
-  if (time < (clip === "ThunderBind" ? .77 : clip === "LightningRush" ? .49 : .52)) {
+  const fixed = clip === "BellyDive" || clip.startsWith("Coil");
+  if (!fixed && time < (clip === "ThunderBind" ? .77 : clip === "LightningRush" ? .49 : .52)) {
     aimBeast(beast, player, clip === "TailSweep" ? 1.4 : 3.6, dt);
     zegrado.aimHeight = hunterCombatHeight();
   }
@@ -182,8 +209,9 @@ function playZegradoMove(beast, dt) {
     beast.enraged = false;
   } else if (beast.enraged) zegrado.surges++;
   else zegrado.charge = Math.min(1, zegrado.charge + .26);
+  beast.apexGuard = null;
   beast.phase = "recover";
-  beast.timer = clip === "SkyRoar" ? 1.75 : clip === "Charge" ? .28 : beast.enraged ? .39 : .71;
+  beast.timer = clip === "SkyRoar" ? 1.75 : clip === "BellyDive" ? 1.14 : clip === "Charge" ? .28 : beast.enraged ? .47 : .79;
 }
 
 function updateZegrado(beast, dt, dist) {
@@ -211,12 +239,26 @@ function updateZegrado(beast, dt, dist) {
   }
   beast.phase = "approach";
   const body = nearestBeastSection(beast, player);
-  const front = Math.abs(angleDelta(direction(beast, player), beast.angle));
+  const bearing = angleDelta(direction(beast, player), beast.angle);
+  const front = Math.abs(bearing);
+  const pelvis = zegradoPosition(beast, beast.motion.sections[6]);
+  const chest = zegradoPosition(beast, beast.motion.sections[7]);
+  const bodyCenter = { x: (pelvis.x + chest.x) / 2, y: (pelvis.y + chest.y) / 2 };
+  const heightGap = hunterCombatHeight() - (pelvis.elevation + chest.elevation) / 2;
+  const underbody = distance(bodyCenter, player) < (beast.swimming ? 158 : 140) && Math.abs(heightGap) < 355;
+  zegrado.closeTime = underbody ? zegrado.closeTime + dt : 0;
   const attack = beast.attackCount % 6;
   let move;
   if (!beast.enraged && (zegrado.charge >= 1 || beast.health < beast.maxHealth * .52 && zegrado.charge >= .65) && dist < 470) move = "Charge";
   else if (beast.enraged && zegrado.surges >= 3 && dist < 345) move = "SkyRoar";
-  else if (body.gap < 44 && (body.part === "tail" || front > 1.47)) move = body.part === "tail" ? "TailSweep" : "SpineBurst";
+  else if (zegrado.closeTime >= .34 && (heightGap < -53 || zegrado.lastMove !== "BellyDive")) move = "BellyDive";
+  else if (zegrado.closeTime >= .34) move = bearing > 0 ? "CoilL" : "CoilR";
+  else if (underbody) {
+    zegradoStep(beast, null, 0, dt, player.swimming ? hunterCombatHeight() : undefined);
+    return;
+  } else if (body.gap < 44 && (body.part === "tail" || front > 1.47)) {
+    move = body.part === "tail" ? (attack % 2 ? "TailSweep" : bearing > 0 ? "CoilL" : "CoilR") : "SpineBurst";
+  }
   else if (body.gap < 61 && front < .88) move = "ThunderFang";
   else if (player.swimming && !player.submerged && beast.swimming && attack === 2 && dist < 415) move = "WaterStrike";
   else if (front < .53 && dist < 682 && dist > 270 && attack !== 3) {

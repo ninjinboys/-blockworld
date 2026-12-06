@@ -624,6 +624,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const sin = Math.sin(camera.yaw);
     let aerialFraming = 0;
     let giantFraming = 0;
+    let closeFraming = 0;
     const portrait = cam.aspect < 0.8;
     if (wasSubmerged !== player.submerged) ready = false;
     wasSubmerged = player.submerged;
@@ -644,6 +645,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       const size = beast.quest.size;
       giantFraming = (1 - smoothstep(dist, 250 * size, 670 * size)) *
         smoothstep((x * cos + z * sin) / Math.max(1, dist), -.05, .68) * (1 - .55 * aerialFraming);
+      const center = beast.kind === "zegrado" ? 138 : beast.kind === "magragan" ? 38 : 0;
+      const bodyDistance = Math.hypot(x + Math.cos(beast.angle) * center, z + Math.sin(beast.angle) * center);
+      closeFraming = (1 - smoothstep(bodyDistance, 116, 255)) * (1 - .65 * aerialFraming);
+      giantFraming = Math.max(giantFraming, .68 * closeFraming);
     }
     let downBiteFraming = 0;
     if (beast?.kind === "ironjaw" && beast.ironAction === "downBite") {
@@ -652,11 +657,11 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       downBiteFraming = giantFraming * smoothstep(time, .12, .53) * (1 - smoothstep(time, .71, 1.3));
     }
     if (player.submerged) {
-      const boom = (portrait ? 220 : 195) + 93 * giantFraming;
+      const boom = (portrait ? 220 : 195) + 93 * giantFraming + 156 * closeFraming;
       const lead = portrait ? 70 : 89;
       const ceiling = sea.level - 7;
       const start = Math.max(terrainAt(player.x, player.y) + 13, Math.min(ceiling, player.elevation + 36));
-      const height = Math.min(ceiling, start + (camera.pitch - .41) * 108);
+      const height = Math.min(ceiling, start + (camera.pitch - .41) * 108 + 53 * closeFraming);
       const sideways = portrait ? 16 : 30;
       cameraTarget.set(player.x, start, player.y);
       // Keep the eye on the wet side of the bank as the swimmer crosses a shelf.
@@ -673,12 +678,12 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       const floor = terrainAt(cam.position.x, cam.position.z) + 12;
       if (floor >= ceiling || !isWater(cam.position.x, cam.position.z)) cam.position.copy(cameraTarget);
       else cam.position.y = Math.max(floor, Math.min(ceiling, cam.position.y));
-      lookAt.set(player.x + cos * lead, player.elevation + 43 + (camera.pitch - .47) * -100, player.y + sin * lead);
+      lookAt.set(player.x + cos * lead, player.elevation + 43 + 37 * closeFraming - (camera.pitch - .47) * 100, player.y + sin * lead);
       cam.lookAt(lookAt);
       ready = true;
       return;
     }
-    const boom = (portrait ? 278 : 242) + 112 * aerialFraming +
+    const boom = (portrait ? 278 : 242) + 112 * aerialFraming + 114 * closeFraming +
       (65 + (portrait ? 405 : 270) * extraSize) * giantFraming + (portrait ? 146 : 78) * downBiteFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
@@ -759,19 +764,19 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-details1");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=apex-moves1");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
       return asset;
     },
     async prepareMagragan(size) {
-      const { loadMagragan } = await import("./magragan/field-model.js?v=magragan-hunt1");
+      const { loadMagragan } = await import("./magragan/field-model.js?v=apex-moves1");
       const asset = await loadMagragan(size);
       builders.magragan = asset.build;
       return asset;
     },
     async prepareZegrado() {
-      const { loadZegrado } = await import("./zegrado/field-model.js?v=zegrado-sea1");
+      const { loadZegrado } = await import("./zegrado/field-model.js?v=apex-moves1");
       const asset = await loadZegrado();
       builders.zegrado = asset.build;
       return asset;

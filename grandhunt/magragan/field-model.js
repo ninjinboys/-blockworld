@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "../ironjaw/vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
+import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=apex-moves1";
 
 // These points use the GLB's bind-pose coordinates, with +Z toward the head.
 const anchors = [
@@ -21,6 +22,88 @@ const wingRim = [
   [2.41, 3.15, .93], [3.04, 3.02, .38], [3.65, 2.96, -.22],
   [4.14, 2.94, -1.30], [4.66, 3.10, -1.75], [4.92, 3.38, -1.79],
 ];
+
+function fightClips(model, clips) {
+  const author = fieldPoseAuthor(model, clips, { L: ["ThighL", "ShinL", "FootL"], R: ["ThighR", "ShinR", "FootR"] });
+  const flight = clips.find(clip => clip.name === "Fly").duration;
+  const wingTracks = name => /^(Shoulder|Elbow|Wrist|Wingtip)/.test(name) || name.endsWith(".morphTargetInfluences");
+  const crush = author.clip("WingCrush", 2.28, (rig, t) => {
+    const load = poseCurve(t, 0, 0, .22, .21, .76, 1, .96, .85, 1.17, 0, 2.28, 0);
+    const strike = poseCurve(t, 0, 0, .91, 0, 1.20, 1, 1.40, .57, 1.88, 0);
+    const spread = poseCurve(t, 0, 0, .67, .73, .94, .96, 1.20, .78, 1.54, .37, 2.17, 0);
+    rig.load("Fly", flight * .24, spread, wingTracks);
+    rig.shift("Root", 0, -.19 * load - .29 * strike, -.17 * load + .24 * strike);
+    rig.turn("Pelvis", -.10 * load + .17 * strike);
+    rig.turn("Chest", -.25 * load + .21 * strike);
+    rig.turn("Neck", .20 * load + .12 * strike);
+    rig.turn("Head", -.03 * load + .19 * strike);
+    rig.turn("Jaw", .20 * strike);
+    for (const [side, sign] of [["L", -1], ["R", 1]]) {
+      rig.turn("Shoulder" + side, .18 * strike, sign * (.28 * load + .12 * strike), sign * (.44 * load - 1.35 * strike));
+      rig.turn("Elbow" + side, -.14 * strike, sign * -.28 * strike, sign * (.19 * load - .29 * strike));
+      rig.turn("Wrist" + side, .19 * strike, sign * -.14 * strike, sign * -.115 * strike);
+      rig.turn("Wingtip" + side, .03 * strike, 0, sign * -.16 * strike);
+      rig.foot(side, sign * .14 * Math.max(load, strike), .11 * poseCurve(t, 0, 0, .33, 1, .64, 0), .11 * strike);
+    }
+    rig.turn("TailBase", -.22 * strike + .09 * load);
+    rig.turn("TailMid", -.12 * strike);
+  });
+  const scales = author.clip("ScaleBurst", 2.48, (rig, t) => {
+    const squat = poseCurve(t, 0, 0, .26, .56, .67, 1, .93, .82, 1.19, 0);
+    const flare = poseCurve(t, 0, 0, .75, 0, 1.03, 1, 1.18, .90, 1.50, .18, 2.0, 0);
+    const settle = poseCurve(t, 0, 0, 1.01, 0, 1.18, 1, 1.36, .72, 2.27, 0);
+    rig.load("Fly", flight * .28, .31 * flare, wingTracks);
+    rig.shift("Root", 0, -.39 * squat + .22 * flare - .21 * settle, -.16 * squat + .18 * flare);
+    rig.turn("Pelvis", .12 * squat - .19 * flare + .13 * settle);
+    rig.turn("Chest", .20 * squat - .43 * flare + .19 * settle);
+    rig.turn("Neck", .15 * squat -.22 * flare + .19 * settle);
+    rig.turn("Head", .26 * squat -.19 * flare);
+    rig.turn("Jaw", .34 * flare);
+    rig.turn("TailBase", .18 * flare - .16 * settle);
+    rig.turn("TailMid", .09 * flare - .11 * settle);
+    for (const [side, sign] of [["L", -1], ["R", 1]]) {
+      rig.turn("Shoulder" + side, .09 * squat, sign * -.16 * flare, sign * (.21 * flare - .10 * settle));
+      rig.turn("Elbow" + side, 0, sign * -.10 * settle, sign * .24 * flare);
+      rig.foot(side);
+    }
+  });
+  const revised = clips.map(clip =>
+    author.clip(clip.name, clip.duration, (rig, t) => {
+      rig.load(clip.name, t);
+      const progress = t / clip.duration;
+      if (clip.name === "Walk") {
+        const stride = Math.sin(progress * Math.PI * 2);
+        rig.turn("Chest", .036 * Math.cos(progress * Math.PI * 4), -.038 * stride, .046 * stride);
+        rig.turn("Neck", -.021, .032 * stride, -.038 * stride);
+      } else if (clip.name === "Fly") {
+        const stroke = poseCurve(progress, 0, 0, .34, .18, .61, -.17, 1, 0);
+        for (const [side, sign] of [["L", -1], ["R", 1]]) {
+          rig.turn("Shoulder" + side, 0, 0, sign * stroke);
+          rig.turn("Wrist" + side, .08 * stroke, 0, sign * -stroke * .62);
+          rig.turn("Wingtip" + side, -.07 * stroke, 0, sign * -stroke * .34);
+        }
+        rig.turn("TailBase", .15 * stroke);
+      } else if (clip.name === "Land" || clip.name === "Takeoff") {
+        const effort = poseCurve(progress, 0, 0, clip.name === "Land" ? .53 : .58, 1, 1, 0);
+        rig.turn("Chest", (clip.name === "Land" ? .24 : -.18) * effort);
+        rig.turn("Neck", -.17 * effort);
+        rig.turn("TailFan", .16 * effort);
+      } else if (clip.name === "WingSlam") {
+        const force = poseCurve(progress, 0, 0, .37, .1, .54, 1, .82, 0);
+        rig.turn("ShoulderR", .12 * force, -.11 * force, -.14 * force);
+        rig.turn("WristR", .19 * force, .07 * force, .13 * force);
+        rig.turn("TailFan", .13 * force, -.13 * force);
+      } else {
+        const crest = poseCurve(progress, 0, 0, .27, .19, .46, 1, .72, .43, 1, 0);
+        const roar = clip.name === "Roar";
+        rig.turn("Chest", (roar ? -.115 : .048) * crest);
+        rig.turn("Neck", (roar ? -.15 : -.038) * crest);
+        rig.turn("ShoulderR", 0, .079 * crest, (roar ? .18 : -.073) * crest);
+        rig.turn("ShoulderL", 0, -.079 * crest, (roar ? -.18 : .073) * crest);
+      }
+    }));
+  return [...revised, crush, scales];
+}
 
 function nearestVertex(attribute, [x, y, z]) {
   let index = 0, limit = Infinity;
@@ -45,14 +128,16 @@ function collisionTracks(model, animations, scale) {
     if (!bone?.isBone) throw new Error("Magragan bone missing: " + name);
     return { bone, point: bone.worldToLocal(new THREE.Vector3(x, y, z)) };
   });
-  const wing = wingRim.map(position => nearestVertex(body.geometry.attributes.position, position));
+  const right = wingRim.map(position => nearestVertex(body.geometry.attributes.position, position));
+  const left = wingRim.map(([x, y, z]) => nearestVertex(body.geometry.attributes.position, [-x, y, z]));
   const frames = new Map();
   let reach = 0;
   for (const clip of animations) {
+    const wings = clip.name === "WingCrush" ? [...right, ...left] : clip.name === "WingSlam" ? right : [];
     const steps = Math.ceil(clip.duration * 30);
     const action = mixer.clipAction(clip).reset().setLoop(THREE.LoopOnce, 1).play();
     action.paused = true;
-    const stride = anchors.length * 2 + (clip.name === "WingSlam" ? wing.length * 3 : 0) + 1;
+    const stride = anchors.length * 2 + wings.length * 3 + 1;
     const samples = new Float32Array((steps + 1) * stride);
     for (let i = 0; i <= steps; i++) {
       action.time = i / steps * clip.duration;
@@ -66,8 +151,7 @@ function collisionTracks(model, animations, scale) {
         samples[offset++] = -point.x * scale;
         reach = Math.max(reach, (Math.hypot(point.x, point.z) + anchors[j][4]) * scale);
       }
-      if (clip.name !== "WingSlam") continue;
-      for (const vertex of wing) {
+      for (const vertex of wings) {
         body.getVertexPosition(vertex, point).applyMatrix4(body.matrixWorld);
         samples[offset++] = point.z * scale;
         samples[offset++] = -point.x * scale;
@@ -75,10 +159,10 @@ function collisionTracks(model, animations, scale) {
       }
     }
     action.stop();
-    frames.set(clip.name, { steps, stride, duration: clip.duration, samples });
+    frames.set(clip.name, { steps, stride, duration: clip.duration, samples, wingCount: wings.length });
   }
   function sample(name, time) {
-    const { steps, stride, duration, samples } = frames.get(name);
+    const { steps, stride, duration, samples, wingCount } = frames.get(name);
     const frame = THREE.MathUtils.clamp(time / duration, 0, 1) * steps;
     const lower = Math.min(steps - 1, Math.floor(frame));
     const fraction = frame - lower;
@@ -89,7 +173,7 @@ function collisionTracks(model, animations, scale) {
     };
     const lift = read();
     const sections = anchors.map(([, , , , radius, part]) => [read(), radius * scale, read(), part]);
-    const wing = name === "WingSlam" ? Array.from(wingRim, () => [read(), read(), read()]) : [];
+    const wing = Array.from({ length: wingCount }, () => [read(), read(), read()]);
     return { lift, sections, wing };
   }
   return { sample, reach };
@@ -151,15 +235,17 @@ function buildRig(parent, source, clips, scale) {
       model.rotation.z = -1.24 * weight;
       model.position.y = weight * .56;
       const surge = actor.enraged ? 1.22 + .14 * Math.sin(fieldTime * 4) : 1;
-      const danger = actor.magmaZone ? 1.22 : 1;
+      const charge = actor.magmaMove === "scales" ? 1 + 1.45 * poseCurve(actor.motion.time, 0, 0, 1.02, 1, 1.28, .41, 2.48, 0) : 1;
+      const danger = (actor.magmaZone ? 1.22 : 1) * charge;
       for (const [material, emission] of heat) material.emissiveIntensity = emission * surge * danger * (1 - weight * .82);
     },
   };
 }
 
 export async function loadMagragan(size) {
-  const { scene, animations } = await new GLTFLoader().loadAsync(
+  const { scene, animations: source } = await new GLTFLoader().loadAsync(
     new URL("./magragan.glb?v=magragan21", import.meta.url).href);
+  const animations = fightClips(scene, source);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
   for (const name of ["Idle", "Walk", "Roar", "Bite", "WingSlam", "Takeoff", "Fly", "Land"]) {
     if (!durations[name]) throw new Error("Magragan clip missing: " + name);
