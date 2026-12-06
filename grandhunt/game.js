@@ -1685,13 +1685,18 @@ function ironjawFootfall(beast, clip) {
 }
 
 function playIronjawRoar(beast, dt, dist) {
-  const { roarAimUntil, roarImpact, durations } = ironjawAsset;
+  const { roarAimUntil, roarLeftPlant, roarImpact, durations } = ironjawAsset;
   const { clip, time: previous } = beast.motion;
   if (previous < roarAimUntil) aimBeast(beast, player, 4.3, Math.min(dt, roarAimUntil - previous));
   advanceIronjawMotion(beast, clip, dt);
   const time = beast.motion.time;
-  if (previous < roarImpact && time >= roarImpact) {
+  if (previous < roarLeftPlant && time >= roarLeftPlant) {
     const foot = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "footL"));
+    burst(foot.x, foot.y, 6, "#b2a18a", 104, undefined, true);
+    note(76, .18, "triangle", .09 * Math.max(.18, 1 - dist / 940), 0, 37);
+  }
+  if (previous < roarImpact && time >= roarImpact) {
+    const foot = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "footR"));
     burst(foot.x, foot.y, 20, "#88735a", 182);
     burst(foot.x, foot.y, 12, "#c3ac87", 142, undefined, true);
     shake = Math.max(shake, .56 * Math.max(0, 1 - distance(player, foot) / 940));
@@ -2892,7 +2897,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-step1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-side-step1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

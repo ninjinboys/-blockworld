@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
-import { legChains, roarClip } from "./roar.js?v=ostelgar-step1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-step1";
+import { legChains, roarClip } from "./roar.js?v=ostelgar-side-step1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-side-step1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
