@@ -2,8 +2,8 @@ import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
 import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
-import { legChains, roarClip, roarAimUntil, roarImpact } from "./roar.js?v=ostelgar-stance1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-stance1";
+import { legChains, roarClip, roarAimUntil, roarImpact } from "./roar.js?v=ostelgar-step1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-step1";
 
 const baseScale = 175;
 const sampleRate = 30;

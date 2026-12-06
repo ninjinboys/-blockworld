@@ -1,5 +1,5 @@
 import { poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
-import { kneeDirections } from "./roar.js?v=ostelgar-stance1";
+import { kneeDirections } from "./roar.js?v=ostelgar-step1";
 
 const biteChain = /^(pelvis|spine|chest|neck|head|jaw)\./;
 
