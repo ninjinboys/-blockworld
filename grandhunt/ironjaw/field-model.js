@@ -3,7 +3,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
 import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
 import { legChains, roarClip, roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip, downBitePlants } from "./down-bite.js?v=ostelgar-bite-arc1";
+import { downBiteClip, downBitePlants } from "./down-bite.js?v=ostelgar-bite-weight1";
 import { closeAttackClips, closeAttackWindows } from "./close-attacks.js?v=ostelgar-close1";
 
 const baseScale = 175;

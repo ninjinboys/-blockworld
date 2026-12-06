@@ -1804,15 +1804,16 @@ function ironjawCloseAttack(beast, dist) {
   const dx = player.x - beast.x, dy = player.y - beast.y;
   const sin = Math.sin(beast.angle), cos = Math.cos(beast.angle);
   const forward = dx * cos + dy * sin, across = -dx * sin + dy * cos;
-  const bite = ["downBite", dist < 65 * size ? "DownBite" : "DownBiteReach"];
+  const bites = (dist < 65 * size ? ["DownBite", "DownBiteReach"] : ["DownBiteReach", "DownBite"])
+    .map(clip => ["downBite", clip]);
   const crush = ["bellyCrush", "BellyCrush"];
   const kick = ["kick", across >= 0 ? "KickL" : "KickR"];
   const stompTime = ironjawActions.stomp.active[0];
   const leftGap = distance(player, ironjawFootfall(beast, "StompL", stompTime));
   const rightGap = distance(player, ironjawFootfall(beast, "StompR", stompTime));
   const stomp = ["stomp", leftGap <= rightGap ? "StompL" : "StompR"];
-  const choices = forward >= 43 * size ? [bite, kick, crush, stomp] :
-    Math.abs(across) >= 32 * size ? [kick, crush, stomp, bite] : [crush, bite, kick, stomp];
+  const choices = forward >= 43 * size ? [...bites, kick, crush, stomp] :
+    Math.abs(across) >= 32 * size ? [kick, crush, stomp, ...bites] : [crush, ...bites, kick, stomp];
   if (forward < -66 * size) choices.push(["tail", "TailSweep"]);
   const reachable = choices.filter(([name, clip]) => name === "stomp" ?
     Math.min(leftGap, rightGap) <= ironjawStompRadius * size : ironjawCanReach(beast, name, clip));
@@ -2962,7 +2963,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-bite-arc1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-bite-weight1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

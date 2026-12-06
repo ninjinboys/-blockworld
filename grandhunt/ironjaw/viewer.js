@@ -3,7 +3,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
 import { legChains, roarClip } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-bite-arc1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-bite-weight1";
 import { closeAttackClips } from "./close-attacks.js?v=ostelgar-close1";
 
 const stage = document.querySelector("#stage");
