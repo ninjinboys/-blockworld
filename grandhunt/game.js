@@ -949,16 +949,16 @@ function fireSound(released) {
   note(released ? 102 : 48, duration, "triangle", released ? 0.13 : 0.055, 0, released ? 39 : 115);
 }
 
-function ironjawRoarSound(dist) {
+function ironjawRoarSound(dist, timeScale) {
   if (!soundOn || audio?.state !== "running") return;
   const now = audio.currentTime;
   const weight = Math.max(.22, 1 - dist / 1160);
-  const duration = 1.17;
+  const duration = 1.17 * timeScale;
   const voice = audio.createOscillator();
   voice.type = "sawtooth";
   voice.frequency.setValueAtTime(47, now);
-  voice.frequency.exponentialRampToValueAtTime(69, now + .155);
-  voice.frequency.setValueAtTime(56, now + .39);
+  voice.frequency.exponentialRampToValueAtTime(69, now + .155 * timeScale);
+  voice.frequency.setValueAtTime(56, now + .39 * timeScale);
   voice.frequency.exponentialRampToValueAtTime(38, now + duration);
 
   const grit = audio.createBufferSource();
@@ -973,9 +973,9 @@ function ironjawRoarSound(dist) {
   throat.frequency.exponentialRampToValueAtTime(145, now + duration);
   const envelope = audio.createGain();
   envelope.gain.setValueAtTime(.001, now);
-  envelope.gain.exponentialRampToValueAtTime(.36 * weight, now + .075);
-  envelope.gain.exponentialRampToValueAtTime(.15 * weight, now + .46);
-  envelope.gain.exponentialRampToValueAtTime(.20 * weight, now + .57);
+  envelope.gain.exponentialRampToValueAtTime(.36 * weight, now + .075 * timeScale);
+  envelope.gain.exponentialRampToValueAtTime(.15 * weight, now + .46 * timeScale);
+  envelope.gain.exponentialRampToValueAtTime(.20 * weight, now + .57 * timeScale);
   envelope.gain.exponentialRampToValueAtTime(.001, now + duration);
   voice.connect(throat);
   grit.connect(gritGain).connect(throat);
@@ -985,7 +985,7 @@ function ironjawRoarSound(dist) {
   voice.stop(now + duration);
   grit.stop(now + duration);
   note(102, .30, "sine", .25 * weight, 0, 34);
-  note(51, 1.02, "triangle", .15 * weight, .026, 32);
+  note(51, 1.02 * timeScale, "triangle", .15 * weight, .026 * timeScale, 32);
 }
 
 function moveDirection() {
@@ -1685,9 +1685,9 @@ function ironjawFootfall(beast, clip) {
 }
 
 function playIronjawRoar(beast, dt, dist) {
-  const { roarAimUntil, roarLeftPlant, roarImpact, durations } = ironjawAsset;
+  const { roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact, durations } = ironjawAsset;
   const { clip, time: previous } = beast.motion;
-  if (previous < roarAimUntil) aimBeast(beast, player, 4.3, Math.min(dt, roarAimUntil - previous));
+  if (previous < roarAimUntil) aimBeast(beast, player, 4.3 / roarTimeScale, Math.min(dt, roarAimUntil - previous));
   advanceIronjawMotion(beast, clip, dt);
   const time = beast.motion.time;
   if (previous < roarLeftPlant && time >= roarLeftPlant) {
@@ -1700,7 +1700,7 @@ function playIronjawRoar(beast, dt, dist) {
     burst(foot.x, foot.y, 20, "#88735a", 182);
     burst(foot.x, foot.y, 12, "#c3ac87", 142, undefined, true);
     shake = Math.max(shake, .56 * Math.max(0, 1 - distance(player, foot) / 940));
-    ironjawRoarSound(dist);
+    ironjawRoarSound(dist, roarTimeScale);
   }
   if (time >= durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
 }
@@ -2897,7 +2897,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-side-step1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar-pace1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();
