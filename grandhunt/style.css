@@ -67,8 +67,10 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .hud { position: absolute; inset: 0; pointer-events: none; text-shadow: 0 2px 4px #0c100b; }
 .hunter, .map-panel, .target { background: #1a2022df; border: 1px solid var(--line); }
 .hunter { position: absolute; top: max(18px, env(safe-area-inset-top)); left: max(22px, env(safe-area-inset-left)); width: min(260px, 52%); padding: 10px 12px 12px; }
-.hunter-head, .target-head { display: flex; align-items: center; gap: 9px; font-size: 14px; margin-bottom: 8px; }
+.hunter-head, .target { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.hunter-head { margin-bottom: 8px; }
 #health-number, #beast-status { margin-left: auto; font-size: 12px; color: #e1d8ba; }
+#beast-status:empty { display: none; }
 .meter { height: 7px; background: #3c3c2d; overflow: hidden; }
 .meter span { display: block; width: 100%; height: 100%; transform-origin: left; }
 .hp span { background: linear-gradient(90deg, #83a266, #cfe192); }
@@ -80,7 +82,6 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .oxygen .meter span { background: linear-gradient(90deg, #42b3d1, #b8f7ee); }
 .oxygen[data-low] { color: #ffd2ad; }
 .oxygen[data-low] .meter span { background: #f6a16c; }
-.beast span { background: linear-gradient(90deg, #aa5136, #e5a065); }
 .map-column { position: absolute; top: max(18px, env(safe-area-inset-top)); right: max(22px, env(safe-area-inset-right)); display: grid; justify-items: end; gap: 5px; }
 .map-panel { position: relative; display: block; padding: 8px; pointer-events: auto; text-align: left; }
 .map-panel:hover { border-color: #d2ba89a0; }
@@ -88,7 +89,7 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .map-heading { display: flex; justify-content: space-between; gap: 9px; font-size: 12px; margin-bottom: 5px; }
 .map-heading span:last-child { color: var(--gold); }
 #map { width: 148px; display: block; }
-.target { position: absolute; left: 50%; bottom: calc(var(--control-bottom) + 64px); transform: translateX(-50%); width: min(350px, 75%); padding: 9px 12px 10px; }
+.target { position: absolute; left: 50%; bottom: calc(var(--control-bottom) + 64px); transform: translateX(-50%); width: fit-content; max-width: min(350px, 75%); padding: 8px 12px; }
 .utility { display: flex; gap: 6px; pointer-events: auto; }
 .square { min-width: 39px; min-height: 37px; font-size: 12px; background: #151c14e8; border: 1px solid var(--line); padding: 5px 9px; }
 .square:hover, .secondary:hover { background: #37402c; }
@@ -230,13 +231,12 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
   left: calc(var(--safe-left) + 108px);
   right: calc(var(--safe-right) + 177px);
   bottom: var(--safe-bottom);
-  width: auto;
-  max-width: 350px;
   margin-inline: auto;
   transform: none;
-  padding: 6px 8px 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+  gap: 5px;
 }
-[data-landscape] .target-head { margin-bottom: 5px; font-size: 12px; gap: 5px; }
 [data-landscape] .modal { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
 [data-landscape] .modal-card {
   max-height: calc(var(--viewport-height) - var(--safe-top) - var(--safe-bottom));

@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=zegrado-sea1">
+  <link rel="stylesheet" href="style.css?v=hidden-enemy-hp">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
   <script src="fauna-data.js?v=zegrado-sea1" defer></script>
   <script src="fauna-combat.js?v=zegrado-sea1" defer></script>
   <script src="zegrado/hunt.js?v=zegrado-sea1" defer></script>
-  <script src="game.js?v=zegrado-sea1" defer></script>
+  <script src="game.js?v=hidden-enemy-hp" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -43,8 +43,7 @@
       </div>
       <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板</button>
       <div class="target" id="target" hidden>
-        <div class="target-head"><strong id="beast-name"></strong><span id="beast-status"></span></div>
-        <div class="meter beast"><span id="beast-health"></span></div>
+        <strong id="beast-name"></strong><span id="beast-status"></span>
       </div>
     </section>
     <div id="screen-controls" class="screen-controls" hidden>

@@ -40,7 +40,8 @@ const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
 const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
-const ironjawStats = { maxHealth: 560, damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] } };
+// The ★7 solo Deviljho hunt in Monster Hunter World sets the health benchmark.
+const ironjawStats = { maxHealth: 8_888, damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] } };
 const magraganPower = .9;
 const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.round(value * magraganPower));
 const quests = {
@@ -80,7 +81,7 @@ const quests = {
     reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
   },
   zegrado: {
-    name: "雷脊竜 ゼグラード", danger: 7, maxHealth: 530, size: 1.95, radius: 78,
+    name: "雷脊竜 ゼグラード", danger: 7, maxHealth: 8_400, size: 1.95, radius: 78,
     reward: "雷脊竜の黒装甲 ×2・蓄電棘 ×1",
   },
 };
@@ -2562,7 +2563,6 @@ function updateHud() {
   byId("target").hidden = !target;
   if (target) {
     byId("beast-name").textContent = (target.wild ? "野生の" : "") + target.quest.name;
-    byId("beast-health").style.transform = "scaleX(" + target.health / target.maxHealth + ")";
     const phase = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
       phaseLabels[target.phase] || "";
     const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : target.kind === "zegrado" ? "極電" : "";
