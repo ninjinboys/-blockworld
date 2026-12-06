@@ -2,7 +2,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
 import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-roar2";
-import { legChains, roarClip, roarCommit, roarImpact, roarPushOff, roarRearPlant, roarTravel } from "./roar.js?v=ostelgar-roar2";
+import { legChains, roarClip, roarAimUntil, roarImpact } from "./roar.js?v=ostelgar-roar3";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -30,7 +30,7 @@ const anchors = [
 
 function fightClips(model, clips) {
   const author = fieldPoseAuthor(model, clips, legChains);
-  const added = [roarClip(author, "RoarShort"), roarClip(author, "RoarBraced")];
+  const added = [];
   for (const [side, sign] of [["L", -1], ["R", 1]]) {
     const planted = side === "L" ? "R" : "L";
     added.push(author.clip("Stomp" + side, 1.88, (rig, t) => {
@@ -256,8 +256,7 @@ export async function loadIronjaw(size) {
     throw new Error("Ironjaw downward bite is missing its impact time");
   }
   return {
-    durations, downBiteImpact, roarCommit, roarImpact, roarPushOff, roarRearPlant,
-    roarDistance: (time, clip) => roarTravel(time, clip) * baseScale * size,
+    durations, downBiteImpact, roarAimUntil, roarImpact,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),
     build: parent => buildRig(parent, scene, animations, size),

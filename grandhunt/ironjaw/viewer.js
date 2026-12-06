@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-roar2";
-import { legChains, roarClip, roarTravel } from "./roar.js?v=ostelgar-roar2";
+import { legChains, roarClip } from "./roar.js?v=ostelgar-roar3";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -142,10 +142,7 @@ async function showModel() {
   const views = {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
     front: { direction: [0, 0, 1], distance: 2.88, target: new THREE.Vector3(0, .51, .31) },
-    profile: {
-      direction: [-4, .62, .15], distance: 4.38,
-      target: new THREE.Vector3(center.x, center.y, center.z + .28),
-    },
+    profile: { direction: [-4, .62, .15], distance: 3.88, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     top: { direction: [0, 1, -.001], distance: 5.38, target: new THREE.Vector3(0, center.y, center.z) },
     chest: { direction: [1.41, .31, .91], distance: 1.76, target: new THREE.Vector3(0, .842, .312) },
@@ -204,7 +201,6 @@ async function showModel() {
     animationFrame = 0;
     const delta = prevTime ? Math.min((time - prevTime) / 1000, .24) : 0;
     mixer.update(delta);
-    if (motion === "Roar") model.position.z = roarTravel(activeAction.time);
     const speed = gaitSpeeds.get(motion) ?? 0;
     surfaceMap.offset.y = (surfaceMap.offset.y - speed * delta * surfaceMap.repeat.y / floorLength) % 1;
     prevTime = time;
@@ -219,7 +215,6 @@ async function showModel() {
 
   function selectMotion(name) {
     motion = name;
-    if (name === "stand" || name === "Roar") model.position.z = 0;
     for (const button of motionButtons) button.setAttribute("aria-pressed", String(button.dataset.motion === name));
     const action = actions.get(name);
     if (!action) {

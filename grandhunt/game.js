@@ -1685,32 +1685,16 @@ function ironjawFootfall(beast, clip) {
 }
 
 function playIronjawRoar(beast, dt, dist) {
-  const { roarCommit, roarPushOff, roarImpact, roarRearPlant, roarDistance, durations } = ironjawAsset;
-  let { clip, time: previous } = beast.motion;
-  const time = Math.min(durations[clip], previous + dt);
-  const radius = beastBodyRadius(beast);
-  if (previous < roarCommit) aimBeast(beast, player, 4.3, dt);
-  const forwardX = Math.cos(beast.angle);
-  const forwardY = Math.sin(beast.angle);
-  if (previous < roarCommit && time >= roarCommit) {
-    clip = ["Roar", "RoarShort"].find(candidate => {
-      const stride = roarDistance(durations[candidate], candidate);
-      return wildPathClear(beast, { x: beast.x + forwardX * stride, y: beast.y + forwardY * stride }, true);
-    }) ?? "RoarBraced";
-  }
-  const travel = roarDistance(time, clip) - roarDistance(previous, clip);
-  if (travel > 0) solidMove(beast, forwardX * travel, forwardY * travel, radius);
-  setIronjawMotion(beast, clip, time);
-  if (clip !== "RoarBraced" && ((previous < roarPushOff && time >= roarPushOff) ||
-      (previous < roarRearPlant && time >= roarRearPlant))) {
-    const rear = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "footR"));
-    burst(rear.x, rear.y, 5, "#b2a18a", 89, undefined, true);
-  }
+  const { roarAimUntil, roarImpact, durations } = ironjawAsset;
+  const { clip, time: previous } = beast.motion;
+  if (previous < roarAimUntil) aimBeast(beast, player, 4.3, Math.min(dt, roarAimUntil - previous));
+  advanceIronjawMotion(beast, clip, dt);
+  const time = beast.motion.time;
   if (previous < roarImpact && time >= roarImpact) {
     const foot = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "footL"));
-    burst(foot.x, foot.y, 24, "#88735a", 224);
-    burst(foot.x, foot.y, 12, "#c3ac87", 172, undefined, true);
-    shake = Math.max(shake, .56 * Math.max(0, 1 - distance(player, foot) / 1050));
+    burst(foot.x, foot.y, 20, "#88735a", 182);
+    burst(foot.x, foot.y, 12, "#c3ac87", 142, undefined, true);
+    shake = Math.max(shake, .56 * Math.max(0, 1 - distance(player, foot) / 940));
     ironjawRoarSound(dist);
   }
   if (time >= durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
@@ -2908,7 +2892,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar2");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar3");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();
