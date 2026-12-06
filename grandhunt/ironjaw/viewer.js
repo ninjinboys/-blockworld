@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
+import { fieldPoseAuthor } from "../apex-motion.js?v=apex-moves1";
+import { legChains, roarClip, roarTravel } from "./roar.js?v=ostelgar-roar1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -45,7 +47,8 @@ async function showModel() {
 
   const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
   const mixer = new THREE.AnimationMixer(model);
-  const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip)]));
+  const roar = roarClip(fieldPoseAuthor(model, animations, legChains));
+  const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip.name === "Roar" ? roar : clip)]));
   model.traverse(node => {
     if (node.isMesh) {
       if (node.isSkinnedMesh) node.frustumCulled = false;
@@ -198,6 +201,7 @@ async function showModel() {
     animationFrame = 0;
     const delta = prevTime ? Math.min((time - prevTime) / 1000, .24) : 0;
     mixer.update(delta);
+    if (motion === "Roar") model.position.z = roarTravel(activeAction.time);
     const speed = gaitSpeeds.get(motion) ?? 0;
     surfaceMap.offset.y = (surfaceMap.offset.y - speed * delta * surfaceMap.repeat.y / floorLength) % 1;
     prevTime = time;
@@ -212,6 +216,7 @@ async function showModel() {
 
   function selectMotion(name) {
     motion = name;
+    if (name === "stand" || name === "Roar") model.position.z = 0;
     for (const button of motionButtons) button.setAttribute("aria-pressed", String(button.dataset.motion === name));
     const action = actions.get(name);
     if (!action) {

@@ -1553,7 +1553,7 @@ function updateScarlet(beast, dt, dist) {
   }
 }
 
-// Seconds within the matching GLB clips. Recovery keeps playing the same clip.
+// Seconds within each clip. Recovery keeps playing the same clip.
 const ironjawActions = {
   roar: { clip: "Roar", windup: "roar" },
   bite: { clip: "Bite", windup: "biteWindup", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
@@ -1639,49 +1639,72 @@ function ironjawFootfall(beast, clip) {
   return sectionPosition(beast, foot);
 }
 
+function playIronjawRoar(beast, dt, dist) {
+  const { roarStepStart, roarImpact, roarDistance, durations } = ironjawAsset;
+  let { clip, time: previous } = beast.motion;
+  const time = Math.min(durations[clip], previous + apexAttackDelta(previous, roarImpact, dt));
+  const radius = beastBodyRadius(beast);
+  if (previous < roarStepStart) aimBeast(beast, player, 4.3, dt);
+  const forwardX = Math.cos(beast.angle);
+  const forwardY = Math.sin(beast.angle);
+  if (previous < roarStepStart && time >= roarStepStart) {
+    const stride = roarDistance(durations.Roar);
+    const landing = { x: beast.x + forwardX * stride, y: beast.y + forwardY * stride };
+    if (!clearIronjawStep(beast, landing, radius)) clip = "RoarBraced";
+  }
+  if (clip === "Roar") {
+    const travel = roarDistance(time) - roarDistance(previous);
+    if (travel > 0) solidMove(beast, forwardX * travel, forwardY * travel, radius);
+  }
+  setIronjawMotion(beast, clip, time);
+  if (previous < roarImpact && time >= roarImpact) {
+    const foot = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "footL"));
+    burst(foot.x, foot.y, 19, "#9a7bb2", 133);
+    shake = Math.max(shake, .24 * Math.max(0, 1 - dist / 580));
+    note(61, .93, "sawtooth", .11, 0, 37);
+  }
+  if (time >= durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
+}
+
 function playIronjawAction(beast, dt, dist) {
   const name = beast.ironAction;
+  if (name === "roar") {
+    playIronjawRoar(beast, dt, dist);
+    return;
+  }
   const action = ironjawActions[name];
   const { clip, time: previous } = beast.motion;
-  if (previous < (action.aimUntil ?? .45)) aimBeast(beast, player, name === "roar" ? 2.5 : 5, dt);
-  const impact = name === "roar" ? .94 : action.active?.[0] ?? ironjawAsset.downBiteImpact;
-  advanceIronjawMotion(beast, clip, apexAttackDelta(previous, impact, dt, beast.enraged && name !== "roar" ? 1.13 : 1));
+  if (previous < action.aimUntil) aimBeast(beast, player, 5, dt);
+  const impact = action.active?.[0] ?? ironjawAsset.downBiteImpact;
+  advanceIronjawMotion(beast, clip, apexAttackDelta(previous, impact, dt, beast.enraged ? 1.13 : 1));
   const time = beast.motion.time;
-  if (name === "roar") {
-    if (previous < .94 && time >= .94) {
-      burst(beast.x, beast.y, 19, "#9a7bb2", 133);
-      shake = Math.max(shake, .24 * Math.max(0, 1 - dist / 580));
-      note(61, .93, "sawtooth", .11, 0, 37);
+  const downward = name === "downBite";
+  const [start, end] = downward ? [impact, impact + .075] : action.active;
+  if (previous < start && time >= start) {
+    beast.phase = downward ? "ironDownBite" : name === "stomp" ? "ironStomp" : name === "tail" ? "ironTail" : "bite";
+    if (downward) {
+      note(148, .075, "triangle", .15, 0, 58);
+      note(65, .19, "sine", .16, .012, 34);
+    } else if (name === "stomp") {
+      const foot = beast.apexGuard;
+      burst(foot.x, foot.y, 32, "#b6a185", 214);
+      const radius = ironjawStompRadius * beast.quest.size;
+      if (distance(player, foot) <= radius) hurtPlayer(beast, beast.quest.damage.stomp[Number(beast.enraged)], foot);
+      shake = Math.max(shake, .29 * Math.max(0, 1 - dist / 600));
+      note(62, .30, "triangle", .16, 0, 32);
+    } else {
+      note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
     }
-  } else {
-    const downward = name === "downBite";
-    const [start, end] = downward ? [impact, impact + .075] : action.active;
-    if (previous < start && time >= start) {
-      beast.phase = downward ? "ironDownBite" : name === "stomp" ? "ironStomp" : name === "tail" ? "ironTail" : "bite";
-      if (downward) {
-        note(148, .075, "triangle", .15, 0, 58);
-        note(65, .19, "sine", .16, .012, 34);
-      } else if (name === "stomp") {
-        const foot = beast.apexGuard;
-        burst(foot.x, foot.y, 32, "#b6a185", 214);
-        const radius = ironjawStompRadius * beast.quest.size;
-        if (distance(player, foot) <= radius) hurtPlayer(beast, beast.quest.damage.stomp[Number(beast.enraged)], foot);
-        shake = Math.max(shake, .29 * Math.max(0, 1 - dist / 600));
-        note(62, .30, "triangle", .16, 0, 32);
-      } else {
-        note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
-      }
-      shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
-    }
-    if (name !== "stomp" && time >= start && previous < end && !beast.tagged) {
-      const from = ironjawAsset.sample(clip, Math.max(start, previous));
-      const to = ironjawAsset.sample(clip, Math.min(end, time));
-      ironjawContact(beast, from, to, name);
-    }
-    if (time >= action.recovery) {
-      beast.phase = "recover";
-      beast.apexGuard = null;
-    }
+    shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
+  }
+  if (name !== "stomp" && time >= start && previous < end && !beast.tagged) {
+    const from = ironjawAsset.sample(clip, Math.max(start, previous));
+    const to = ironjawAsset.sample(clip, Math.min(end, time));
+    ironjawContact(beast, from, to, name);
+  }
+  if (time >= action.recovery) {
+    beast.phase = "recover";
+    beast.apexGuard = null;
   }
   if (time >= ironjawAsset.durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
 }
@@ -2835,7 +2858,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=apex-moves1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

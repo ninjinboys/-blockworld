@@ -2,6 +2,7 @@ import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
 import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=apex-moves1";
+import { legChains, roarClip, roarImpact, roarStepStart, roarTravel } from "./roar.js?v=ostelgar-roar1";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -28,8 +29,8 @@ const anchors = [
 ];
 
 function fightClips(model, clips) {
-  const author = fieldPoseAuthor(model, clips, { L: ["thighL", "shinL", "hockL"], R: ["thighR", "shinR", "hockR"] });
-  const added = [];
+  const author = fieldPoseAuthor(model, clips, legChains);
+  const added = [roarClip(author, true)];
   for (const [side, sign] of [["L", -1], ["R", 1]]) {
     const planted = side === "L" ? "R" : "L";
     added.push(author.clip("Stomp" + side, 1.88, (rig, t) => {
@@ -80,6 +81,7 @@ function fightClips(model, clips) {
   }));
   const revised = clips.map(clip => {
     const { name, duration } = clip;
+    if (name === "Roar") return roarClip(author);
     const adjusted = author.clip(name, duration, (rig, t) => {
       rig.load(name, t);
       const phase = t / duration;
@@ -96,7 +98,7 @@ function fightClips(model, clips) {
         rig.turn("chest", -.085 * breath, 0, .028 * Math.sin(phase * Math.PI * 2));
         rig.turn("neck", .052 * breath);
       } else {
-        const contact = name === "Roar" ? .95 : name === "TailSweep" ? .94 : name.startsWith("DownBite") ? .99 : .76;
+        const contact = name === "TailSweep" ? .94 : name.startsWith("DownBite") ? .99 : .76;
         const load = poseCurve(t, 0, 0, contact - .50, .22, contact - .21, 1, contact + .04, 0);
         const follow = poseCurve(t, 0, 0, contact - .03, 0, contact + .16, 1, Math.min(duration, contact + .81), 0);
         rig.turn("forearmL", -.28 * load + .32 * follow, 0, .17 * load);
@@ -250,7 +252,8 @@ export async function loadIronjaw(size) {
     throw new Error("Ironjaw downward bite is missing its impact time");
   }
   return {
-    durations, downBiteImpact,
+    durations, downBiteImpact, roarImpact, roarStepStart,
+    roarDistance: time => roarTravel(time) * baseScale * size,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),
     build: parent => buildRig(parent, scene, animations, size),
