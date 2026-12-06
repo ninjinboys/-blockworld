@@ -2,14 +2,14 @@
 
 const zegradoMoves = {
   Charge: {},
-  ThunderFang: { window: [.68, .94], parts: ["head"], damage: [37, 44] },
-  LightningRush: { window: [.55, 1.48], parts: ["head", "body"], damage: [44, 52], travel: true },
-  Overcharge: { window: [1.02, 3.62], parts: ["head", "body"], damage: [43, 48], travel: true },
-  TailSweep: { window: [.78, 1.23], parts: ["tail"], damage: [35, 43] },
-  SpineBurst: { impacts: [1.46, 1.79], radius: 249, height: 148, damage: [29, 37] },
-  WaterStrike: { impacts: [1.41], radius: 382, height: 93, damage: [38, 46] },
-  ThunderBind: { impacts: [1.01, 1.43, 1.85], damage: [14, 17] },
-  SkyRoar: { impacts: [1.78], radius: 338, height: 174, damage: [48, 57] },
+  ThunderFang: { window: [.68, .94], parts: ["head"], damage: [48, 58] },
+  LightningRush: { window: [.55, 1.48], parts: ["head", "body"], damage: [57, 68], travel: true },
+  Overcharge: { window: [1.02, 3.62], parts: ["head", "body"], damage: [56, 66], travel: true },
+  TailSweep: { window: [.78, 1.23], parts: ["tail"], damage: [45, 56] },
+  SpineBurst: { impacts: [1.46, 1.79], radius: 249, height: 148, damage: [38, 48] },
+  WaterStrike: { impacts: [1.41], radius: 382, height: 93, damage: [50, 60] },
+  ThunderBind: { impacts: [1.01, 1.43, 1.85], damage: [18, 22] },
+  SkyRoar: { impacts: [1.78], radius: 338, height: 174, damage: [63, 75] },
 };
 
 function zegradoPose(beast, clip, time) {

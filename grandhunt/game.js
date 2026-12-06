@@ -41,7 +41,7 @@ const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
 const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
 // The ★7 solo Deviljho hunt in Monster Hunter World sets the health benchmark.
-const ironjawStats = { maxHealth: 8_888, damage: { bite: [48, 58], tail: [44, 54], rush: [54, 64] } };
+const ironjawStats = { maxHealth: 8_888, damage: { bite: [62, 74], tail: [56, 68], rush: [70, 84] } };
 const magraganPower = .9;
 const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.round(value * magraganPower));
 const quests = {
@@ -69,7 +69,7 @@ const quests = {
   },
   ironjaw: {
     name: "砕骨竜 オステルガル", danger: 7, ...ironjawStats,
-    damage: { ...ironjawStats.damage, downBite: [39, 47] },
+    damage: { ...ironjawStats.damage, downBite: [50, 62] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
