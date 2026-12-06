@@ -1,8 +1,8 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
-import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=apex-moves1";
-import { legChains, roarClip, roarImpact, roarStepStart, roarTravel } from "./roar.js?v=ostelgar-roar1";
+import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-roar2";
+import { legChains, roarClip, roarCommit, roarImpact, roarPushOff, roarRearPlant, roarTravel } from "./roar.js?v=ostelgar-roar2";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -30,7 +30,7 @@ const anchors = [
 
 function fightClips(model, clips) {
   const author = fieldPoseAuthor(model, clips, legChains);
-  const added = [roarClip(author, true)];
+  const added = [roarClip(author, "RoarShort"), roarClip(author, "RoarBraced")];
   for (const [side, sign] of [["L", -1], ["R", 1]]) {
     const planted = side === "L" ? "R" : "L";
     added.push(author.clip("Stomp" + side, 1.88, (rig, t) => {
@@ -180,11 +180,15 @@ function buildRig(parent, source, clips, size) {
   const model = cloneRig(source);
   const seams = [];
   model.traverse(mesh => {
-    if (mesh.isMesh && mesh.material.name === "Ironjaw | energy in armor seams") {
+    if (!mesh.isMesh) return;
+    if (mesh.material.name === "Ironjaw | energy in armor seams") {
       mesh.material = mesh.material.clone();
       mesh.castShadow = false;
       seams.push({ material: mesh.material, idle: mesh.material.emissiveIntensity });
     }
+    // The shadow pass can reuse a bone texture across frames. Refresh it
+    // before drawing the body so its pose stays in sync with the eyes and seams.
+    if (mesh.isSkinnedMesh && mesh.castShadow) mesh.onBeforeRender = () => mesh.skeleton.update();
   });
   facing.add(model);
   root.add(facing);
@@ -252,8 +256,8 @@ export async function loadIronjaw(size) {
     throw new Error("Ironjaw downward bite is missing its impact time");
   }
   return {
-    durations, downBiteImpact, roarImpact, roarStepStart,
-    roarDistance: time => roarTravel(time) * baseScale * size,
+    durations, downBiteImpact, roarCommit, roarImpact, roarPushOff, roarRearPlant,
+    roarDistance: (time, clip) => roarTravel(time, clip) * baseScale * size,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),
     build: parent => buildRig(parent, scene, animations, size),

@@ -11,10 +11,14 @@ export function poseCurve(time, ...keys) {
 
 // Two-bone IK keeps the supporting toes at their original contact while
 // the hips load and the other leg moves. All targets are in model space.
-function footSolver(upper, lower, foot) {
+function footSolver(upper, lower, foot, toe) {
   const target = foot.getWorldPosition(new THREE.Vector3());
   const rest = target.clone();
   const orientation = foot.getWorldQuaternion(new THREE.Quaternion());
+  const toeOffset = toe?.getWorldPosition(new THREE.Vector3()).sub(rest);
+  const toeAxis = new THREE.Vector3(1, 0, 0);
+  const pitchedToe = new THREE.Vector3();
+  const toeRotation = new THREE.Quaternion();
   const hip = new THREE.Vector3(), knee = new THREE.Vector3(), ankle = new THREE.Vector3();
   const axis = new THREE.Vector3(), pole = new THREE.Vector3(), solved = new THREE.Vector3();
   const before = new THREE.Vector3(), after = new THREE.Vector3();
@@ -27,12 +31,17 @@ function footSolver(upper, lower, foot) {
     bone.updateWorldMatrix(false, true);
   }
 
-  return (x, y, z) => {
+  return (x, y, z, pitch) => {
     upper.getWorldPosition(hip);
     lower.getWorldPosition(knee);
     foot.getWorldPosition(ankle);
     const a = hip.distanceTo(knee), b = knee.distanceTo(ankle);
     target.set(rest.x + x, rest.y + y, rest.z + z);
+    // Roll the ankle around the toe so a pushing foot can keep its contact.
+    if (pitch && toeOffset) {
+      toeRotation.setFromAxisAngle(toeAxis, pitch);
+      target.add(toeOffset).sub(pitchedToe.copy(toeOffset).applyQuaternion(toeRotation));
+    }
     axis.subVectors(target, hip);
     const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001);
     axis.normalize();
@@ -44,8 +53,9 @@ function footSolver(upper, lower, foot) {
     aim(upper, before.subVectors(knee, hip), after.subVectors(solved, hip));
     foot.getWorldPosition(ankle);
     aim(lower, before.subVectors(ankle, solved), after.subVectors(target, solved));
-    foot.quaternion.copy(foot.parent.getWorldQuaternion(parent).invert().multiply(orientation));
+    foot.quaternion.copy(foot.parent.getWorldQuaternion(parent).invert().multiply(toeRotation).multiply(orientation));
     foot.updateWorldMatrix(false, true);
+    toeRotation.identity();
   };
 }
 
@@ -103,7 +113,7 @@ export function fieldPoseAuthor(model, animations, limbChains) {
         .multiply(delta).multiply(bone.getWorldQuaternion(world)));
       bone.updateWorldMatrix(false, true);
     },
-    foot(side, x = 0, y = 0, z = 0) { feet.get(side)(x, y, z); },
+    foot(side, x = 0, y = 0, z = 0, pitch = 0) { feet.get(side)(x, y, z, pitch); },
   };
 
   function clip(name, duration, pose) {

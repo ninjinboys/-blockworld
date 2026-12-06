@@ -94,7 +94,14 @@ function groundEffects(scene) {
   sparks.frustumCulled = false;
   sparks.count = 0;
   scene.add(sparks);
-  return { slash, prints, sparks };
+  const dustMaterial = new THREE.SpriteMaterial({ map: breathTexture(true), transparent: true, depthWrite: false });
+  const dust = Array.from({ length: 22 }, () => {
+    const puff = new THREE.Sprite(dustMaterial.clone());
+    puff.visible = false;
+    scene.add(puff);
+    return puff;
+  });
+  return { slash, prints, sparks, dust };
 }
 
 const fireBillboard = new THREE.PlaneGeometry(1, 1);
@@ -453,9 +460,24 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   if (count) marks.prints.instanceMatrix.needsUpdate = true;
 
   count = 0;
+  let puffCount = 0;
   for (const spark of particles.slice(-100)) {
     if (spark.time <= 0) continue;
     const life = spark.time / spark.max;
+    if (spark.dust) {
+      const puff = marks.dust[puffCount];
+      if (puff) {
+        puffCount++;
+        const age = 1 - life;
+        const size = spark.size * (.82 + age * 1.95);
+        puff.visible = true;
+        puff.position.set(spark.x, terrainAt(spark.x, spark.y) + 11 + 34 * age, spark.y);
+        puff.scale.set(size, size * .62, 1);
+        puff.material.color.set(spark.color);
+        puff.material.opacity = Math.min(1, 13 * age) * life * .88;
+      }
+      continue;
+    }
     object.position.set(spark.x, (spark.elevation ?? terrainAt(spark.x,spark.y)+5)+Math.sin(life*Math.PI)*30, spark.y);
     object.scale.setScalar(spark.size * (0.65 + life * 0.42));
     object.rotation.y = fieldTime + count;
@@ -464,6 +486,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
     marks.sparks.setColorAt(count++, tint.set(spark.color));
   }
   marks.sparks.count = count;
+  for (let i = puffCount; i < marks.dust.length; i++) marks.dust[i].visible = false;
   if (count) {
     marks.sparks.instanceMatrix.needsUpdate = true;
     marks.sparks.instanceColor.needsUpdate = true;
@@ -764,7 +787,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-roar1");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-roar2");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
       return asset;
