@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
-import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-roar2";
-import { legChains, roarClip } from "./roar.js?v=ostelgar-roar3";
+import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
+import { legChains, roarClip } from "./roar.js?v=ostelgar-stance1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-stance1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -47,8 +48,13 @@ async function showModel() {
 
   const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
   const mixer = new THREE.AnimationMixer(model);
-  const roar = roarClip(fieldPoseAuthor(model, animations, legChains));
-  const actions = new Map(animations.map(clip => [clip.name, mixer.clipAction(clip.name === "Roar" ? roar : clip)]));
+  const author = fieldPoseAuthor(model, animations, legChains);
+  const actions = new Map(animations.map(clip => {
+    let motion = clip;
+    if (clip.name === "Roar") motion = roarClip(author);
+    else if (clip.name === "DownBite" || clip.name === "DownBiteReach") motion = downBiteClip(author, clip);
+    return [clip.name, mixer.clipAction(motion)];
+  }));
   model.traverse(node => {
     if (node.isMesh) {
       if (node.isSkinnedMesh) node.frustumCulled = false;

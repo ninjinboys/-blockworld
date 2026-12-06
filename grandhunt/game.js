@@ -1729,7 +1729,7 @@ function playIronjawAction(beast, dt, dist) {
     } else {
       note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
     }
-    shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
+    if (!downward) shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
   }
   if (name !== "stomp" && time >= start && previous < end && !beast.tagged) {
     const from = ironjawAsset.sample(clip, Math.max(start, previous));
@@ -2892,7 +2892,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar3");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-stance1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

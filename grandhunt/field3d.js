@@ -673,12 +673,6 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       closeFraming = (1 - smoothstep(bodyDistance, 116, 255)) * (1 - .65 * aerialFraming);
       giantFraming = Math.max(giantFraming, .68 * closeFraming);
     }
-    let downBiteFraming = 0;
-    if (beast?.kind === "ironjaw" && beast.ironAction === "downBite") {
-      const { time } = beast.motion;
-      const { smoothstep } = THREE.MathUtils;
-      downBiteFraming = giantFraming * smoothstep(time, .12, .53) * (1 - smoothstep(time, .71, 1.3));
-    }
     if (player.submerged) {
       const boom = (portrait ? 220 : 195) + 93 * giantFraming + 156 * closeFraming;
       const lead = portrait ? 70 : 89;
@@ -707,7 +701,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       return;
     }
     const boom = (portrait ? 278 : 242) + 112 * aerialFraming + 114 * closeFraming +
-      (65 + (portrait ? 405 : 270) * extraSize) * giantFraming + (portrait ? 146 : 78) * downBiteFraming;
+      (65 + (portrait ? 405 : 270) * extraSize) * giantFraming;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const ground = player.elevation;
@@ -720,8 +714,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const clearance = treeClearance(cameraPivot, cameraTarget, trees);
     cameraTarget.lerp(cameraPivot, 1 - clearance);
     const lead = portrait ? 77 : 97;
-    const giantLift = ((50 + (portrait ? 95 : 65) * extraSize) * giantFraming +
-      (portrait ? 72 : 46) * downBiteFraming) * clearance;
+    const giantLift = (50 + (portrait ? 95 : 65) * extraSize) * giantFraming * clearance;
     lookAt.set(player.x + cos * lead, ground + 48 + 83 * aerialFraming +
       giantLift, player.y + sin * lead);
     if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, 0.01) * 17));
@@ -787,7 +780,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-roar3");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-stance1");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
       return asset;

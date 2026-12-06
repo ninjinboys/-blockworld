@@ -1,9 +1,13 @@
-import { poseCurve } from "../apex-motion.js?v=ostelgar-roar2";
+import { poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
 
 export const legChains = {
   L: ["thighL", "shinL", "hockL", "toeL"],
   R: ["thighR", "shinR", "hockR", "toeR"],
 };
+
+// Model-space knee poles. A planted leg keeps folding forward when the
+// hips move across the line between the original hip and ankle.
+export const kneeDirections = { L: [-.065, 0, 1], R: [.065, 0, 1] };
 
 export const roarAimUntil = .29;
 export const roarImpact = .87;
@@ -17,11 +21,11 @@ export function roarClip(author) {
       1.20, .81, 1.43, .94, 1.75, .61, 2.17, 0);
     const breath = voice * Math.sin((t - roarImpact) * 30) * .019;
 
-    rig.shift("pelvis", .070 * gather - .043 * sink, -.114 * gather - .138 * sink - .015 * press,
+    rig.shift("pelvis", .017 * gather - .010 * sink, -.114 * gather - .138 * sink - .015 * press,
       -.099 * gather + .091 * press + .025 * sink);
-    rig.turn("pelvis", .037 * gather + .118 * sink + .041 * press, 0, .098 * gather - .084 * sink);
-    rig.turn("spine", -.095 * gather + .106 * press + .018 * sink, 0, -.042 * gather + .039 * sink);
-    rig.turn("chest", -.070 * gather + .133 * press + .024 * voice + breath, 0, -.045 * gather + .030 * sink);
+    rig.turn("pelvis", .037 * gather + .118 * sink + .041 * press, 0, .023 * gather - .019 * sink);
+    rig.turn("spine", -.095 * gather + .106 * press + .018 * sink);
+    rig.turn("chest", -.070 * gather + .133 * press + .024 * voice + breath);
     rig.turn("neck", .055 * gather - .185 * sink - .042 * press + breath);
     rig.turn("head", .012 * gather - .176 * press - .174 * voice - breath);
     rig.turn("jaw", .571 * voice + .025 * sink + breath);
@@ -33,14 +37,13 @@ export function roarClip(author) {
       rig.turn("tail0" + i, .10 * recoil - .036 * press, recoil * (.09 + i * .012));
     }
 
-    // Hold the right foot through the stomp and the weight transfer. The
-    // left foot stays in its wider stance until the chest has settled.
+    // Plant the left foot forward along the same line as its knee.
     const plant = poseCurve(t, .34, 0, .81, 1, 1.95, 1, 2.51, 0);
-    const lift = poseCurve(t, .33, 0, .63, .091, .74, .077, .83, .038, roarImpact, 0) +
-      poseCurve(t, 1.95, 0, 2.24, .052, 2.51, 0);
-    const pitch = poseCurve(t, .35, 0, .61, .20, .76, .12, roarImpact, 0);
-    rig.foot("R");
-    rig.foot("L", -.049 * plant, lift, .124 * plant, pitch);
+    const lift = poseCurve(t, .33, 0, .63, .058, .74, .051, .83, .023, roarImpact, 0) +
+      poseCurve(t, 1.95, 0, 2.24, .043, 2.51, 0);
+    const pitch = poseCurve(t, .35, 0, .61, .12, .76, .07, roarImpact, 0);
+    rig.foot("R", 0, 0, 0, 0, kneeDirections.R);
+    rig.foot("L", 0, lift, .108 * plant, pitch, kneeDirections.L);
     rig.turn("toeL", -pitch);
   });
 }

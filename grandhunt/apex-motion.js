@@ -31,7 +31,7 @@ function footSolver(upper, lower, foot, toe) {
     bone.updateWorldMatrix(false, true);
   }
 
-  return (x, y, z, pitch) => {
+  return (x, y, z, pitch, kneeDirection) => {
     upper.getWorldPosition(hip);
     lower.getWorldPosition(knee);
     foot.getWorldPosition(ankle);
@@ -45,7 +45,8 @@ function footSolver(upper, lower, foot, toe) {
     axis.subVectors(target, hip);
     const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001);
     axis.normalize();
-    pole.subVectors(knee, hip);
+    if (kneeDirection) pole.fromArray(kneeDirection);
+    else pole.subVectors(knee, hip);
     pole.addScaledVector(axis, -pole.dot(axis)).normalize();
     const along = (a * a - b * b + reach * reach) / (2 * reach);
     solved.copy(hip).addScaledVector(axis, along).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
@@ -113,7 +114,9 @@ export function fieldPoseAuthor(model, animations, limbChains) {
         .multiply(delta).multiply(bone.getWorldQuaternion(world)));
       bone.updateWorldMatrix(false, true);
     },
-    foot(side, x = 0, y = 0, z = 0, pitch = 0) { feet.get(side)(x, y, z, pitch); },
+    foot(side, x = 0, y = 0, z = 0, pitch = 0, kneeDirection) {
+      feet.get(side)(x, y, z, pitch, kneeDirection);
+    },
   };
 
   function clip(name, duration, pose) {

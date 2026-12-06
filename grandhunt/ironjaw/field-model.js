@@ -1,8 +1,9 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
-import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-roar2";
-import { legChains, roarClip, roarAimUntil, roarImpact } from "./roar.js?v=ostelgar-roar3";
+import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
+import { legChains, roarClip, roarAimUntil, roarImpact } from "./roar.js?v=ostelgar-stance1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-stance1";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -82,6 +83,7 @@ function fightClips(model, clips) {
   const revised = clips.map(clip => {
     const { name, duration } = clip;
     if (name === "Roar") return roarClip(author);
+    if (name === "DownBite" || name === "DownBiteReach") return downBiteClip(author, clip);
     const adjusted = author.clip(name, duration, (rig, t) => {
       rig.load(name, t);
       const phase = t / duration;
@@ -98,7 +100,7 @@ function fightClips(model, clips) {
         rig.turn("chest", -.085 * breath, 0, .028 * Math.sin(phase * Math.PI * 2));
         rig.turn("neck", .052 * breath);
       } else {
-        const contact = name === "TailSweep" ? .94 : name.startsWith("DownBite") ? .99 : .76;
+        const contact = name === "TailSweep" ? .94 : .76;
         const load = poseCurve(t, 0, 0, contact - .50, .22, contact - .21, 1, contact + .04, 0);
         const follow = poseCurve(t, 0, 0, contact - .03, 0, contact + .16, 1, Math.min(duration, contact + .81), 0);
         rig.turn("forearmL", -.28 * load + .32 * follow, 0, .17 * load);
