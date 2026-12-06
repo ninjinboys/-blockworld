@@ -3,7 +3,8 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
 import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
 import { legChains, roarClip, roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-roar-pace1";
+import { downBiteClip, downBitePlants } from "./down-bite.js?v=ostelgar-close1";
+import { closeAttackClips, closeAttackWindows } from "./close-attacks.js?v=ostelgar-close1";
 
 const baseScale = 175;
 const sampleRate = 30;
@@ -28,6 +29,16 @@ const anchors = [
   ["toeL", null, 0, 0, 18, "footL"],
   ["toeR", null, 0, 0, 18, "footR"],
 ];
+
+const bellyAnchors = ["pelvis", "spine"].map(name => anchors.findIndex(([bone]) => bone === name));
+
+function bellySections(pose) {
+  // Keep the contact inside the torso between the legs.
+  return bellyAnchors.map(index => {
+    const [forward, radius, side, part, height] = pose[index];
+    return [forward, radius * .81, side, part, height];
+  });
+}
 
 function fightClips(model, clips) {
   const author = fieldPoseAuthor(model, clips, legChains);
@@ -116,7 +127,7 @@ function fightClips(model, clips) {
     adjusted.userData = clip.userData;
     return adjusted;
   });
-  return [...revised, ...added];
+  return [...revised, ...added, ...closeAttackClips(author)];
 }
 
 function sampleSections(model, clips, size) {
@@ -247,7 +258,8 @@ export async function loadIronjaw(size) {
     new URL("./ironjaw-motion.glb?v=ostelgar-details1", import.meta.url).href);
   const animations = fightClips(scene, source);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
-  for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep", "DownBite", "DownBiteReach"]) {
+  for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep", "DownBite", "DownBiteReach",
+    "BellyCrush", "KickL", "KickR"]) {
     if (!durations[name]) throw new Error("Ironjaw clip missing: " + name);
   }
   const closeBite = animations.find(clip => clip.name === "DownBite");
@@ -258,7 +270,8 @@ export async function loadIronjaw(size) {
     throw new Error("Ironjaw downward bite is missing its impact time");
   }
   return {
-    durations, downBiteImpact, roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact,
+    durations, downBiteImpact, downBitePlants, closeAttackWindows, bellySections,
+    roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),
     build: parent => buildRig(parent, scene, animations, size),

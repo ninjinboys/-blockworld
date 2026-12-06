@@ -780,7 +780,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
     async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-roar-pace1");
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-close1");
       const asset = await loadIronjaw(size);
       builders.ironjaw = asset.build;
       return asset;

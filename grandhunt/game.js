@@ -69,7 +69,8 @@ const quests = {
   },
   ironjaw: {
     name: "砕骨竜 オステルガル", danger: 7, ...ironjawStats,
-    damage: { ...ironjawStats.damage, downBite: [50, 62], stomp: [43, 53], sideBite: [58, 70] },
+    damage: { ...ironjawStats.damage, downBite: [50, 62], stomp: [43, 53], sideBite: [58, 70],
+      bellyCrush: [48, 60], kick: [39, 50] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
     reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
@@ -1601,10 +1602,12 @@ function updateScarlet(beast, dt, dist) {
 const ironjawActions = {
   roar: { clip: "Roar", windup: "roar" },
   bite: { clip: "Bite", windup: "biteWindup", aimUntil: .43, active: [.69, .91], recovery: 1.02 },
-  tail: { clip: "TailSweep", windup: "ironTailWindup", aimUntil: 0, active: [.78, 1.19], recovery: 1.30 },
-  downBite: { clip: "DownBite", windup: "ironDownBiteWindup", aimUntil: .49, recovery: 1.25 },
-  stomp: { clip: "StompL", windup: "ironStompWindup", aimUntil: 0, active: [.90, .97], recovery: 1.17 },
-  sideBite: { clip: "SideBiteL", windup: "ironSideWindup", aimUntil: 0, active: [.68, 1.02], recovery: 1.16 },
+  tail: { clip: "TailSweep", windup: "ironTailWindup", strike: "ironTail", active: [.78, 1.19], recovery: 1.30 },
+  downBite: { clip: "DownBite", windup: "ironDownBiteWindup", strike: "ironDownBite", aimUntil: .32 },
+  stomp: { clip: "StompL", windup: "ironStompWindup", strike: "ironStomp", active: [.90, .97], recovery: 1.17 },
+  sideBite: { clip: "SideBiteL", windup: "ironSideWindup", active: [.68, 1.02], recovery: 1.16 },
+  bellyCrush: { clip: "BellyCrush", windup: "ironBellyWindup", strike: "ironBellyCrush", recovery: 1.40 },
+  kick: { clip: "KickL", windup: "ironKickWindup", strike: "ironKick", recovery: 1.24 },
 };
 
 function setIronjawMotion(beast, clip, time) {
@@ -1623,8 +1626,13 @@ function beginIronjawAction(beast, action, clip = ironjawActions[action].clip) {
   beast.ironAction = action;
   beast.phase = ironjawActions[action].windup;
   beast.tagged = false;
-  beast.ironDownBitePressure = 0;
-  beast.apexGuard = action === "stomp" ? ironjawFootfall(beast, clip) : null;
+  beast.ironClosePressure = 0;
+  beast.apexGuard = null;
+  if (action === "stomp") beast.apexGuard = ironjawFootfall(beast, clip, ironjawActions.stomp.active[0]);
+  else if (action === "kick") {
+    const [start, end] = ironjawAsset.closeAttackWindows.kick;
+    beast.apexGuard = ironjawFootfall(beast, clip, (start + end) / 2);
+  } else if (action === "bellyCrush" || action === "downBite") beast.apexGuard = { x: beast.x, y: beast.y };
   setIronjawMotion(beast, clip, 0);
   if (action === "roar") note(49, .50, "triangle", .10, 0, 37);
   else if (action !== "downBite") note(90, .47, "triangle", .14, 0, 39);
@@ -1650,8 +1658,7 @@ function ironjawRushReach(asset, speed) {
   return reach;
 }
 
-function sweptBeastContact(beast, from, to, parts, damage, guardOrigin) {
-  if (beast.tagged) return;
+function sweptContactPoint(beast, from, to, parts) {
   const cos = Math.cos(beast.angle);
   const sin = Math.sin(beast.angle);
   const dx = player.x - beast.x;
@@ -1668,20 +1675,37 @@ function sweptBeastContact(beast, from, to, parts, damage, guardOrigin) {
     const localX = x + along * fraction;
     const localZ = z + side * fraction;
     if (Math.hypot(forward - localX, across - localZ) > radius + 13) continue;
-    const contact = { x: beast.x + cos * localX - sin * localZ, y: beast.y + sin * localX + cos * localZ };
-    hurtPlayer(beast, damage, guardOrigin ?? contact);
-    break;
+    return { x: beast.x + cos * localX - sin * localZ, y: beast.y + sin * localX + cos * localZ };
   }
+  return null;
 }
 
-function ironjawContact(beast, from, to, attackName) {
-  sweptBeastContact(beast, from, to, attackName === "tail" ? ["tail"] : ["head", "jaw"],
-    beast.quest.damage[attackName][Number(beast.enraged)], attackName === "downBite" ? beast : undefined);
+function sweptBeastContact(beast, from, to, parts, damage, guardOrigin) {
+  if (beast.tagged) return;
+  const contact = sweptContactPoint(beast, from, to, parts);
+  if (contact) hurtPlayer(beast, damage, guardOrigin ?? contact);
 }
 
-function ironjawFootfall(beast, clip) {
-  const foot = ironjawAsset.sample(clip, ironjawActions.stomp.active[0]).find(section => section[3] === "foot" + clip.at(-1));
+function ironjawFootfall(beast, clip, time) {
+  const foot = ironjawAsset.sample(clip, time).find(section => section[3] === "foot" + clip.at(-1));
   return sectionPosition(beast, foot);
+}
+
+function ironjawHitWindow(name) {
+  if (name === "downBite") return [ironjawAsset.downBiteImpact, ironjawAsset.downBiteImpact + .075];
+  return ironjawActions[name].active ?? ironjawAsset.closeAttackWindows[name];
+}
+
+function ironjawHitParts(name, clip) {
+  if (name === "tail") return ["tail"];
+  if (name === "bellyCrush") return ["body"];
+  if (name === "kick") return ["foot" + clip.at(-1)];
+  return ["head", "jaw"];
+}
+
+function ironjawHitPose(name, clip, time) {
+  const pose = ironjawAsset.sample(clip, time);
+  return name === "bellyCrush" ? ironjawAsset.bellySections(pose) : pose;
 }
 
 function playIronjawRoar(beast, dt, dist) {
@@ -1713,14 +1737,21 @@ function playIronjawAction(beast, dt, dist) {
   }
   const action = ironjawActions[name];
   const { clip, time: previous } = beast.motion;
-  if (previous < action.aimUntil) aimBeast(beast, player, 5, dt);
-  const impact = action.active?.[0] ?? ironjawAsset.downBiteImpact;
-  advanceIronjawMotion(beast, clip, apexAttackDelta(previous, impact, dt, beast.enraged ? 1.13 : 1));
+  if (previous < (action.aimUntil ?? 0)) aimBeast(beast, player, 5, dt);
+  const [start, end] = ironjawHitWindow(name);
+  advanceIronjawMotion(beast, clip, apexAttackDelta(previous, start, dt, beast.enraged ? 1.13 : 1));
   const time = beast.motion.time;
   const downward = name === "downBite";
-  const [start, end] = downward ? [impact, impact + .075] : action.active;
+  if (downward) {
+    for (const [side, plant] of ironjawAsset.downBitePlants) {
+      if (previous >= plant || time < plant) continue;
+      const foot = sectionPosition(beast, beast.motion.sections.find(section => section[3] === "foot" + side));
+      burst(foot.x, foot.y, 8, "#b6a185", 102, undefined, true);
+      note(72, .13, "triangle", .072 * Math.max(.18, 1 - dist / 640), 0, 39);
+    }
+  }
   if (previous < start && time >= start) {
-    beast.phase = downward ? "ironDownBite" : name === "stomp" ? "ironStomp" : name === "tail" ? "ironTail" : "bite";
+    beast.phase = action.strike ?? "bite";
     if (downward) {
       note(148, .075, "triangle", .15, 0, 58);
       note(65, .19, "sine", .16, .012, 34);
@@ -1731,21 +1762,61 @@ function playIronjawAction(beast, dt, dist) {
       if (distance(player, foot) <= radius) hurtPlayer(beast, beast.quest.damage.stomp[Number(beast.enraged)], foot);
       shake = Math.max(shake, .29 * Math.max(0, 1 - dist / 600));
       note(62, .30, "triangle", .16, 0, 32);
+    } else if (name === "bellyCrush") {
+      const torso = sectionPosition(beast, ironjawAsset.bellySections(beast.motion.sections)[1]);
+      burst(torso.x, torso.y, 20, "#a99477", 123, undefined, true);
+      note(64, .28, "triangle", .15, 0, 27);
+    } else if (name === "kick") {
+      note(132, .22, "triangle", .10, 0, 51);
     } else {
       note(name === "bite" ? 108 : 82, .22, "triangle", .14, 0, 43);
     }
     if (!downward) shake = Math.max(shake, .16 * Math.max(0, 1 - dist / 480));
   }
   if (name !== "stomp" && time >= start && previous < end && !beast.tagged) {
-    const from = ironjawAsset.sample(clip, Math.max(start, previous));
-    const to = ironjawAsset.sample(clip, Math.min(end, time));
-    ironjawContact(beast, from, to, name);
+    const from = ironjawHitPose(name, clip, Math.max(start, previous));
+    const to = ironjawHitPose(name, clip, Math.min(end, time));
+    sweptBeastContact(beast, from, to, ironjawHitParts(name, clip), beast.quest.damage[name][Number(beast.enraged)], beast.apexGuard);
   }
-  if (time >= action.recovery) {
+  if (time >= (action.recovery ?? start + .26)) {
     beast.phase = "recover";
     beast.apexGuard = null;
   }
   if (time >= ironjawAsset.durations[clip]) endIronjawAction(beast, beast.enraged ? .16 : .30);
+}
+
+function ironjawCanReach(beast, name, clip) {
+  const [start, end] = ironjawHitWindow(name);
+  const parts = ironjawHitParts(name, clip);
+  const steps = Math.ceil((end - start) * 30);
+  let from = ironjawHitPose(name, clip, start);
+  // Follow the actual strike path when picking an attack against a stationary hunter.
+  for (let step = 1; step <= steps; step++) {
+    const to = ironjawHitPose(name, clip, start + (end - start) * step / steps);
+    if (sweptContactPoint(beast, from, to, parts)) return true;
+    from = to;
+  }
+  return false;
+}
+
+function ironjawCloseAttack(beast, dist) {
+  const size = beast.quest.size;
+  const dx = player.x - beast.x, dy = player.y - beast.y;
+  const sin = Math.sin(beast.angle), cos = Math.cos(beast.angle);
+  const forward = dx * cos + dy * sin, across = -dx * sin + dy * cos;
+  const bite = ["downBite", dist < 65 * size ? "DownBite" : "DownBiteReach"];
+  const crush = ["bellyCrush", "BellyCrush"];
+  const kick = ["kick", across >= 0 ? "KickL" : "KickR"];
+  const stompTime = ironjawActions.stomp.active[0];
+  const leftGap = distance(player, ironjawFootfall(beast, "StompL", stompTime));
+  const rightGap = distance(player, ironjawFootfall(beast, "StompR", stompTime));
+  const stomp = ["stomp", leftGap <= rightGap ? "StompL" : "StompR"];
+  const choices = forward >= 43 * size ? [bite, kick, crush, stomp] :
+    Math.abs(across) >= 32 * size ? [kick, crush, stomp, bite] : [crush, bite, kick, stomp];
+  if (forward < -66 * size) choices.push(["tail", "TailSweep"]);
+  const reachable = choices.filter(([name, clip]) => name === "stomp" ?
+    Math.min(leftGap, rightGap) <= ironjawStompRadius * size : ironjawCanReach(beast, name, clip));
+  return reachable.find(([name]) => name !== beast.lastIronClose) ?? reachable[0];
 }
 
 function clearIronjawStep(from, to, radius) {
@@ -1804,7 +1875,7 @@ function updateIronjawFlank(beast, dt) {
 
 function updateIronjaw(beast, dt, dist) {
   beast.ironFlankCooldown = Math.max(0, (beast.ironFlankCooldown ?? 0) - dt);
-  beast.ironDownBiteCooldown = Math.max(0, (beast.ironDownBiteCooldown ?? 0) - dt);
+  beast.ironCloseCooldown = Math.max(0, (beast.ironCloseCooldown ?? 0) - dt);
   if (beast.ironAction) {
     playIronjawAction(beast, dt, dist);
     return;
@@ -1820,29 +1891,24 @@ function updateIronjaw(beast, dt, dist) {
   }
   const repositioning = beast.phase === "ironFlank" || beast.phase === "ironFace";
   const underfoot = (repositioning || beast.phase === "approach") && dist < 111 * size;
-  beast.ironDownBitePressure = underfoot ? (beast.ironDownBitePressure ?? 0) + dt : 0;
-  if (!beast.ironDownBiteCooldown && beast.ironDownBitePressure >= .36 && (repositioning || beast.timer <= 0)) {
-    const downward = dist < 65 * size ? "DownBite" : "DownBiteReach";
-    const pose = ironjawAsset.sample(downward, ironjawAsset.downBiteImpact);
-    const mouthInReach = pose.some(section => (section[3] === "head" || section[3] === "jaw") &&
-      distance(player, sectionPosition(beast, section)) <= section[1] + 12);
-    const feet = ["StompL", "StompR"];
-    const footGaps = feet.map(clip => distance(player, ironjawFootfall(beast, clip)));
-    const closest = footGaps[0] <= footGaps[1] ? 0 : 1;
-    const canStomp = footGaps[closest] <= ironjawStompRadius * size;
-    if (!canStomp && !mouthInReach) {
-      steerWalkBeast(beast, player, 81, dt, 4.3);
+  beast.ironClosePressure = underfoot ? (beast.ironClosePressure ?? 0) + dt : 0;
+  if (!beast.ironCloseCooldown && beast.ironClosePressure >= .31 && (repositioning || beast.timer <= 0)) {
+    const attack = ironjawCloseAttack(beast, dist);
+    if (attack) {
+      const [action, clip] = attack;
+      beast.ironPath = null;
+      beast.ironPressure = 0;
+      beast.lastIronClose = action;
+      beast.ironCloseCooldown = ironjawAsset.durations[clip] + .68;
+      beginIronjawAction(beast, action, clip);
       return;
     }
-    beast.ironPath = null;
-    beast.ironPressure = 0;
-    const useBite = mouthInReach && (!canStomp || beast.lastIronClose !== "downBite");
-    const action = useBite ? "downBite" : "stomp";
-    const clip = useBite ? downward : feet[closest];
-    beast.lastIronClose = action;
-    beast.ironDownBiteCooldown = ironjawAsset.durations[clip] + .84;
-    beginIronjawAction(beast, action, clip);
-    return;
+    // Reassess after a short turn if it cannot reach the hunter from this stance.
+    beast.ironClosePressure = .19;
+    if (!repositioning) {
+      beast.phase = "ironFace";
+      beast.timer = .24;
+    }
   }
   switch (beast.phase) {
     case "idle":
@@ -1859,10 +1925,9 @@ function updateIronjaw(beast, dt, dist) {
       const bearing = Math.abs(relative);
       const atFlank = dist < 215 * size && bearing > 1.05 && bearing < 1.96 && gap < 64;
       beast.ironPressure = underfoot || atFlank ? (beast.ironPressure ?? 0) + dt : 0;
-      if (!beast.ironFlankCooldown && beast.timer <= 0 &&
-          beast.ironPressure >= (underfoot ? .34 : .56) && beginIronjawFlank(beast, dist)) break;
+      if (!beast.ironFlankCooldown && beast.timer <= 0 && beast.ironPressure >= .56 &&
+          (!underfoot || !beast.ironCloseCooldown) && beginIronjawFlank(beast, dist)) break;
       if (underfoot) {
-        aimBeast(beast, player, 1.55, dt);
         advanceIronjawMotion(beast, "Idle", dt, true);
         break;
       }
@@ -1928,7 +1993,7 @@ function updateIronjaw(beast, dt, dist) {
       }
       walkBeast(beast, speed, dt);
       const { sections } = beast.motion;
-      ironjawContact(beast, sections, sections, "rush");
+      sweptBeastContact(beast, sections, sections, ["head", "jaw"], beast.quest.damage.rush[rage]);
       if (Math.random() < dt * 28) burst(beast.x, beast.y, 2, "#a6957f", 110);
       if (beast.timer <= 0) endIronjawAction(beast, beast.enraged ? .84 : 1.15, "recover");
       break;
@@ -2624,8 +2689,8 @@ function updateWildlife(dt) {
         actor.ironPath = null;
         actor.ironPressure = 0;
         actor.ironFlankCooldown = 0;
-        actor.ironDownBitePressure = 0;
-        actor.ironDownBiteCooldown = 0;
+        actor.ironClosePressure = 0;
+        actor.ironCloseCooldown = 0;
       }
       if (actor.kind === "magragan") stopMagraganPursuit(actor);
     }
@@ -2897,7 +2962,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-roar-pace1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-close1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

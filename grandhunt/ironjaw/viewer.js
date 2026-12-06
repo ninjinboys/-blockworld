@@ -3,7 +3,8 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
 import { legChains, roarClip } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-roar-pace1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-close1";
+import { closeAttackClips } from "./close-attacks.js?v=ostelgar-close1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
@@ -49,12 +50,13 @@ async function showModel() {
   const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
   const mixer = new THREE.AnimationMixer(model);
   const author = fieldPoseAuthor(model, animations, legChains);
-  const actions = new Map(animations.map(clip => {
-    let motion = clip;
-    if (clip.name === "Roar") motion = roarClip(author);
-    else if (clip.name === "DownBite" || clip.name === "DownBiteReach") motion = downBiteClip(author, clip);
-    return [clip.name, mixer.clipAction(motion)];
-  }));
+  const motions = animations.map(clip => {
+    if (clip.name === "Roar") return roarClip(author);
+    if (clip.name === "DownBite" || clip.name === "DownBiteReach") return downBiteClip(author, clip);
+    return clip;
+  });
+  motions.push(...closeAttackClips(author));
+  const actions = new Map(motions.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
     if (node.isMesh) {
       if (node.isSkinnedMesh) node.frustumCulled = false;
