@@ -3,7 +3,7 @@ import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
 import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
 import { legChains, roarClip } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-close1";
+import { downBiteClip } from "./down-bite.js?v=ostelgar-bite-impact1";
 import { closeAttackClips } from "./close-attacks.js?v=ostelgar-close1";
 
 const stage = document.querySelector("#stage");
@@ -149,7 +149,7 @@ async function showModel() {
 
   const views = {
     quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
-    front: { direction: [0, 0, 1], distance: 2.88, target: new THREE.Vector3(0, .51, .31) },
+    front: { direction: [0, 0, 1], distance: 3.12, target: new THREE.Vector3(0, .60, .31) },
     profile: { direction: [-4, .62, .15], distance: 3.88, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     top: { direction: [0, 1, -.001], distance: 5.38, target: new THREE.Vector3(0, center.y, center.z) },

@@ -1,40 +1,48 @@
 import { poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
 import { kneeDirections } from "./roar.js?v=ostelgar-roar-pace1";
 
-const biteChain = /^(pelvis|spine|chest|neck|head|jaw)\./;
+const torsoTracks = /^(pelvis|spine|chest)\./;
+const headTracks = /^(neck|head|jaw)\./;
 const leftPlant = .68;
 const rightPlant = 1.04;
-const impact = 1.39;
+const impact = 1.62;
+const release = 1.30;
+const hold = impact + .14;
 
 export const downBitePlants = [["L", leftPlant], ["R", rightPlant]];
 
 export function downBiteClip(author, source) {
   const { name, userData } = source;
-  const duration = 3.06;
-  const clip = author.clip(name, duration, (rig, t) => {
-    const brace = poseCurve(t, .17, 0, .64, .78, rightPlant, 1, 1.21, 0);
-    const drop = poseCurve(t, rightPlant, 0, 1.20, .31, impact, 1, impact + .12, 1, 2.49, 0);
-    const gape = poseCurve(t, .48, 0, .99, .45, 1.20, .56, 1.34, .22, impact, 0);
-    const rightLoad = poseCurve(t, .18, 0, .40, 1, leftPlant, 0, 2.58, 0, 2.72, .78, 2.98, 0);
-    const leftLoad = poseCurve(t, leftPlant, 0, .86, 1, rightPlant, 0, 2.20, 0, 2.36, .78, 2.57, 0);
+  const sourceContact = userData.impactTime;
+  const clip = author.clip(name, 3.22, (rig, t) => {
+    const brace = poseCurve(t, .17, 0, .64, .72, rightPlant, .86, release, .66, impact, 0);
+    const gather = poseCurve(t, .45, 0, .78, .20, 1.18, 1, release, 1, 1.47, .40, impact, 0);
+    const lunge = poseCurve(t, release, 0, 1.49, .26, impact, 1, hold, 1, 2.02, .84, 2.58, 0);
+    const snap = poseCurve(t, release, 0, 1.42, .18, 1.53, .69, impact, 1, hold, 1, 1.97, .86, 2.52, 0);
+    const gape = poseCurve(t, .57, 0, .90, .32, 1.18, .86, 1.37, .94, 1.51, .66, 1.575, .31, impact, 0);
+    const rightLoad = poseCurve(t, .18, 0, .40, 1, leftPlant, 0, 2.73, 0, 2.88, .78, 3.14, 0);
+    const leftLoad = poseCurve(t, leftPlant, 0, .86, 1, rightPlant, 0, 2.36, 0, 2.52, .78, 2.73, 0);
     const balance = rightLoad - leftLoad;
 
-    // Keep the two original mouth targets while giving the feet time to plant.
-    rig.load(name, userData.impactTime, drop, track => biteChain.test(track));
-    rig.shift("pelvis", .050 * balance, -.044 * brace, -.022 * brace);
-    rig.turn("spine", -.072 * brace, 0, -.038 * balance);
-    rig.turn("neck", -.049 * brace);
+    // The head starts the strike, then the torso follows it into the original contact pose.
+    rig.load(name, sourceContact, lunge, track => torsoTracks.test(track));
+    rig.load(name, sourceContact, snap, track => headTracks.test(track));
+    rig.shift("pelvis", .050 * balance, -.041 * brace - .032 * gather, -.022 * brace - .076 * gather);
+    rig.turn("spine", -.065 * brace - .164 * gather, 0, -.038 * balance);
+    rig.turn("chest", -.126 * gather);
+    rig.turn("neck", -.048 * brace - .345 * gather);
+    rig.turn("head", -.165 * gather);
     rig.turn("jaw", gape);
-    rig.turn("forearmL", -.14 * brace + .14 * drop, 0, .085 * drop);
-    rig.turn("forearmR", -.14 * brace + .14 * drop, 0, -.085 * drop);
-    rig.turn("tail01", -.244 * drop + .025 * brace);
+    rig.turn("forearmL", -.14 * brace - .20 * gather + .14 * lunge, 0, .085 * lunge);
+    rig.turn("forearmR", -.14 * brace - .20 * gather + .14 * lunge, 0, -.085 * lunge);
+    rig.turn("tail01", -.244 * lunge + .086 * gather + .025 * brace);
 
-    const leftSpread = poseCurve(t, .34, 0, leftPlant - .025, .125, 2.62, .125, 2.96, 0);
-    const rightSpread = poseCurve(t, .72, 0, rightPlant - .025, .125, 2.24, .125, 2.54, 0);
+    const leftSpread = poseCurve(t, .34, 0, leftPlant - .025, .125, 2.78, .125, 3.12, 0);
+    const rightSpread = poseCurve(t, .72, 0, rightPlant - .025, .125, 2.40, .125, 2.70, 0);
     const leftLift = poseCurve(t, .32, 0, .49, .063, leftPlant, 0) +
-      poseCurve(t, 2.59, 0, 2.76, .043, 2.98, 0);
+      poseCurve(t, 2.75, 0, 2.92, .043, 3.14, 0);
     const rightLift = poseCurve(t, .71, 0, .87, .060, rightPlant, 0) +
-      poseCurve(t, 2.21, 0, 2.37, .044, 2.56, 0);
+      poseCurve(t, 2.37, 0, 2.53, .044, 2.72, 0);
     rig.foot("L", -leftSpread, leftLift, 0, 0, kneeDirections.L);
     rig.foot("R", rightSpread, rightLift, 0, 0, kneeDirections.R);
   });
