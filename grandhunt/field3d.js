@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=continent1";
+import { buildWilds } from "./wilds.js?v=performance1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
 import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
@@ -515,17 +515,18 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, land, tileTrees, inForest, isWater, nearbyTrees, nightfall }) {
+export async function createHuntScene({ canvas, effects, land, tileTrees, isWater, nearbyTrees, nightfall }) {
   const details = await loadBeastTextures();
+  const mobile = matchMedia("(pointer: coarse)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.21;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !mobile;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, land, tileTrees, inForest, nightfall);
+  const wilds = buildWilds(scene, land, tileTrees, nightfall, mobile);
   const terrainAt=wilds.heightAt;
   const waterLevel = land.waterLevel;
   const shade = shadows(scene);
@@ -607,38 +608,51 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, inFore
   let wasInCave = false;
   let width = 0;
   let height = 0;
-  let dpr = 1;
-  let shadowTime = 0.06;
+  let pixelRatio = 1;
+  let effectsRatio = 1;
+  let overlayDirty = false;
+  let shadowTime = 0.08;
   let renderScale = 1;
   let previousFrame = 0;
   let slowFrames = 0;
+  let fastFrames = 0;
 
   function resize(view) {
-    const nextRatio = Math.min(view.ratio, view.width < 920 ? 1.3 : 1.5);
-    if (!view.width || !view.height || (width === view.width && height === view.height && dpr === nextRatio)) return;
+    const nextRatio = Math.min(view.ratio, mobile ? 1 : view.width < 920 ? 1.3 : 1.5);
+    const nextEffectsRatio = Math.min(view.ratio, 1.5);
+    if (!view.width || !view.height || (width === view.width && height === view.height &&
+        pixelRatio === nextRatio && effectsRatio === nextEffectsRatio)) return;
     width = view.width;
     height = view.height;
-    dpr = nextRatio;
+    pixelRatio = nextRatio;
+    effectsRatio = nextEffectsRatio;
     const aspect = width / height;
     cam.aspect = aspect;
     cam.fov = aspect < 0.8 ? 69 : 58;
     cam.updateProjectionMatrix();
-    renderer.setPixelRatio(dpr * renderScale);
+    renderer.setPixelRatio(pixelRatio * renderScale);
     renderer.setSize(width, height, false);
-    effects.width = Math.round(width * dpr);
-    effects.height = Math.round(height * dpr);
+    effects.width = Math.round(width * effectsRatio);
+    effects.height = Math.round(height * effectsRatio);
+    overlayDirty = false;
   }
 
   function adjustResolution() {
     const now = performance.now();
     const interval = now - previousFrame;
     previousFrame = now;
-    if (interval > 65 && interval < 4000) slowFrames++;
+    if (interval > 1200) return;
+    if (interval > (mobile ? 38 : 45)) slowFrames++;
     else slowFrames = Math.max(0, slowFrames - 1);
-    if (slowFrames < 6 || renderScale <= 0.7) return;
-    renderScale = Math.max(0.67, renderScale * 0.8);
+    fastFrames = interval < 23 ? fastFrames + 1 : 0;
+    let next = renderScale;
+    if (slowFrames >= 6) next = Math.max(.68, renderScale * .84);
+    else if (fastFrames >= 150) next = Math.min(1, renderScale + .08);
+    if (next === renderScale) return;
+    renderScale = next;
     slowFrames = 0;
-    renderer.setPixelRatio(dpr * renderScale);
+    fastFrames = 0;
+    renderer.setPixelRatio(pixelRatio * renderScale);
   }
 
   function cameraObstacle(eye, target, tree, centerHeight, radius, verticalRadius) {
@@ -776,13 +790,16 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, inFore
   }
 
   function drawOverlay(beast, floaters, fieldTime, flash) {
-    overlay.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const showMark = beast && (!beast.seen || beast.phase === "flee");
+    if (!showMark && !floaters.length && flash <= 0 && !overlayDirty) return;
+    overlay.setTransform(effectsRatio, 0, 0, effectsRatio, 0, 0);
     overlay.clearRect(0, 0, width, height);
+    overlayDirty = Boolean(showMark || floaters.length || flash > 0);
     if (flash > 0) {
       overlay.fillStyle = "rgba(167,53,30," + flash * 0.53 + ")";
       overlay.fillRect(0, 0, width, height);
     }
-    if (beast && (!beast.seen || beast.phase === "flee")) {
+    if (showMark) {
       const markerHeight = beast.kind === "zegrado" ? 260 : beast.kind === "scarlet" ? 156 + beast.flight.altitude :
         beast.kind === "ember" ? 241 : isGiant(beast) ? 218 * beast.quest.size + (beast.flight?.altitude ?? 0) : 126;
       const projected = project(beast.x, (beast.elevation ?? terrainAt(beast.x,beast.y))+markerHeight, beast.y);
@@ -845,7 +862,8 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, inFore
     resize,
     resetCamera() {
       ready = false;
-      shadowTime = 0.06;
+      shadowTime = 0.08;
+      previousFrame = slowFrames = fastFrames = 0;
     },
     render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
@@ -895,7 +913,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, inFore
       transform.quaternion.identity();
       wilds.update(cam, player, local[0], fieldTime);
       shadowTime += dt;
-      if (shadowTime >= 0.05) {
+      if (!mobile && shadowTime >= 0.075) {
         renderer.shadowMap.needsUpdate = true;
         shadowTime = 0;
       }

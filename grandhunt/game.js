@@ -73,6 +73,7 @@ const ironjawRushDuration = .69;
 const ironjawRushSpeeds = [241, 269];
 const ironjawStompRadius = 71;
 let scene = null;
+let redrawField = false;
 let ironjawAsset;
 let ironjawLoad;
 let ironjawRetryAt = 0;
@@ -208,6 +209,7 @@ function fit() {
   view.height = canvas.clientHeight;
   view.ratio = Math.min(devicePixelRatio || 1, 2);
   scene?.resize(view);
+  redrawField = true;
 }
 
 function scheduleFit() {
@@ -2563,13 +2565,14 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=continent1");
-      scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, inForest, isWater, nearbyTrees, nightfall: faunaNightfall });
+      const { createHuntScene } = await import("./field3d.js?v=performance1");
+      scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();
     status.hidden = true;
     startWildlife();
     startExploration();
+    setTimeout(chart.preload, 500);
   } catch (error) {
     console.error("Grand Hunt 3D:", error);
     status.textContent = "3Dを起動できませんでした";
@@ -2689,8 +2692,12 @@ function frame(time) {
     fieldTime += dt;
     update(dt);
     recordTracks(dt);
+    draw(dt);
+    redrawField = false;
+  } else if (redrawField && state !== "map" && state !== "title") {
+    draw(dt);
+    redrawField = false;
   }
-  draw(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

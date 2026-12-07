@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { woodlandAssets, growWoodland } from "./woodland.js?v=contours2";
+import { woodlandAssets, growWoodland } from "./woodland.js?v=performance1";
 
 const tau = Math.PI * 2;
 const stone = new THREE.DodecahedronGeometry(1, 1);
@@ -27,7 +27,7 @@ function batch(parent, geometry, items, sides = THREE.FrontSide, sharedMaterial)
     mesh.setColorAt(i, tint.set(color));
   });
   mesh.computeBoundingSphere();
-  mesh.receiveShadow = Boolean(sharedMaterial);
+  mesh.receiveShadow = sharedMaterial?.userData.receiveShadow ?? Boolean(sharedMaterial);
   mesh.castShadow = sharedMaterial?.userData.castShadow ?? false;
   mesh.userData.sharedMaterial = Boolean(sharedMaterial);
   if (geometry.userData.distant) mesh.userData.treeGeometry = geometry;
@@ -78,67 +78,96 @@ function makeGroundMaterial(waterTime, waterLevel) {
   return material;
 }
 
-function groundPatch(land, col, row, material, roofMaterial, palette) {
+function groundPatch(land, col, row, resolution, material, roofMaterial, palette) {
   const { tileSize, tilesPerSide, step } = land;
-  const x0 = col * tileSize, z0 = row * tileSize;
-  const stride = tilesPerSide + 1;
-  const heights = land.tileHeights(col, row);
+  const x0 = col * tileSize, z0 = row * tileSize, stride = tilesPerSide + 1;
+  const fine = resolution === 1;
+  const heights = fine ? land.tileHeights(col, row) : null;
+  const vertexIndex = new Int32Array(stride * stride).fill(-1);
   const position = [], normals = [], colors = [], heat = [], indices = [];
-  const roofPosition = [], roofIndices = [], roofVisible = [];
+  const roofPosition = [], roofVisible = [];
   const normal = new THREE.Vector3();
   const tone = new THREE.Color();
   const gravel = new THREE.Color("#ae9169");
   const darkRock = new THREE.Color("#676567");
   const basalt = new THREE.Color("#572f28"), molten = new THREE.Color("#f38736");
-  let hasRoof = false;
-  for (let j = 0; j <= tilesPerSide; j++) {
-    for (let i = 0; i <= tilesPerSide; i++) {
-      const x = x0 + i * step, z = z0 + j * step;
-      const at = j * stride + i;
-      const h = heights[at];
+  let hasRoof = false, wet = false;
+
+  function vertex(i, j) {
+    const at = j * stride + i;
+    if (vertexIndex[at] >= 0) return vertexIndex[at];
+    const x = x0 + i * step, z = z0 + j * step;
+    const h = heights?.[at] ?? land.rawHeight(x, z);
+    vertexIndex[at] = position.length / 3;
+    position.push(x, h, z);
+    wet ||= h < land.waterLevel - .12;
+    const kind = land.regionAt(x, z);
+    tone.copy(palette[kind]);
+    if (fine) {
       const left = i > 0 ? heights[at - 1] : land.heightAt(x - step, z);
       const right = i < tilesPerSide ? heights[at + 1] : land.heightAt(x + step, z);
       const top = j > 0 ? heights[at - stride] : land.heightAt(x, z - step);
       const bottom = j < tilesPerSide ? heights[at + stride] : land.heightAt(x, z + step);
       normal.set((left - right) / (2 * step), 1, (top - bottom) / (2 * step)).normalize();
-      position.push(x, h, z);
       normals.push(normal.x, normal.y, normal.z);
-      const kind = land.regionAt(x, z);
-      tone.copy(palette[kind]);
       tone.lerp(palette[land.regionAt(x + 178, z - 134)], .21)
         .lerp(palette[land.regionAt(x - 161, z + 142)], .19);
-      const road = land.nearestRoad(x, z);
-      if (h >= land.waterLevel && road && kind !== "cave") {
-        const edge = 1 - THREE.MathUtils.smoothstep(road.gap, road.width * .31, road.width * 1.43);
-        tone.lerp(gravel, edge * (road.line.main ? .80 : .63));
-      }
-      const ember = land.lavaHeat(x, z);
-      heat.push(ember);
-      if (ember > 0) tone.lerp(basalt, .53 * ember).lerp(molten, ember * .53);
+    }
+    const road = land.nearestRoad(x, z);
+    if (h >= land.waterLevel && road && kind !== "cave") {
+      const edge = 1 - THREE.MathUtils.smoothstep(road.gap, road.width * .31, road.width * 1.43);
+      tone.lerp(gravel, edge * (road.line.main ? .80 : .63));
+    }
+    const ember = land.lavaHeat(x, z);
+    heat.push(ember);
+    if (ember > 0) tone.lerp(basalt, .53 * ember).lerp(molten, ember * .53);
+    if (fine) {
       const cliff = THREE.MathUtils.smoothstep(1 - normal.y, .066, .40);
       tone.lerp(darkRock, cliff * (land.habitats[kind].cover === "snow" ? .71 : .46));
-      tone.multiplyScalar(land.fieldShade(x, z));
-      colors.push(tone.r, tone.g, tone.b);
-      const ceiling = land.ceilingAt(x, z);
-      const roof = ceiling !== null;
-      roofPosition.push(x, roof ? Math.max(h - 7, ceiling) : h, z);
-      roofVisible.push(roof);
-      hasRoof ||= roof;
-      if (i === tilesPerSide || j === tilesPerSide) continue;
-      const b = at + stride;
-      indices.push(at, b, at + 1, b, b + 1, at + 1);
+    }
+    tone.multiplyScalar(land.fieldShade(x, z));
+    colors.push(tone.r, tone.g, tone.b);
+    const ceiling = land.ceilingAt(x, z);
+    const roof = ceiling !== null;
+    roofPosition.push(x, roof ? Math.max(h - 7, ceiling) : h, z);
+    roofVisible.push(roof);
+    hasRoof ||= roof;
+    return vertexIndex[at];
+  }
+
+  for (let j = 0; j < tilesPerSide; j += resolution) {
+    for (let i = 0; i < tilesPerSide; i += resolution) {
+      const nextX = i + resolution, nextY = j + resolution;
+      const a = vertex(i, j), b = vertex(i, nextY), c = vertex(nextX, nextY), d = vertex(nextX, j);
+      if (fine || (i > 0 && j > 0 && nextX < tilesPerSide && nextY < tilesPerSide)) {
+        indices.push(a, b, d, b, c, d);
+        continue;
+      }
+      // Match every sample on shared edges even when the interiors use different LODs.
+      const rim = [a];
+      if (i === 0) for (let y = j + 1; y < nextY; y++) rim.push(vertex(i, y));
+      rim.push(b);
+      if (nextY === tilesPerSide) for (let x = i + 1; x < nextX; x++) rim.push(vertex(x, nextY));
+      rim.push(c);
+      if (nextX === tilesPerSide) for (let y = nextY - 1; y > j; y--) rim.push(vertex(nextX, y));
+      rim.push(d);
+      if (j === 0) for (let x = nextX - 1; x > i; x--) rim.push(vertex(x, j));
+      const center = vertex(i + resolution / 2, j + resolution / 2);
+      for (let k = 0; k < rim.length; k++) indices.push(center, rim[k], rim[(k + 1) % rim.length]);
     }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute("heat", new THREE.Float32BufferAttribute(heat, 1));
   geometry.setIndex(indices);
+  if (fine) geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  else geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   const patch = new THREE.Mesh(geometry, material);
   patch.receiveShadow = true;
-  if (!hasRoof) return { patch, roof: null };
+  if (!hasRoof) return { patch, roof: null, wet };
+  const roofIndices = [];
   for (let k = 0; k < indices.length; k += 3) {
     const a = indices[k], b = indices[k + 1], c = indices[k + 2];
     if (roofVisible[a] || roofVisible[b] || roofVisible[c]) roofIndices.push(a, b, c);
@@ -151,7 +180,7 @@ function groundPatch(land, col, row, material, roofMaterial, palette) {
   const roof = new THREE.Mesh(roofGeometry, roofMaterial);
   roof.castShadow = true;
   roof.receiveShadow = true;
-  return { patch, roof };
+  return { patch, roof, wet };
 }
 
 function barkTexture() {
@@ -208,10 +237,10 @@ function barkTexture() {
   return texture;
 }
 
-function blades(seed, leafCount, spread) {
+function blades(seed, leafCount, spread, compact = false) {
   const random = randomSequence(seed);
   const positions = [], colors = [], indices = [];
-  const profile = [[0,.47],[.48,1],[.79,.62],[1,.025]];
+  const profile = compact ? [[0,.47],[.54,1],[1,.025]] : [[0,.47],[.48,1],[.79,.62],[1,.025]];
   for (let i=0;i<leafCount;i++) {
     const x=(random()-.5)*1.9,z=(random()-.5)*1.4;
     const angle=random()*tau,dx=Math.cos(angle),dz=Math.sin(angle);
@@ -261,14 +290,14 @@ function addWind(brush, wind) {
   };
 }
 
-function understory(scene, grass, inForest, wind, assets) {
+function understory(scene, grass, assets) {
   const clumps = [];
   const scrub = [];
   const flowers = [];
   const lawn = [0x92945e, 0x99874e, 0xb4a56b, 0x91894f, 0x7f874f, 0xa49353];
   const shade = [0x55745b, 0x6f8865, 0x708457, 0x53704e, 0x888351, 0x53785e];
   grass.forEach((plant, i) => {
-    const forest = inForest(plant.x, plant.y);
+    const forest = plant.forest;
     const palette = forest ? shade : lawn;
     if (i % 5 !== 0) {
       const length = 3.9 + plant.height * (forest ? 1.16 : 1.51);
@@ -284,9 +313,9 @@ function understory(scene, grass, inForest, wind, assets) {
       flowers.push([plant.x + 2, height - 2, plant.y + 1.2, 1.1, 1.6, 1.1, i % 2 ? 0xe9bd78 : 0xa980a7, plant.phase]);
     }
   });
-  addWind(batch(scene, assets.grass, clumps, THREE.DoubleSide).material, wind);
-  addWind(batch(scene, assets.scrub, scrub, THREE.DoubleSide).material, wind);
-  batch(scene, stone, flowers);
+  batch(scene, assets.grass, clumps, THREE.DoubleSide, assets.herbs);
+  batch(scene, assets.scrub, scrub, THREE.DoubleSide, assets.herbs);
+  batch(scene, stone, flowers, THREE.FrontSide, assets.flowers);
 }
 
 function scatterGround(parent, col, row, land, random, assets) {
@@ -412,6 +441,7 @@ function addWater(scene, land, time, underwater) {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(land.bounds.width + 10400, land.bounds.height + 10400).rotateX(-Math.PI / 2), material);
   mesh.position.y = land.waterLevel;
   scene.add(mesh);
+  return mesh;
 }
 
 function settlementLandmarks(scene, land) {
@@ -429,7 +459,7 @@ function settlementLandmarks(scene, land) {
   });
 }
 
-export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
+export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
   scene.fog = new THREE.FogExp2(0xb4c9d0, .00053);
@@ -448,7 +478,7 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
   const waterTime = { value: 0 }, underwater = { value: 0 };
   scene.add(skyFill);
   const sun = new THREE.DirectionalLight(0xffe3b5, 2.65);
-  sun.castShadow = true;
+  sun.castShadow = !mobile;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -350, near: 60, far: 1350 });
   sun.shadow.camera.updateProjectionMatrix();
@@ -462,25 +492,58 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
   const roofMaterial = new THREE.MeshLambertMaterial({ color: 0x625c5c, side: THREE.DoubleSide });
   const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => [key, new THREE.Color(habitat.ground)]));
   const landmarks = settlementLandmarks(scene, land);
-  addWater(scene, land, waterTime, underwater);
+  const water = addWater(scene, land, waterTime, underwater);
+  const herbs = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
+  herbs.userData.receiveShadow = false;
+  addWind(herbs, wind);
   const assets = {
     woodland: woodlandAssets(barkTexture()),
-    grass: blades(30, 6, 1.35), scrub: blades(96, 8, 2.4),
+    grass: blades(30, mobile ? 4 : 6, 1.35, mobile), scrub: blades(96, mobile ? 5 : 8, 2.4, mobile),
+    herbs, flowers: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     slab: new THREE.IcosahedronGeometry(1, 1), crystal: new THREE.OctahedronGeometry(1),
     stone: new THREE.MeshLambertMaterial({ color: 0xffffff }),
     mineral: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x243748, emissiveIntensity: .36 }),
     aquatic: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
   };
+  assets.flowers.userData.receiveShadow = false;
+  let contact, contactPlane;
+  if (mobile) {
+    const image = document.createElement("canvas");
+    image.width = image.height = 32;
+    const ink = image.getContext("2d");
+    const fade = ink.createRadialGradient(16, 16, 1, 16, 16, 16);
+    fade.addColorStop(0, "#171e18a2");
+    fade.addColorStop(.53, "#171e1852");
+    fade.addColorStop(1, "#171e1800");
+    ink.fillStyle = fade;
+    ink.fillRect(0, 0, 32, 32);
+    contact = new THREE.MeshBasicMaterial({
+      map: new THREE.CanvasTexture(image), transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1,
+    });
+    contact.userData.receiveShadow = false;
+    contactPlane = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  }
   const { tileSize } = land;
+  const range = mobile ? 4290 : 4750;
+  const fullRange = mobile ? 1370 : 1840;
+  const grasses = mobile ? 1240 : 1740;
+  const nearTrees = mobile ? 910 : 1240;
+  const farTrees = mobile ? 2500 : 2690;
   const loaded = new Map();
   let previousCol, previousRow, terrainQueue = [];
 
-  function unload(entry) {
-    for (const item of [entry.patch, entry.roof]) {
-      if (!item) continue;
-      scene.remove(item);
-      item.geometry.dispose();
+  function removeGround(entry) {
+    scene.remove(entry.patch);
+    entry.patch.geometry.dispose();
+    if (entry.roof) {
+      scene.remove(entry.roof);
+      entry.roof.geometry.dispose();
     }
+  }
+
+  function unload(entry) {
+    removeGround(entry);
     for (const group of [entry.woods, entry.details]) {
       if (!group) continue;
       group.traverse(mesh => {
@@ -492,13 +555,16 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
     }
   }
 
-  function loadTerrain(col, row) {
+  function loadTerrain(col, row, resolution) {
     const key = col + "," + row;
-    if (loaded.has(key)) return;
-    const { patch, roof } = groundPatch(land, col, row, terrain, roofMaterial, palette);
-    scene.add(patch);
-    if (roof) scene.add(roof);
-    loaded.set(key, { col, row, x: (col + .5) * tileSize, z: (row + .5) * tileSize, patch, roof });
+    const previous = loaded.get(key);
+    if (previous?.resolution === resolution) return;
+    const ground = groundPatch(land, col, row, resolution, terrain, roofMaterial, palette);
+    if (previous) removeGround(previous);
+    scene.add(ground.patch);
+    if (ground.roof) scene.add(ground.roof);
+    loaded.set(key, { col, row, x: (col + .5) * tileSize, z: (row + .5) * tileSize,
+      ...previous, ...ground, resolution });
   }
 
   function growDetails(entry) {
@@ -515,12 +581,31 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
       if (land.heightAt(x, y) <= land.waterLevel || land.roadGap(x, y) < 48) continue;
       const kind = land.regionAt(x, y);
       if (random() > land.habitats[kind].herbs) continue;
-      grass.push({ x, y, height: 5 + random() * (land.habitats[kind].cover === "marsh" ? 26 : 15),
+      const cover = land.habitats[kind].cover;
+      grass.push({ x, y, forest: cover === "woods" || cover === "pines", height: 5 + random() * (cover === "marsh" ? 26 : 15),
         tone: random(), phase: random() * tau });
     }
-    understory(group, grass, inForest, wind, assets);
+    understory(group, grass, assets);
     scatterGround(group, col, row, land, random, assets);
     entry.details = group;
+    scene.add(group);
+  }
+
+  function growTrees(entry, gap) {
+    const group = new THREE.Group();
+    group.userData.heightAt = land.heightAt;
+    const trees = tileTrees(entry.col, entry.row);
+    entry.far = gap > nearTrees;
+    growWoodland(group, trees, randomSequence(94761 ^ Math.imul(entry.col, 73856093) ^
+      Math.imul(entry.row, 19349663)), assets.woodland, batch, entry.far);
+    if (contact && trees.length) {
+      batch(group, contactPlane, trees.map(tree => [
+        tree.x, .8, tree.y, tree.radius * 4.2, 1, tree.radius * 4.2, 0xffffff,
+      ]), THREE.FrontSide, contact);
+      entry.contact = group.children[group.children.length - 1];
+      entry.contact.visible = gap < 1190;
+    }
+    entry.woods = group;
     scene.add(group);
   }
 
@@ -531,7 +616,7 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
       previousCol = col;
       previousRow = row;
       for (const [key, entry] of loaded) {
-        if (Math.hypot(entry.x - player.x, entry.z - player.y) < 5070) continue;
+        if (Math.hypot(entry.x - player.x, entry.z - player.y) < range + 425) continue;
         unload(entry);
         loaded.delete(key);
       }
@@ -539,46 +624,55 @@ export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
       for (let dy = -5; dy <= 5; dy++) {
         for (let dx = -5; dx <= 5; dx++) {
           const distance = Math.hypot((col + dx + .5) * tileSize - player.x, (row + dy + .5) * tileSize - player.y);
-          if (distance <= 4750 && !loaded.has((col + dx) + "," + (row + dy))) terrainQueue.push({ col: col + dx, row: row + dy, distance });
+          if (distance <= range && !loaded.has((col + dx) + "," + (row + dy))) terrainQueue.push({ col: col + dx, row: row + dy, distance });
         }
       }
       terrainQueue.sort((a, b) => a.distance - b.distance);
-      if (abrupt) for (const entry of terrainQueue.splice(0)) loadTerrain(entry.col, entry.row);
+      if (abrupt) {
+        // Fill the horizon with coarse patches first. Only the ground around the hunter
+        // needs the collision grid's full resolution on this frame.
+        for (const entry of terrainQueue.splice(0)) loadTerrain(entry.col, entry.row, entry.distance < 1030 ? 1 : 4);
+      }
     }
-    for (const entry of terrainQueue.splice(0, 3)) loadTerrain(entry.col, entry.row);
-    let addTrees = null, addDetails = null;
+    const arriving = terrainQueue.shift();
+    if (arriving) loadTerrain(arriving.col, arriving.row, arriving.distance < fullRange ? 1 : 4);
+    let addTrees = null, addDetails = null, refine = null, simplify = null, waterInView = false;
     for (const entry of loaded.values()) {
       const gap = Math.hypot(entry.x - player.x, entry.z - player.y);
-      const visible = gap <= 4770;
+      const visible = gap <= range + 130;
       entry.patch.visible = visible;
       if (entry.roof) entry.roof.visible = visible;
+      waterInView ||= visible && entry.wet;
+      if (entry.resolution > 1 && gap < fullRange && (!refine || refine.gap > gap)) refine = { entry, gap };
+      if (entry.resolution === 1 && gap > fullRange + 570 && (!simplify || simplify.gap < gap)) simplify = { entry, gap };
       if (entry.woods) {
-        entry.woods.visible = gap <= 2860;
-        const far = gap > 1240;
+        entry.woods.visible = gap <= farTrees + 170;
+        const far = gap > nearTrees;
         if (entry.far !== far) {
           entry.far = far;
           for (const mesh of entry.woods.children) {
             const tree = mesh.userData.treeGeometry;
             if (tree) {
               mesh.geometry = far ? tree.userData.distant : tree;
-              mesh.castShadow = !far;
+              mesh.castShadow = !mobile && !far && Boolean(mesh.material.userData.castShadow);
             }
           }
         }
-      } else if (gap <= 2690 && (!addTrees || addTrees.gap > gap)) addTrees = { entry, gap };
-      if (entry.details) entry.details.visible = gap <= 1830;
-      else if (gap <= 1740 && (!addDetails || addDetails.gap > gap)) addDetails = { entry, gap };
+        if (entry.contact) entry.contact.visible = gap < 1190;
+      } else if (gap <= farTrees && (!addTrees || addTrees.gap > gap)) addTrees = { entry, gap };
+      if (entry.details) entry.details.visible = gap <= grasses + 95;
+      else if (gap <= grasses && (!addDetails || addDetails.gap > gap)) addDetails = { entry, gap };
     }
-    if (addTrees) {
-      const { entry } = addTrees;
-      const group = new THREE.Group();
-      group.userData.heightAt = land.heightAt;
-      growWoodland(group, tileTrees(entry.col, entry.row), randomSequence(94761 ^ Math.imul(entry.col, 73856093) ^
-        Math.imul(entry.row, 19349663)), assets.woodland, batch);
-      entry.woods = group;
-      scene.add(group);
-    }
-    if (addDetails) growDetails(addDetails.entry);
+    water.visible = waterInView || player.swimming;
+    if (arriving) return;
+    if (addTrees && addTrees.gap < tileSize * .73) {
+      growTrees(addTrees.entry, addTrees.gap);
+    } else if (refine) {
+      loadTerrain(refine.entry.col, refine.entry.row, 1);
+    } else if (addTrees && (!addDetails || addTrees.gap <= addDetails.gap)) {
+      growTrees(addTrees.entry, addTrees.gap);
+    } else if (addDetails) growDetails(addDetails.entry);
+    else if (simplify) loadTerrain(simplify.entry.col, simplify.entry.row, 4);
   }
 
   return {

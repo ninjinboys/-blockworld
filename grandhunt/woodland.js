@@ -79,16 +79,16 @@ function foliageTexture(pine) {
 
 function geometryBuffer() { return { positions:[], uv:[], indices:[] }; }
 
-function sweep(buffer, points, radii, sides) {
+function sweep(buffer, points, radii, sides, subdivisions = 3) {
   const line=new THREE.CatmullRomCurve3(points.map(p=>vector(...p)));
-  const rows=(points.length-1)*3;
+  const rows=(points.length-1)*subdivisions;
   const count=buffer.positions.length/3;
   const frames=line.computeFrenetFrames(rows,false);
   const center=vector(0,0,0), vertex=vector(0,0,0);
   for(let i=0;i<=rows;i++) {
-    const t=i/rows, seg=Math.min(radii.length-2,Math.floor(i/3));
+    const t=i/rows, seg=Math.min(radii.length-2,Math.floor(i/subdivisions));
     line.getPointAt(t,center);
-    const r=THREE.MathUtils.lerp(radii[seg],radii[seg+1],i/3-seg);
+    const r=THREE.MathUtils.lerp(radii[seg],radii[seg+1],i/subdivisions-seg);
     for(let j=0;j<=sides;j++) {
       const angle=j/sides*tau;
       const fluting=1+.12*Math.cos(angle*5+t*3)+.065*Math.sin(angle*3+i);
@@ -134,7 +134,7 @@ function treeTemplate(pine,seed,distant=false) {
   const radius=pine?.057:.072;
   const diameter=pine?.84:1;
   sweep(bark,[[0,-.045,0],[0,.055,0],[lean*.3,.34,sway*.1],[lean*.81,.68,sway*.61],[lean,tall,sway]],
-    [radius*1.42,radius*.98,radius*.68,radius*.41,.009],10);
+    [radius*1.42,radius*.98,radius*.68,radius*.41,.009],distant?6:10,distant?1:3);
   for(let i=0;i<5;i++) {
     const angle=i*tau/5+seed, radius=.12+random()*.048;
     const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
@@ -150,18 +150,21 @@ function treeTemplate(pine,seed,distant=false) {
     const rise=pine ? (.03+.08*random()) : (.16+random()*.20);
     const by=y*tall, x=lean*y, z=sway*y;
     const end=[x+rx*reach*diameter,by+rise,z+rz*reach*diameter];
-    if(!distant || i%3===0) sweep(bark,[[x,by,z],[x+rx*reach*.46,by+rise*.37,z+rz*reach*.46],end],
-      [radius*(.36-.19*t),radius*(.22-.11*t),.002],distant?4:6);
+    if(!distant || i%4===0) sweep(bark,[[x,by,z],[x+rx*reach*.46,by+rise*.37,z+rz*reach*.46],end],
+      [radius*(.36-.19*t),radius*(.22-.11*t),.002],distant?4:6,distant?1:3);
     for(let leaf=0;leaf<(pine?5:7);leaf++) {
       const outward=.46+leaf/(pine?7.0:9.0);
       const drift=(random()-.5)*(pine?.16:.23);
       const center=[x+outward*(end[0]-x)-rz*drift,by+outward*rise+(random()-.43)*(pine?.13:.21),z+outward*(end[2]-z)+rx*drift];
       const size=(pine?(.30-.17*t):(.29+.07*random()))*(.78+random()*.42);
       const inclination=(random()-.5)*(pine?2.2:1.68);
-      if(!distant) card(foliage,center,size,size*(pine?.79:.91),a+leaf*1.41,inclination);
+      if(!distant || leaf===1 || (i%2===0 && leaf===3)) {
+        const width = size * (distant ? 1.37 : 1);
+        card(foliage, center, width, width * (pine ? .79 : .91), a + leaf * 1.41, inclination);
+      }
     }
   }
-  return { bark: toGeometry(bark), foliage: distant ? null : toGeometry(foliage) };
+  return { bark: toGeometry(bark), foliage: toGeometry(foliage) };
 }
 
 export function woodlandAssets(barkMap) {
@@ -177,6 +180,7 @@ export function woodlandAssets(barkMap) {
     const near=treeTemplate(pine,seed);
     const far=treeTemplate(pine,seed,true);
     near.bark.userData.distant=far.bark;
+    near.foliage.userData.distant=far.foliage;
     return near;
   });
   return {
@@ -185,7 +189,7 @@ export function woodlandAssets(barkMap) {
   };
 }
 
-export function growWoodland(parent, trees, random, assets, batch) {
+export function growWoodland(parent, trees, random, assets, batch, distant = false) {
   const palette=[0x718c5c,0x829164,0x728b52,0x8e955f,0x8f8f5b];
   const needle=[0x5c775f,0x617c61,0x687d58,0x748766];
   const trunks=assets.templates.map(()=>[]);
@@ -202,4 +206,11 @@ export function growWoodland(parent, trees, random, assets, batch) {
     batch(parent,tree.bark,trunks[i],THREE.FrontSide,assets.bark);
     batch(parent,tree.foliage,crowns[i],THREE.DoubleSide,i<2?assets.broad:assets.pine);
   });
+  for (const mesh of parent.children) {
+    const geometry = mesh.geometry.userData.distant;
+    if (geometry && distant) {
+      mesh.geometry = geometry;
+      mesh.castShadow = false;
+    }
+  }
 }

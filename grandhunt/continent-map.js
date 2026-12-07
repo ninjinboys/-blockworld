@@ -1,5 +1,103 @@
 "use strict";
 
+function rasterContinentMap(land, bounds, wide, tall, detail) {
+  const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => {
+    const value = Number.parseInt(habitat.map.slice(1), 16);
+    return [key, [value >> 16, (value >> 8) & 255, value & 255]];
+  }));
+  const pixels = new Uint8ClampedArray(wide * tall * 4);
+  const elevations = new Float32Array(wide * tall);
+  const readHeight = detail && bounds.width < 4500 ? land.heightAt : land.rawHeight;
+  const dx = bounds.width / wide, dy = bounds.height / tall;
+  for (let j = 0; j < tall; j++) {
+    const y = bounds.top + (j + .5) * dy;
+    for (let i = 0; i < wide; i++) elevations[j * wide + i] = readHeight(bounds.left + (i + .5) * dx, y);
+  }
+  for (let j = 0; j < tall; j++) {
+    const y = bounds.top + (j + .5) * dy;
+    for (let i = 0; i < wide; i++) {
+      const x = bounds.left + (i + .5) * dx;
+      const index = j * wide + i;
+      const h = elevations[index], wet = h < land.waterLevel;
+      const east = elevations[j * wide + Math.min(i + 1, wide - 1)];
+      const south = elevations[Math.min(j + 1, tall - 1) * wide + i];
+      const depth = Math.max(0, Math.min(1, (land.waterLevel - h) / (detail ? 420 : 810)));
+      const contour = !wet && h > 100 && h % (detail ? 35 : 140) < (detail ? 3 : 12) ? 12 : 0;
+      const grade = (h - east + h - south) * (detail ? .77 : .23);
+      const light = wet ? -depth * 22 : Math.max(-38, Math.min(26, grade)) - contour;
+      const offset = index * 4;
+      if (wet && h > -490) {
+        pixels[offset] = 66 - depth * 21 + light;
+        pixels[offset + 1] = 116 - depth * 22 + light;
+        pixels[offset + 2] = 132 - depth * 18 + light;
+      } else {
+        const color = palette[land.regionAt(x, y)];
+        for (let c = 0; c < 3; c++) pixels[offset + c] = color[c] + light;
+      }
+      pixels[offset + 3] = 255;
+    }
+  }
+  return pixels;
+}
+
+function mapSurfaces(land) {
+  let worker, initialized = false, nextId = 0;
+  const pending = new Map();
+
+  function stopWorker() {
+    worker?.terminate();
+    worker = null;
+    for (const job of pending.values()) job.fallback();
+    pending.clear();
+  }
+
+  return (bounds, wide, tall, detail, done) => {
+    function complete(pixels, width, height) {
+      const map = document.createElement("canvas");
+      map.width = width;
+      map.height = height;
+      map.getContext("2d").putImageData(new ImageData(pixels, width, height), 0, 0);
+      done({ ...bounds, map });
+    }
+
+    function fallback() {
+      const width = Math.round(wide * .5), height = Math.round(tall * .5);
+      setTimeout(() => complete(rasterContinentMap(land, bounds, width, height, detail), width, height), 0);
+    }
+
+    if (!initialized) {
+      initialized = true;
+      try {
+        worker = new Worker(new URL("continent-map-worker.js?v=performance1", document.baseURI));
+        worker.onmessage = ({ data }) => {
+          const job = pending.get(data.id);
+          if (!job) return;
+          pending.delete(data.id);
+          if (data.pixels) job.complete(data.pixels, data.wide, data.tall);
+          else job.fallback();
+        };
+        worker.onerror = (event) => {
+          event.preventDefault();
+          stopWorker();
+        };
+      } catch {
+        worker = null;
+      }
+    }
+    if (!worker) {
+      fallback();
+      return;
+    }
+    const id = ++nextId;
+    pending.set(id, { complete, fallback });
+    try {
+      worker.postMessage({ id, bounds, wide, tall, detail });
+    } catch {
+      stopWorker();
+    }
+  };
+}
+
 function createContinentMap(land, minimap, canvas) {
   const panel = document.getElementById("continent-map");
   const town = document.getElementById("map-camp");
@@ -7,13 +105,11 @@ function createContinentMap(land, minimap, canvas) {
   const world = land.bounds;
   const context = canvas.getContext("2d");
   const miniContext = minimap.getContext("2d");
-  const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => {
-    const value = Number.parseInt(habitat.map.slice(1), 16);
-    return [key, [value >> 16, (value >> 8) & 255, value & 255]];
-  }));
+  const surface = mapSurfaces(land);
   const pointers = new Map();
   const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
   let background, localMap, detailedMap;
+  let backgroundRequested = false, localPending = false, detailPending = false;
   let player, target, miniPlayer, miniTarget, miniTargetPosition;
   let moment;
   let view = { x: 0, y: 0, zoom: 1, scale: 1, width: 0, height: 0 };
@@ -25,45 +121,14 @@ function createContinentMap(land, minimap, canvas) {
     town.append(option);
   }
 
-  function surface(bounds, wide, tall, detail) {
-    const map = document.createElement("canvas");
-    map.width = wide;
-    map.height = tall;
-    const ctx = map.getContext("2d");
-    const image = ctx.createImageData(wide, tall);
-    const elevations = new Float32Array(wide * tall);
-    const readHeight = detail && bounds.width < 4500 ? land.heightAt : land.rawHeight;
-    for (let j = 0; j < tall; j++) {
-      const y = bounds.top + (j + .5) * bounds.height / tall;
-      for (let i = 0; i < wide; i++) {
-        const x = bounds.left + (i + .5) * bounds.width / wide;
-        elevations[j * wide + i] = readHeight(x, y);
-      }
-    }
-    for (let j = 0; j < tall; j++) {
-      const y = bounds.top + (j + .5) * bounds.height / tall;
-      for (let i = 0; i < wide; i++) {
-        const x = bounds.left + (i + .5) * bounds.width / wide;
-        const index = j * wide + i;
-        const color = palette[land.regionAt(x, y)];
-        const h = elevations[index], wet = h < land.waterLevel;
-        const east = elevations[j * wide + Math.min(i + 1, wide - 1)];
-        const south = elevations[Math.min(j + 1, tall - 1) * wide + i];
-        const depth = clamp((land.waterLevel - h) / (detail ? 420 : 810), 0, 1);
-        const contour = wet ? 0 : h > 100 && h % (detail ? 35 : 140) < (detail ? 3 : 12) ? 12 : 0;
-        const light = wet ? -depth * 22 : clamp((h - east + h - south) * (detail ? .77 : .23), -38, 26) - contour;
-        const output = wet && h > -490 ? [66 - depth * 21, 116 - depth * 22, 132 - depth * 18] : color;
-        for (let c = 0; c < 3; c++) image.data[index * 4 + c] = output[c] + light;
-        image.data[index * 4 + 3] = 255;
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-    return { ...bounds, map };
-  }
-
-  function backgroundMap() {
-    background ??= surface({ left: world.minX, top: world.minY, width: world.width, height: world.height }, 620, 429, false);
-    return background;
+  function preload() {
+    if (backgroundRequested) return;
+    backgroundRequested = true;
+    surface({ left: world.minX, top: world.minY, width: world.width, height: world.height }, 620, 429, false, image => {
+      background = image;
+      miniPlayer = null;
+      render();
+    });
   }
 
   function centerArea(x, y, width, height) {
@@ -125,16 +190,26 @@ function createContinentMap(land, minimap, canvas) {
     const scale = w / width;
     const focusX = clamp(rider.x, world.minX + width / 2, world.maxX - width / 2);
     const focusY = clamp(rider.y, world.minY + height / 2, world.maxY - height / 2);
-    if (!localMap || Math.hypot(focusX - localMap.x, focusY - localMap.y) > 260) {
-      localMap = { ...surface(centerArea(focusX, focusY, width + 740, height + 740), 115, 79, true), x: focusX, y: focusY };
-      miniPlayer = null;
+    if (!localPending && (!localMap || Math.hypot(focusX - localMap.x, focusY - localMap.y) > 360)) {
+      localPending = true;
+      surface(centerArea(focusX, focusY, width + 1120, height + 1120), 130, 94, true, image => {
+        localPending = false;
+        localMap = { ...image, x: focusX, y: focusY };
+        miniPlayer = null;
+      });
     }
     if (miniPlayer && miniTarget === quarry && Math.hypot(rider.x - miniPlayer.x, rider.y - miniPlayer.y) < 10 &&
         (!quarry || Math.hypot(quarry.x - miniTargetPosition.x, quarry.y - miniTargetPosition.y) < 10)) return;
     miniPlayer = { x: rider.x, y: rider.y };
     miniTarget = quarry;
     miniTargetPosition = quarry ? { x: quarry.x, y: quarry.y } : null;
-    imageAt(miniContext, localMap, w, h, scale, focusX, focusY);
+    if (localMap && Math.hypot(focusX - localMap.x, focusY - localMap.y) <= 560) {
+      imageAt(miniContext, localMap, w, h, scale, focusX, focusY);
+    } else {
+      miniContext.fillStyle = "#192b36";
+      miniContext.fillRect(0, 0, w, h);
+      if (background) imageAt(miniContext, background, w, h, scale, focusX, focusY);
+    }
     const project = (x, y) => [w / 2 + (x - focusX) * scale, h / 2 + (y - focusY) * scale];
     const visible = (x, y) => Math.abs(x - focusX) < width / 2 + 300 && Math.abs(y - focusY) < height / 2 + 300;
     paths(miniContext, project, visible, 1.4, .76, false);
@@ -169,14 +244,23 @@ function createContinentMap(land, minimap, canvas) {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
     context.fillStyle = "#192b36";
     context.fillRect(0, 0, width, height);
+    let surfaceImage = background;
     if (view.zoom > 7) {
       const span = Math.max(halfX * 2.8, halfY * 2.8);
-      if (!detailedMap || Math.hypot(view.x - detailedMap.x, view.y - detailedMap.y) > span * .23 ||
-          Math.abs(span - detailedMap.width) > span * .25) {
-        detailedMap = { ...surface(centerArea(view.x, view.y, span, span), 242, 242, true), x: view.x, y: view.y };
+      const { x, y } = view;
+      const nearby = detailedMap && Math.hypot(x - detailedMap.x, y - detailedMap.y) <= span * .23;
+      if (!detailPending && (!nearby || Math.abs(span - detailedMap.width) > span * .25)) {
+        detailPending = true;
+        surface(centerArea(x, y, span, span), 242, 242, true, image => {
+          detailPending = false;
+          detailedMap = { ...image, x, y };
+          render();
+        });
       }
-      imageAt(context, detailedMap, width, height, scale, view.x, view.y);
-    } else imageAt(context, backgroundMap(), width, height, scale, view.x, view.y);
+      if (nearby && Math.abs(x - detailedMap.x) + halfX <= detailedMap.width / 2 &&
+          Math.abs(y - detailedMap.y) + halfY <= detailedMap.height / 2) surfaceImage = detailedMap;
+    }
+    if (surfaceImage) imageAt(context, surfaceImage, width, height, scale, view.x, view.y);
     paths(context, project, visible, Math.min(2.5, .9 + view.zoom * .30), .8, false);
     paths(context, project, visible, 1.7, .95, true);
     const written = [];
@@ -287,6 +371,7 @@ function createContinentMap(land, minimap, canvas) {
 
   return {
     miniature,
+    preload,
     open(rider, quarry, canTravel) {
       player = rider;
       target = quarry;
@@ -294,6 +379,7 @@ function createContinentMap(land, minimap, canvas) {
       view.zoom = 1;
       travel.disabled = !canTravel;
       panel.hidden = false;
+      preload();
       render();
       document.getElementById("close-map").focus();
     },
