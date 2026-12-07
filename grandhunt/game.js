@@ -6,6 +6,7 @@ const canvas = byId("field");
 const effects = byId("field-effects");
 const stick = byId("move-stick");
 const stickKnob = byId("stick-knob");
+const specialButton = byId("screen-special");
 const swimControls = byId("swim-controls");
 const oxygenMeter = byId("oxygen");
 const mapCanvas = byId("map");
@@ -105,6 +106,8 @@ let loading = false;
 let accepting = false;
 const keys = new Set();
 const touch = { x: 0, y: 0, guard: false };
+const swordSlash = { duration: .36, hitStart: .24, hitEnd: .12, reach: 65, stamina: 9, damageScale: 1 };
+const swordSpecial = { duration: .88, hitStart: .42, hitEnd: .26, reach: 85, stamina: 38, damageScale: 2.4, special: true };
 const swimPointers = new Map();
 let stickPointer = null;
 let cameraPointer = null;
@@ -704,7 +707,7 @@ function startExploration() {
   player = {
     x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
     elevation: scene.heightAt(camp.x, camp.y), oxygen: maxOxygen, swimming: false, submerged: false, swimInput: 0,
-    attack: 0, attackId: 0, dodge: 0, dodgeAngle: 0,
+    attack: 0, attackId: 0, swing: swordSlash, dodge: 0, dodgeAngle: 0,
     hurt: 0, guard: false, stunned: 0, moving: false,
   };
   refreshWildlife();
@@ -1094,9 +1097,9 @@ function separateHunter() {
   solidMove(player, Math.cos(angle) * room, Math.sin(angle) * room, 13);
 }
 
-function attack(angle) {
+function attack(angle, swing = swordSlash) {
   if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
-      touch.guard || keys.has("KeyK") || player.stamina < 9) return;
+      touch.guard || keys.has("KeyK") || player.stamina < swing.stamina) return;
   if (Number.isFinite(angle)) player.angle = angle;
   else {
     const body = battleTarget(104)?.section;
@@ -1104,10 +1107,12 @@ function attack(angle) {
     else player.angle = moveDirection()?.angle ?? player.angle;
   }
   player.guard = false;
-  player.attack = 0.36;
+  player.swing = swing;
+  player.attack = swing.duration;
   player.attackId++;
-  player.stamina -= 9;
-  note(208, 0.13, "triangle", 0.075, 0, 63);
+  player.stamina -= swing.stamina;
+  if (swing.special) note(113, 0.42, "triangle", 0.10, 0, 202);
+  else note(208, 0.13, "triangle", 0.075, 0, 63);
 }
 
 function dodge() {
@@ -1174,7 +1179,8 @@ function hurtPlayer(beast, damage, contact) {
 
 function strikeBeast() {
   if (player.lastHit === player.attackId) return;
-  const target = battleTarget(65, true);
+  const swing = player.swing;
+  const target = battleTarget(swing.reach, true);
   if (!target) return;
   const { actor: beast, section: body } = target;
   player.lastHit = player.attackId;
@@ -1196,6 +1202,7 @@ function strikeBeast() {
     const weakPoint = body.part === "head" || body.part === "limb";
     damage = exposed ? (weakPoint ? 34 : 26) : weakPoint ? 22 : 15;
   }
+  damage = Math.round(damage * swing.damageScale);
   if (beast.quest.fauna) damage = faunaGuardDamage(beast, body, damage);
   beast.health = Math.max(0, beast.health - damage);
   if (beast.wild) {
@@ -1204,14 +1211,15 @@ function strikeBeast() {
     if (beast.phase === "roam" || beast.phase === "returning") beast.phase = "idle";
   }
   beast.hit = 0.18;
-  shake = exposed ? 0.17 : 0.1;
+  shake = swing.special ? 0.24 : exposed ? 0.17 : 0.1;
   const elevation = player.swimming || beast.kind === "zegrado" ? body.elevation : undefined;
   floating(String(damage), elevation === undefined ? beast.x : body.x,
     elevation === undefined ? beast.y - 27 : body.y, exposed ? "#ffe28b" : "#fff3d2", elevation);
   const impactDistance = Math.max(0, body.gap);
   const impactAngle = direction(player, body);
   burst(player.x + Math.cos(impactAngle) * impactDistance, player.y + Math.sin(impactAngle) * impactDistance,
-    exposed ? 19 : 11, "#fdd894", 165, player.swimming ? hunterCombatHeight() : undefined);
+    swing.special ? 25 : exposed ? 19 : 11, swing.special ? "#ffad69" : "#fdd894",
+    165, player.swimming ? hunterCombatHeight() : undefined);
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
     if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
@@ -1301,7 +1309,8 @@ function updatePlayer(dt) {
   updateHunterWater(dt);
   if (state !== "play") return;
   if (player.moving) separateHunter();
-  if (attackBefore > 0 && player.attack <= 0.24 && player.attack >= 0.12) strikeBeast();
+  const { hitStart, hitEnd } = player.swing;
+  if (attackBefore > 0 && player.attack <= hitStart && player.attack >= hitEnd) strikeBeast();
   if (player.attack <= 0) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
 }
 
@@ -2761,6 +2770,7 @@ function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
+  specialButton?.toggleAttribute("disabled", player.stamina < swordSpecial.stamina);
   oxygenMeter.hidden = !player.swimming && player.oxygen >= maxOxygen;
   swimControls.hidden = !player.swimming;
   if (!oxygenMeter.hidden) {
@@ -2834,10 +2844,10 @@ function draw(dt) {
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
-const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "KeyE", "KeyC", "KeyR", "Space", "Escape"]);
+const controlKeys = new Set([...moveKeys, "KeyJ", "KeyK", "KeyL", "KeyE", "KeyC", "KeyR", "Space", "Escape"]);
 const keyboardMap = new Map([
   ["w", "KeyW"], ["a", "KeyA"], ["s", "KeyS"], ["d", "KeyD"], ["j", "KeyJ"], ["k", "KeyK"], ["e", "KeyE"],
-  ["c", "KeyC"], ["r", "KeyR"],
+  ["c", "KeyC"], ["r", "KeyR"], ["l", "KeyL"],
   ["arrowup", "ArrowUp"], ["arrowleft", "ArrowLeft"], ["arrowdown", "ArrowDown"], ["arrowright", "ArrowRight"],
   [" ", "Space"], ["spacebar", "Space"], ["escape", "Escape"],
 ]);
@@ -2861,6 +2871,7 @@ window.addEventListener("keydown", (event) => {
   keys.add(key);
   if (event.repeat) return;
   if (key === "KeyJ") attack();
+  if (key === "KeyL") attack(undefined, swordSpecial);
   if (key === "Space") dodge();
   if (key === "KeyE") openQuestBoard();
 });
@@ -2937,13 +2948,16 @@ guard.addEventListener("pointerdown", (event) => {
   touch.guard = true;
   guard.setPointerCapture?.(event.pointerId);
 });
-const attackButton = byId("screen-attack");
-attackButton.addEventListener("pointerdown", event => {
-  if (event.button === 0) attack();
-});
-attackButton.addEventListener("click", event => {
-  if (!event.detail) attack();
-});
+function bindAttackButton(button, swing) {
+  button.addEventListener("pointerdown", event => {
+    if (event.button === 0) attack(undefined, swing);
+  });
+  button.addEventListener("click", event => {
+    if (!event.detail) attack(undefined, swing);
+  });
+}
+bindAttackButton(byId("screen-attack"), swordSlash);
+if (specialButton) bindAttackButton(specialButton, swordSpecial);
 byId("screen-dodge").addEventListener("click", dodge);
 for (const button of swimControls.querySelectorAll("button")) {
   const direction = Number(button.dataset.swim);
@@ -2964,7 +2978,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-bite-grab1");
+      const { createHuntScene } = await import("./field3d.js?v=touch-combat1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();

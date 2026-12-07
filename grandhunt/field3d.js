@@ -280,8 +280,23 @@ function updateHunter(hunter, shade, player, time) {
   });
   hunter.arms[0].rotation.z = player.guard ? 1.12 : swimming ? .53 - stroke * .28 : player.moving ? -stroke * 0.25 : 0.22;
   hunter.arms[0].rotation.y = player.guard ? -0.94 : -0.11;
-  hunter.arms[1].rotation.z = attacking ? (swimming ? 1.28 : .68) : swimming ? .37 + stroke * .29 : player.moving ? stroke * 0.20 : 0.02;
-  hunter.arms[1].rotation.y = attacking ? -1.44 + (1 - player.attack / 0.36) * 3.05 : -0.14;
+  const swordArm = hunter.arms[1];
+  const restAngle = swimming ? .37 + stroke * .29 : player.moving ? stroke * .20 : .02;
+  const swing = player.swing;
+  if (attacking && swing?.special) {
+    const elapsed = swing.duration - player.attack;
+    const windupEnds = swing.duration - swing.hitStart - .10;
+    const cutEnds = swing.duration - swing.hitEnd;
+    const windup = THREE.MathUtils.smoothstep(elapsed, 0, windupEnds);
+    const cut = THREE.MathUtils.smoothstep(elapsed, windupEnds, cutEnds);
+    const settle = 1 - THREE.MathUtils.smoothstep(elapsed, cutEnds, swing.duration);
+    swordArm.rotation.z = restAngle + ((swimming ? 1.2 : 1.72) * windup - 1.45 * cut) * settle;
+    swordArm.rotation.y = -.14 + (-1.73 * windup + 3.17 * cut) * settle;
+    hunter.body.rotation.z += (.14 * windup - .34 * cut) * settle;
+  } else {
+    swordArm.rotation.z = attacking ? (swimming ? 1.28 : .68) : restAngle;
+    swordArm.rotation.y = attacking ? -1.44 + (1 - player.attack / (swing?.duration ?? .36)) * 3.05 : -.14;
+  }
 
   shade.position.set(player.x, 0.18, player.y);
   shade.rotation.y = -player.angle;
@@ -437,10 +452,17 @@ function updateMagraganImpact(effect, flash, fieldTime) {
 const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan" || actor?.kind === "zegrado";
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint, terrainAt) {
-  marks.slash.visible = player.attack > 0.07 && player.attack < 0.27;
-  marks.slash.position.set(player.x, player.elevation + (player.swimming ? 44 : 30), player.y);
-  marks.slash.rotation.set(0, -player.angle, player.swimming ? -.24 : 0, "YXZ");
-  marks.slash.material.opacity = Math.min(player.attack * 2.25, 0.52);
+  const slash = marks.slash;
+  const swing = player.swing;
+  const trailEnds = (swing?.hitEnd ?? .12) - .05;
+  slash.visible = player.attack > trailEnds && player.attack < (swing?.hitStart ?? .24) + .03;
+  if (slash.visible) {
+    slash.position.set(player.x, player.elevation + (player.swimming ? 44 : 30), player.y);
+    slash.rotation.set(0, -player.angle, player.swimming ? -.24 : 0, "YXZ");
+    slash.scale.setScalar(swing?.special ? 1.32 : 1);
+    slash.material.color.setHex(swing?.special ? 0xffac58 : 0xffdb90);
+    slash.material.opacity = swing?.special ? Math.min((player.attack - trailEnds) * 6, .78) : Math.min(player.attack * 2.25, .52);
+  }
 
   let count = 0;
   for (const track of tracks.slice(-128)) {

@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=hidden-enemy-hp">
+  <link rel="stylesheet" href="style.css?v=touch-combat1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
   <script src="fauna-data.js?v=zegrado-sea1" defer></script>
   <script src="fauna-combat.js?v=zegrado-sea1" defer></script>
   <script src="zegrado/hunt.js?v=apex-moves1" defer></script>
-  <script src="game.js?v=ostelgar-bite-grab1" defer></script>
+  <script src="game.js?v=touch-combat1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -55,9 +55,10 @@
           <button type="button" data-swim="1" aria-keyshortcuts="R" title="浮上 (R)">浮上</button>
           <button type="button" data-swim="-1" aria-keyshortcuts="C" title="潜る (C)">潜る</button>
         </div>
-        <button type="button" id="screen-guard" aria-label="盾を構える（長押し）">盾</button>
+        <button type="button" id="screen-special" aria-keyshortcuts="L">必殺技</button>
         <button type="button" id="screen-dodge">回避</button>
-        <button type="button" id="screen-attack" class="screen-attack">攻撃</button>
+        <button type="button" id="screen-attack">攻撃</button>
+        <button type="button" id="screen-guard" aria-label="盾を構える（長押し）">盾</button>
       </div>
     </div>
     <section id="cover" class="cover" aria-labelledby="title">
