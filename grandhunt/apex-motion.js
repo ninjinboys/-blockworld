@@ -9,12 +9,12 @@ export function poseCurve(time, ...keys) {
   return keys.at(-1);
 }
 
-// Two-bone IK keeps the supporting toes at their original contact while
-// the hips load and the other leg moves. All targets are in model space.
-function footSolver(upper, lower, foot, toe) {
-  const target = foot.getWorldPosition(new THREE.Vector3());
+// Place the end of a two-bone chain relative to its resting position.
+// Feet can rotate around a toe so a pushing foot keeps its contact.
+function chainSolver(upper, lower, end, toe, clearance = .001) {
+  const target = end.getWorldPosition(new THREE.Vector3());
   const rest = target.clone();
-  const orientation = foot.getWorldQuaternion(new THREE.Quaternion());
+  const orientation = end.getWorldQuaternion(new THREE.Quaternion());
   const toeOffset = toe?.getWorldPosition(new THREE.Vector3()).sub(rest);
   const toeAxis = new THREE.Vector3(1, 0, 0);
   const pitchedToe = new THREE.Vector3();
@@ -31,38 +31,34 @@ function footSolver(upper, lower, foot, toe) {
     bone.updateWorldMatrix(false, true);
   }
 
-  return (x, y, z, pitch, kneeDirection) => {
+  return (x, y, z, pitch, bendDirection) => {
     upper.getWorldPosition(hip);
     lower.getWorldPosition(knee);
-    foot.getWorldPosition(ankle);
+    end.getWorldPosition(ankle);
     const a = hip.distanceTo(knee), b = knee.distanceTo(ankle);
     target.set(rest.x + x, rest.y + y, rest.z + z);
-    // Roll the ankle around the toe so a pushing foot can keep its contact.
-    if (pitch && toeOffset) {
-      toeRotation.setFromAxisAngle(toeAxis, pitch);
-      target.add(toeOffset).sub(pitchedToe.copy(toeOffset).applyQuaternion(toeRotation));
-    }
+    toeRotation.setFromAxisAngle(toeAxis, pitch);
+    if (pitch && toeOffset) target.add(toeOffset).sub(pitchedToe.copy(toeOffset).applyQuaternion(toeRotation));
     axis.subVectors(target, hip);
-    const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(a - b) + .001, a + b - .001);
+    const reach = THREE.MathUtils.clamp(axis.length(), Math.abs(a - b) + clearance, a + b - clearance);
     axis.normalize();
-    if (kneeDirection) pole.fromArray(kneeDirection);
+    if (bendDirection) pole.fromArray(bendDirection);
     else pole.subVectors(knee, hip);
     pole.addScaledVector(axis, -pole.dot(axis)).normalize();
     const along = (a * a - b * b + reach * reach) / (2 * reach);
     solved.copy(hip).addScaledVector(axis, along).addScaledVector(pole, Math.sqrt(Math.max(0, a * a - along * along)));
     target.copy(hip).addScaledVector(axis, reach);
     aim(upper, before.subVectors(knee, hip), after.subVectors(solved, hip));
-    foot.getWorldPosition(ankle);
+    end.getWorldPosition(ankle);
     aim(lower, before.subVectors(ankle, solved), after.subVectors(target, solved));
-    foot.quaternion.copy(foot.parent.getWorldQuaternion(parent).invert().multiply(toeRotation).multiply(orientation));
-    foot.updateWorldMatrix(false, true);
-    toeRotation.identity();
+    end.quaternion.copy(end.parent.getWorldQuaternion(parent).invert().multiply(toeRotation).multiply(orientation));
+    end.updateWorldMatrix(false, true);
   };
 }
 
 // Write full skeleton tracks once at load. The renderer and collision
 // sampler then use the same clip, including the planted feet.
-export function fieldPoseAuthor(model, animations, limbChains) {
+export function fieldPoseAuthor(model, animations, limbChains, headChain) {
   const joints = new Map();
   model.traverse(node => { if (node.isBone) joints.set(node.name, node); });
   const channels = new Map();
@@ -98,9 +94,11 @@ export function fieldPoseAuthor(model, animations, limbChains) {
   }
   load("Idle", 0);
   const feet = new Map(Object.entries(limbChains).map(([side, names]) => [side,
-    footSolver(...names.map(name => joints.get(name)))]));
+    chainSolver(...names.map(name => joints.get(name)))]));
+  const placeHead = headChain && chainSolver(...headChain.map(name => joints.get(name)), undefined, .00001);
   const rig = {
     load,
+    placeHead,
     shift(name, x, y, z) {
       const joint = joints.get(name);
       joint.position.add(vector.set(x, y, z));

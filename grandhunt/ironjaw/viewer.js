@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { OrbitControls } from "./vendor/controls/OrbitControls.js";
-import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-stance1";
+import { fieldPoseAuthor } from "../apex-motion.js?v=ostelgar-bite-grab1";
 import { legChains, roarClip } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip } from "./down-bite.js?v=ostelgar-bite-weight1";
+import { biteHeadChain, downBiteClip } from "./down-bite.js?v=ostelgar-bite-grab1";
 import { closeAttackClips } from "./close-attacks.js?v=ostelgar-close1";
 
 const stage = document.querySelector("#stage");
@@ -49,7 +49,7 @@ async function showModel() {
 
   const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
   const mixer = new THREE.AnimationMixer(model);
-  const author = fieldPoseAuthor(model, animations, legChains);
+  const author = fieldPoseAuthor(model, animations, legChains, biteHeadChain);
   const motions = animations.map(clip => {
     if (clip.name === "Roar") return roarClip(author);
     if (clip.name === "DownBite" || clip.name === "DownBiteReach") return downBiteClip(author, clip);

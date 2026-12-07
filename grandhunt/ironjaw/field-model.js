@@ -1,9 +1,9 @@
 import * as THREE from "../vendor/three.module.min.js";
 import { GLTFLoader } from "./vendor/loaders/GLTFLoader.js";
 import { cloneRig } from "../skinned-rig.js?v=1";
-import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
+import { fieldPoseAuthor, poseCurve } from "../apex-motion.js?v=ostelgar-bite-grab1";
 import { legChains, roarClip, roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact } from "./roar.js?v=ostelgar-roar-pace1";
-import { downBiteClip, downBitePlants } from "./down-bite.js?v=ostelgar-bite-weight1";
+import { biteHeadChain, downBiteClip, downBitePlants, downBiteTargets } from "./down-bite.js?v=ostelgar-bite-grab1";
 import { closeAttackClips, closeAttackWindows } from "./close-attacks.js?v=ostelgar-close1";
 
 const baseScale = 175;
@@ -41,7 +41,7 @@ function bellySections(pose) {
 }
 
 function fightClips(model, clips) {
-  const author = fieldPoseAuthor(model, clips, legChains);
+  const author = fieldPoseAuthor(model, clips, legChains, biteHeadChain);
   const added = [];
   for (const [side, sign] of [["L", -1], ["R", 1]]) {
     const planted = side === "L" ? "R" : "L";
@@ -271,6 +271,7 @@ export async function loadIronjaw(size) {
   }
   return {
     durations, downBiteImpact, downBitePlants, closeAttackWindows, bellySections,
+    downBiteTargets: Object.fromEntries(Object.entries(downBiteTargets).map(([clip, z]) => [clip, z * baseScale * size])),
     roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
     ...sampleSections(scene, animations, size),

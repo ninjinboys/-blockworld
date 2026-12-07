@@ -1,46 +1,66 @@
-import { poseCurve } from "../apex-motion.js?v=ostelgar-stance1";
+import { poseCurve } from "../apex-motion.js?v=ostelgar-bite-grab1";
 import { kneeDirections } from "./roar.js?v=ostelgar-roar-pace1";
 
 const leftPlant = .68;
 const rightPlant = 1.04;
 const impact = 1.62;
+const neckBend = [0, 1, 0];
 
+export const biteHeadChain = ["chest", "neck", "head"];
 export const downBitePlants = [["L", leftPlant], ["R", rightPlant]];
+export const downBiteTargets = { DownBite: .507, DownBiteReach: .662 };
+
+// Skull, jaw hinge, and front tooth rows in the standing model's YZ plane.
+const skull = [.844, .790];
+const hinge = [.770, .755];
+const upperTeeth = [.725, 1.10];
+const lowerTeeth = [.650, 1.10];
+const mouthHeight = (upperTeeth[0] + lowerTeeth[0]) / 2;
+
+function rotate(y, z, pitch) {
+  const sine = Math.sin(pitch), cosine = Math.cos(pitch);
+  return [y * cosine - z * sine, y * sine + z * cosine];
+}
+
+function placeMouth(rig, height, forward, pitch, gape, balance) {
+  const [upperY, upperZ] = rotate(upperTeeth[0] - skull[0], upperTeeth[1] - skull[1], pitch);
+  const [hingeY, hingeZ] = rotate(hinge[0] - skull[0], hinge[1] - skull[1], pitch);
+  const [lowerY, lowerZ] = rotate(lowerTeeth[0] - hinge[0], lowerTeeth[1] - hinge[1], pitch + gape);
+  // Follow the opening between the teeth as the jaw turns about its hinge.
+  rig.placeHead(.017 * balance, height - skull[0] - (upperY + hingeY + lowerY) / 2,
+    forward - skull[1] - (upperZ + hingeZ + lowerZ) / 2, pitch, neckBend);
+  rig.turn("jaw", gape);
+}
 
 export function downBiteClip(author, source) {
   const { name, userData } = source;
-  const reach = name === "DownBiteReach";
-  const hipRetreat = reach ? .115 : .285;
+  const captureForward = downBiteTargets[name];
+  const extraReach = captureForward - downBiteTargets.DownBite;
   const clip = author.clip(name, 3.22, (rig, t) => {
-    const brace = poseCurve(t, .30, 0, 1.19, 1, 1.87, 1, 2.65, 0);
-    const drive = brace * poseCurve(t, 1.21, 0, impact, 1);
-    const extend = brace * poseCurve(t, 1.25, 0, 1.56, 1);
-    const tiltMuzzle = brace * poseCurve(t, 1.38, 0, impact, 1);
-    const followThrough = poseCurve(t, impact, 0, 1.77, 1, 2.14, 0);
-    const gape = poseCurve(t, .81, 0, 1.28, .55, 1.36, .58, 1.47, .34, 1.56, .16, impact, 0);
+    const brace = poseCurve(t, .30, 0, 1.14, 1, 2.07, 1, 2.67, 0);
+    const drop = brace * poseCurve(t, 1.17, 0, impact, 1);
+    const lift = brace * poseCurve(t, impact + .11, 0, 2.07, 1);
+    const close = brace * poseCurve(t, 1.42, 0, impact, 1);
+    const gape = poseCurve(t, .78, 0, 1.14, .68, 1.39, .68, 1.52, .46, 1.58, .20, impact, 0);
     const rightLoad = poseCurve(t, .18, 0, .40, 1, leftPlant, 0, 2.73, 0, 2.88, .78, 3.14, 0);
     const leftLoad = poseCurve(t, leftPlant, 0, .86, 1, rightPlant, 0, 2.36, 0, 2.52, .78, 2.73, 0);
     const balance = rightLoad - leftLoad;
 
-    // The knees take the weight as the breast drops. The neck unfolds from
-    // the descending shoulder to carry the jaw forward into the bite.
-    const pelvisPitch = .045 * brace + .095 * drive + .011 * followThrough;
-    const spinePitch = .106 * brace + .121 * drive + .014 * followThrough;
-    const chestPitch = .172 * brace + .110 * drive + .026 * followThrough;
-    const neckPitch = .450 * brace - .260 * drive - .379 * extend - .104 * followThrough;
-    const skullPitch = .465 * brace + .211 * tiltMuzzle - .031 * followThrough;
-    rig.shift("pelvis", .050 * balance, -.013 * brace - .030 * drive - .006 * followThrough,
-      -hipRetreat * brace + .033 * drive + .010 * followThrough);
-    rig.turn("pelvis", pelvisPitch, 0, -.027 * balance);
-    rig.turn("spine", spinePitch);
-    rig.turn("chest", chestPitch);
-    rig.turn("neck", neckPitch);
-    rig.turn("head", skullPitch - pelvisPitch - spinePitch - chestPitch - neckPitch);
-    rig.turn("jaw", gape);
-    rig.turn("forearmL", -.30 * brace + .53 * drive, 0, .12 * drive);
-    rig.turn("forearmR", -.30 * brace + .53 * drive, 0, -.12 * drive);
-    rig.turn("tail01", -.12 * brace - .099 * drive);
-    rig.turn("tail02", .041 * drive + .047 * followThrough);
+    rig.shift("pelvis", .050 * balance, -.003 * brace - .066 * drop + .046 * lift, (-.249 + extraReach) * brace);
+    rig.turn("pelvis", .007 * brace + .151 * drop - .090 * lift, 0, -.027 * balance);
+    rig.turn("spine", .019 * brace + .151 * drop - .105 * lift);
+
+    // Set the open jaws directly above the target. The bite travels down
+    // through that point before the closed mouth is lifted away.
+    const height = mouthHeight + (.48 - mouthHeight) * brace - .349 * drop + .168 * lift;
+    const forward = upperTeeth[1] + (captureForward - upperTeeth[1]) * brace - .018 * lift;
+    const pitch = .69 * brace + .30 * close - .05 * lift;
+    placeMouth(rig, height, forward, pitch, gape, balance);
+
+    rig.turn("forearmL", -.18 * brace + .32 * drop, 0, .08 * drop);
+    rig.turn("forearmR", -.18 * brace + .32 * drop, 0, -.08 * drop);
+    rig.turn("tail01", -.10 * brace - .148 * drop + .09 * lift);
+    rig.turn("tail02", .062 * drop);
 
     const leftSpread = poseCurve(t, .34, 0, leftPlant - .025, .125, 2.78, .125, 3.12, 0);
     const rightSpread = poseCurve(t, .72, 0, rightPlant - .025, .125, 2.40, .125, 2.70, 0);

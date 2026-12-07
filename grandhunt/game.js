@@ -1799,13 +1799,14 @@ function ironjawCanReach(beast, name, clip) {
   return false;
 }
 
-function ironjawCloseAttack(beast, dist) {
+function ironjawCloseAttack(beast) {
   const size = beast.quest.size;
   const dx = player.x - beast.x, dy = player.y - beast.y;
   const sin = Math.sin(beast.angle), cos = Math.cos(beast.angle);
   const forward = dx * cos + dy * sin, across = -dx * sin + dy * cos;
-  const bites = (dist < 65 * size ? ["DownBite", "DownBiteReach"] : ["DownBiteReach", "DownBite"])
-    .map(clip => ["downBite", clip]);
+  const bites = Object.entries(ironjawAsset.downBiteTargets)
+    .sort(([, a], [, b]) => Math.abs(forward - a) - Math.abs(forward - b))
+    .map(([clip]) => ["downBite", clip]);
   const crush = ["bellyCrush", "BellyCrush"];
   const kick = ["kick", across >= 0 ? "KickL" : "KickR"];
   const stompTime = ironjawActions.stomp.active[0];
@@ -1894,7 +1895,7 @@ function updateIronjaw(beast, dt, dist) {
   const underfoot = (repositioning || beast.phase === "approach") && dist < 111 * size;
   beast.ironClosePressure = underfoot ? (beast.ironClosePressure ?? 0) + dt : 0;
   if (!beast.ironCloseCooldown && beast.ironClosePressure >= .31 && (repositioning || beast.timer <= 0)) {
-    const attack = ironjawCloseAttack(beast, dist);
+    const attack = ironjawCloseAttack(beast);
     if (attack) {
       const [action, clip] = attack;
       beast.ironPath = null;
@@ -2963,7 +2964,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=ostelgar-bite-weight1");
+      const { createHuntScene } = await import("./field3d.js?v=ostelgar-bite-grab1");
       scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
     }
     fit();
