@@ -6,14 +6,16 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=touch-combat2">
+  <link rel="stylesheet" href="style.css?v=continent1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
-  <script src="fauna-data.js?v=zegrado-sea1" defer></script>
-  <script src="fauna-combat.js?v=zegrado-sea1" defer></script>
+  <script src="continent.js?v=continent1" defer></script>
+  <script src="continent-map.js?v=continent1" defer></script>
+  <script src="fauna-data.js?v=continent1" defer></script>
+  <script src="fauna-combat.js?v=continent1" defer></script>
   <script src="zegrado/hunt.js?v=apex-moves1" defer></script>
-  <script src="game.js?v=touch-combat1" defer></script>
+  <script src="game.js?v=continent1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -30,10 +32,10 @@
         </div>
       </div>
       <div class="map-column">
-        <button id="map-toggle" type="button" class="map-panel" aria-label="全域地図に切り替える">
+        <button id="map-toggle" type="button" class="map-panel" aria-label="全域地図を開く">
           <span class="map-heading"><span id="zone">風渡りの平原</span><span>北 ↑</span></span>
           <canvas id="map" width="164" height="96" aria-label="フィールド地図"></canvas>
-          <span id="map-mode" class="map-mode">周辺</span>
+          <span class="map-mode">全域地図</span>
         </button>
         <div class="utility">
           <button id="sound" class="square" aria-label="音をオンにする" aria-pressed="false">音 OFF</button>
@@ -103,6 +105,25 @@
         <div id="board-status" class="board-status" role="status" hidden></div>
         <button id="abandon-quest" type="button" class="secondary" hidden>受注した依頼を取り消す</button>
         <button id="close-board" type="button" class="secondary">閉じる</button>
+      </div>
+    </section>
+    <section id="continent-map" class="continent-map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+      <header class="atlas-bar">
+        <h2 id="map-title">グラハン大陸</h2>
+        <span class="atlas-north">北 ↑</span>
+        <button type="button" id="close-map" class="square">閉じる</button>
+      </header>
+      <div class="atlas-field">
+        <canvas id="world-map" tabindex="0" aria-label="グラハン大陸の全域地図"></canvas>
+        <div class="atlas-zoom">
+          <button type="button" id="map-in" class="square" aria-label="地図を拡大">＋</button>
+          <button type="button" id="map-out" class="square" aria-label="地図を縮小">－</button>
+          <button type="button" id="map-center" class="square">現在地</button>
+        </div>
+      </div>
+      <div class="atlas-bar atlas-travel">
+        <select id="map-camp" aria-label="移動先の拠点"></select>
+        <button type="button" id="map-travel" class="square">拠点へ移動</button>
       </div>
     </section>
     <p class="sr-only" id="announcement" aria-live="polite"></p>

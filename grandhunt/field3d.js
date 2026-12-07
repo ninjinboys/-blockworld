@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=zegrado-sea1";
+import { buildWilds } from "./wilds.js?v=continent1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
 import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
@@ -515,7 +515,7 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
-export async function createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall }) {
+export async function createHuntScene({ canvas, effects, land, tileTrees, inForest, isWater, nearbyTrees, nightfall }) {
   const details = await loadBeastTextures();
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: false, powerPreference: "high-performance" });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -525,8 +525,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
-  const wilds = buildWilds(scene, terrain, world, surroundings, grass, trees, inForest, pathY, details.shale.map, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, expandedTile, expansionTileSize, oldField, camp, sea, nightfall);
+  const wilds = buildWilds(scene, land, tileTrees, inForest, nightfall);
   const terrainAt=wilds.heightAt;
+  const waterLevel = land.waterLevel;
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
   const marks = groundEffects(scene);
@@ -550,12 +551,15 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     modelPool.push(entry);
     return entry;
   }
-  const campsite = buildCamp(scene, camp);
-  campsite.position.y = terrainAt(camp.board.x,camp.board.y);
-  const tent = campsite.children.find(node => node.isGroup);
-  campsite.updateWorldMatrix(false,true);
-  const tentOrigin = tent.getWorldPosition(new THREE.Vector3());
-  tent.position.y += terrainAt(tentOrigin.x,tentOrigin.z)-campsite.position.y;
+  const campsites = land.camps.map(camp => {
+    const campsite = buildCamp(scene, camp);
+    campsite.position.y = terrainAt(camp.board.x, camp.board.y);
+    const tent = campsite.children.find(node => node.isGroup);
+    campsite.updateWorldMatrix(false, true);
+    const tentOrigin = tent.getWorldPosition(new THREE.Vector3());
+    tent.position.y += terrainAt(tentOrigin.x, tentOrigin.z) - campsite.position.y;
+    return campsite;
+  });
 
   const surfacePoint = new THREE.Vector3();
   const forward = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3();
@@ -600,6 +604,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
   const overlay = effects.getContext("2d");
   let ready = false;
   let wasSubmerged = false;
+  let wasInCave = false;
   let width = 0;
   let height = 0;
   let dpr = 1;
@@ -671,8 +676,10 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     let giantFraming = 0;
     let closeFraming = 0;
     const portrait = cam.aspect < 0.8;
-    if (wasSubmerged !== player.submerged) ready = false;
+    const inCave = land.ceilingAt(player.x, player.y) !== null;
+    if (wasSubmerged !== player.submerged || wasInCave !== inCave) ready = false;
     wasSubmerged = player.submerged;
+    wasInCave = inCave;
     const extraSize = (beast?.quest.size ?? 1) - 1;
     const altitude = beast?.flight?.altitude ?? beast?.faunaState?.altitude ?? 0;
     if (altitude > 14) {
@@ -698,7 +705,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     if (player.submerged) {
       const boom = (portrait ? 220 : 195) + 93 * giantFraming + 156 * closeFraming;
       const lead = portrait ? 70 : 89;
-      const ceiling = sea.level - 7;
+      const ceiling = waterLevel - 7;
       const start = Math.max(terrainAt(player.x, player.y) + 13, Math.min(ceiling, player.elevation + 36));
       const height = Math.min(ceiling, start + (camera.pitch - .41) * 108 + 53 * closeFraming);
       const sideways = portrait ? 16 : 30;
@@ -722,8 +729,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
       ready = true;
       return;
     }
-    const boom = (portrait ? 278 : 242) + 112 * aerialFraming + 114 * closeFraming +
+    const desiredBoom = (portrait ? 278 : 242) + 112 * aerialFraming + 114 * closeFraming +
       (65 + (portrait ? 405 : 270) * extraSize) * giantFraming;
+    const boom = inCave ? Math.min(345, desiredBoom * .77) : desiredBoom;
     const behind = Math.cos(camera.pitch) * boom;
     const side = cam.aspect < 0.8 ? 15 : 34;
     const ground = player.elevation;
@@ -735,6 +743,18 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     const trees = nearbyTrees(player.x, player.y, boom + 95);
     const clearance = treeClearance(cameraPivot, cameraTarget, trees);
     cameraTarget.lerp(cameraPivot, 1 - clearance);
+    if (inCave) {
+      for (let i = 1; i <= 10; i++) {
+        const progress = i / 10;
+        const x = THREE.MathUtils.lerp(cameraPivot.x, cameraTarget.x, progress);
+        const y = THREE.MathUtils.lerp(cameraPivot.y, cameraTarget.y, progress);
+        const z = THREE.MathUtils.lerp(cameraPivot.z, cameraTarget.z, progress);
+        const ceiling = land.ceilingAt(x, z);
+        if (y >= terrainAt(x, z) + 16 && (ceiling === null || y < ceiling - 16)) continue;
+        cameraTarget.lerp(cameraPivot, 1 - (i - 1) / 10);
+        break;
+      }
+    }
     const lead = portrait ? 77 : 97;
     const giantLift = (50 + (portrait ? 95 : 65) * extraSize) * giantFraming * clearance;
     lookAt.set(player.x + cos * lead, ground + 48 + 83 * aerialFraming +
@@ -744,6 +764,8 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     cam.position.y = Math.max(cam.position.y, terrainAt(cam.position.x, cam.position.z) + 28);
     if (ready) cam.position.lerp(cameraPivot, 1 - treeClearance(cameraPivot, cam.position, trees));
     cam.position.y = Math.max(cam.position.y, terrainAt(cam.position.x, cam.position.z) + 28);
+    const ceiling = land.ceilingAt(cam.position.x, cam.position.z);
+    if (inCave && ceiling !== null) cam.position.y = Math.min(cam.position.y, ceiling - 18);
     cam.lookAt(lookAt);
     ready = true;
   }
@@ -828,7 +850,9 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
     render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
-      campsite.visible = Math.hypot(player.x - camp.board.x, player.y - camp.board.y) < 1600;
+      for (const campsite of campsites) {
+        campsite.visible = Math.hypot(player.x - campsite.position.x, player.y - campsite.position.z) < 1600;
+      }
       const local = wildlife.map(actor => ({ actor, distance: Math.hypot(actor.x-player.x, actor.y-player.y) }))
         .filter(({ actor, distance }) => distance < 1260 + ((actor.quest.size ?? 1) - 1) * 365)
         .sort((a, b) => Number(!!b.actor.engaged)-Number(!!a.actor.engaged) || a.distance-b.distance)
@@ -858,7 +882,7 @@ export async function createHuntScene({ canvas, effects, terrain, world, surroun
         else if (isGiant(actor)) entry.rig.pose(actor, fieldTime, dt);
         else poseBranchBeast(entry.rig, actor, fieldTime);
         const footprint = actor.quest.radius ?? (actor.kind === "branch" ? 43 : isGiant(actor) ? 78 * actor.quest.size : 58);
-        if (actor.kind === "zegrado") entry.rig.effects(actor, fieldTime, cam, sea.level);
+        if (actor.kind === "zegrado") entry.rig.effects(actor, fieldTime, cam, waterLevel);
         else groundActor(entry.rig.root, actor, footprint, (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 35 ? 0 : 1);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);

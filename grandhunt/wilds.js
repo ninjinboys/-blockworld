@@ -1,5 +1,4 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { createHeightfield, terrainShade } from "./landscape.js?v=zegrado-sea1";
 import { woodlandAssets, growWoodland } from "./woodland.js?v=contours2";
 
 const tau = Math.PI * 2;
@@ -13,176 +12,146 @@ export function randomSequence(seed) {
   };
 }
 
-const tileSize = 760;
-
 function batch(parent, geometry, items, sides = THREE.FrontSide, sharedMaterial) {
   const material = sharedMaterial ?? new THREE.MeshLambertMaterial({ color: 0xffffff, side: sides, vertexColors: geometry.hasAttribute("color") });
-  const tiles = parent.userData.tiles;
-  const buckets = new Map();
-  for (const item of items) {
-    const col = tiles ? Math.floor(item[0] / tileSize) : 0;
-    const row = tiles ? Math.floor(item[2] / tileSize) : 0;
-    const key = col + "," + row;
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key).push(item);
-    if (tiles && !tiles.has(key)) {
-      const tile = new THREE.Group();
-      tile.userData.centerX = (col + 0.5) * tileSize;
-      tile.userData.centerZ = (row + 0.5) * tileSize;
-      tiles.set(key, tile);
-      parent.add(tile);
-    }
-  }
+  if (!items.length) return { material };
+  const mesh = new THREE.InstancedMesh(geometry, material, items.length);
   const transform = new THREE.Object3D();
   const tint = new THREE.Color();
-  for (const [key, entries] of buckets) {
-    const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
-    entries.forEach(([x, y, z, sx, sy, sz, color, yaw = 0, tilt = 0], i) => {
-      transform.position.set(x, y + (parent.userData.heightAt?.(x,z) ?? 0), z);
-      transform.scale.set(sx, sy, sz);
-      transform.rotation.set(0, yaw, tilt, "YXZ");
-      transform.updateMatrix();
-      mesh.setMatrixAt(i, transform.matrix);
-      mesh.setColorAt(i, tint.set(color));
-    });
-    mesh.computeBoundingSphere();
-    mesh.receiveShadow = !!sharedMaterial;
-    mesh.castShadow = sharedMaterial?.userData.castShadow ?? false;
-    mesh.userData.sharedMaterial = !!sharedMaterial;
-    if (geometry.userData.distant) mesh.userData.treeGeometry = geometry;
-    (tiles?.get(key) ?? parent).add(mesh);
-  }
+  items.forEach(([x, y, z, sx, sy, sz, color, yaw = 0, tilt = 0], i) => {
+    transform.position.set(x, y + (parent.userData.heightAt?.(x, z) ?? 0), z);
+    transform.scale.set(sx, sy, sz);
+    transform.rotation.set(0, yaw, tilt, "YXZ");
+    transform.updateMatrix();
+    mesh.setMatrixAt(i, transform.matrix);
+    mesh.setColorAt(i, tint.set(color));
+  });
+  mesh.computeBoundingSphere();
+  mesh.receiveShadow = Boolean(sharedMaterial);
+  mesh.castShadow = sharedMaterial?.userData.castShadow ?? false;
+  mesh.userData.sharedMaterial = Boolean(sharedMaterial);
+  if (geometry.userData.distant) mesh.userData.treeGeometry = geometry;
+  parent.add(mesh);
   return { material };
 }
 
-function groundMesh(scene, texture, surroundings, field) {
-  const { minX, minY, width, height } = surroundings;
-  const { cols, rows, samples } = field;
-  const dx=width/cols, dz=height/rows, stride=cols+1;
-  const material = new THREE.MeshLambertMaterial({ color: 0xffffff, map: texture, vertexColors:true });
-  const count=24;
-  const normal = new THREE.Vector3();
-  // Subdivide rendering into patches while keeping exactly the same sampled
-  // height and normals along all shared edges.
-  for(let top=0;top<rows;top+=count) {
-    for(let left=0;left<cols;left+=count) {
-      const patchCols=Math.min(count,cols-left),patchRows=Math.min(count,rows-top);
-      const position=[], uv=[], colors=[], normals=[], indices=[];
-      for(let j=0;j<=patchRows;j++) {
-        for(let i=0;i<=patchCols;i++) {
-          const x=left+i,z=top+j;
-          const px=minX+x*dx,pz=minY+z*dz,h=samples[z*stride+x];
-          position.push(px,h,pz);
-          uv.push(x/cols,1-z/rows);
-          const tone=terrainShade(px,pz);
-          const west=samples[z*stride+Math.max(0,x-1)],east=samples[z*stride+Math.min(x+1,cols)];
-          const north=samples[Math.max(0,z-1)*stride+x],south=samples[Math.min(z+1,rows)*stride+x];
-          normal.set((west-east)/(2*dx),1,(north-south)/(2*dz)).normalize();
-          normals.push(normal.x,normal.y,normal.z);
-          const exposed = THREE.MathUtils.smoothstep(1 - normal.y, 0.022, 0.123);
-          colors.push(tone * (1 - exposed * 0.12), tone * (1 - exposed * 0.07), tone * (0.99 + exposed * 0.10));
-          if(i<patchCols&&j<patchRows) {
-            const a=j*(patchCols+1)+i,b=a+patchCols+1;
-            indices.push(a,b,a+1,b,b+1,a+1);
-          }
-        }
-      }
-      const geometry=new THREE.BufferGeometry();
-      for (const [name,data,size] of [["position",position,3],["uv",uv,2],["normal",normals,3],["color",colors,3]]) {
-        geometry.setAttribute(name,new THREE.Float32BufferAttribute(data,size));
-      }
-      geometry.setIndex(indices);
-      geometry.computeBoundingSphere();
-      const patch=new THREE.Mesh(geometry,material);
-      patch.receiveShadow=true;
-      scene.add(patch);
-    }
-  }
-  return material;
-}
-
-function paintCanopyShadows(canvas, trees) {
-  const brush = canvas.getContext("2d");
-  const direction = Math.atan2(-sunDirection.z, -sunDirection.x);
-  for (const tree of trees) {
-    const spread = tree.canopy * 0.8;
-    const length = tree.height * 0.49;
-    brush.save();
-    brush.translate(tree.x, tree.y);
-    const footShade = brush.createRadialGradient(0, 0, tree.radius * 0.35, 0, 0, tree.radius * 1.5);
-    footShade.addColorStop(0, "#17251eb4");
-    footShade.addColorStop(0.57, "#22352a63");
-    footShade.addColorStop(1, "#22352a00");
-    brush.fillStyle = footShade;
-    brush.fillRect(-tree.radius * 1.5, -tree.radius * 1.5, tree.radius * 3, tree.radius * 3);
-    brush.rotate(direction);
-    brush.fillStyle = "#1b271e50";
-    brush.fillRect(0, -tree.radius * 0.18, length * 0.63, tree.radius * 0.36);
-    for (let tier = 0; tier < 3; tier++) {
-      brush.save();
-      brush.translate(length * (0.37 + tier * 0.35), Math.sin(tree.turn + tier) * spread * 0.12);
-      brush.scale(length * (0.49 - tier * 0.045), spread * (0.93 - tier * 0.17));
-      const shade = brush.createRadialGradient(0, 0, 0.22, 0, 0, 1);
-      shade.addColorStop(0, "#273a3b70");
-      shade.addColorStop(0.68, "#30434246");
-      shade.addColorStop(1, "#26342800");
-      brush.fillStyle = shade;
-      brush.fillRect(-1, -1, 2, 2);
-      brush.restore();
-    }
-    brush.restore();
-  }
-}
-
-function terrainMaterial(scene, canvas, surroundings, trees, field, waterTime, waterLevel) {
-  paintCanopyShadows(canvas, trees);
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-  const paint = groundMesh(scene, map, surroundings, field);
-  const loader = new THREE.TextureLoader();
-  const detailWeight = { value: 0 };
-  const detail = loader.load(new URL("./assets/meadow.webp", import.meta.url).href,
-    () => { detailWeight.value = 0.67; },
-    undefined,
-    () => { detailWeight.value = 0; });
+function makeGroundMaterial(waterTime, waterLevel) {
+  const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  const detail = new THREE.TextureLoader().load(new URL("./assets/meadow.webp", import.meta.url).href);
   detail.colorSpace = THREE.SRGBColorSpace;
   detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
   detail.anisotropy = 4;
-  paint.onBeforeCompile = (shader) => {
-    shader.uniforms.meadow = { value: detail };
-    shader.uniforms.meadowWeight = detailWeight;
-    shader.uniforms.meadowRepeat = { value: new THREE.Vector2(surroundings.width / 130, surroundings.height / 130) };
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.soilDetail = { value: detail };
     shader.uniforms.waterTime = waterTime;
     shader.uniforms.waterLevel = { value: waterLevel };
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying float groundHeight;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\ngroundHeight = position.y;");
-    shader.fragmentShader = shader.fragmentShader.replace("#include <map_pars_fragment>", `
-      #include <map_pars_fragment>
-      uniform sampler2D meadow;
-      uniform float meadowWeight;
-      uniform vec2 meadowRepeat;
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float heat; varying vec3 fieldPoint; varying float molten;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nfieldPoint = position; molten = heat;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
+      #include <common>
+      uniform sampler2D soilDetail;
       uniform float waterTime;
       uniform float waterLevel;
-      varying float groundHeight;
+      varying vec3 fieldPoint;
+      varying float molten;
     `).replace("#include <map_fragment>", `
       #include <map_fragment>
-      vec2 groundUv = vMapUv * meadowRepeat;
-      vec3 grain = texture2D(meadow, groundUv).rgb;
-      float softness = dot(grain, vec3(0.299, 0.587, 0.114));
-      float detail = clamp(0.55 + softness * 1.94, 0.57, 1.53);
-      diffuseColor.rgb *= mix(1.0, detail, meadowWeight);
-      if (groundHeight < waterLevel) {
-        vec2 p = groundUv * 12.0;
-        float crosslight = sin(p.x + 1.6 * sin(p.y * .74 - waterTime * .85) + waterTime)
-          * sin(p.y - 1.7 * sin(p.x * .68 + waterTime * .53));
-        float caustics = pow(.5 + .5 * crosslight, 11.0);
-        float light = 1.0 - smoothstep(0.0, 342.0, waterLevel - groundHeight);
-        diffuseColor.rgb *= mix(vec3(.68, .89, .94), vec3(.89, 1.02, 1.01), light);
-        diffuseColor.rgb += caustics * light * vec3(.095, .18, .16);
+      vec3 textureGrain = texture2D(soilDetail, fieldPoint.xz / 137.0).rgb;
+      float grain = dot(textureGrain, vec3(.299, .587, .114));
+      diffuseColor.rgb *= clamp(.69 + 1.25 * grain, .68, 1.27);
+      if (fieldPoint.y < waterLevel) {
+        vec2 p = fieldPoint.xz * .067;
+        float caustics = sin(p.x + 1.6 * sin(p.y * .74 - waterTime * .85) + waterTime) *
+          sin(p.y - 1.7 * sin(p.x * .68 + waterTime * .53));
+        float light = 1.0 - smoothstep(0.0, 430.0, waterLevel - fieldPoint.y);
+        diffuseColor.rgb *= mix(vec3(.54,.72,.84), vec3(.92,.99,1.0), light);
+        diffuseColor.rgb += pow(.5 + .5 * caustics, 10.0) * light * vec3(.095,.17,.16);
       }
+    `).replace("#include <emissivemap_fragment>", `
+      #include <emissivemap_fragment>
+      float streak = .5 + .5 * sin(fieldPoint.x * .051 + sin(fieldPoint.z * .054) * 2.4 - waterTime * .65);
+      float crust = .5 + .5 * sin(fieldPoint.x * .036 + fieldPoint.z * .068 + streak * 2.8);
+      totalEmissiveRadiance += vec3(1.0,.26,.038) * smoothstep(.21,.86,molten) * (.27 + .87 * pow(crust, 5.0));
     `);
   };
+  return material;
+}
+
+function groundPatch(land, col, row, material, roofMaterial, palette) {
+  const { tileSize, tilesPerSide, step } = land;
+  const x0 = col * tileSize, z0 = row * tileSize;
+  const stride = tilesPerSide + 1;
+  const heights = land.tileHeights(col, row);
+  const position = [], normals = [], colors = [], heat = [], indices = [];
+  const roofPosition = [], roofIndices = [], roofVisible = [];
+  const normal = new THREE.Vector3();
+  const tone = new THREE.Color();
+  const gravel = new THREE.Color("#ae9169");
+  const darkRock = new THREE.Color("#676567");
+  const basalt = new THREE.Color("#572f28"), molten = new THREE.Color("#f38736");
+  let hasRoof = false;
+  for (let j = 0; j <= tilesPerSide; j++) {
+    for (let i = 0; i <= tilesPerSide; i++) {
+      const x = x0 + i * step, z = z0 + j * step;
+      const at = j * stride + i;
+      const h = heights[at];
+      const left = i > 0 ? heights[at - 1] : land.heightAt(x - step, z);
+      const right = i < tilesPerSide ? heights[at + 1] : land.heightAt(x + step, z);
+      const top = j > 0 ? heights[at - stride] : land.heightAt(x, z - step);
+      const bottom = j < tilesPerSide ? heights[at + stride] : land.heightAt(x, z + step);
+      normal.set((left - right) / (2 * step), 1, (top - bottom) / (2 * step)).normalize();
+      position.push(x, h, z);
+      normals.push(normal.x, normal.y, normal.z);
+      const kind = land.regionAt(x, z);
+      tone.copy(palette[kind]);
+      tone.lerp(palette[land.regionAt(x + 178, z - 134)], .21)
+        .lerp(palette[land.regionAt(x - 161, z + 142)], .19);
+      const road = land.nearestRoad(x, z);
+      if (h >= land.waterLevel && road && kind !== "cave") {
+        const edge = 1 - THREE.MathUtils.smoothstep(road.gap, road.width * .31, road.width * 1.43);
+        tone.lerp(gravel, edge * (road.line.main ? .80 : .63));
+      }
+      const ember = land.lavaHeat(x, z);
+      heat.push(ember);
+      if (ember > 0) tone.lerp(basalt, .53 * ember).lerp(molten, ember * .53);
+      const cliff = THREE.MathUtils.smoothstep(1 - normal.y, .066, .40);
+      tone.lerp(darkRock, cliff * (land.habitats[kind].cover === "snow" ? .71 : .46));
+      tone.multiplyScalar(land.fieldShade(x, z));
+      colors.push(tone.r, tone.g, tone.b);
+      const ceiling = land.ceilingAt(x, z);
+      const roof = ceiling !== null;
+      roofPosition.push(x, roof ? Math.max(h - 7, ceiling) : h, z);
+      roofVisible.push(roof);
+      hasRoof ||= roof;
+      if (i === tilesPerSide || j === tilesPerSide) continue;
+      const b = at + stride;
+      indices.push(at, b, at + 1, b, b + 1, at + 1);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("heat", new THREE.Float32BufferAttribute(heat, 1));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  const patch = new THREE.Mesh(geometry, material);
+  patch.receiveShadow = true;
+  if (!hasRoof) return { patch, roof: null };
+  for (let k = 0; k < indices.length; k += 3) {
+    const a = indices[k], b = indices[k + 1], c = indices[k + 2];
+    if (roofVisible[a] || roofVisible[b] || roofVisible[c]) roofIndices.push(a, b, c);
+  }
+  const roofGeometry = new THREE.BufferGeometry();
+  roofGeometry.setAttribute("position", new THREE.Float32BufferAttribute(roofPosition, 3));
+  roofGeometry.setIndex(roofIndices);
+  roofGeometry.computeVertexNormals();
+  roofGeometry.computeBoundingSphere();
+  const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+  roof.castShadow = true;
+  roof.receiveShadow = true;
+  return { patch, roof };
 }
 
 function barkTexture() {
@@ -320,50 +289,48 @@ function understory(scene, grass, inForest, wind, assets) {
   batch(scene, stone, flowers);
 }
 
-function looseStone(scene, region, world, oldField, pathY, random, stoneTexture, trailGap, isWater, slab) {
-  const rocks = [];
-  const boulders = [];
-  const gravel = [];
-  const stoneColors = stoneTexture ? [0xd1d0c4, 0xbfcbd0, 0xd6c4a2, 0xbbc5bc] : [0x888b83, 0x777f80, 0x948876, 0x727872];
-  const minX = region ? region.x : oldField.minX;
-  const minZ = region ? region.y : oldField.minY;
-  const width = region ? region.width : oldField.maxX - oldField.minX;
-  const height = region ? region.height : oldField.maxY - oldField.minY;
-  function fits(x, z) {
-    if (!region) return true;
-    const previous = x >= oldField.minX && x <= oldField.maxX && z >= oldField.minY && z <= oldField.maxY;
-    return !previous && x >= world.minX && x <= world.maxX && z >= world.minY && z <= world.maxY;
-  }
-  const stones = region ? 37 : 1510;
-  for (let i = 0; i < stones; i++) {
-    const x = minX + random() * width, z = minZ + random() * height;
-    if (!fits(x, z) || trailGap(x, z) < 45 || isWater(x, z)) continue;
-    const size = (i % 16 === 0 ? 11 : 2.6) + random() * 6.7;
-    const color = stoneColors[i % stoneColors.length];
-    (size > 10 ? boulders : rocks).push([x, size * 0.13, z, size * 1.38, size * 0.53, size,
-      color, random() * tau, (random() - 0.5) * 0.6]);
-  }
-  const pebbles = region ? 35 : 630;
-  for (let i = 0; i < pebbles; i++) {
-    const x = minX + random() * width;
-    const z = pathY(x) + (random() - 0.5) * 117;
-    if (z < minZ || z > minZ + height || !fits(x, z) || isWater(x, z)) continue;
-    const size = 0.65 + random() * 2.8;
-    gravel.push([x, size * 0.19, z, size * 1.16, size * 0.53, size * 0.87,
-      i % 3 === 0 ? 0x8f8172 : 0xa79c84, random() * tau]);
-  }
-  batch(scene, stone, rocks).material.map = stoneTexture;
-  batch(scene, stone, boulders).material.map = stoneTexture;
-  batch(scene, slab, gravel);
-  if (region) return;
-  const shelves = [];
-  for (const [x, z] of [[430, 356], [550, 778], [798, 395], [878, 726], [1064, 752], [1279, 737], [1550, 304], [1600, 2310], [2960, 1720], [3970, 2700], [4510, 2230], [4950, 2440], [5170, 1220], [5650, 2040], [5620, 2940], [5810, 2043], [5880, 3530]]) {
-    for (let layer = 0; layer < 3; layer++) {
-      shelves.push([x + layer * 7.7, -4 - layer * 1.4, z - layer * 5, 23 + layer * 9,
-        15.3 + random() * 4.5, 15 + random() * 10, layer === 0 ? 0xc1c3b6 : 0xa5aca7, 0.31 + layer * 0.23, -0.23]);
+function scatterGround(parent, col, row, land, random, assets) {
+  const rocks = [], strata = [], plants = [], crystals = [];
+  const { tileSize } = land;
+  for (let i = 0; i < 49; i++) {
+    const x = (col + random()) * tileSize, z = (row + random()) * tileSize;
+    const h = land.heightAt(x, z), kind = land.regionAt(x, z);
+    const cover = land.habitats[kind].cover;
+    const direction = random() * tau;
+    const size = 3 + random() ** 2 * 16;
+    if (h < land.waterLevel) {
+      if (h > land.waterLevel - 260 && i % 3 === 0) {
+        rocks.push([x, 1, z, size * 1.75, size * .7, size, 0x536c64, direction]);
+        plants.push([x + size, 0, z, 8, 17 + random() * 23, 7, 0x507345, direction]);
+      }
+      continue;
+    }
+    if (land.roadGap(x, z) < 57) continue;
+    const rock = cover === "lava" || cover === "rock" || cover === "cave";
+    const tint = cover === "lava" ? 0x57505a : cover === "dunes" ? 0xb17b53 :
+      cover === "snow" ? 0x9dabb0 : cover === "cave" ? 0x6a666c : 0x818279;
+    if (i % 2 === 0 || rock) rocks.push([x, size * .11, z, size * 1.48, size * .58, size, tint, direction]);
+    if ((rock && i % 9 === 0) || (cover === "dunes" && i % 12 === 0)) {
+      const layers = 3 + Math.floor(random() * 3);
+      const foot = cover === "dunes" ? 32 : 21;
+      for (let tier = 0; tier < layers; tier++) {
+        const scale = foot + random() * 15 - tier * 4;
+        strata.push([x + tier * 4, 3 + tier * (cover === "lava" ? 15 : 10), z - tier * 3,
+          scale * 1.44, scale * .57, scale, cover === "dunes" && tier % 2 ? 0xc79a68 : tint, direction, .13]);
+      }
+    }
+    if ((kind === "gorge" || kind === "cave" || kind === "crystal") && i % 8 === 0) {
+      for (let point = 0; point < 3; point++) {
+        const r = 9 + random() * 10;
+        crystals.push([x + random() * 30, r, z + random() * 24, r * .40, r * (1.25 + random()), r * .41,
+          kind === "cave" ? 0x8599c5 : kind === "crystal" ? 0xcfe9f0 : 0x579abf, direction + point, .39 - point * .34]);
+      }
     }
   }
-  batch(scene, slab, shelves).material.map = stoneTexture;
+  batch(parent, stone, rocks, THREE.FrontSide, assets.stone);
+  batch(parent, assets.slab, strata, THREE.FrontSide, assets.stone);
+  batch(parent, assets.grass, plants, THREE.DoubleSide, assets.aquatic);
+  batch(parent, assets.crystal, crystals, THREE.FrontSide, assets.mineral);
 }
 
 function atmosphere(scene) {
@@ -419,136 +386,65 @@ function atmosphere(scene) {
   return sky;
 }
 
-function floatingSeeds(scene, world, random, terrainAt) {
-  const sprite = document.createElement("canvas");
-  sprite.width = sprite.height = 32;
-  const brush = sprite.getContext("2d");
-  const glow = brush.createRadialGradient(16, 16, 0, 16, 16, 15);
-  glow.addColorStop(0, "#fff9dfff");
-  glow.addColorStop(0.24, "#ffe5b3ad");
-  glow.addColorStop(1, "#ffc88d00");
-  brush.fillStyle = glow;
-  brush.fillRect(0, 0, 32, 32);
-  const coordinates = new Float32Array(260 * 3);
-  const seeds = Array.from({ length: 260 }, () => [random() * world.width, 10 + random() * 115,
-    world.minY + random() * world.height, random() * tau, 2.5 + random() * 7]);
-  const geometry = new THREE.BufferGeometry();
-  const positions = new THREE.BufferAttribute(coordinates, 3).setUsage(THREE.DynamicDrawUsage);
-  geometry.setAttribute("position", positions);
-  const material = new THREE.PointsMaterial({ color: 0xffd095, size: 5.9, transparent: true,
-    map: new THREE.CanvasTexture(sprite), opacity: 0.53, depthWrite: false });
-  const dust = new THREE.Points(geometry, material);
-  dust.frustumCulled = false;
-  scene.add(dust);
-  return (time) => {
-    seeds.forEach(([x, y, z, phase, speed], i) => {
-      coordinates[i * 3] = world.minX + (x + time * speed) % world.width;
-      coordinates[i * 3 + 2] = z + Math.cos(time * 0.41 + phase) * 12;
-      coordinates[i * 3 + 1] = terrainAt(coordinates[i*3],coordinates[i*3+2]) + y + Math.sin(time * 0.79 + phase) * 8.3;
-    });
-    positions.needsUpdate = true;
-  };
-}
-
-function seaSurfaceGeometry(coastline) {
-  const rows = [0, 47, 118, 270, 520, 940, 1780, 3400, 6950];
-  const vertices = [], normals = [], offshore = [], indices = [];
-  const stride = coastline.length;
-  rows.forEach((distance, row) => {
-    coastline.forEach(([x, shore], col) => {
-      vertices.push(x, 0, shore + distance);
-      normals.push(0, 1, 0);
-      offshore.push(distance);
-      if (!row || !col) return;
-      const corner = row * stride + col;
-      const here = corner - stride;
-      indices.push(here - 1, corner - 1, here, here, corner - 1, corner);
-    });
-  });
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute("offshore", new THREE.Float32BufferAttribute(offshore, 1));
-  geometry.setIndex(indices);
-  return geometry;
-}
-
-function addWater(scene, geometry, level, time, underwater, ocean) {
-  const water = new THREE.MeshLambertMaterial({ color: ocean ? 0x4395ae : 0x679eac,
-    side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true });
-  water.customProgramCacheKey = () => ocean ? "sea-surface" : "lake-surface";
-  water.onBeforeCompile = (shader) => {
+function addWater(scene, land, time, underwater) {
+  const material = new THREE.MeshLambertMaterial({ color: 0x4395ae, side: THREE.DoubleSide,
+    transparent: true, depthWrite: false, forceSinglePass: true });
+  material.onBeforeCompile = (shader) => {
     shader.uniforms.waterTime = time;
     shader.uniforms.underwater = underwater;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", `
-      #include <common>
-      varying vec2 shore;
-      ${ocean ? "attribute float offshore; varying float coastDistance;" : ""}
-    `).replace("#include <begin_vertex>", `
-      #include <begin_vertex>
-      shore = position.xz;
-      ${ocean ? "coastDistance = offshore;" : ""}
-    `);
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 shore;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nshore = (modelMatrix * vec4(position, 1.0)).xz;");
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
       #include <common>
       varying vec2 shore;
       uniform float waterTime;
       uniform float underwater;
-      ${ocean ? "varying float coastDistance;" : ""}
     `).replace("#include <color_fragment>", `
       #include <color_fragment>
-      float swell = sin(shore.x * .011 + shore.y * .018 - waterTime * .74);
-      float crosswave = sin(shore.y * .079 - shore.x * .026 + waterTime * 1.2 + swell * .86);
-      float ripple = pow(.5 + .5 * crosswave, 7.0) * (.64 + .36 * swell);
-      diffuseColor.rgb *= .84 + ripple * .42 + swell * .09;
-      diffuseColor.a = mix(.78, .59, underwater);
-      ${ocean ? `
-        float shoal = 1.0 - smoothstep(26.0, 695.0, coastDistance);
-        float breaker = .5 + .5 * sin(coastDistance * .137 + waterTime * 1.65 + 1.8 * swell);
-        float foam = pow(breaker, 12.0) * (1.0 - smoothstep(7.0, 105.0, coastDistance));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.145, .44, .41), shoal * .68);
-        diffuseColor.rgb += vec3(.52, .61, .60) * foam * (.63 + .37 * crosswave);
-        diffuseColor.a -= shoal * .27 * (1.0 - underwater);
-      ` : ""}
-      diffuseColor.rgb += vec3(.025, .083, .13) * underwater;
+      float swell = sin(shore.x * .010 + shore.y * .016 - waterTime * .78);
+      float crosswave = sin(shore.y * .075 - shore.x * .026 + waterTime * 1.2 + swell * .86);
+      float ripple = pow(.5 + .5 * crosswave, 8.0) * (.60 + .40 * swell);
+      diffuseColor.rgb *= .81 + ripple * .45 + swell * .10;
+      diffuseColor.rgb += ripple * vec3(.09, .11, .11) + vec3(.025,.083,.13) * underwater;
+      diffuseColor.a = mix(.63, .53, underwater);
     `);
   };
-  const mesh = new THREE.Mesh(geometry, water);
-  mesh.position.y = level;
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(land.bounds.width + 10400, land.bounds.height + 10400).rotateX(-Math.PI / 2), material);
+  mesh.position.y = land.waterLevel;
   scene.add(mesh);
 }
 
-function buildReefs(parent, world, sea, random, assets) {
-  const boulders = [], fronds = [];
-  for (let i = 0; i < 290; i++) {
-    const x = world.minX + random() * world.width;
-    const z = sea.shore(x) + 92 + random() * 1320;
-    if (z >= world.maxY + 340) continue;
-    const radius = 8 + random() ** 2 * 59;
-    const yaw = random() * tau;
-    boulders.push([x, -radius * .17, z, radius, radius * .52, radius * .66, i % 2 ? 0x556465 : 0x7b7867, yaw]);
-    for (let j = 0; j < 7; j++) {
-      const angle = yaw + tau * j / 7;
-      const reach = radius + 8 + random() * 36;
-      const sx = x + Math.cos(angle) * reach, sz = z + Math.sin(angle) * reach;
-      if (sz < sea.shore(sx) + 54) continue;
-      fronds.push([sx, 0, sz, 7, 14 + random() * 31, 8, j % 3 ? 0x405e49 : 0x6e7855, angle]);
-    }
-  }
-  batch(parent, assets.slab, boulders);
-  batch(parent, assets.grass, fronds, THREE.DoubleSide);
+function settlementLandmarks(scene, land) {
+  const box = new THREE.BoxGeometry(1, 1, 1);
+  const peak = new THREE.CylinderGeometry(0, .72, 1, 4, 1);
+  const column = new THREE.CylinderGeometry(.42, .5, 1, 10);
+  return land.settlements.map(({ x, z, walls, roofs, towers }) => {
+    const group = new THREE.Group();
+    group.userData.heightAt = land.heightAt;
+    batch(group, box, walls);
+    batch(group, peak, roofs);
+    batch(group, column, towers);
+    scene.add(group);
+    return { group, x, z };
+  });
 }
 
-export function buildWilds(scene, canvas, world, surroundings, grass, trees, inForest, pathY, stoneTexture, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, expandedTile, tileSize, oldField, camp, sea, nightfall = () => 0) {
-  const random = randomSequence(7393);
+export function buildWilds(scene, land, tileTrees, inForest, nightfall) {
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
-  scene.fog = new THREE.FogExp2(0xb4c9d0, 0.00053);
+  scene.fog = new THREE.FogExp2(0xb4c9d0, .00053);
   const sky = atmosphere(scene);
   const skyFill = new THREE.HemisphereLight(0xd4e6fb, 0xaf9375, 1.76);
   const moonlight = new THREE.Color(0x92b6ed), sunlight = new THREE.Color(0xffe3b5);
   const nightFog = new THREE.Color(0x415471), dayFog = new THREE.Color(0xb4c9d0);
   const shallows = new THREE.Color(0x2d7388), abyss = new THREE.Color(0x123b57);
+  const caveFog = new THREE.Color(0x394655);
+  const climateFog = {
+    lava: new THREE.Color(0xb6a7a3), dunes: new THREE.Color(0xd1b79a),
+    marsh: new THREE.Color(0xa7b6ac), snow: new THREE.Color(0xc6d8e5),
+  };
+  const regionalFog = dayFog.clone();
+  let dryDensity = .00053;
   const waterTime = { value: 0 }, underwater = { value: 0 };
   scene.add(skyFill);
   const sun = new THREE.DirectionalLight(0xffe3b5, 2.65);
@@ -556,124 +452,170 @@ export function buildWilds(scene, canvas, world, surroundings, grass, trees, inF
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -350, near: 60, far: 1350 });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias = -0.00021;
+  sun.shadow.bias = -.00021;
   sun.shadow.normalBias = 1.15;
   sun.shadow.radius = 2;
   scene.add(sun, sun.target);
-
-  const field = createHeightfield(world, surroundings, lake, lakeRadius, nearestTrail, camp, sea);
-  terrainMaterial(scene, canvas, surroundings, trees, field, waterTime, sea.level);
-  const groundProps = new THREE.Group();
-  groundProps.userData.tiles = new Map();
-  groundProps.userData.heightAt = field.at;
-  scene.add(groundProps);
+  const caveLight = new THREE.PointLight(0xc4cfe1, 8.8, 1160, .35);
+  scene.add(caveLight);
+  const terrain = makeGroundMaterial(waterTime, land.waterLevel);
+  const roofMaterial = new THREE.MeshLambertMaterial({ color: 0x625c5c, side: THREE.DoubleSide });
+  const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => [key, new THREE.Color(habitat.ground)]));
+  const landmarks = settlementLandmarks(scene, land);
+  addWater(scene, land, waterTime, underwater);
   const assets = {
     woodland: woodlandAssets(barkTexture()),
-    grass: blades(30, 6, 1.35), scrub: blades(96, 8, 2.4), slab: new THREE.IcosahedronGeometry(1, 1),
+    grass: blades(30, 6, 1.35), scrub: blades(96, 8, 2.4),
+    slab: new THREE.IcosahedronGeometry(1, 1), crystal: new THREE.OctahedronGeometry(1),
+    stone: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    mineral: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x243748, emissiveIntensity: .36 }),
+    aquatic: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
   };
-  growWoodland(groundProps, trees, random, assets.woodland, batch);
-  understory(groundProps, grass, inForest, wind, assets);
-  looseStone(groundProps, null, world, oldField, pathY, random, stoneTexture, trailGap, isWater, assets.slab);
-  buildReefs(groundProps, world, sea, randomSequence(10261), assets);
-  const expanded = new Map();
+  const { tileSize } = land;
+  const loaded = new Map();
+  let previousCol, previousRow, terrainQueue = [];
 
-  function detailFor(tile, distance) {
-    const distant=distance>1260**2;
-    if(tile.userData.distant===distant) return;
-    tile.userData.distant=distant;
-    for(const mesh of tile.children) {
-      const geometry=mesh.userData.treeGeometry;
-      if(!geometry) continue;
-      mesh.geometry=distant?geometry.userData.distant:geometry;
-      mesh.castShadow=!distant&&!!mesh.material.userData.castShadow;
+  function unload(entry) {
+    for (const item of [entry.patch, entry.roof]) {
+      if (!item) continue;
+      scene.remove(item);
+      item.geometry.dispose();
+    }
+    for (const group of [entry.woods, entry.details]) {
+      if (!group) continue;
+      group.traverse(mesh => {
+        if (!mesh.isInstancedMesh) return;
+        if (!mesh.userData.sharedMaterial) mesh.material.dispose();
+        mesh.dispose();
+      });
+      scene.remove(group);
     }
   }
 
-  function updateExpanded(player) {
-    const column = Math.floor(player.x / tileSize);
-    const row = Math.floor(player.y / tileSize);
-    let next = null;
-    const visibleDistance = 2080;
-    const visibleSquared = visibleDistance ** 2;
-    const reach = Math.ceil(visibleDistance / tileSize);
-    for (const [key, entry] of expanded) {
-      const distance = (entry.x - player.x) ** 2 + (entry.z - player.y) ** 2;
-      entry.node.visible = distance <= visibleSquared;
-      if (distance > 3020 ** 2) {
-        entry.node.traverse(mesh => {
-          if (!mesh.isInstancedMesh) return;
-          if (!mesh.userData.sharedMaterial) mesh.material.dispose();
-          mesh.dispose();
-        });
-        scene.remove(entry.node);
-        expanded.delete(key);
-      }
-    }
-    for (let x = column - reach; x <= column + reach; x++) {
-      for (let z = row - reach; z <= row + reach; z++) {
-        const centerX = (x + 0.5) * tileSize;
-        const centerZ = (z + 0.5) * tileSize;
-        const distance = (centerX - player.x) ** 2 + (centerZ - player.y) ** 2;
-        if (distance > visibleSquared || (next && distance >= next.distance)) continue;
-        const key = x + "," + z;
-        if (expanded.has(key)) continue;
-        const tile = expandedTile(x, z);
-        if (tile) next = { key, x, z, centerX, centerZ, distance, tile };
-      }
-    }
-    if (!next) return;
-    const node = new THREE.Group();
-    const tileRandom = randomSequence(7823 ^ (next.x * 48299) ^ (next.z * 34483));
-    node.userData.heightAt = field.at;
-    understory(node, next.tile.grass, inForest, wind, assets);
-    looseStone(node, next.tile, world, oldField, pathY, tileRandom, stoneTexture, trailGap, isWater, assets.slab);
-    expanded.set(next.key, { node, x: next.centerX, z: next.centerZ });
-    scene.add(node);
+  function loadTerrain(col, row) {
+    const key = col + "," + row;
+    if (loaded.has(key)) return;
+    const { patch, roof } = groundPatch(land, col, row, terrain, roofMaterial, palette);
+    scene.add(patch);
+    if (roof) scene.add(roof);
+    loaded.set(key, { col, row, x: (col + .5) * tileSize, z: (row + .5) * tileSize, patch, roof });
   }
-  const lakeEdge = new THREE.Shape(lakeOutline.map(([x, y]) => new THREE.Vector2(x, -y)));
-  addWater(scene, new THREE.ShapeGeometry(lakeEdge).rotateX(-Math.PI / 2), sea.level, waterTime, underwater, false);
-  addWater(scene, seaSurfaceGeometry(sea.outline), sea.level, waterTime, underwater, true);
-  const moveSeeds = floatingSeeds(scene, world, random, field.at);
+
+  function growDetails(entry) {
+    const { col, row } = entry;
+    const random = randomSequence(92187 ^ Math.imul(col, 69371) ^ Math.imul(row, 49123));
+    const group = new THREE.Group();
+    group.userData.heightAt = land.heightAt;
+    const grass = [];
+    const center = land.regionAt(entry.x, entry.z);
+    const density = land.habitats[center].herbs;
+    const attempts = density < .12 ? 130 : 490;
+    for (let j = 0; j < attempts; j++) {
+      const x = (col + random()) * tileSize, y = (row + random()) * tileSize;
+      if (land.heightAt(x, y) <= land.waterLevel || land.roadGap(x, y) < 48) continue;
+      const kind = land.regionAt(x, y);
+      if (random() > land.habitats[kind].herbs) continue;
+      grass.push({ x, y, height: 5 + random() * (land.habitats[kind].cover === "marsh" ? 26 : 15),
+        tone: random(), phase: random() * tau });
+    }
+    understory(group, grass, inForest, wind, assets);
+    scatterGround(group, col, row, land, random, assets);
+    entry.details = group;
+    scene.add(group);
+  }
+
+  function viewTiles(player) {
+    const col = Math.floor(player.x / tileSize), row = Math.floor(player.y / tileSize);
+    if (previousCol !== col || previousRow !== row) {
+      const abrupt = previousCol === undefined || Math.abs(col - previousCol) + Math.abs(row - previousRow) > 2;
+      previousCol = col;
+      previousRow = row;
+      for (const [key, entry] of loaded) {
+        if (Math.hypot(entry.x - player.x, entry.z - player.y) < 5070) continue;
+        unload(entry);
+        loaded.delete(key);
+      }
+      terrainQueue = [];
+      for (let dy = -5; dy <= 5; dy++) {
+        for (let dx = -5; dx <= 5; dx++) {
+          const distance = Math.hypot((col + dx + .5) * tileSize - player.x, (row + dy + .5) * tileSize - player.y);
+          if (distance <= 4750 && !loaded.has((col + dx) + "," + (row + dy))) terrainQueue.push({ col: col + dx, row: row + dy, distance });
+        }
+      }
+      terrainQueue.sort((a, b) => a.distance - b.distance);
+      if (abrupt) for (const entry of terrainQueue.splice(0)) loadTerrain(entry.col, entry.row);
+    }
+    for (const entry of terrainQueue.splice(0, 3)) loadTerrain(entry.col, entry.row);
+    let addTrees = null, addDetails = null;
+    for (const entry of loaded.values()) {
+      const gap = Math.hypot(entry.x - player.x, entry.z - player.y);
+      const visible = gap <= 4770;
+      entry.patch.visible = visible;
+      if (entry.roof) entry.roof.visible = visible;
+      if (entry.woods) {
+        entry.woods.visible = gap <= 2860;
+        const far = gap > 1240;
+        if (entry.far !== far) {
+          entry.far = far;
+          for (const mesh of entry.woods.children) {
+            const tree = mesh.userData.treeGeometry;
+            if (tree) {
+              mesh.geometry = far ? tree.userData.distant : tree;
+              mesh.castShadow = !far;
+            }
+          }
+        }
+      } else if (gap <= 2690 && (!addTrees || addTrees.gap > gap)) addTrees = { entry, gap };
+      if (entry.details) entry.details.visible = gap <= 1830;
+      else if (gap <= 1740 && (!addDetails || addDetails.gap > gap)) addDetails = { entry, gap };
+    }
+    if (addTrees) {
+      const { entry } = addTrees;
+      const group = new THREE.Group();
+      group.userData.heightAt = land.heightAt;
+      growWoodland(group, tileTrees(entry.col, entry.row), randomSequence(94761 ^ Math.imul(entry.col, 73856093) ^
+        Math.imul(entry.row, 19349663)), assets.woodland, batch);
+      entry.woods = group;
+      scene.add(group);
+    }
+    if (addDetails) growDetails(addDetails.entry);
+  }
 
   return {
-    heightAt: field.at,
+    heightAt: land.heightAt,
     update(camera, player, beast, time) {
       sky.position.copy(camera.position);
       const night = nightfall(time);
-      const below = camera.position.y < sea.level && isWater(camera.position.x, camera.position.z);
-      const depth = below ? THREE.MathUtils.smoothstep(sea.level - camera.position.y, 0, 350) : 0;
+      const below = camera.position.y < land.waterLevel && land.waterDepth(camera.position.x, camera.position.z) > 0;
+      const underRock = land.ceilingAt(player.x, player.y) !== null;
+      const cover = land.habitats[land.regionAt(player.x, player.y)].cover;
+      const depth = below ? THREE.MathUtils.smoothstep(land.waterLevel - camera.position.y, 0, 430) : 0;
       underwater.value = Number(below);
       sky.material.uniforms.night.value = night;
-      sky.visible = !below;
-      skyFill.intensity = (1.76 - night * .79) * (below ? .82 - .16 * depth : 1);
-      sun.intensity = (2.65 - night * 1.85) * (below ? .68 - .39 * depth : 1);
+      sky.visible = !below && !underRock;
+      skyFill.intensity = underRock ? 1.23 : (1.76 - night * .79) * (below ? .82 - .16 * depth : 1);
+      sun.intensity = underRock ? .45 : (2.65 - night * 1.85) * (below ? .68 - .39 * depth : 1);
       sun.color.copy(sunlight).lerp(moonlight, night);
       if (below) scene.fog.color.copy(shallows).lerp(abyss, depth).multiplyScalar(1 - .42 * night);
-      else scene.fog.color.copy(dayFog).lerp(nightFog, night);
-      scene.fog.density = below ? .00165 + depth * .0011 : .00053;
-      scene.background.copy(scene.fog.color);
-      waterTime.value = time;
-      updateExpanded(player);
-      for (const tile of groundProps.userData.tiles.values()) {
-        const dx = player.x - tile.userData.centerX;
-        const dz = player.y - tile.userData.centerZ;
-        const distance=dx*dx+dz*dz;
-        // Keep trees through the fog horizon. Understory only needs near detail.
-        const visible = distance < 4160 ** 2;
-        tile.visible = visible;
-        if (!visible) continue;
-        detailFor(tile, distance);
-        for (const mesh of tile.children) {
-          if (!mesh.material.userData.woodland) mesh.visible = distance < 1950 ** 2;
-        }
+      else if (underRock) scene.fog.color.copy(caveFog);
+      else {
+        regionalFog.lerp(climateFog[cover] ?? dayFog, .095);
+        scene.fog.color.copy(regionalFog).lerp(nightFog, night);
       }
+      const density = cover === "marsh" || cover === "lava" ? .00067 : cover === "dunes" ? .00048 : .00053;
+      dryDensity += (density - dryDensity) * .095;
+      scene.fog.density = below ? .00165 + depth * .0011 : underRock ? .0011 : dryDensity;
+      scene.background.copy(scene.fog.color);
+      caveLight.visible = underRock;
+      if (underRock) caveLight.position.set(player.x, player.elevation + 106, player.y);
+      waterTime.value = time;
+      viewTiles(player);
+      for (const landmark of landmarks) landmark.group.visible = Math.hypot(player.x - landmark.x, player.y - landmark.z) < 2420;
       wind.time.value = time;
       wind.hunter.value.set(player.x, player.y);
       wind.beast.value.set(beast?.x ?? 1e6, beast?.y ?? 1e6);
-      moveSeeds(time);
-      const x = Math.round(player.x / 9) * 9;
-      const z = Math.round(player.y / 9) * 9;
-      sun.target.position.set(x, field.at(x,z), z);
+      const x = Math.round(player.x / 9) * 9, z = Math.round(player.y / 9) * 9;
+      sun.target.position.set(x, land.heightAt(x, z), z);
       sun.position.copy(sun.target.position).addScaledVector(sunDirection, 720);
     },
   };

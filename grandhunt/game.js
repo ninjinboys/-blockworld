@@ -10,37 +10,17 @@ const specialButton = byId("screen-special");
 const swimControls = byId("swim-controls");
 const oxygenMeter = byId("oxygen");
 const mapCanvas = byId("map");
-const map = mapCanvas.getContext("2d");
-const oldField = { minX: -1350, minY: -1050, maxX: 6200, maxY: 4100 };
-const world = { minX: -5300, minY: -4100, maxX: 12700, maxY: 6700 };
-const expansionTileSize = 760;
-world.width = world.maxX - world.minX;
-world.height = world.maxY - world.minY;
-const surroundings = {
-  minX: world.minX - 2500, minY: world.minY - 2500,
-  width: world.width + 5000, height: world.height + 5000,
-};
-const huntingGround = { width: 1850, height: 1110 };
-const habitats = {
-  ...faunaBiomes,
-  steppe: { name: "西の大草原", ground: "#a39666", map: "#aa8f58" },
-  pines: { name: "北西の松林", ground: "#496758", map: "#4c7462" },
-  plateau: { name: "北の雲見高原", ground: "#858a70", map: "#879375" },
-  upland: { name: "南の風切り原", ground: "#aa8651", map: "#b59a60" },
-  slate: { name: "東の灰石原", ground: "#7d827b", map: "#87938c" },
-  plain: { name: "風渡りの平原", ground: "#94915b", map: "#8f8154" },
-  forest: { name: "深緑の森", ground: "#4e6245", map: "#426550" },
-  south: { name: "南の黄金原", ground: "#ad9157", map: "#a48b53" },
-  marsh: { name: "霧谷の湿地", ground: "#687353", map: "#688976" },
-  west: { name: "西の風よけ林", ground: "#5d7254", map: "#52734d" },
-  north: { name: "北の風見丘", ground: "#999367", map: "#8e905e" },
-  ridge: { name: "東の岩稜", ground: "#878678", map: "#818477" },
-  ocean: { name: "蒼海", ground: "#64736a", map: "#2c617c" },
-};
+const world = continent.bounds;
+const habitats = continent.habitats;
+const { waterDepth, regionAt: habitatAt, heightAt } = continent;
+const isWater = (x, y) => waterDepth(x, y) > .1;
+const sea = { level: continent.waterLevel };
+const startCamp = continent.camps[0];
+let camp = startCamp;
+const chart = createContinentMap(continent, mapCanvas, byId("world-map"));
 const tau = Math.PI * 2;
 const view = { width: 0, height: 0, ratio: 1 };
 const camera = { yaw: 0, pitch: 0.47 };
-const camp = { x: 322, y: 584, board: { x: 412, y: 558 }, reach: 142 };
 // The ★7 solo Deviljho hunt in Monster Hunter World sets the health benchmark.
 const ironjawStats = { maxHealth: 8_888, damage: { bite: [62, 74], tail: [56, 68], rush: [70, 84] } };
 const magraganPower = .9;
@@ -48,7 +28,6 @@ const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.r
 const quests = {
   branch: {
     name: "森角獣 セルバン", danger: 1, maxHealth: 170,
-    spawn: [742, 607, 2.25],
     sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
     reward: "枝角 ×1・厚い毛皮 ×2",
   },
@@ -133,123 +112,27 @@ const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const direction = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const angleDelta = (target, origin) => Math.atan2(Math.sin(target - origin), Math.cos(target - origin));
-const edge = (y) => 1008 + Math.sin(y * 0.008) * 82 + Math.cos(y * 0.017) * 20;
-const lake = { x: 3390, y: 2210, width: 765, height: 371 };
-const lakeRadius = (angle) => 1 + 0.12 * Math.sin(angle * 3 + 0.7) + 0.074 * Math.cos(angle * 5);
 const maxOxygen = 55;
 const floatOffset = 42;
-const sea = {
-  level: .92,
-  shore(x) {
-    const westBluff = 2650 * (1 - smoothProgress((x + 1980) / 2700));
-    const eastHeadland = 970 * smoothProgress((x - 4000) / 4570);
-    return 4710 + westBluff + eastHeadland + 166 * Math.sin((x - 720) / 845) + 64 * Math.sin(x / 313);
-  },
-};
-const coastSteps = Math.ceil(surroundings.width / 38);
-sea.outline = Array.from({ length: coastSteps + 1 }, (_, i) => {
-  const x = surroundings.minX + i * surroundings.width / coastSteps;
-  return [x, sea.shore(x)];
-});
-function shoreOutline(water, radius) {
-  return Array.from({ length: 72 }, (_, index) => {
-    const angle = index / 72 * tau;
-    const curve = radius(angle);
-    return [water.x + Math.cos(angle) * water.width * curve, water.y + Math.sin(angle) * water.height * curve];
-  });
-}
-const lakeOutline = shoreOutline(lake, lakeRadius);
-function inWater(x, y, water, radius) {
-  const dx = (x - water.x) / water.width;
-  const dy = (y - water.y) / water.height;
-  return Math.hypot(dx, dy) < radius(Math.atan2(dy, dx));
-}
-function isWater(x, y) {
-  return y > sea.shore(x) || inWater(x, y, lake, lakeRadius);
-}
-function waterDepth(x, y) {
-  return isWater(x, y) ? Math.max(0, sea.level - scene.heightAt(x, y)) : 0;
-}
-function habitatAt(x, y) {
-  const offshore = y - sea.shore(x);
-  if (offshore > 0) return "ocean";
-  if (offshore > -460) return "coast";
-  const biome = faunaBiomeAt(x, y);
-  if (biome) return biome;
-  if (x < -1950 + Math.sin(y * 0.0021) * 280) return y < -460 + Math.sin(x * 0.002) * 610 ? "pines" : "steppe";
-  if (y < -1510 + Math.sin(x * 0.0018) * 260) return "plateau";
-  if (y > 4480 + Math.cos(x * 0.002) * 310) return "upland";
-  if (x > 6700 + Math.cos(y * 0.003) * 335) return "slate";
-  if (x < -625 && y < 415 + Math.sin(x * 0.01) * 135) return "west";
-  if (y < -155 + Math.sin(x * 0.0013) * 123 && x < 2150) return "north";
-  if (x > 4400 + Math.sin(y * 0.0027) * 183) return "ridge";
-  if (Math.hypot((x - lake.x) / 1220, (y - lake.y) / 870) < 1) return "marsh";
-  if (y > 1310 + Math.sin(x * 0.002) * 170 && x < 2450 + Math.sin(y * 0.004) * 190) return "south";
-  return x > edge(y) ? "forest" : "plain";
-}
+
 function inForest(x, y) {
-  const kind = habitatAt(x, y);
-  return kind === "forest" || kind === "west" || kind === "pines";
+  const { cover } = habitats[habitatAt(x, y)];
+  return cover === "woods" || cover === "pines";
 }
-const pathY = (x) => 568 + Math.sin(x * 0.0055 + 0.7) * 100 + Math.sin(x * 0.012) * 27 +
-  1300 * smoothProgress((x - 1840) / 3900);
-quests.ember.spawn = [-3270, pathY(-3270), Math.PI];
-quests.ember.retreat = { x: -2600, y: pathY(-2600) };
-quests.scarlet.spawn = [8128, pathY(8128), Math.PI];
-quests.ironjaw.spawn = [5060, pathY(5060) + 35, Math.PI];
-quests.magragan.spawn = [9430, pathY(9430) + 61, Math.PI];
-quests.zegrado.spawn = [2360, sea.shore(2360) + 610, -Math.PI / 2];
+
 for (const [kind, species] of Object.entries(faunaRoster)) {
   quests[kind] = { ...species, fauna: true, maxHealth: species.hp };
 }
+for (const [kind, quest] of Object.entries(quests)) quest.spawn = continent.hunts[kind];
+quests.branch.retreat = { x: 2580, y: 410 };
+quests.ember.retreat = { x: -7040, y: -180 };
 const faunaByHabitat = Object.fromEntries(Object.keys(habitats).map(habitat => [habitat,
   Object.keys(faunaRoster).filter(kind => faunaRoster[kind].habitats.includes(habitat))]));
+
 function smoothProgress(t) {
   t = clamp(t, 0, 1);
   return t * t * (3 - 2 * t);
 }
-const lowerTrail = (x) => pathY(x) + Math.sin(clamp((x - 820) / 5000, 0, 1) * Math.PI) * 2030;
-function shoreTrail(x) {
-  const fraction = clamp((x - 2100) / 2600, 0, 1);
-  return lowerTrail(2100) * (1 - fraction) + pathY(4700) * fraction - Math.sin(Math.PI * fraction) * 100;
-}
-function northTrail(x) {
-  const fraction = (x + 1040) / 2070;
-  return pathY(x) - Math.sin(Math.PI * fraction) ** 1.2 * 1120;
-}
-function trailLoop(start, end, offset) {
-  return { start, end, height: (x) => pathY(x) + Math.sin(Math.PI * clamp((x - start) / (end - start), 0, 1)) * offset };
-}
-const trails = [
-  { start: world.minX, end: world.maxX, height: pathY },
-  { start: -1040, end: 1030, height: northTrail },
-  { start: 820, end: 5820, height: lowerTrail },
-  { start: 2100, end: 4700, height: shoreTrail },
-  { start: 830, end: 2350, height: (x) => {
-    const progress = smoothProgress((x - 830) / 1520);
-    return lowerTrail(830) + (sea.shore(2350) - 93 - lowerTrail(830)) * progress;
-  } },
-  trailLoop(-5200, -910, -2640),
-  trailLoop(1850, 9980, -4270),
-  trailLoop(-3100, 11000, 4630),
-  trailLoop(6690, 12620, 2430),
-];
-function nearestTrail(x, y) {
-  let nearest = y;
-  let gap = Infinity;
-  for (const trail of trails) {
-    if (x < trail.start || x > trail.end) continue;
-    const center = trail.height(x);
-    const distance = Math.abs(y - center);
-    if (distance < gap) {
-      nearest = center;
-      gap = distance;
-    }
-  }
-  return { center: nearest, gap };
-}
-
-const trailGap = (x, y) => nearestTrail(x, y).gap;
 
 function randomGenerator(seed) {
   return () => {
@@ -258,362 +141,53 @@ function randomGenerator(seed) {
   };
 }
 
-const treeBuckets = new Map();
-const treeCellSize = 180;
-function treeBucket(col, row) {
-  return col + "," + row;
+function nearestCamp(x, y, range) {
+  return continent.camps.find(post => Math.hypot(x - post.board.x, y - post.board.y) < range);
+}
+
+const treeTiles = new Map();
+function tileTrees(col, row) {
+  const key = col + "," + row;
+  if (treeTiles.has(key)) return treeTiles.get(key);
+  const trees = [];
+  const { tileSize } = continent;
+  const spacing = tileSize / 6;
+  const random = randomGenerator(72771 ^ Math.imul(col, 73856093) ^ Math.imul(row, 19349663));
+  for (let j = 0; j < 6; j++) {
+    for (let i = 0; i < 6; i++) {
+      const x = col * tileSize + (i + .5 + (random() - .5) * .28) * spacing;
+      const y = row * tileSize + (j + .5 + (random() - .5) * .28) * spacing;
+      const kind = habitatAt(x, y);
+      const habitat = habitats[kind];
+      const blend = (habitat.trees * 2 + habitats[habitatAt(x + 250, y - 175)].trees +
+        habitats[habitatAt(x - 250, y + 175)].trees) / 4;
+      const cover = blend * (.79 + .27 * Math.sin(x / 640 + Math.sin(y / 607)) * Math.cos(y / 670));
+      if (random() >= cover || isWater(x, y) || continent.roadGap(x, y) < 94 ||
+          nearestCamp(x, y, 685) || continent.ceilingAt(x, y) !== null) continue;
+      const conifer = habitat.cover === "pines" || habitat.cover === "snow" || random() < .18;
+      const stature = (random() + random()) * .5;
+      const height = (conifer ? 108 : 103) + stature * (kind === "emerald" ? 95 : 67);
+      const width = height * (conifer ? .59 + random() * .1 : .74 + random() * .12);
+      trees.push({ x, y, height, width, radius: width * (conifer ? .068 : .087) + 4,
+        canopy: width * (conifer ? .45 : .57), conifer, turn: random() * tau });
+    }
+  }
+  if (treeTiles.size >= 160) treeTiles.delete(treeTiles.keys().next().value);
+  treeTiles.set(key, trees);
+  return trees;
 }
 
 function nearbyTrees(x, y, radius = 87) {
   const nearby = [];
-  for (let col = Math.floor((x - radius) / treeCellSize); col <= Math.floor((x + radius) / treeCellSize); col++) {
-    for (let row = Math.floor((y - radius) / treeCellSize); row <= Math.floor((y + radius) / treeCellSize); row++) {
-      const bucket = treeBuckets.get(treeBucket(col, row));
-      if (!bucket) continue;
-      for (const tree of bucket) {
+  const size = continent.tileSize;
+  for (let col = Math.floor((x - radius) / size); col <= Math.floor((x + radius) / size); col++) {
+    for (let row = Math.floor((y - radius) / size); row <= Math.floor((y + radius) / size); row++) {
+      for (const tree of tileTrees(col, row)) {
         if (Math.abs(tree.x - x) <= radius && Math.abs(tree.y - y) <= radius) nearby.push(tree);
       }
     }
   }
   return nearby;
-}
-
-const treeCover = {
-  plain: 0.13, forest: 0.63, west: 0.53, north: 0.20, south: 0.09, marsh: 0.22,
-  dunes: 0.007, snow: 0.055, volcano: 0.01, coast: 0.024,
-  ridge: 0.14, steppe: 0.085, pines: 0.56, plateau: 0.16, slate: 0.07, upland: 0.11,
-};
-
-function groveCover(x, y) {
-  let cover = treeCover[habitatAt(x, y)] * 2;
-  let pines = habitatAt(x, y) === "pines" ? 2 : 0;
-  // Average around the point so a habitat boundary reads as a thinning grove.
-  for (const r of [240, 510]) {
-    for (let i = 0; i < 8; i++) {
-      const angle = (i + (r === 240 ? 0 : 0.5)) * tau / 8;
-      const kind = habitatAt(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
-      cover += treeCover[kind];
-      if (kind === "pines" || kind === "snow") pines++;
-    }
-  }
-  const variation = 0.055 * Math.sin(x / 497 + Math.sin(y / 432)) * Math.cos(y / 384);
-  return { cover: cover / 18 + variation, pineChance: 0.16 + 0.72 * pines / 18 };
-}
-
-function plantWoodland() {
-  const trees = [];
-  const candidates = [];
-  const spacing = 164;
-  for (let col = Math.floor(world.minX / spacing); col <= Math.floor(world.maxX / spacing); col++) {
-    for (let row = Math.floor(world.minY / spacing); row <= Math.floor(world.maxY / spacing); row++) {
-      const seed = 72771 ^ Math.imul(col, 73856093) ^ Math.imul(row, 19349663);
-      const random = randomGenerator(seed);
-      const x = (col + 0.5 + (random() - 0.5) * 0.66) * spacing;
-      const y = (row + 0.5 + (random() - 0.5) * 0.66) * spacing;
-      if (x < world.minX || x > world.maxX || y < world.minY || y > world.maxY) continue;
-      if (isWater(x, y) || trailGap(x, y) < 84) continue;
-      if (Math.hypot((x - camp.x) / 260, (y - camp.y) / 190) < 1 ||
-          Math.hypot((x + 3415) / 530, (y - pathY(x)) / 181) < 1) continue;
-      const { cover, pineChance } = groveCover(x, y);
-      if (random() >= cover) continue;
-      const conifer = random() < pineChance;
-      const stature = (random() + random()) * 0.5;
-      const height = conifer ? 113 + stature * 74 : 102 + stature * 69;
-      const width = height * (conifer ? 0.62 + random() * 0.09 : 0.75 + random() * 0.13);
-      const radius = (conifer ? 0.068 : 0.087) * width + 4;
-      const canopy = width * (conifer ? 0.49 : 0.63);
-      candidates.push({ x, y, height, width, radius, canopy, conifer, turn: random() * tau, priority: random() });
-    }
-  }
-  candidates.sort((a, b) => a.priority - b.priority);
-  for (const tree of candidates) {
-    if (nearbyTrees(tree.x, tree.y, 190).some(other =>
-      distance(tree, other) < Math.max(141, tree.canopy + other.canopy + 32))) continue;
-    const key = treeBucket(Math.floor(tree.x / treeCellSize), Math.floor(tree.y / treeCellSize));
-    if (!treeBuckets.has(key)) treeBuckets.set(key, []);
-    treeBuckets.get(key).push(tree);
-    trees.push(tree);
-  }
-  return trees;
-}
-
-const trees = plantWoodland();
-const rng = randomGenerator(2311);
-const wildRandom = randomGenerator(6441);
-const expandedRandom = randomGenerator(6817);
-const central = { x: 0, y: 0, width: oldField.maxX, height: oldField.maxY };
-const western = { x: oldField.minX, y: oldField.minY, width: -oldField.minX, height: oldField.maxY - oldField.minY };
-const northern = { x: 0, y: oldField.minY, width: oldField.maxX, height: -oldField.minY };
-
-const grass = Array.from({ length: 4500 }, () => {
-  const x = rng() * huntingGround.width;
-  const y = rng() * huntingGround.height;
-  return { x, y, height: 3 + rng() * 13, tone: rng(), phase: rng() * 7 };
-}).filter((plant) => Math.abs(plant.y - pathY(plant.x)) > 22 + plant.tone * 31);
-
-function coverWithGrass(random, region, attempts) {
-  for (let i = 0; i < attempts; i++) {
-    const x = region.x + random() * region.width;
-    const y = region.y + random() * region.height;
-    if (x >= 0 && x < huntingGround.width && y >= 0 && y < huntingGround.height) continue;
-    if (trailGap(x, y) < 36 || isWater(x, y)) continue;
-    const kind = habitatAt(x, y);
-    if (kind === "ridge" && random() < 0.52) continue;
-    grass.push({ x, y, height: 4 + random() * (kind === "marsh" ? 27 : 16), tone: random(), phase: random() * 7 });
-  }
-}
-coverWithGrass(wildRandom, central, 28500);
-coverWithGrass(expandedRandom, western, 7800);
-coverWithGrass(expandedRandom, northern, 7200);
-
-const terrainTiles = new Map();
-
-function insideOldField(x, y) {
-  return x >= oldField.minX && x <= oldField.maxX && y >= oldField.minY && y <= oldField.maxY;
-}
-
-function expandedTile(col, row) {
-  const key = col + "," + row;
-  if (terrainTiles.has(key)) return terrainTiles.get(key);
-  const x = col * expansionTileSize;
-  const y = row * expansionTileSize;
-  const right = x + expansionTileSize;
-  const bottom = y + expansionTileSize;
-  if (right <= world.minX || bottom <= world.minY || x >= world.maxX || y >= world.maxY ||
-      (insideOldField(x, y) && insideOldField(right, bottom))) {
-    terrainTiles.set(key, null);
-    return null;
-  }
-  const tile = { x, y, width: expansionTileSize, height: expansionTileSize, grass: [] };
-  const herbCover = { slate: .52, dunes: .015, snow: .07, volcano: .015, coast: .16 };
-  const random = randomGenerator(92187 ^ (col * 69371) ^ (row * 49123));
-  function outsidePreviousMap(px, py) {
-    return px >= world.minX && px <= world.maxX && py >= world.minY && py <= world.maxY && !insideOldField(px, py);
-  }
-  for (let j = 0; j < 830; j++) {
-    const px = x + random() * expansionTileSize;
-    const py = y + random() * expansionTileSize;
-    if (!outsidePreviousMap(px, py) || trailGap(px, py) < 31) continue;
-    const cover = herbCover[habitatAt(px, py)];
-    if ((cover !== undefined && random() >= cover) || isWater(px, py)) continue;
-    tile.grass.push({ x: px, y: py, height: 4 + random() * 22, tone: random(), phase: random() * 7 });
-  }
-  terrainTiles.set(key, tile);
-  return tile;
-}
-
-const terrain = document.createElement("canvas");
-terrain.width = 3072;
-terrain.height = Math.round(terrain.width * surroundings.height / surroundings.width);
-const atlas = document.createElement("canvas");
-atlas.width = 720;
-atlas.height = Math.round(atlas.width * world.height / world.width);
-const fullAtlas = document.createElement("canvas");
-fullAtlas.width = atlas.width;
-fullAtlas.height = atlas.height;
-let overview = false;
-
-
-function ellipse(g, x, y, rx, ry, color, angle = 0) {
-  g.fillStyle = color;
-  g.beginPath();
-  g.ellipse(x, y, rx, ry, angle, 0, tau);
-  g.fill();
-}
-
-function polygon(g, points, color, outline, width = 1) {
-  g.beginPath();
-  g.moveTo(...points[0]);
-  for (const point of points.slice(1)) g.lineTo(...point);
-  g.closePath();
-  g.fillStyle = color;
-  g.fill();
-  if (outline) {
-    g.strokeStyle = outline;
-    g.lineWidth = width;
-    g.stroke();
-  }
-}
-
-function line(g, points, color, width = 1) {
-  g.beginPath();
-  g.moveTo(...points[0]);
-  for (const point of points.slice(1)) g.lineTo(...point);
-  g.strokeStyle = color;
-  g.lineWidth = width;
-  g.lineCap = "round";
-  g.lineJoin = "round";
-  g.stroke();
-}
-
-function terrainPath(g, trail) {
-  g.beginPath();
-  const steps = Math.ceil((trail.end - trail.start) / 17);
-  let drawing = false;
-  for (let i = 0; i <= steps; i++) {
-    const x = trail.start + i / steps * (trail.end - trail.start);
-    const y = trail.height(x);
-    const dry = y < sea.shore(x) - 22;
-    if (dry && drawing) g.lineTo(x, y);
-    else if (dry) g.moveTo(x, y);
-    drawing = dry;
-  }
-}
-
-const groundColors = Object.fromEntries(Object.entries(habitats).map(([kind, { ground }]) => {
-  const hex = Number.parseInt(ground.slice(1), 16);
-  return [kind, [hex >> 16, (hex >> 8) & 255, hex & 255]];
-}));
-const soilOffsets = [[0, 0], [139, 17], [-157, -29], [24, 178], [-13, -163], [96, -129], [-93, 121]];
-
-function habitatColor(x, y, colorKey) {
-  const offshore = y - sea.shore(x);
-  if (offshore > 0) {
-    const depth = smoothProgress(offshore / 980);
-    const pale = colorKey === "map" ? [70, 137, 147] : [168, 147, 111];
-    const dark = colorKey === "map" ? [29, 68, 100] : [77, 97, 92];
-    return "rgb(" + pale.map((value, i) => Math.round(value + (dark[i] - value) * depth)).join(",") + ")";
-  }
-  if (colorKey === "map") return habitats[habitatAt(x, y)].map;
-  const color = [0, 0, 0];
-  for (const [dx, dy] of soilOffsets) {
-    const soil = groundColors[habitatAt(x + dx, y + dy)];
-    for (let channel = 0; channel < 3; channel++) color[channel] += soil[channel];
-  }
-  const beyondX = Math.max(world.minX - x, x - world.maxX, 0);
-  const beyondY = Math.max(world.minY - y, y - world.maxY, 0);
-  const slope = smoothProgress((Math.hypot(beyondX, beyondY) - 220) / 1350);
-  const rock = [118, 124, 119];
-  const rgb = color.map((value, channel) => Math.round(value / soilOffsets.length * (1 - slope) + rock[channel] * slope));
-  return "rgb(" + rgb.join(",") + ")";
-}
-
-function paintHabitat(g, colorKey, stride, region) {
-  const palette = document.createElement("canvas");
-  palette.width = Math.ceil(region.width / stride);
-  palette.height = Math.ceil(region.height / stride);
-  const brush = palette.getContext("2d");
-  for (let row = 0; row < palette.height; row++) {
-    for (let col = 0; col < palette.width; col++) {
-      const x = region.minX + region.width * (col + 0.5) / palette.width;
-      const y = region.minY + region.height * (row + 0.5) / palette.height;
-      brush.fillStyle = habitatColor(x, y, colorKey);
-      brush.fillRect(col, row, 1, 1);
-    }
-  }
-  g.drawImage(palette, region.minX, region.minY, region.width, region.height);
-}
-
-function fitTerrainContext(g, canvas, region) {
-  const sx = canvas.width / region.width;
-  const sy = canvas.height / region.height;
-  g.setTransform(sx, 0, 0, sy, -region.minX * sx, -region.minY * sy);
-}
-
-function paintTrail(g, trail) {
-  const runs = [];
-  let bank = [];
-  const n = Math.ceil((trail.end-trail.start)/24);
-  for (let i=0; i<=n; i++) {
-    const x=trail.start+(trail.end-trail.start)*i/n;
-    const y=trail.height(x);
-    if (y > sea.shore(x) - 32) {
-      if (bank.length > 1) runs.push(bank);
-      bank = [];
-      continue;
-    }
-    const shoulder=1+.17*Math.sin(x*.018+y*.011)+.12*Math.sin(x*.041-y*.023);
-    bank.push({x,y,shoulder});
-  }
-  if (bank.length > 1) runs.push(bank);
-  for (const [width,dirt] of [[43,"#91734822"],[30,"#9b7a4e40"],[21,"#aa896057"],[13,"#bd9d7064"]]) {
-    for (const banks of runs) {
-      g.beginPath();
-      banks.forEach(({x,y,shoulder},i)=>{
-        if(i===0)g.moveTo(x,y-width*shoulder);
-        else g.lineTo(x,y-width*shoulder);
-      });
-      for(let i=banks.length-1;i>=0;i--){
-        const {x,y,shoulder}=banks[i];
-        g.lineTo(x,y+width*shoulder);
-      }
-      g.closePath();
-      g.fillStyle=dirt;
-      g.fill();
-    }
-  }
-}
-
-function paintTerrain() {
-  const g = terrain.getContext("2d");
-  fitTerrainContext(g, terrain, surroundings);
-  paintHabitat(g, "ground", 54, surroundings);
-  polygon(g, lakeOutline, "#60716b", "#85947355", 35);
-
-  const random = randomGenerator(4947);
-  for (let i = 0; i < 10000; i++) {
-    const x = surroundings.minX + random() * surroundings.width;
-    const y = surroundings.minY + random() * surroundings.height;
-    const radius = 19 + random() * 135;
-    const shade = g.createRadialGradient(x, y, 0, x, y, radius);
-    const forest = inForest(x, y);
-    shade.addColorStop(0, random() > 0.51 ? (forest ? "#85977839" : "#ceb0695e") : forest ? "#21393267" : "#51463056");
-    shade.addColorStop(1, "#28382000");
-    g.fillStyle = shade;
-    g.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-  }
-  for (const trail of trails) {
-    paintTrail(g,trail);
-    for (let i = 0; i < 3200; i++) {
-      const x = trail.start + random() * (trail.end - trail.start);
-      const y = trail.height(x) + (random() - 0.5) * 84;
-      const size = 0.8 + random() * 3.4;
-      if (y > sea.shore(x)) continue;
-      ellipse(g, x, y, size * 1.5, size, i % 3 ? "#61574a41" : "#e1c59a55", random() * tau);
-    }
-  }
-  for (let i = 0; i < 186000; i++) {
-    const x = surroundings.minX + random() * surroundings.width;
-    const y = surroundings.minY + random() * surroundings.height;
-    const length = random() * 5 + 1;
-    g.fillStyle = random() > 0.5 ? "#f5d49225" : "#15221635";
-    g.fillRect(x, y, length, length * 0.34);
-  }
-  for (let i = 0; i < 870; i++) {
-    const x = oldField.minX + random() * (oldField.maxX - oldField.minX);
-    const y = oldField.minY + random() * (oldField.maxY - oldField.minY);
-    if (trailGap(x, y) < 31 || isWater(x, y)) continue;
-    const size = 2 + random() * 7;
-    ellipse(g, x + 2, y + 3, size * 1.4, size * 0.59, "#19221a66");
-    polygon(g, [[x - size, y], [x - size * 0.4, y - size * 0.72], [x + size * 0.65, y - size * 0.66], [x + size, y + 1], [x, y + 3]], "#899079a4");
-  }
-}
-paintTerrain();
-function paintAtlas() {
-  const g = atlas.getContext("2d");
-  fitTerrainContext(g, atlas, world);
-  paintHabitat(g, "map", 45, world);
-  polygon(g, lakeOutline, "#446f83", "#95af9e", 14);
-  line(g, sea.outline, "#a2cfc2", 23);
-  for (const trail of trails) {
-    terrainPath(g, trail);
-    g.strokeStyle = "#ead6a7aa";
-    g.lineWidth = 18;
-    g.stroke();
-  }
-  for (const tree of trees) ellipse(g, tree.x, tree.y, 13, 13, "#b0ce9044");
-}
-paintAtlas();
-{
-  const g = fullAtlas.getContext("2d");
-  g.drawImage(atlas, 0, 0);
-  fitTerrainContext(g, fullAtlas, world);
-  g.strokeStyle = "#f0d5a794";
-  g.lineWidth = 58;
-  for (const trail of trails) {
-    terrainPath(g, trail);
-    g.stroke();
-  }
 }
 
 let fitFrame = 0;
@@ -714,18 +288,19 @@ function startExploration() {
   camera.yaw = 0;
   camera.pitch = 0.47;
   scene.resetCamera();
-  setOverview(false);
   clearInput();
   byId("cover").hidden = true;
   byId("hud").hidden = false;
   resumeField();
 }
 
-const nearBoard = () => distance(player, camp.board) <= camp.reach;
+const nearBoard = () => player && continent.camps.find(post => distance(player, post.board) <= post.reach);
 const activeQuest = () => beast && beast.phase !== "down";
 
 function openQuestBoard() {
-  if (state !== "play" || !nearBoard()) return;
+  const post = nearBoard();
+  if (state !== "play" || !post) return;
+  camp = post;
   state = "board";
   clearInput();
   updateQuestBoard();
@@ -748,19 +323,30 @@ function updateQuestBoard() {
 
 function questSpawn(quest) {
   const [x, y] = quest.spawn;
-  const habitat = habitatAt(x, y);
+  const habitats = quest.habitats ?? [habitatAt(x, y)];
   const clearance = quest.size ? 48 * quest.size : 52;
   const candidates = [];
-  for (const [dx, dy] of [[0,0],[-158,42],[153,-37],[-81,-72],[83,67],[-207,-61],[201,57],[64,-107],
-    [64,255],[128,298],[-56,343],[143,-288]]) {
-    const point = { x: x + dx, y: y + dy };
-    if (habitatAt(point.x, point.y) !== habitat || distance(player, point) < 385) continue;
-    if (quest === quests.zegrado ? waterDepth(point.x, point.y) < 235 : isWater(point.x, point.y)) continue;
-    if (nearbyTrees(point.x, point.y, Math.max(140, clearance + 35)).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
-    candidates.push(point);
+  const aquatic = quest === quests.zegrado;
+  for (const radius of [0, 137, 264, 418, 590]) {
+    const count = radius ? 10 : 1;
+    for (let i = 0; i < count; i++) {
+      const angle = i * tau / count + radius * .006;
+      const point = { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
+      if (!habitats.includes(habitatAt(point.x, point.y)) || nearestCamp(point.x, point.y, 420)) continue;
+      const depth = waterDepth(point.x, point.y);
+      if (aquatic ? depth < 235 : depth > 2) continue;
+      if (continent.blocked(point.x, point.y, clearance) ||
+          nearbyTrees(point.x, point.y, clearance + 47).some(tree => distance(point, tree) < tree.radius + clearance)) continue;
+      const floor = heightAt(point.x, point.y);
+      if (!aquatic && [[clearance, 0], [-clearance, 0], [0, clearance], [0, -clearance]]
+        .some(([dx, dy]) => Math.abs(heightAt(point.x + dx, point.y + dy) - floor) > clearance * .72)) continue;
+      candidates.push(point);
+    }
+    if (candidates.length >= 12 && candidates.some(point => distance(player, point) >= 385)) break;
   }
-  const separated = candidates.filter(point => !wildlifeNear(point, quest === quests.magragan ? 520 : 180));
-  const pool = separated.length ? separated : candidates;
+  const distant = candidates.filter(point => distance(player, point) >= 385);
+  const separated = distant.filter(point => !wildlifeNear(point, quest === quests.magragan ? 520 : 180));
+  const pool = separated.length ? separated : distant.length ? distant : candidates;
   return pool[Math.floor(Math.random() * pool.length)] ?? { x, y };
 }
 
@@ -836,7 +422,6 @@ async function acceptQuest(kind) {
     const { x, y } = questSpawn(quest);
     beast = createCreature(kind, x, y, quest.spawn[2]);
     byId("beast-name").textContent = quest.name;
-    setOverview(true);
     announce(quest.name + "の討伐を受注しました");
     resumeField();
   } catch (error) {
@@ -889,6 +474,7 @@ function resumeField() {
   state = "play";
   byId("modal").hidden = true;
   byId("quest-board").hidden = true;
+  chart.close();
   byId("hud").inert = false;
   byId("screen-controls").hidden = false;
   updateHud();
@@ -896,10 +482,12 @@ function resumeField() {
 }
 
 function titleScreen() {
+  camp = startCamp;
   clearInput();
   state = "title";
   byId("modal").hidden = true;
   byId("quest-board").hidden = true;
+  chart.close();
   byId("hud").inert = false;
   byId("cover").hidden = false;
   byId("hud").hidden = true;
@@ -1011,6 +599,12 @@ function constrain(actor, radius) {
   actor.y = clamp(actor.y, world.minY + radius + 12, world.maxY - radius - 12);
 }
 
+function gentleStep(x, y, px, py) {
+  const here = heightAt(x, y), there = heightAt(px, py);
+  return (here < sea.level - 32 && there < sea.level - 32) ||
+    Math.abs(there - here) <= 2.6 + Math.hypot(px - x, py - y) * 1.02;
+}
+
 function solidMove(actor, dx, dy, radius) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 12));
   for (let i = 0; i < steps; i++) {
@@ -1018,23 +612,32 @@ function solidMove(actor, dx, dy, radius) {
     actor.x += dx / steps;
     actor.y += dy / steps;
     constrain(actor, radius);
-    if (actor.kind && actor.kind !== "zegrado" && waterDepth(actor.x, actor.y) > 59) {
-      const limit = Math.max(59, waterDepth(previousX, previousY));
-      if (waterDepth(actor.x, actor.y) > limit) {
-        if (waterDepth(actor.x, previousY) <= limit) actor.y = previousY;
-        else if (waterDepth(previousX, actor.y) <= limit) actor.x = previousX;
-        else { actor.x = previousX; actor.y = previousY; }
-      }
+    const limit = actor.kind && actor.kind !== "zegrado" ? Math.max(59, waterDepth(previousX, previousY)) : Infinity;
+    const aboveGround = (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 54;
+    const lavaNearby = !actor.kind && continent.lavaHeat(previousX, previousY) >= .76;
+    const passable = (x, y) => aboveGround || (waterDepth(x, y) <= limit &&
+      gentleStep(previousX, previousY, x, y) && !continent.blocked(x, y, radius) &&
+      (actor.kind || lavaNearby || continent.lavaHeat(x, y) < .76));
+    if (!passable(actor.x, actor.y)) {
+      if (passable(actor.x, previousY)) actor.y = previousY;
+      else if (passable(previousX, actor.y)) actor.x = previousX;
+      else { actor.x = previousX; actor.y = previousY; }
     }
-    for (const tree of nearbyTrees(actor.x, actor.y, radius + 28)) {
+    for (const tree of aboveGround ? [] : nearbyTrees(actor.x, actor.y, radius + 28)) {
       const x = actor.x - tree.x;
       const y = actor.y - tree.y;
       const separation = Math.hypot(x, y);
       const limit = radius + tree.radius;
       if (separation >= limit) continue;
       const angle = Math.atan2(y, x);
-      actor.x = tree.x + Math.cos(angle) * limit;
-      actor.y = tree.y + Math.sin(angle) * limit;
+      const x1 = tree.x + Math.cos(angle) * limit, y1 = tree.y + Math.sin(angle) * limit;
+      if (passable(x1, y1)) {
+        actor.x = x1;
+        actor.y = y1;
+      } else {
+        actor.x = previousX;
+        actor.y = previousY;
+      }
     }
     constrain(actor, radius);
   }
@@ -2331,8 +1934,8 @@ function updateBeast(beast, dt) {
       }
       break;
     case "flee": {
-      const waypoint = beast.x < 1075 ? { x: 1100, y: pathY(1080) } : { x: 1370, y: 557 };
-      if (distance(beast, waypoint) < 28 && beast.x >= 1075) {
+      const waypoint = beast.quest.retreat;
+      if (distance(beast, waypoint) < 42) {
         beast.phase = "stalk";
         beast.timer = 1.12;
       } else {
@@ -2431,7 +2034,6 @@ function updateBeast(beast, dt) {
 const wildCellSize = 900;
 const commonHabitats = new Set(["plain", "forest", "west", "north", "south", "pines", "plateau", "upland"]);
 const rareHabitats = { steppe: "ember", slate: "scarlet" };
-const ironjawHabitats = new Set(["ridge", "plateau"]);
 const firstSelvanHome = { x: 852, y: 365 };
 
 function wildPathClear(actor, target, stayOnLand = false) {
@@ -2444,12 +2046,14 @@ function wildPathClear(actor, target, stayOnLand = false) {
   const length = Math.hypot(dx, dy);
   if (length < .01) return true;
 
-  if (stayOnLand) {
-    const samples = Math.ceil(length / 35);
-    for (let step = 1; step <= samples; step++) {
-      const t = step / samples;
-      if (isWater(actor.x + dx * t, actor.y + dy * t)) return false;
-    }
+  const samples = Math.ceil(length / 34);
+  let lastX = actor.x, lastY = actor.y;
+  for (let step = 1; step <= samples; step++) {
+    const t = step / samples;
+    const x = actor.x + dx * t, y = actor.y + dy * t;
+    if ((stayOnLand && waterDepth(x, y) > 24) || !gentleStep(lastX, lastY, x, y) || continent.blocked(x, y, radius)) return false;
+    lastX = x;
+    lastY = y;
   }
   const trees = nearbyTrees(actor.x + dx / 2, actor.y + dy / 2, length / 2 + radius + 68);
   return !trees.some(tree => {
@@ -2515,7 +2119,7 @@ function chooseRoamTarget(actor) {
     for (const turn of [0, .65, -.65, 1.25, -1.25, 1.95, -1.95, Math.PI]) {
       const angle = bias + turn;
       const target = { x: actor.x + Math.cos(angle)*length, y: actor.y + Math.sin(angle)*length };
-      if (distance(target, actor.home) > 285 || distance(target, camp.board) < 245) continue;
+      if (distance(target, actor.home) > 285 || nearestCamp(target.x, target.y, 245)) continue;
       if (wildPathClear(actor, target, stayOnLand)) return target;
     }
   }
@@ -2572,7 +2176,7 @@ function wildlifeCell(col, row) {
       const y = (row + 0.13 + roll() * 0.74) * wildCellSize;
       if (x < world.minX + 90 || x > world.maxX - 90 || y < world.minY + 90 || y > world.maxY - 90) continue;
       const kind = selectKind(habitatAt(x, y), x, y);
-      if (!kind || distance({ x, y }, camp.board) < 410 || isWater(x, y)) continue;
+      if (!kind || nearestCamp(x, y, 410) || isWater(x, y)) continue;
       if (actors.some(actor => distance({ x, y }, actor.home) < 270)) continue;
       const clearance = quests[kind].size ? 48 * quests[kind].size : 37;
       if (nearbyTrees(x, y, Math.max(94, clearance + 35)).some(tree => distance({ x, y }, tree) < tree.radius + clearance)) continue;
@@ -2582,8 +2186,8 @@ function wildlifeCell(col, row) {
     }
   }
   if (random() < 0.16) sample(habitat => rareHabitats[habitat]);
-  if ((row < -1 || col >= 4) && random() < 0.035) sample(habitat => ironjawHabitats.has(habitat) ? "ironjaw" : null);
-  if (col >= 8 && random() < 0.062) sample(habitat => habitat === "slate" ? "magragan" : null);
+  if (random() < .12) sample(habitat => habitat === "cave" ? "ironjaw" : null);
+  if (random() < .047) sample(habitat => habitat === "volcano" ? "magragan" : null);
   const faunaRandom = randomGenerator(wildSeed ^ Math.imul(col, 31121981) ^ Math.imul(row, 780001) ^ 84371);
   if (faunaRandom() < .72) {
     const leader = sample(habitat => {
@@ -2622,7 +2226,7 @@ function refreshWildlife() {
   for (let y = row - 3; y <= row + 3; y++) {
     for (let x = column - 3; x <= column + 3; x++) {
       const outerRing = Math.abs(y - row) > 2 || Math.abs(x - column) > 2;
-      if (outerRing && y >= -1 && x < 4) continue;
+      if (outerRing && !["cave", "volcano"].includes(habitatAt((x + .5) * wildCellSize, (y + .5) * wildCellSize))) continue;
       const actors = wildlifeCell(x, y);
       actors.forEach((actor, index) => {
         if (outerRing && actor.kind !== "ironjaw" && actor.kind !== "magragan") return;
@@ -2679,7 +2283,7 @@ function startWildlife() {
 
 function updateWildlife(dt) {
   if (fieldTime >= wildlifeCheck) refreshWildlife();
-  const shelter = distance(player, camp.board) < 190;
+  const shelter = nearestCamp(player.x, player.y, 195);
   for (const actor of wildlife) {
     if (state !== "play") break;
     if (actor.phase === "down") continue;
@@ -2813,34 +2417,10 @@ function recordTracks(dt) {
   tracks.push({ x: beast.x, y: beast.y, angle: beast.angle, side: tracks.length % 2 ? -1 : 1 });
 }
 
-function drawMiniMap() {
-  const w = mapCanvas.width;
-  const h = mapCanvas.height;
-  const areaWidth = overview ? world.width : Math.min(1490, world.width);
-  const areaHeight = overview ? world.height : areaWidth * h / w;
-  const left = overview ? world.minX : clamp(player.x - areaWidth * 0.5, world.minX, world.maxX - areaWidth);
-  const top = overview ? world.minY : clamp(player.y - areaHeight * 0.5, world.minY, world.maxY - areaHeight);
-  const sx = w / areaWidth;
-  const sy = h / areaHeight;
-  map.drawImage(overview ? fullAtlas : atlas, (left - world.minX) * atlas.width / world.width, (top - world.minY) * atlas.height / world.height,
-    areaWidth * atlas.width / world.width, areaHeight * atlas.height / world.height, 0, 0, w, h);
-  const cx = (camp.board.x - left) * sx, cy = (camp.board.y - top) * sy;
-  if (cx >= 3 && cx <= w - 3 && cy >= 3 && cy <= h - 3) {
-    polygon(map, [[cx, cy - 4], [cx + 4, cy + 3], [cx - 4, cy + 3]], "#b4e3c8", "#243e37", 1.2);
-  }
-  if (activeQuest()) {
-    const x = clamp((beast.x - left) * sx, 5, w - 5), y = clamp((beast.y - top) * sy, 5, h - 5);
-    polygon(map, [[x, y - 4], [x + 3.9, y], [x, y + 4], [x - 3.9, y]], "#e2ad60", "#43331e", 1.25);
-  }
-  const px = (player.x - left) * sx, py = (player.y - top) * sy;
-  ellipse(map, px, py, 4.1, 4.1, "#25372b");
-  ellipse(map, px, py, 2.6, 2.6, "#f6eed0");
-}
-
 function draw(dt) {
   if (!scene || state === "title" || !player) return;
   scene.render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt });
-  drawMiniMap();
+  chart.miniature(player, activeQuest() ? beast : null);
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
@@ -2856,6 +2436,11 @@ function controlKey(event) {
 }
 window.addEventListener("keydown", (event) => {
   const key = controlKey(event);
+  if (key === "Escape" && state === "map") {
+    event.preventDefault();
+    if (!event.repeat) resumeField();
+    return;
+  }
   if ((key === "Escape" || key === "KeyE") && state === "board") {
     event.preventDefault();
     if (!accepting && !event.repeat) resumeField();
@@ -2978,8 +2563,8 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=touch-combat1");
-      scene = await createHuntScene({ canvas, effects, terrain, world, surroundings, grass, trees, inForest, pathY, trailGap, nearestTrail, lake, lakeRadius, lakeOutline, isWater, nearbyTrees, expandedTile, expansionTileSize, oldField, camp, sea, nightfall: faunaNightfall });
+      const { createHuntScene } = await import("./field3d.js?v=continent1");
+      scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, inForest, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();
     status.hidden = true;
@@ -3030,12 +2615,42 @@ questFilter.addEventListener("change", () => {
 byId("explore").addEventListener("click", () => {
   if (state === "won") resumeField();
 });
-function setOverview(full) {
-  overview = full;
-  byId("map-mode").textContent = full ? "全域" : "周辺";
-  byId("map-toggle").setAttribute("aria-label", full ? "周辺地図に切り替える" : "全域地図に切り替える");
+function openContinentMap() {
+  if (state !== "play") return;
+  state = "map";
+  clearInput();
+  byId("hud").inert = true;
+  byId("screen-controls").hidden = true;
+  chart.open(player, activeQuest() ? beast : null, canTravel());
 }
-byId("map-toggle").addEventListener("click", () => setOverview(!overview));
+
+function canTravel() {
+  return !player.swimming && !player.stunned && player.hurt <= 0 &&
+    (!activeQuest() || distance(player, beast) > 570 * (beast.quest.size ?? 1)) &&
+    !wildlife.some(actor => actor.engaged && actor.phase !== "down" && distance(player, actor) < 480 * (actor.quest.size ?? 1));
+}
+
+function travelToCamp() {
+  if (state !== "map" || !canTravel()) return;
+  const choice = byId("map-camp").value;
+  const next = continent.camps.find(post => post.id === choice);
+  if (!next) return;
+  camp = next;
+  player.x = next.x;
+  player.y = next.y;
+  player.elevation = heightAt(next.x, next.y);
+  player.attack = player.dodge = player.swimInput = 0;
+  player.swimming = player.submerged = false;
+  player.moving = false;
+  particles.length = floaters.length = 0;
+  scene.resetCamera();
+  refreshWildlife();
+  resumeField();
+}
+
+byId("map-toggle").addEventListener("click", openContinentMap);
+byId("close-map").addEventListener("click", resumeField);
+byId("map-travel").addEventListener("click", travelToCamp);
 canvas.addEventListener("webglcontextlost", () => {
   if (state === "play") togglePause();
 });

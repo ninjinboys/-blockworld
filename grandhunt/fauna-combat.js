@@ -39,13 +39,14 @@ function validFaunaHome(quest, x, y) {
   const point = { x, y };
   const clearance = quest.radius + 9;
   return x > world.minX + 90 && x < world.maxX - 90 && y > world.minY + 90 && y < world.maxY - 90 &&
-    distance(point, camp.board) > 440 && quest.habitats.includes(habitatAt(x, y)) && !isWater(x, y) &&
+    !nearestCamp(x, y, 440) && quest.habitats.includes(habitatAt(x, y)) && !isWater(x, y) &&
     !nearbyTrees(x, y, clearance + 72).some(tree => distance(point, tree) < clearance + tree.radius);
 }
 
 function seedFaunaHabitats() {
   const random = randomGenerator(wildSeed ^ 4784231);
-  for (const [kind, quest] of Object.entries(faunaRoster)) {
+  for (const kind of Object.keys(faunaRoster)) {
+    const quest = quests[kind];
     const [x, y, angle] = quest.spawn;
     const start = random() * tau;
     const homeAngle = angle + random() - .5;
@@ -122,10 +123,14 @@ function faunaPursuit(actor, dt, dist) {
   let speed = actor.quest.speed;
   const side = actor.turn;
   if (actor.kind === "croc" && !isWater(actor.x, actor.y) && dist > 148) {
-    const [cx, cy] = habitatAt(actor.x, actor.y) === "coast" ? [actor.x, sea.shore(actor.x) + 135] : [lake.x, lake.y];
-    const yaw = direction({ x: cx, y: cy }, actor);
-    const water = { x: actor.x - Math.cos(yaw)*100, y: actor.y - Math.sin(yaw)*100 };
-    if (isWater(water.x, water.y)) target = water;
+    const river = continent.nearestRiver(actor.x, actor.y);
+    const yaw = river ? direction(actor, river) : direction(actor, player);
+    for (const shift of [0, .65, -.65, 1.38, -1.38]) {
+      const water = { x: actor.x + Math.cos(yaw + shift) * 112, y: actor.y + Math.sin(yaw + shift) * 112 };
+      if (!isWater(water.x, water.y)) continue;
+      target = water;
+      break;
+    }
   } else if (actor.kind === "wolf" || actor.kind === "hyena" || actor.kind === "crab") {
     const yaw = direction(player, actor) + side * (actor.kind === "wolf" ? .64 : .97);
     const radius = actor.kind === "crab" ? 112 : actor.kind === "hyena" ? 84 : 111;
