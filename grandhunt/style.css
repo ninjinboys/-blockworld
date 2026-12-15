@@ -242,6 +242,7 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
   --button-shade: #182730f0;
   --button-edge: #97bfcac4;
 }
+#screen-dodge[data-wide] { font-size: clamp(12px, calc(var(--action-size) * .197), 16px); }
 #screen-attack {
   grid-area: 2 / 2;
   width: var(--attack-size);

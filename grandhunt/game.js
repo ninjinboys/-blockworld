@@ -271,6 +271,10 @@ function clearInput() {
   if (player) {
     player.charge = null;
     player.parryUntil = 0;
+    player.slip = null;
+    player.queuedMove = null;
+    player.heldAttack = null;
+    releaseWeaponGuard(true);
   }
 }
 
@@ -696,10 +700,11 @@ function solidMove(actor, dx, dy, radius) {
 
 const hunterCombatHeight = () => player.elevation + (player.swimming ? 39 : 43);
 
-function nearestBeastSection(beast, target) {
+function nearestBeastSection(beast, target, swing = null) {
   const dx = Math.cos(beast.angle);
   const dy = Math.sin(beast.angle);
   let nearest = null;
+  let best = Infinity;
   const sections = beast.motion?.sections ?? beast.quest.sections;
   const vertical = target === player && (player.swimming || beast.kind === "zegrado");
   const base = vertical ? beast.elevation ?? scene.heightAt(beast.x, beast.y) : 0;
@@ -709,7 +714,15 @@ function nearestBeastSection(beast, target) {
     const y = beast.y + dy * offset + dx * side;
     const elevation = base + height;
     const gap = Math.hypot(target.x - x, target.y - y, vertical ? aim - elevation : 0) - radius;
-    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part, offset, elevation };
+    if (swing && gap > 0 && (gap >= swing.reach ||
+      Math.abs(angleDelta(Math.atan2(y - target.y, x - target.x), swing.facing ?? player.angle)) > swing.arc)) continue;
+    const repeat = swing?.repeatPart && player.partFocus?.actor === beast && player.partFocus.part === part;
+    const preferred = swing?.aimPart === part || (swing?.aimPart === "head" && (part === "jaw" || part === "horn"));
+    const score = gap - (repeat ? 44 : preferred ? 38 : 0);
+    if (score < best) {
+      best = score;
+      nearest = { x, y, gap, part, offset, elevation };
+    }
   }
   return nearest;
 }
@@ -737,9 +750,8 @@ function* battleTargets(reach, swing = null) {
     if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 || actor.faunaState?.buried || actor.faunaState?.altitude > 65 ||
         distance(player, actor) > beastReach(actor) + reach ||
         (swing && actor.phase === "flee")) continue;
-    const section = nearestBeastSection(actor, player);
-    if (section.gap >= reach) continue;
-    if (swing && section.gap > 0 && Math.abs(angleDelta(direction(player, section), player.angle)) > swing.arc) continue;
+    const section = nearestBeastSection(actor, player, swing);
+    if (!section || section.gap >= reach) continue;
     yield { actor, section };
   }
 }
@@ -762,19 +774,29 @@ function separateHunter() {
 
 function dodge() {
   if (state !== "play") return;
-  const evade = player.weapon.evade ?? defaultEvade;
+  const { weapon } = player;
+  const evade = weapon.evade;
   const linked = player.weapon.id === "twinblades" && player.momentum >= 3;
   const cost = evade.stamina + (linked ? 4 : 0);
-  if (player.dodge > 0 || player.stunned > 0 || player.stamina < cost ||
-      (player.charge && player.weapon.id === "greatsword")) return;
+  if (player.dodge > 0 || player.stunned > 0 || player.stamina < cost || !canCancelHunterMove() ||
+      (player.charge && weapon.id === "greatsword")) return;
   player.charge = null;
   player.attack = 0;
-  player.guard = false;
-  player.dodge = evade.duration;
-  player.dodgeSpeed = evade.speed * (linked ? 1.2 : 1);
+  player.queuedMove = null;
+  player.slip = null;
+  player.parryUntil = 0;
+  player.comboStep = 0;
+  if (weapon.id === "chain") {
+    player.chainSwitch = player.chainOpen ? fieldTime + .24 : 0;
+    player.chainOpen = false;
+  }
+  player.guard = Boolean(evade.guard && guardHeld());
+  player.dodge = player.dodgeDuration = evade.duration * (linked ? .88 : 1);
+  player.evadeAttacked = false;
+  player.dodgeDistance = evade.distance * (linked ? 1.16 : 1);
   player.stamina -= cost;
-  player.dodgeAngle = moveDirection()?.angle ?? player.angle;
-  player.angle = player.dodgeAngle;
+  player.dodgeAngle = moveDirection()?.angle ?? (player.angle + (evade.back ? Math.PI : 0));
+  if (!evade.face) player.angle = player.dodgeAngle;
   burst(player.x, player.y + 8, 9, player.swimming ? "#a6e6f5" : "#d5bf7b", 90,
     player.swimming ? hunterCombatHeight() : undefined);
   note(144, 0.13, "sine", 0.08, 0, 46);
@@ -799,7 +821,9 @@ function announce(text) {
 }
 
 function hurtPlayer(beast, damage, contact) {
-  if (player.hurt > 0 || player.dodge > 0.035 || beast.tagged) return;
+  const evade = player.weapon.evade;
+  const phase = player.dodge ? 1 - player.dodge / player.dodgeDuration : 1;
+  if (player.hurt > 0 || (phase >= evade.immunity[0] && phase < evade.immunity[1]) || beast.tagged) return;
   if (player.submerged && beast.kind !== "zegrado" && hunterCombatHeight() < scene.heightAt(beast.x, beast.y) - 27) return;
   const elevation = player.swimming ? hunterCombatHeight() : undefined;
   beast.tagged = true;
@@ -811,7 +835,7 @@ function hurtPlayer(beast, damage, contact) {
     player.stamina -= guard.cost;
     player.hurt = 0.42;
     shake = 0.18;
-    if (guard.parry || guard.attack) player.riposteUntil = fieldTime + 1.35;
+    if (player.weapon.counter) player.riposteUntil = fieldTime + 1.35;
     if (guard.parry || player.weapon.id === "shieldblade") addWeaponMomentum(guard.parry ? 2 : 1);
     player.parryUntil = 0;
     const chip = Math.round(damage * (1 - guard.reduction));
@@ -825,8 +849,11 @@ function hurtPlayer(beast, damage, contact) {
   if (beast.wild && beast.kind === "branch") damage = Math.ceil(damage * 0.56);
   player.health = Math.max(0, player.health - damage);
   player.hurt = 0.78;
-  player.attack = 0;
+  player.attack = player.dodge = player.parryUntil = player.hitPause = 0;
   player.charge = null;
+  player.slip = null;
+  player.queuedMove = null;
+  player.comboStep = 0;
   if (player.weapon.id === "gauntlets" && player.momentum > 0) addWeaponMomentum(-1);
   player.stunned = 0.2;
   flash = 0.26;
@@ -867,7 +894,8 @@ function damageBeast(beast, body, swing, origin) {
     if (beast.phase === "roam" || beast.phase === "returning") beast.phase = "idle";
   }
   beast.hit = 0.18;
-  shake = Math.max(shake, swing.shot ? .06 : swing.special ? 0.24 : exposed ? 0.17 : 0.1);
+  player.hitPause = Math.max(player.hitPause, (swing.stop ?? 0) * (player.swimming ? .6 : 1));
+  shake = Math.max(shake, swing.shot ? .06 : swing.stop ? Math.min(.31, .09 + swing.stop * 2.2) : swing.special ? .24 : exposed ? .17 : .10);
   const elevation = body.hitZ ?? (player.swimming || beast.kind === "zegrado" ? body.elevation : undefined);
   floating(String(damage), body.hitX ?? (elevation === undefined ? beast.x : body.x),
     body.hitY ?? (elevation === undefined ? beast.y - 27 : body.y), exposed ? "#ffe28b" : "#fff3d2", elevation);
@@ -876,7 +904,8 @@ function damageBeast(beast, body, swing, origin) {
   burst(body.hitX ?? player.x + Math.cos(impactAngle) * impactDistance, body.hitY ?? player.y + Math.sin(impactAngle) * impactDistance,
     swing.special ? 25 : exposed ? 19 : 11, swing.core?.color ?? (swing.special ? "#ffad69" : "#fdd894"),
     165, body.hitZ ?? (player.swimming ? hunterCombatHeight() : undefined));
-  note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
+  if (swing.stop) note(94 + swing.stop * 420, .19, "triangle", .16, 0, 42);
+  else note(exposed ? 143 : 193, .15, "triangle", .12, 0, 64);
   if (beast.health <= 0) {
     if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
       beast.health = 1;
@@ -934,47 +963,66 @@ function updateHunterWater(dt) {
 
 function updatePlayer(dt) {
   const movement = moveDirection();
-  const chargingWeapon = updateHunterWeapon(dt);
+  updateHunterWeapon(dt);
   const attackBefore = player.attack;
-  player.attack = Math.max(0, player.attack - dt);
+  const dodgeBefore = player.dodge;
+  const frozen = Math.min(dt, player.hitPause);
+  player.hitPause -= frozen;
+  player.attack = Math.max(0, player.attack - (dt - frozen));
+  player.dodge = Math.max(0, player.dodge - dt);
   player.hurt = Math.max(0, player.hurt - dt);
   player.stunned = Math.max(0, player.stunned - dt);
   player.moving = false;
   const waterResistance = player.swimming ? .79 : 1;
-  if (player.dodge > 0) {
-    player.dodge = Math.max(0, player.dodge - dt);
-    solidMove(player, Math.cos(player.dodgeAngle) * player.dodgeSpeed * waterResistance * dt,
-      Math.sin(player.dodgeAngle) * player.dodgeSpeed * waterResistance * dt, 13);
-    updateHunterWater(dt);
-    return;
-  }
-
   const { weapon, charge, swing } = player;
   const guard = weapon.guard;
-  player.guard = Boolean(guard && !charge && (player.attack <= 0 || guard.attack) && player.stunned <= 0 && guardHeld() &&
-    player.stamina >= 4 && (!guard.parry || fieldTime < player.parryUntil));
-  const guarding = player.guard ? battleTarget(245) : null;
+  const guardDuringAttack = guard?.attack && weapon.id !== "sword";
+  player.guard = Boolean(guard && !charge && (player.attack <= 0 || guardDuringAttack) && player.stunned <= 0 &&
+    (!dodgeBefore || weapon.evade.guard) && player.stamina >= 4 && (guard.parry ? fieldTime < player.parryUntil : guardHeld()));
+  const guarding = player.guard && !guard.parry && !dodgeBefore ? battleTarget(245) : null;
   if (guarding) {
     const { actor, section } = guarding;
     player.angle = direction(player, actor.apexGuard ?? (actor.ironAction === "downBite" ? actor : section));
   }
-  if (movement && player.stunned <= 0) {
-    if (!guarding && player.attack <= 0) player.angle = movement.angle;
-    const pace = player.attack > 0 ? swing.speed : player.guard ? guard.speed : charge ? (weapon.id === "bow" ? 164 : 48) :
-      chargingWeapon ? 59 : weapon.id === "crossbow" && guardHeld() ? 0 : 223;
-    const speed = pace * waterResistance * (player.attack > 0 && player.swimming ? .744 + weapon.swim * .0285 : 1) *
-      (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
-    if (speed > 0) {
-      solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
-      player.moveAngle = movement.angle;
-      player.moving = true;
-    }
+  if (dodgeBefore) {
+    const elapsed = 1 - dodgeBefore / player.dodgeDuration;
+    const next = 1 - player.dodge / player.dodgeDuration;
+    const ease = weapon.evade.style === "weave" || weapon.evade.style === "skate" || weapon.evade.style === "archer" ?
+      next * (2 - next) - elapsed * (2 - elapsed) : smoothProgress(next) - smoothProgress(elapsed);
+    moveHunterBy(player.dodgeAngle, player.dodgeDistance * ease * waterResistance);
+  } else if (player.slip) {
+    const { start, end, angle, distance } = player.slip;
+    const ease = smoothProgress((fieldTime - start) / (end - start)) - smoothProgress((fieldTime - dt - start) / (end - start));
+    moveHunterBy(angle, distance * ease * waterResistance);
+    if (fieldTime >= end) player.slip = null;
+  } else if (movement && player.stunned <= 0) {
+    if (!guarding && !attackBefore) player.angle = charge?.move.shot || player.braced ? camera.yaw : movement.angle;
+    const stancePace = player.stance === "reload" ? 75 : player.stance ? 0 : 223;
+    const pace = attackBefore ? swing.speed : player.guard ? guard.speed : charge ? weapon.chargeSpeed :
+      player.stance ? stancePace : fieldTime < player.readyUntil ? weapon.pace : 223;
+    const waterPace = attackBefore && player.swimming ? .744 + weapon.swim * .0285 : 1;
+    const speed = pace * waterResistance * waterPace * (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
+    moveHunterBy(movement.angle, Math.hypot(movement.x, movement.y) * speed * (dt - frozen));
+  }
+  if (attackBefore && swing.advance && (weapon.id !== "gauntlets" || !dodgeBefore)) {
+    const [distance, start, end, side = 0] = swing.advance;
+    const ease = smoothProgress((1 - player.attack / swing.duration - start) / (end - start)) -
+      smoothProgress((1 - attackBefore / swing.duration - start) / (end - start));
+    moveHunterBy(player.angle + side * (player.attackId % 2 ? 1 : -1), distance * ease * waterResistance);
   }
   updateHunterWater(dt);
   if (state !== "play") return;
-  if (player.moving) separateHunter();
+  if (player.moving && (!dodgeBefore || weapon.id === "gauntlets")) separateHunter();
   resolveHunterStrikes(attackBefore);
-  if (player.attack <= 0 && !charge) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
+  continueHunterMoves();
+  if (player.attack <= 0 && !player.charge && !dodgeBefore) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
+}
+
+function moveHunterBy(angle, travel) {
+  if (Math.abs(travel) < .001) return;
+  solidMove(player, Math.cos(angle) * travel, Math.sin(angle) * travel, 13);
+  player.moveAngle = travel < 0 ? angle + Math.PI : angle;
+  player.moving = true;
 }
 
 function aimBeast(beast, target, rate, dt) {
@@ -2441,6 +2489,13 @@ function updateHud() {
   specialButton.toggleAttribute("disabled", !weaponReady(player.weapon.special));
   const resource = combatResource();
   if (weaponResourceLabel.textContent !== resource) weaponResourceLabel.textContent = resource;
+  if (player.weapon.id === "chain") {
+    const label = player.chainOpen ? "連結" : "展開";
+    if (guardButton.textContent !== label) {
+      guardButton.textContent = label;
+      guardButton.setAttribute("aria-label", label + "する");
+    }
+  }
   oxygenMeter.hidden = !player.swimming && player.oxygen >= maxOxygen;
   swimControls.hidden = !player.swimming;
   if (!oxygenMeter.hidden) {
@@ -2534,6 +2589,7 @@ window.addEventListener("keyup", (event) => {
   const key = controlKey(event);
   keys.delete(key);
   if (key === "KeyJ" || key === "KeyL") releaseHunterAttack(key);
+  if (key === "KeyK") releaseWeaponGuard();
 });
 window.addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
@@ -2595,6 +2651,7 @@ function releasePointer(event) {
   if (event.pointerId === guardPointer) {
     guardPointer = null;
     touch.guard = false;
+    releaseWeaponGuard(event.type !== "pointerup");
   }
 }
 for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -2609,7 +2666,9 @@ guardButton.addEventListener("pointerdown", (event) => {
   guardButton.setPointerCapture?.(event.pointerId);
 });
 guardButton.addEventListener("click", event => {
-  if (state === "play" && !event.detail && player.weapon.id === "chain") pressWeaponGuard();
+  if (state !== "play" || event.detail) return;
+  pressWeaponGuard();
+  releaseWeaponGuard();
 });
 function bindAttackButton(button, special) {
   button.addEventListener("pointerdown", event => {
@@ -2623,7 +2682,13 @@ function bindAttackButton(button, special) {
 }
 bindAttackButton(byId("screen-attack"), false);
 bindAttackButton(specialButton, true);
-byId("screen-dodge").addEventListener("click", dodge);
+const dodgeButton = byId("screen-dodge");
+dodgeButton.addEventListener("pointerdown", event => {
+  if (event.button === 0) dodge();
+});
+dodgeButton.addEventListener("click", event => {
+  if (!event.detail) dodge();
+});
 for (const button of swimControls.querySelectorAll("button")) {
   const direction = Number(button.dataset.swim);
   button.addEventListener("pointerdown", (event) => {
@@ -2643,7 +2708,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=armory1");
+      const { createHuntScene } = await import("./field3d.js?v=weapon-moves1");
       scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();

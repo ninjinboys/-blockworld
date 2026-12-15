@@ -1,6 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { bevel, group, part, swept } from "./models.js?v=armory1";
 
+const TAU = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);
 const cylinder = new THREE.CylinderGeometry(1, 1, 1, 8);
 const jewel = new THREE.IcosahedronGeometry(1, 0);
@@ -285,7 +286,9 @@ function strikePose(player, time) {
   const settle = hits[beat + 1] ? contact + .105 : duration;
   const drive = THREE.MathUtils.smoothstep(elapsed, commit, contact + .04) *
     (1 - THREE.MathUtils.smoothstep(elapsed, contact + .045, settle));
-  const load = THREE.MathUtils.smoothstep(elapsed, start, commit) * (1 - THREE.MathUtils.smoothstep(elapsed, commit, contact + .012));
+  const prepared = beat === 0 ? player.swing.prepared ?? 0 : 0;
+  const load = Math.max(prepared, THREE.MathUtils.smoothstep(elapsed, start, commit)) *
+    (1 - THREE.MathUtils.smoothstep(elapsed, commit, contact + .012));
   return { pull: load, drive, beat };
 }
 
@@ -294,7 +297,9 @@ export function poseHunterWeapon(hunter, gear, player, time, stride) {
   const [left, right] = hunter.arms;
   const [restRight, yawRight, restLeft, yawLeft, basePitch] = restPoses[id];
   const { pull: load, drive: hit, beat } = strikePose(player, time);
-  const pose = (player.attack > 0 || player.charge) ? (player.charge?.move ?? player.swing).pose : player.weapon.normal.pose;
+  const movingWeapon = player.attack > 0 || player.charge;
+  const pose = movingWeapon ? (player.charge?.move ?? player.swing).pose : player.weapon.normal.pose;
+  const progress = player.attack > 0 ? 1 - player.attack / player.swing.duration : 0;
   const side = (player.attackId + beat) % 2 ? 1 : -1;
   const kick = player.swimming ? .75 : 1;
   const step = player.moving ? stride * .11 : 0;
@@ -307,57 +312,119 @@ export function poseHunterWeapon(hunter, gear, player, time, stride) {
   switch (pose) {
     case "overhead":
     case "hammer":
-      right.rotation.z += (1.5 * load - 1.21 * hit) * kick;
-      left.rotation.z += (1.35 * load - .66 * hit) * kick;
-      hunter.body.rotation.z += (.22 * load - .49 * hit) * kick;
-      pitch += (1.35 * load - 1.27 * hit) * kick;
+      right.rotation.z += (1.55 * load - 1.36 * hit) * kick;
+      left.rotation.z += (1.31 * load - .88 * hit) * kick;
+      hunter.body.position.y -= (id === "greatsword" ? 11 * load + 8 * hit : 12 * hit) * kick;
+      hunter.body.rotation.z += (.32 * load - .63 * hit) * kick;
+      pitch += (1.57 * load - 1.43 * hit) * kick;
       yaw += .43 * load - .14 * hit;
       break;
-    case "axe":
-    case "reap":
-    case "long":
-    case "chain":
-      right.rotation.z += (.93 * load - .36 * hit) * kick;
-      right.rotation.y += side * (-1.66 * load + 1.81 * hit);
-      left.rotation.z += (.52 * load + .20 * hit) * kick;
-      hunter.body.rotation.y = side * (-.33 * load + .58 * hit);
-      pitch += .57 * load - (pose === "axe" ? .94 : .32) * hit;
-      yaw += side * (-1.08 * load + 1.36 * hit);
-      roll = pose === "reap" ? 1.13 : .47 * load - .72 * hit;
+    case "hammerSide":
+      right.rotation.z += .26 * load + .82 * hit;
+      right.rotation.y += .94 * load - .65 * hit;
+      hunter.body.rotation.y += .65 * load - .76 * hit;
+      hunter.body.position.y -= 8 * load;
+      pitch -= .40 * load - .29 * hit;
+      yaw += 1.42 * load - 1.49 * hit;
       break;
+    case "hammerLift":
+      right.rotation.z += -.58 * load + 1.24 * hit;
+      left.rotation.z += -.33 * load + .69 * hit;
+      hunter.body.position.y -= 12 * load - 4 * hit;
+      hunter.body.rotation.z += -.43 * load + .34 * hit;
+      pitch -= .88 * load - 1.22 * hit;
+      break;
+    case "axe":
+    case "axeReturn":
+    case "reap":
+    case "reapReturn":
+    case "reapPull":
+    case "long":
+    case "longSweep":
+    case "longCounter":
+    case "chain":
+    case "chainReturn": {
+      const reverse = pose === "reapReturn" || pose === "axeReturn" || pose === "chainReturn" ? -side : side;
+      const sweep = pose === "longSweep" || pose === "reap" || pose === "reapReturn" ? 1.26 : 1;
+      right.rotation.z += (.91 * load - .39 * hit) * kick;
+      right.rotation.y += reverse * (-1.58 * load + 1.68 * hit) * sweep;
+      left.rotation.z += (.52 * load + .20 * hit) * kick;
+      hunter.body.rotation.y += reverse * (-.40 * load + .67 * hit) * sweep;
+      pitch += .48 * load - (pose === "axe" ? .94 : pose === "axeReturn" ? -.84 : .30) * hit;
+      yaw += reverse * (-1.20 * load + 1.49 * hit) * sweep;
+      roll = pose.startsWith("reap") ? 1.13 : .47 * load - .72 * hit;
+      if (pose === "reapPull") {
+        hunter.body.rotation.z += .47 * hit;
+        hunter.body.position.y -= 7 * load;
+        pitch += -.26 * load + .49 * hit;
+        yaw -= reverse * 1.19 * hit;
+      }
+      if (pose === "longCounter") {
+        hunter.body.rotation.z -= .42 * hit;
+        pitch += .55 * hit;
+      }
+      break;
+    }
     case "dual":
-    case "punch": {
+    case "dualRun":
+    case "dualSpin":
+    case "punch":
+    case "punchHook":
+    case "punchDash":
+    case "punchLift": {
       const lead = side === 1 ? right : left;
       const trail = side === 1 ? left : right;
+      const dual = id === "twinblades";
       lead.rotation.z += (-.48 * load + .90 * hit) * kick;
-      lead.rotation.y += side * (pose === "dual" ? -1.08 * load + 1.55 * hit : .22 * load - .25 * hit);
+      lead.rotation.y += side * (dual ? -1.08 * load + 1.55 * hit : .22 * load - .25 * hit);
       trail.rotation.z -= .36 * hit;
-      hunter.body.rotation.y = side * (.17 * load - .38 * hit);
-      if (id === "twinblades") {
+      hunter.body.rotation.y += side * (.17 * load - .38 * hit);
+      if (dual) {
         orientWeapon(hunter, gear.left, 0, .16 + .32 * load - .45 * hit, .21 + .93 * hit);
         yaw -= .92 * hit;
+      }
+      if (pose === "dualRun" || pose === "punchDash") hunter.body.rotation.z -= .40 * (load + hit);
+      if (pose === "dualSpin") hunter.body.rotation.y += TAU * THREE.MathUtils.smoothstep(progress, .04, .89);
+      if (pose === "punchHook") lead.rotation.y += side * (.62 * load - 1.17 * hit);
+      if (pose === "punchLift") {
+        lead.rotation.z += .95 * hit;
+        hunter.body.position.y -= 11 * load - 6 * hit;
+        hunter.body.rotation.z += .37 * hit;
       }
       break;
     }
     case "thrust":
+    case "guardThrust":
+    case "longThrust":
     case "stake":
+    case "stakeFire":
       right.rotation.z += (-.42 * load + .97 * hit) * kick;
       right.rotation.y -= .19 * hit;
       pitch += .35 * load - .24 * hit;
-      hunter.body.rotation.z -= .14 * hit;
+      hunter.body.rotation.z += pose === "stakeFire" ? .36 * hit : -.24 * hit;
+      if (pose === "guardThrust") left.rotation.z += .28 + .16 * hit;
+      if (pose === "longThrust") right.rotation.z += .21 * hit;
       break;
     case "shield":
+    case "shieldEdge":
+    case "shieldDrive":
       left.rotation.z += (.52 * load + .91 * hit) * kick;
-      left.rotation.y -= .38 * hit;
+      left.rotation.y += pose === "shieldEdge" ? .89 * load - .91 * hit : -.38 * hit;
       right.rotation.z += .29 * load;
-      hunter.body.rotation.y = -.27 * load + .50 * hit;
+      hunter.body.rotation.y += -.27 * load + .50 * hit;
+      if (pose === "shieldDrive" || pose === "shield") {
+        hunter.body.position.y -= .11 * (load + hit) * 62;
+        hunter.body.rotation.z -= .39 * hit;
+      }
       break;
     case "draw":
+    case "drawSpread":
+    case "drawStep":
       left.rotation.z += (.46 * load + .38 * hit) * kick;
       left.rotation.y -= .37 * load;
       right.rotation.z += (.81 * load + .25 * hit) * kick;
       right.rotation.y -= 1.3 * load;
-      orientWeapon(hunter, gear.left, 0, (player.swing.aimPitch ?? .04) + .12 * hit, 0, .19);
+      orientWeapon(hunter, gear.left, 0, (player.swing.aimPitch ?? .04) + .12 * hit, 0, pose === "drawSpread" ? .74 : .19);
       break;
     case "aim":
     case "cannon":
@@ -365,14 +432,36 @@ export function poseHunterWeapon(hunter, gear, player, time, stride) {
       left.rotation.z += (.41 * load + .32 * hit) * kick;
       pitch = (player.attack > 0 ? player.swing.aimPitch ?? 0 : basePitch + .2) + .18 * hit;
       yaw = player.attack > 0 ? 0 : -.55;
-      hunter.body.rotation.z += -.14 * load + .21 * hit;
+      const recoil = id === "cannon" ? .58 : .29;
+      hunter.body.rotation.z += -.16 * load + recoil * hit;
+      if (!movingWeapon && player.stance === "reload") {
+        right.rotation.z -= .41;
+        left.rotation.z += .28 * Math.cos((player.reloadAt - time) * 8);
+        pitch = -.28;
+      }
+      if (!movingWeapon && (player.stance === "brace" || player.stance === "setting")) {
+        const weight = THREE.MathUtils.smoothstep(time, player.actionAt, player.actionAt + .28);
+        pitch = THREE.MathUtils.lerp(pitch, .035, weight);
+        yaw *= 1 - weight;
+        right.rotation.z += .20 * weight;
+      }
+      if (player.stance === "charge" || player.stance === "cooling") {
+        right.rotation.z += .37;
+        pitch = player.stance === "cooling" ? -.36 : .47;
+        hunter.body.position.y -= 6;
+      }
       break;
     case "spin":
-      right.rotation.z += .69 * load + .51 * hit;
-      yaw += (beat + THREE.MathUtils.smoothstep(hit, 0, .8)) * Math.PI + .74 * load;
-      roll += .37 * load - .21 * hit;
-      hunter.body.rotation.y = side * (-.42 * load + .78 * hit);
+    case "spinAdvance":
+    case "spinCircle": {
+      const turn = progress * TAU * (player.swing.special ? 2 : 1);
+      right.rotation.z += .40 * Math.sin(turn) + .59 * hit;
+      yaw += turn + .32 * load;
+      roll += (pose === "spinCircle" ? .05 : .52) + .34 * Math.sin(turn);
+      hunter.body.rotation.y += pose === "spinCircle" || player.swing.special ? turn : -.49 * Math.sin(turn);
+      hunter.body.rotation.z -= pose === "spinAdvance" ? .30 * hit : .09 * load;
       break;
+    }
   }
 
   if (player.guard) {
@@ -383,6 +472,9 @@ export function poseHunterWeapon(hunter, gear, player, time, stride) {
       right.rotation.set(0, -1.05, 1.18);
       pitch = .57;
       yaw = -1.15;
+    } else if (id === "gauntlets") {
+      left.rotation.set(.31, -.47, 1.36);
+      right.rotation.set(-.38, .28, 1.21);
     } else {
       left.rotation.z = 1.52;
       right.rotation.z = 1.28;
@@ -390,13 +482,22 @@ export function poseHunterWeapon(hunter, gear, player, time, stride) {
       right.rotation.y = .36;
     }
   }
+  if (id === "stake" && player.stance === "charge") {
+    left.rotation.z += .52;
+    right.rotation.z += .36;
+    pitch = .65;
+  }
   if (id !== "gauntlets" && id !== "shieldblade" && id !== "bow") orientWeapon(hunter, gear.right, 1, pitch, yaw, roll);
   if (supportGrips[id] && !player.dodge) supportWeapon(hunter, gear.right, 1, supportGrips[id]);
   if (id === "bow" && load > .18) supportWeapon(hunter, gear.left, 0, [-8 - 21 * load, 0, 0]);
   gear.draw?.(load);
-  if (gear.flex) gear.flex(pose === "chain" ? .53 + .47 * hit : player.chainOpen ? .28 : 0,
-    pose === "chain" ? (side * (.13 + .43 * load) - .22 * hit) : player.chainOpen ? .42 : 0);
-  if (gear.stake) gear.stake.position.x = 25 - 8 * load + 22 * hit;
+  if (gear.flex) {
+    const extended = THREE.MathUtils.smoothstep(time, player.chainSwitch - .24, player.chainSwitch);
+    const reach = (player.chainOpen ? extended : 1 - extended) * .28;
+    gear.flex(pose === "chainReturn" ? 1 - .68 * hit : pose === "chain" ? .53 + .47 * hit : reach,
+      pose.startsWith("chain") ? (side * (.13 + .43 * load) - .22 * hit) : reach * 1.5);
+  }
+  if (gear.stake) gear.stake.position.x = 25 - 8 * load + 26 * hit - (player.stance === "charge" ? 8 * player.weaponFocus / .56 : 0);
   if (gear.core) {
     if (gear.crystal !== player.crystal) {
       gear.crystal = player.crystal;

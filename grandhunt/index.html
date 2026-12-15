@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=armory1">
+  <link rel="stylesheet" href="style.css?v=weapon-moves1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
@@ -15,9 +15,9 @@
   <script src="fauna-data.js?v=continent1" defer></script>
   <script src="fauna-combat.js?v=armory1" defer></script>
   <script src="zegrado/hunt.js?v=apex-moves1" defer></script>
-  <script src="weapons.js?v=armory1" defer></script>
-  <script src="hunter-combat.js?v=armory1" defer></script>
-  <script src="game.js?v=armory1" defer></script>
+  <script src="weapons.js?v=weapon-moves1" defer></script>
+  <script src="hunter-combat.js?v=weapon-moves1" defer></script>
+  <script src="game.js?v=weapon-moves1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -61,7 +61,7 @@
           <button type="button" data-swim="-1" aria-keyshortcuts="C" title="潜る (C)">潜る</button>
         </div>
         <button type="button" id="screen-special" aria-keyshortcuts="L">必殺技</button>
-        <button type="button" id="screen-dodge">回避</button>
+        <button type="button" id="screen-dodge" aria-keyshortcuts="Space">回避</button>
         <button type="button" id="screen-attack" aria-keyshortcuts="J">攻撃</button>
         <button type="button" id="screen-guard" aria-keyshortcuts="K" aria-label="盾を構える（長押し）">盾</button>
       </div>

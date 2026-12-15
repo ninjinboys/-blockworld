@@ -8,24 +8,39 @@ function equipHunter(weapon, crystal = "fire") {
     weapon, crystal, core: weapon.id === "cannon" ? crystalCores[crystal] : null,
     swing: weapon.normal, attack: 0, attackId: 0, nextStrike: 0, charge: null,
     guard: false, dodge: 0, momentum: 0, momentumAt: fieldTime, gainedMomentum: false,
-    parryUntil: 0, riposteUntil: 0, chainOpen: false, weaponFocus: 0, rounds: 3, reloadAt: 0, heat: 0,
+    parryUntil: 0, riposteUntil: 0, chainOpen: false, chainSwitch: 0, weaponFocus: 0,
+    rounds: 3, reloadAt: 0, heat: 0, actionAt: null, braced: false, heldAttack: null, queuedMove: null,
+    comboStep: 0, comboUntil: 0, readyUntil: 0, hitPause: 0, slip: null, partFocus: null, stance: "",
   });
   equippedWeaponLabel.textContent = weapon.name;
   const action = weapon.guard?.label ?? weapon.action;
   guardButton.hidden = !action;
   if (action) {
     guardButton.textContent = action;
-    const use = weapon.id === "chain" ? "を切り替える" : weapon.guard?.parry ? "（攻撃に合わせて押す）" : "（長押し）";
+    const use = weapon.id === "chain" ? "を切り替える" : weapon.guard?.parry ? "（攻撃に合わせて押す）" :
+      weapon.id === "crossbow" ? "（長押しで固定・短く押して装填）" : weapon.auxiliary && !weapon.repeatAction ? "" : "（長押し）";
     guardButton.setAttribute("aria-label", action + use);
   }
+  const evadeButton = byId("screen-dodge");
+  evadeButton.textContent = weapon.evade.label;
+  evadeButton.toggleAttribute("data-wide", weapon.evade.label.length > 3);
+  evadeButton.setAttribute("aria-label", weapon.evade.label + "（回避）");
   specialButton.setAttribute("aria-label", "必殺技「" + weapon.special.name + "」");
   specialButton.title = weapon.special.name;
 }
 
-function selectedWeaponMove(special) {
+function chooseHunterMove(command, movement) {
   const weapon = player.weapon;
-  if (special) return weapon.special;
-  return player.chainOpen ? weapon.extended : weapon.normal;
+  if (command === "special") return { move: weapon.special };
+  if (command === "action") return { move: weapon.auxiliary };
+  if (player.dodge > 0) return { move: weapon.fromEvade };
+  if (fieldTime < player.riposteUntil && weapon.counter) return { move: weapon.counter };
+  if (guardHeld() && weapon.guarded && player.momentum >= (weapon.guarded.requires ?? 0)) return { move: weapon.guarded };
+  if (movement && weapon.directional) return { move: weapon.directional };
+  const first = player.chainOpen ? weapon.extended : weapon.normal;
+  const followups = player.chainOpen ? weapon.extendedFollowups : weapon.followups;
+  const step = fieldTime < player.comboUntil && followups ? player.comboStep % (followups.length + 1) : 0;
+  return { move: step ? followups[step - 1] : first, step: step + 1 };
 }
 
 function weaponStamina(move) {
@@ -36,69 +51,147 @@ function weaponStamina(move) {
 function weaponReady(move) {
   const { weapon, stamina, momentum, rounds, heat, crystal } = player;
   return stamina >= weaponStamina(move) && momentum >= (move.requires ?? 0) &&
-    (weapon.id !== "crossbow" || rounds >= (move.rounds ?? 1)) &&
+    (weapon.id !== "crossbow" || (!player.reloadAt && rounds >= (move.rounds ?? 1))) &&
     (weapon.id !== "cannon" || heat + move.heat * (crystalCores[crystal].cool ?? 1) <= 1);
 }
 
 function addWeaponMomentum(amount) {
   if (!player.weapon.gauge) return;
-  player.momentum = Math.min(player.weapon.gauge.max, player.momentum + amount);
+  player.momentum = clamp(player.momentum + amount, 0, player.weapon.gauge.max);
   player.momentumAt = fieldTime;
 }
 
+function canCancelHunterMove() {
+  if (!player.attack) return true;
+  if (player.hitPause > 0) return false;
+  const { swing, weapon } = player;
+  const spent = swing.duration - player.attack;
+  return spent >= Math.max(swing.hits.at(-1) + .05, swing.duration * (swing.commit ?? (weapon.quickCancel ? .42 : .64)));
+}
+
 function pressWeaponGuard() {
-  if (player.stunned > 0 || player.attack > 0 || player.dodge > 0 || player.charge) return;
-  if (player.weapon.id === "chain") player.chainOpen = !player.chainOpen;
-  if (player.weapon.guard?.parry) player.parryUntil = fieldTime + player.weapon.guard.parry;
+  if (state !== "play" || player.stunned > 0) return;
+  const { weapon } = player;
+  if (weapon.id === "crossbow") player.actionAt = fieldTime;
+  if (weapon.auxiliary) {
+    requestHunterMove("action");
+    return;
+  }
+  if (player.dodge > 0 || !canCancelHunterMove()) return;
+  if (weapon.id === "chain" && fieldTime >= player.chainSwitch) {
+    player.attack = 0;
+    player.chainOpen = !player.chainOpen;
+    player.chainSwitch = fieldTime + .24;
+    player.comboStep = 0;
+    note(214, .12, "triangle", .07, 0, 136);
+  }
+  if (weapon.id === "greatsword") player.charge = null;
+  if (weapon.guard?.parry && !player.charge) {
+    const aim = battleTarget(123)?.section;
+    if (aim) player.angle = direction(player, aim);
+    const sign = Math.sin(angleDelta(moveDirection()?.angle ?? player.angle + Math.PI / 2, player.angle)) < 0 ? -1 : 1;
+    const [distance, offset] = weapon.guard.slip;
+    player.attack = 0;
+    player.parryUntil = fieldTime + weapon.guard.parry;
+    player.slip = { start: fieldTime, end: player.parryUntil, angle: player.angle + offset * sign, distance };
+    player.queuedMove = null;
+  } else if (weapon.quickCancel && guardHeld() && weapon.guard) {
+    player.attack = 0;
+  }
+}
+
+function releaseWeaponGuard(cancel = false) {
+  if (!player) return;
+  if (!cancel && state === "play" && player.weapon.id === "crossbow" && player.actionAt !== null &&
+      fieldTime - player.actionAt < .28 && !player.attack && !player.dodge && !player.stunned &&
+      !player.reloadAt && player.rounds < 3) {
+    player.reloadAt = fieldTime + 1.12;
+    note(169, .13, "triangle", .08, 0, 113);
+  }
+  player.actionAt = null;
+  player.braced = false;
 }
 
 function beginHunterAttack(special = false, input = null) {
-  if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 || player.charge) return;
-  const weapon = player.weapon;
-  if (guardHeld() && weapon.guard && !weapon.guard.attack && fieldTime >= player.riposteUntil) return;
-  const move = selectedWeaponMove(special);
-  if (!weaponReady(move)) return;
-  if (move.hold && input !== null) player.charge = { move, input, started: fieldTime };
-  else startHunterMove(move, 0);
+  if (state !== "play") return;
+  if (!special && player.weapon.repeat && input !== null) player.heldAttack = input;
+  requestHunterMove(special ? "special" : "normal", input);
+}
+
+function requestHunterMove(command, input = null, buffer = true) {
+  if (state !== "play" || player.stunned > 0 || (player.dodge && command !== "normal")) return false;
+  const { weapon, charge } = player;
+  if ((charge && !(weapon.id === "bow" && command === "action")) ||
+      (weapon.guard && !weapon.guard.attack && fieldTime >= player.riposteUntil &&
+        (weapon.guard.parry ? fieldTime < player.parryUntil : guardHeld()))) return false;
+  if (player.attack > 0 || fieldTime < player.chainSwitch) {
+    if (buffer && player.attack <= .24) player.queuedMove = { command, input, until: fieldTime + .31 };
+    return false;
+  }
+  if (player.dodge > 0 && (player.evadeAttacked || !weapon.fromEvade)) return false;
+  const { move, step } = chooseHunterMove(command, moveDirection());
+  if (!move || !weaponReady(move)) return false;
+  player.queuedMove = null;
+  if (move.hold && input !== null) {
+    player.charge = { move, input, started: fieldTime, level: 0 };
+  } else {
+    const chargeLevel = charge?.level ?? 0;
+    player.charge = null;
+    if (player.dodge > 0) player.evadeAttacked = true;
+    startHunterMove(move, chargeLevel, step);
+  }
+  return true;
 }
 
 function releaseHunterAttack(input, cancel = false) {
+  if (player?.heldAttack === input) player.heldAttack = null;
+  if (player?.queuedMove?.input === input) {
+    if (cancel) player.queuedMove = null;
+    else player.queuedMove.input = null;
+  }
   const charge = player?.charge;
   if (!charge || charge.input !== input) return;
   player.charge = null;
   if (!cancel && state === "play" && player.stunned <= 0 && weaponReady(charge.move)) {
-    const ratio = (fieldTime - charge.started) / charge.move.hold;
-    const level = Number(ratio >= .32) + Number(ratio >= .64) + Number(ratio >= .96);
-    startHunterMove(charge.move, level);
+    startHunterMove(charge.move, charge.level);
   }
 }
 
-function startHunterMove(move, chargeLevel) {
+function startHunterMove(move, chargeLevel, step = 0) {
   const { weapon, momentum, swimming, crystal } = player;
-  const riposte = fieldTime < player.riposteUntil;
-  const braced = weapon.id === "crossbow" && guardHeld();
+  const braced = player.braced && weapon.id === "crossbow";
   const core = weapon.id === "cannon" ? crystalCores[crystal] : null;
   const tempo = !move.special && weapon.gauge?.tempo && momentum >= weapon.gauge.max ? weapon.gauge.tempo : 1;
-  const timing = tempo * (swimming ? 1 + (9 - weapon.swim) * .043 : 1) * (riposte && weapon.id === "lance" ? .68 : 1);
-  const aim = moveDirection()?.angle ?? (move.shot ? camera.yaw : player.angle);
+  const timing = tempo * (swimming ? 1 + (9 - weapon.swim) * .043 : 1);
+  const remainingWindup = move.hold ? chargeLevel / 3 * Math.max(0, move.hits[0] - (move.shot ? .07 : .16)) : 0;
+  const aim = move.shot ? camera.yaw : move.manual && player.guard ? player.angle : moveDirection()?.angle ?? player.angle;
   const reach = move.reach * (core?.range ?? 1) * (braced ? 1.13 : 1) * (swimming ? .744 + weapon.swim * .0285 : 1) *
     (weapon.id === "glaive" && momentum >= 3 ? 1.14 : 1);
-  const target = move.shot ? aimHunterShot(reach, aim) : battleTarget(weapon.id === "sword" ? 104 : Math.max(104, reach + 28));
+  const aimReach = Math.max(104, reach + 30);
+  const assist = weapon.id === "sword" ? null : { ...move, reach: aimReach, arc: move.manual ? .32 : 1.42, facing: aim };
+  const target = move.shot ? aimHunterShot(reach, aim) : battleTarget(aimReach, assist);
   const point = target?.section;
-  player.angle = point ? direction(player, point) : aim;
+  const difference = point ? angleDelta(direction(player, point), aim) : 0;
+  player.angle = aim + (move.manual ? clamp(difference, -.16, .16) : difference);
   player.guard = Boolean(weapon.guard?.attack && guardHeld());
   player.swing = {
     ...move, reach, core, braced, chargeLevel,
+    prepared: move.hold && chargeLevel ? .48 + .17 * chargeLevel : 0,
     aimPitch: move.shot && point ? Math.atan2(point.elevation - hunterCombatHeight(), distance(player, point)) : 0,
-    name: riposte && !move.special && weapon.id === "lance" ? "迎撃槍" : riposte && !move.special && weapon.id === "longblade" ? "見切返し" : move.name,
-    duration: move.duration * timing, hits: move.hits.map(hit => hit * timing),
-    speed: braced ? 0 : move.speed ?? 172,
+    duration: (move.duration - remainingWindup) * timing, hits: move.hits.map(hit => (hit - remainingWindup) * timing),
+    speed: braced || move.planted && chargeLevel >= 2 ? 0 : move.speed ?? 172,
+    advance: braced && move.advance ? [move.advance[0] * .4, ...move.advance.slice(1)] : move.advance,
     damageScale: move.damageScale * (1 + (move.chargePower ?? 0) * chargeLevel / 3) *
-      (riposte ? 1.25 : 1) * (braced ? 1.21 : 1) * (core?.power ?? 1),
+      (braced ? 1.21 : 1) * (core?.power ?? 1),
   };
   player.attack = player.swing.duration;
   player.attackId++;
   player.nextStrike = 0;
+  player.comboStep = step;
+  player.comboUntil = fieldTime + player.attack + .50;
+  player.readyUntil = fieldTime + player.attack + 1.24;
+  player.hitPause = 0;
+  player.slip = null;
   player.gainedMomentum = false;
   player.stamina -= weaponStamina(move);
   if (move.requires) player.momentum -= move.requires;
@@ -109,7 +202,12 @@ function startHunterMove(move, chargeLevel) {
 
 function updateHunterWeapon(dt) {
   const { weapon, charge } = player;
-  if (charge && fieldTime - charge.started > charge.move.hold + .42) releaseHunterAttack(charge.input);
+  if (charge) {
+    const level = Math.min(3, Math.floor((fieldTime - charge.started) / charge.move.hold * 3.125));
+    if (level > charge.level) note(weapon.id === "bow" ? 288 + 55 * level : 85 + 36 * level, .09, "triangle", .065);
+    charge.level = level;
+    if (fieldTime - charge.started > charge.move.hold + .42) releaseHunterAttack(charge.input);
+  }
   if (weapon.gauge?.expire && fieldTime - player.momentumAt > weapon.gauge.expire && !player.attack) {
     if (player.momentum > 0) addWeaponMomentum(-1);
   }
@@ -117,15 +215,31 @@ function updateHunterWeapon(dt) {
     player.rounds = 3;
     player.reloadAt = 0;
   }
-  if (weapon.id === "cannon") player.heat = Math.max(0, player.heat - dt * (player.attack > 0 ? .14 : .43));
-  const chargingWeapon = (weapon.id === "stake" || weapon.id === "cannon") && guardHeld() &&
-    !player.attack && !player.dodge && !player.stunned && player.momentum < weapon.gauge.max;
-  player.weaponFocus = chargingWeapon ? player.weaponFocus + dt : 0;
-  if (player.weaponFocus >= .67) {
+  const standing = !player.attack && !player.dodge && !player.stunned;
+  player.braced = weapon.id === "crossbow" && guardHeld() && player.actionAt !== null &&
+    fieldTime - player.actionAt >= .28 && !player.reloadAt && !player.dodge && !player.stunned;
+  const working = (weapon.id === "stake" || weapon.id === "cannon") && guardHeld() && standing;
+  const cooling = working && weapon.id === "cannon" && player.heat > .25;
+  const setting = weapon.id === "crossbow" && guardHeld() && player.actionAt !== null && standing;
+  player.stance = cooling ? "cooling" : working ? "charge" : player.reloadAt ? "reload" :
+    player.braced ? "brace" : setting ? "setting" : "";
+  if (weapon.id === "cannon") player.heat = Math.max(0, player.heat - dt * (cooling ? .86 : player.attack > 0 ? .13 : .32));
+  player.weaponFocus = working && !cooling && player.momentum < weapon.gauge.max ? player.weaponFocus + dt : 0;
+  if (player.weaponFocus >= (weapon.id === "stake" ? .56 : .82)) {
     addWeaponMomentum(1);
     player.weaponFocus = 0;
   }
-  return chargingWeapon;
+}
+
+function continueHunterMoves() {
+  if (state !== "play" || player.attack > 0 || player.charge) return;
+  const queued = player.queuedMove;
+  if (queued && (fieldTime >= player.chainSwitch || fieldTime >= queued.until)) {
+    player.queuedMove = null;
+    if (fieldTime < queued.until && requestHunterMove(queued.command, queued.input, false)) return;
+  }
+  if (player.heldAttack !== null) requestHunterMove("normal", null, false);
+  else if (player.weapon.repeatAction && guardHeld()) requestHunterMove("action", null, false);
 }
 
 function resolveHunterStrikes(attackBefore) {
@@ -186,7 +300,8 @@ function weaponDamage(actor, section, move, base, origin) {
 
 function onWeaponContact(actor, section, move) {
   const gauge = player.weapon.gauge;
-  if (gauge && gauge.gainOnHit !== false && !move.special && !player.gainedMomentum) {
+  if (player.weapon.id === "axe") player.partFocus = { actor, part: section.part };
+  if (gauge && gauge.gainOnHit !== false && !move.special && !move.requires && !player.gainedMomentum) {
     addWeaponMomentum(1);
     player.gainedMomentum = true;
   }
@@ -263,8 +378,10 @@ function fireHunterShot(move) {
   const { shot, core } = move;
   const origin = { x: player.x, y: player.y };
   const elevation = hunterCombatHeight();
-  const target = aimHunterShot(move.reach, player.angle)?.section;
-  const yaw = target ? direction(player, target) : player.angle;
+  const facing = shot.channel ? player.angle + clamp(angleDelta(camera.yaw, player.angle), -.32, .32) :
+    move.pose === "drawStep" || move.pose === "drawSpread" ? camera.yaw : player.angle;
+  const target = aimHunterShot(move.reach, facing)?.section;
+  const yaw = target ? direction(player, target) : facing;
   const pitch = target ? Math.atan2(target.elevation - elevation, distance(player, target)) : 0;
   move.aimPitch = pitch;
   const color = core?.color ?? (move.special ? "#ffce83" : "#fff1c8");
@@ -272,16 +389,17 @@ function fireHunterShot(move) {
     player.rounds -= move.rounds ?? 1;
     if (player.rounds === 0) player.reloadAt = fieldTime + 1.62;
   }
-  if (core) {
+  if (core && player.nextStrike === 0) {
     player.heat = Math.min(1, player.heat + move.heat * (core.cool ?? 1));
     if (!move.special) addWeaponMomentum(1);
   }
-  for (const spread of core?.spread ? [0, -core.spread, core.spread] : [0]) {
+  const fan = shot.spread ?? core?.spread;
+  for (const spread of fan ? [0, -fan, fan] : [0]) {
     const dx = Math.cos(yaw + spread) * Math.cos(pitch), dy = Math.sin(yaw + spread) * Math.cos(pitch);
     hunterProjectiles.push({
       ...origin, elevation, origin, remaining: move.reach, dx, dy, dz: Math.sin(pitch),
       speed: shot.velocity * (player.submerged && !core ? .74 : 1), size: shot.size * (spread ? .66 : 1),
-      color, hitsLeft: shot.pierce ?? 1, actors: new Set(), move,
+      color, streak: shot.channel ? 86 : 14, hitsLeft: shot.pierce ?? 1, actors: new Set(), move,
     });
   }
   burst(player.x + Math.cos(yaw) * 18, player.y + Math.sin(yaw) * 18, core ? 9 : 3, color, 72, elevation);
@@ -341,15 +459,17 @@ function updateHunterShots(dt) {
 function combatResource() {
   const { weapon, charge, crystal, momentum, rounds, reloadAt, chainOpen, heat } = player;
   if (charge) {
-    const level = Math.min(3, Math.floor((fieldTime - charge.started) / charge.move.hold * 3.125));
-    return `${weapon.id === "bow" ? "引き絞り" : "蓄勢"} ${level}/3`;
+    return `${weapon.id === "bow" ? "引き絞り" : "蓄勢"} ${charge.level}/3`;
   }
-  if (weapon.id === "crossbow") return reloadAt ? "装填中" : `${guardHeld() ? "固定　" : ""}${rounds}/3`;
+  if (weapon.id === "crossbow") return reloadAt ? "装填中" :
+    `${player.braced ? "固定　" : player.stance === "setting" ? "固定中　" : ""}${rounds}/3`;
   if (weapon.id === "chain") return chainOpen ? "展開" : "連結";
   if (weapon.id === "cannon") {
     const core = crystalCores[crystal];
     const cost = momentum >= 2 ? weapon.special.heat : weapon.normal.heat;
-    return `${core.name} ${momentum}/2${heat + cost * (core.cool ?? 1) > 1 ? "・冷却" : ""}`;
+    const status = player.stance === "charge" && momentum < 2 ? "・蓄積" :
+      player.stance === "cooling" || heat + cost * (core.cool ?? 1) > 1 ? "・冷却" : "";
+    return `${core.name} ${momentum}/2${status}`;
   }
-  return weapon.gauge ? `${weapon.gauge.name} ${momentum}/${weapon.gauge.max}` : "";
+  return weapon.gauge ? `${weapon.gauge.name} ${momentum}/${weapon.gauge.max}` : player.attack > 0 ? player.swing.name : "";
 }

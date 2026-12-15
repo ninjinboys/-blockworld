@@ -1,7 +1,7 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=performance1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
-import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=armory1";
+import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
 import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
@@ -263,44 +263,69 @@ function updateHunter(hunter, armory, shade, player, time) {
   hunter.root.rotation.y = -player.angle;
   const swimming = player.swimming;
   const paddling = swimming && (player.moving || player.swimInput || player.dodge > 0);
-  const step = time * (swimming ? 8.7 : 13.8);
+  const step = time * (swimming ? 8.7 : 10.5 + player.weapon.pace * .015);
   const duck = player.dodge > 0 && !swimming;
-  const roll = player.weapon.evade?.style !== "step";
-  const dodgePhase = 1 - player.dodge / (player.weapon.evade?.duration ?? .32);
+  const evade = player.weapon.evade.style;
+  const roll = evade === "roll";
+  const dodgePhase = duck ? 1 - player.dodge / player.dodgeDuration : 1;
+  const dodgeStep = Math.sin(dodgePhase * Math.PI);
+  const dodgeSide = Math.sin(player.dodgeAngle - player.angle);
   const attacking = player.attack > 0;
   const stroke = Math.sin(step);
+  hunter.body.rotation.x = 0;
+  hunter.body.rotation.y = 0;
   if (swimming) {
     const lean = (player.submerged ? 1.31 : .97) - .27 * player.swimInput + (paddling ? .06 * stroke : 0);
     hunter.body.position.set(-Math.sin(lean) * 37, 36 - 37 * Math.cos(lean) + Math.sin(step * .5) * 1.5, 0);
     hunter.body.rotation.z = -lean;
   } else {
-    const stepDip = -.53 * Math.sin(dodgePhase * Math.PI);
-    hunter.body.position.set(0, duck ? (roll ? 15 : stepDip * 11) : player.moving ? Math.abs(stroke) * 2.7 : Math.sin(time * 2.5) * 0.55, 0);
-    hunter.body.rotation.z = duck ? (roll ? -dodgePhase * TAU : stepDip) : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
+    hunter.body.position.set(0, player.moving ? Math.abs(stroke) * 2.7 : Math.sin(time * 2.5) * .55, 0);
+    hunter.body.rotation.z = player.health === 0 ? 1.3 : player.moving ? -.17 : -.045;
+    if (duck) {
+      const [height, lean, sway] = evadePoses[evade];
+      hunter.body.position.y = dodgeStep * height;
+      hunter.body.rotation.z = roll ? -dodgePhase * TAU : dodgeStep * lean;
+      hunter.body.rotation.x = dodgeStep * dodgeSide * sway;
+      if (evade === "pivot" || evade === "reel") hunter.body.rotation.y = dodgeSide * dodgeStep * -.84;
+    } else if (player.slip) {
+      const weight = Math.sin(Math.PI * THREE.MathUtils.smoothstep(time, player.slip.start, player.slip.end));
+      const weave = player.weapon.id === "gauntlets";
+      hunter.body.position.y -= weight * (weave ? 12 : 6);
+      hunter.body.rotation.x = weight * (weave ? .52 * Math.sign(Math.sin(player.slip.angle - player.angle)) : 0);
+      hunter.body.rotation.z += weight * (weave ? -.16 : .41);
+    }
   }
-  hunter.body.rotation.y = 0;
   for (const arm of hunter.forearms) arm.rotation.set(0, 0, .48);
   for (const arm of hunter.arms) arm.rotation.x = 0;
   hunter.mantle.rotation.z = swimming ? -.52 - stroke * .11 : player.moving ? -0.24 - stroke * .14 : -0.08;
   hunter.helm.rotation.y = player.guard ? -0.08 : 0;
   hunter.helm.rotation.z = swimming ? .42 : 0;
   hunter.root.visible = !(player.hurt > 0.35 && !player.guard && Math.sin(player.hurt * 47) > 0.5);
-  const strideAngle = player.moving ? player.moveAngle - player.angle : 0;
+  const strideAngle = duck ? player.dodgeAngle - player.angle : player.moving ? player.moveAngle - player.angle : 0;
+  const swing = player.swing;
+  const anchored = !swimming && !duck && (player.stance || player.guard || player.charge && player.weapon.id === "greatsword" || attacking && swing.planted);
   hunter.legs.forEach((leg, i) => {
-    const gait = duck && !roll ? Math.sin(dodgePhase * Math.PI) * (i ? -1 : 1) :
+    const gait = duck ? dodgeStep * (i ? -1 : 1) :
       (swimming ? paddling : player.moving) ? Math.sin(step + i * Math.PI) : 0;
-    leg.rotation.z = gait * Math.cos(strideAngle) * (swimming ? .34 : .62) + (i === 0 ? 0.13 : -0.13);
-    leg.rotation.x = gait * Math.sin(strideAngle) * .31;
-    hunter.knees[i].rotation.z = -Math.max(0, gait) * (swimming ? .48 : .83) - (swimming ? .37 : .13);
+    const side = i === 0 ? -1 : 1;
+    leg.position.z = side * (anchored ? 8.5 : 6.7);
+    leg.rotation.z = gait * Math.cos(strideAngle) * (swimming ? .34 : .62) - side * .13 + (anchored ? .18 : 0);
+    leg.rotation.x = gait * Math.sin(strideAngle) * .39 - (anchored ? side * .13 : 0);
+    hunter.knees[i].rotation.z = -Math.max(0, gait) * (swimming ? .48 : .83) - (swimming ? .37 : anchored ? .36 : .13);
   });
   hunter.arms[0].rotation.z = player.guard ? 1.12 : swimming ? .53 - stroke * .28 : player.moving ? -stroke * 0.25 : 0.22;
   hunter.arms[0].rotation.y = player.guard ? -0.94 : -0.11;
   const swordArm = hunter.arms[1];
   const restAngle = swimming ? .37 + stroke * .29 : player.moving ? stroke * .20 : .02;
-  const swing = player.swing;
   const gear = armory(player.weapon.id);
   if (player.weapon.id !== "sword") {
     poseHunterWeapon(hunter, gear, player, time, stroke);
+  } else if (attacking && swing.pose === "shieldJab") {
+    const weight = Math.sin(Math.PI * THREE.MathUtils.smoothstep(swing.duration - player.attack, 0, swing.duration));
+    hunter.arms[0].rotation.z = .73 + weight * 1.03;
+    hunter.arms[0].rotation.y = -.61 - weight * .6;
+    swordArm.rotation.set(0, .35, .4);
+    hunter.body.rotation.z -= weight * .26;
   } else if (attacking && swing.special) {
     const elapsed = swing.duration - player.attack;
     const windupEnds = swing.hits[0] - .10;
@@ -313,13 +338,21 @@ function updateHunter(hunter, armory, shade, player, time) {
     hunter.body.rotation.z += (.14 * windup - .34 * cut) * settle;
   } else {
     swordArm.rotation.z = attacking ? (swimming ? 1.28 : .68) : restAngle;
-    swordArm.rotation.y = attacking ? -1.44 + (1 - player.attack / (swing?.duration ?? .36)) * 3.05 : -.14;
+    const sweep = swing.pose === "swordStep" ? -1 : 1;
+    swordArm.rotation.y = attacking ? sweep * (-1.38 + (1 - player.attack / swing.duration) * 2.96) : -.14;
+    if (attacking && swing.pose === "swordStep") hunter.body.rotation.z -= .16;
   }
 
   shade.position.set(player.x, 0.18, player.y);
   shade.rotation.y = -player.angle;
   shade.visible = !swimming;
 }
+
+const evadePoses = {
+  roll: [13, 0, .09], shoulder: [-11, -.72, .44], retreat: [2, .38, .19], skate: [-9, -.28, -.62],
+  hop: [10, .28, .16], orbit: [-4, -.42, -.51], archer: [15, -.21, .43], drag: [-10, .47, .22],
+  reel: [-4, .22, -.57], kickback: [-12, .66, .22], wall: [-6, -.36, -.28], weave: [-17, -.51, .72], pivot: [2, -.28, -.39],
+};
 
 function updateBeastShadow(shadow, beast) {
   if (beast.quest.fauna) {
@@ -473,15 +506,20 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   const slash = marks.slash;
   const swing = player.swing;
   const elapsed = swing.duration - player.attack;
-  const hit = player.attack > 0 && !swing.shot ? swing.hits.find(at => elapsed >= at - .03 && elapsed < at + .105) : undefined;
+  const impact = swing.pose.startsWith("hammer") || swing.pose.startsWith("shield") || swing.pose.startsWith("stake");
+  const fist = swing.pose.startsWith("punch");
+  const hit = player.attack > 0 && !swing.shot && !fist ? swing.hits.find(at => elapsed >= at && elapsed < at + .105) : undefined;
   slash.visible = hit !== undefined;
   if (slash.visible) {
-    slash.geometry = marks.arcs[swing.arc > 2.6 ? 3 : swing.arc > 1.4 ? 2 : swing.arc < .68 ? 0 : 1];
-    slash.position.set(player.x, player.elevation + (player.swimming ? 44 : 30), player.y);
+    const radians = swing.arc;
+    slash.geometry = marks.arcs[radians > 2.6 ? 3 : radians > 1.4 ? 2 : radians < .68 || impact ? 0 : 1];
+    slash.position.set(player.x, player.elevation + (player.swimming ? 44 : impact ? 24 : 30), player.y);
     const falling = swing.pose === "overhead" || swing.pose === "hammer" || swing.pose === "axe";
-    slash.rotation.set(0, -player.angle, falling ? -.55 : player.swimming ? -.24 : 0, "YXZ");
-    slash.scale.setScalar(swing.reach / 65);
-    slash.material.color.setHex(swing.special ? 0xffac58 : 0xffdb90);
+    const rising = swing.pose === "axeReturn" || swing.pose === "hammerLift";
+    slash.rotation.set(0, -player.angle, falling ? -.82 : rising ? .42 : player.swimming ? -.24 : 0, "YXZ");
+    const range = swing.reach / 65;
+    slash.scale.set(range, range, range * (impact ? .7 : 1));
+    slash.material.color.setHex(impact ? 0xf3b771 : swing.pose.startsWith("chain") ? 0xd5ded8 : swing.special ? 0xffb66a : 0xffe2a7);
     slash.material.opacity = (1 - THREE.MathUtils.smoothstep(elapsed, hit, hit + .105)) * (swing.special ? .73 : .52);
   }
 
@@ -540,7 +578,7 @@ function drawHunterProjectiles(batch, shots, transform, tint) {
   let count = 0;
   for (const shot of shots) {
     if (count >= batch.instanceMatrix.count) break;
-    const length = 14 + shot.size * 4;
+    const length = shot.streak + shot.size * 4;
     transform.position.set(shot.x - shot.dx * length * .4, shot.elevation - shot.dz * length * .4, shot.y - shot.dy * length * .4);
     transform.scale.set(shot.size, length, shot.size);
     transform.quaternion.setFromUnitVectors(shotUp, shotDirection.set(shot.dx, shot.dz, shot.dy));
