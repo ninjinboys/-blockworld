@@ -1,12 +1,15 @@
 import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=performance1";
-import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=hide16";
+import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
+import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=armory1";
 import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
+const shotUp = new THREE.Vector3(0, 1, 0);
+const shotDirection = new THREE.Vector3();
 
 function shadows(scene) {
   const bitmap = document.createElement("canvas");
@@ -83,7 +86,8 @@ function magraganImpactEffect(scene) {
 }
 
 function groundEffects(scene) {
-  const slash = part(scene, new THREE.RingGeometry(41, 67, 26, 1, -1.04, 2.08).rotateX(-Math.PI / 2),
+  const arcs = [.38, 1.04, 1.8, Math.PI].map(angle => new THREE.RingGeometry(41, 67, 32, 1, -angle, angle * 2).rotateX(-Math.PI / 2));
+  const slash = part(scene, arcs[1],
     new THREE.MeshBasicMaterial({ color: 0xffdb90, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }), 0, 26, 0, 1, 1, 1);
   const prints = new THREE.InstancedMesh(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0x56402a, transparent: true, opacity: 0.76, depthWrite: false }), 384);
@@ -94,6 +98,10 @@ function groundEffects(scene) {
   sparks.frustumCulled = false;
   sparks.count = 0;
   scene.add(sparks);
+  const arrows = new THREE.InstancedMesh(new THREE.CylinderGeometry(.12, .46, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }), 19);
+  arrows.frustumCulled = false;
+  arrows.count = 0;
+  scene.add(arrows);
   const dustMaterial = new THREE.SpriteMaterial({ map: breathTexture(true), transparent: true, depthWrite: false });
   const dust = Array.from({ length: 22 }, () => {
     const puff = new THREE.Sprite(dustMaterial.clone());
@@ -101,7 +109,7 @@ function groundEffects(scene) {
     scene.add(puff);
     return puff;
   });
-  return { slash, prints, sparks, dust };
+  return { slash, arcs, prints, sparks, dust, arrows };
 }
 
 const fireBillboard = new THREE.PlaneGeometry(1, 1);
@@ -250,13 +258,15 @@ function updateFlame(effects, monster, beast, time, cam, matrix, tint, terrainAt
   if (embers.count) embers.instanceColor.needsUpdate = true;
 }
 
-function updateHunter(hunter, shade, player, time) {
+function updateHunter(hunter, armory, shade, player, time) {
   hunter.root.position.set(player.x, 0, player.y);
   hunter.root.rotation.y = -player.angle;
   const swimming = player.swimming;
   const paddling = swimming && (player.moving || player.swimInput || player.dodge > 0);
   const step = time * (swimming ? 8.7 : 13.8);
   const duck = player.dodge > 0 && !swimming;
+  const roll = player.weapon.evade?.style !== "step";
+  const dodgePhase = 1 - player.dodge / (player.weapon.evade?.duration ?? .32);
   const attacking = player.attack > 0;
   const stroke = Math.sin(step);
   if (swimming) {
@@ -264,16 +274,21 @@ function updateHunter(hunter, shade, player, time) {
     hunter.body.position.set(-Math.sin(lean) * 37, 36 - 37 * Math.cos(lean) + Math.sin(step * .5) * 1.5, 0);
     hunter.body.rotation.z = -lean;
   } else {
-    hunter.body.position.set(0, duck ? 15 : player.moving ? Math.abs(stroke) * 2.7 : Math.sin(time * 2.5) * 0.55, 0);
-    hunter.body.rotation.z = duck ? -(1 - player.dodge / 0.32) * TAU : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
+    const stepDip = -.53 * Math.sin(dodgePhase * Math.PI);
+    hunter.body.position.set(0, duck ? (roll ? 15 : stepDip * 11) : player.moving ? Math.abs(stroke) * 2.7 : Math.sin(time * 2.5) * 0.55, 0);
+    hunter.body.rotation.z = duck ? (roll ? -dodgePhase * TAU : stepDip) : player.health === 0 ? 1.3 : player.moving ? -0.17 : -0.045;
   }
+  hunter.body.rotation.y = 0;
+  for (const arm of hunter.forearms) arm.rotation.set(0, 0, .48);
+  for (const arm of hunter.arms) arm.rotation.x = 0;
   hunter.mantle.rotation.z = swimming ? -.52 - stroke * .11 : player.moving ? -0.24 - stroke * .14 : -0.08;
   hunter.helm.rotation.y = player.guard ? -0.08 : 0;
   hunter.helm.rotation.z = swimming ? .42 : 0;
   hunter.root.visible = !(player.hurt > 0.35 && !player.guard && Math.sin(player.hurt * 47) > 0.5);
   const strideAngle = player.moving ? player.moveAngle - player.angle : 0;
   hunter.legs.forEach((leg, i) => {
-    const gait = (swimming ? paddling : player.moving) ? Math.sin(step + i * Math.PI) : 0;
+    const gait = duck && !roll ? Math.sin(dodgePhase * Math.PI) * (i ? -1 : 1) :
+      (swimming ? paddling : player.moving) ? Math.sin(step + i * Math.PI) : 0;
     leg.rotation.z = gait * Math.cos(strideAngle) * (swimming ? .34 : .62) + (i === 0 ? 0.13 : -0.13);
     leg.rotation.x = gait * Math.sin(strideAngle) * .31;
     hunter.knees[i].rotation.z = -Math.max(0, gait) * (swimming ? .48 : .83) - (swimming ? .37 : .13);
@@ -283,10 +298,13 @@ function updateHunter(hunter, shade, player, time) {
   const swordArm = hunter.arms[1];
   const restAngle = swimming ? .37 + stroke * .29 : player.moving ? stroke * .20 : .02;
   const swing = player.swing;
-  if (attacking && swing?.special) {
+  const gear = armory(player.weapon.id);
+  if (player.weapon.id !== "sword") {
+    poseHunterWeapon(hunter, gear, player, time, stroke);
+  } else if (attacking && swing.special) {
     const elapsed = swing.duration - player.attack;
-    const windupEnds = swing.duration - swing.hitStart - .10;
-    const cutEnds = swing.duration - swing.hitEnd;
+    const windupEnds = swing.hits[0] - .10;
+    const cutEnds = swing.hits[0] + swing.window;
     const windup = THREE.MathUtils.smoothstep(elapsed, 0, windupEnds);
     const cut = THREE.MathUtils.smoothstep(elapsed, windupEnds, cutEnds);
     const settle = 1 - THREE.MathUtils.smoothstep(elapsed, cutEnds, swing.duration);
@@ -454,14 +472,17 @@ const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan"
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint, terrainAt) {
   const slash = marks.slash;
   const swing = player.swing;
-  const trailEnds = (swing?.hitEnd ?? .12) - .05;
-  slash.visible = player.attack > trailEnds && player.attack < (swing?.hitStart ?? .24) + .03;
+  const elapsed = swing.duration - player.attack;
+  const hit = player.attack > 0 && !swing.shot ? swing.hits.find(at => elapsed >= at - .03 && elapsed < at + .105) : undefined;
+  slash.visible = hit !== undefined;
   if (slash.visible) {
+    slash.geometry = marks.arcs[swing.arc > 2.6 ? 3 : swing.arc > 1.4 ? 2 : swing.arc < .68 ? 0 : 1];
     slash.position.set(player.x, player.elevation + (player.swimming ? 44 : 30), player.y);
-    slash.rotation.set(0, -player.angle, player.swimming ? -.24 : 0, "YXZ");
-    slash.scale.setScalar(swing?.special ? 1.32 : 1);
-    slash.material.color.setHex(swing?.special ? 0xffac58 : 0xffdb90);
-    slash.material.opacity = swing?.special ? Math.min((player.attack - trailEnds) * 6, .78) : Math.min(player.attack * 2.25, .52);
+    const falling = swing.pose === "overhead" || swing.pose === "hammer" || swing.pose === "axe";
+    slash.rotation.set(0, -player.angle, falling ? -.55 : player.swimming ? -.24 : 0, "YXZ");
+    slash.scale.setScalar(swing.reach / 65);
+    slash.material.color.setHex(swing.special ? 0xffac58 : 0xffdb90);
+    slash.material.opacity = (1 - THREE.MathUtils.smoothstep(elapsed, hit, hit + .105)) * (swing.special ? .73 : .52);
   }
 
   let count = 0;
@@ -515,6 +536,22 @@ function updateGround(marks, player, beast, fieldTime, tracks, particles, object
   }
 }
 
+function drawHunterProjectiles(batch, shots, transform, tint) {
+  let count = 0;
+  for (const shot of shots) {
+    if (count >= batch.instanceMatrix.count) break;
+    const length = 14 + shot.size * 4;
+    transform.position.set(shot.x - shot.dx * length * .4, shot.elevation - shot.dz * length * .4, shot.y - shot.dy * length * .4);
+    transform.scale.set(shot.size, length, shot.size);
+    transform.quaternion.setFromUnitVectors(shotUp, shotDirection.set(shot.dx, shot.dz, shot.dy));
+    transform.updateMatrix();
+    batch.setMatrixAt(count, transform.matrix);
+    batch.setColorAt(count++, tint.set(shot.color));
+  }
+  batch.count = count;
+  if (count) batch.instanceMatrix.needsUpdate = batch.instanceColor.needsUpdate = true;
+}
+
 export async function createHuntScene({ canvas, effects, land, tileTrees, isWater, nearbyTrees, nightfall }) {
   const details = await loadBeastTextures();
   const mobile = matchMedia("(pointer: coarse)").matches;
@@ -531,6 +568,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
   const waterLevel = land.waterLevel;
   const shade = shadows(scene);
   const hunter = buildHunter(scene);
+  const armory = hunterArmory(hunter);
   const marks = groundEffects(scene);
   const modelPool = [];
   const builders = {
@@ -865,7 +903,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
       shadowTime = 0.08;
       previousFrame = slowFrames = fastFrames = 0;
     },
-    render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt }) {
+    render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, hunterProjectiles, shake, flash, dt }) {
       if (!width || !height) return;
       adjustResolution();
       for (const campsite of campsites) {
@@ -884,11 +922,13 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
       const airBeast = local.find(actor => (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 14);
       const cameraBeast = airBeast ?? local.find(actor => isGiant(actor) && actor.phase !== "down");
       positionCamera(player, cameraBeast, camera, shake, dt);
-      updateHunter(hunter, shade.hunter, player, fieldTime);
+      updateHunter(hunter, armory, shade.hunter, player, fieldTime);
       if (player.swimming) hunter.root.position.y = player.elevation;
       else groundActor(hunter.root,player,18);
       drape(shade.hunter);
-      updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint,terrainAt);
+      updateGround(marks, player, beast, fieldTime, tracks, particles, transform, tint, terrainAt);
+      drawHunterProjectiles(marks.arrows, hunterProjectiles, transform, tint);
+      transform.quaternion.identity();
       for (const actor of local) {
         const entry = modelPool.find(model => model.owner === actor) ??
           modelPool.find(model => model.owner === null && model.kind === actor.kind) ?? addModel(actor.kind, actor.quest.fauna);

@@ -89,11 +89,11 @@ function scavengeFauna(actor, dt) {
   return true;
 }
 
-function faunaGuardDamage(actor, section, damage) {
+function faunaGuardDamage(actor, section, damage, from) {
   if (actor.phase === "recover") return damage;
   if (actor.kind === "armadillo" && actor.faunaState.action === "roll") return Math.round(damage * .32);
   if (actor.kind !== "crab") return damage;
-  const bearing = angleDelta(direction(actor, player), actor.angle);
+  const bearing = angleDelta(direction(actor, from), actor.angle);
   return (section.part === "shield" || (bearing < -.24 && bearing > -1.72)) ? Math.round(damage * .42) : damage;
 }
 

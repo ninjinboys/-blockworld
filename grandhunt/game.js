@@ -7,6 +7,9 @@ const effects = byId("field-effects");
 const stick = byId("move-stick");
 const stickKnob = byId("stick-knob");
 const specialButton = byId("screen-special");
+const guardButton = byId("screen-guard");
+const equippedWeaponLabel = byId("equipped-weapon");
+const weaponResourceLabel = byId("weapon-resource");
 const swimControls = byId("swim-controls");
 const oxygenMeter = byId("oxygen");
 const mapCanvas = byId("map");
@@ -69,6 +72,9 @@ const quests = {
 };
 const questList = byId("quest-list");
 const questFilter = byId("quest-filter");
+const questSetup = byId("quest-setup");
+const weaponOptions = byId("weapon-options");
+const crystalSelect = byId("crystal-core");
 const ironjawRushDuration = .69;
 const ironjawRushSpeeds = [241, 269];
 const ironjawStompRadius = 71;
@@ -84,10 +90,9 @@ let zegradoAsset;
 let zegradoLoad;
 let loading = false;
 let accepting = false;
+let pendingQuest = null;
 const keys = new Set();
 const touch = { x: 0, y: 0, guard: false };
-const swordSlash = { duration: .36, hitStart: .24, hitEnd: .12, reach: 65, stamina: 9, damageScale: 1 };
-const swordSpecial = { duration: .88, hitStart: .42, hitEnd: .26, reach: 85, stamina: 38, damageScale: 2.4, special: true };
 const swimPointers = new Map();
 let stickPointer = null;
 let cameraPointer = null;
@@ -263,6 +268,10 @@ function clearInput() {
   touch.x = 0;
   touch.y = 0;
   touch.guard = false;
+  if (player) {
+    player.charge = null;
+    player.parryUntil = 0;
+  }
 }
 
 function clearEncounter() {
@@ -273,6 +282,7 @@ function clearEncounter() {
   flash = 0;
   particles.length = 0;
   floaters.length = 0;
+  hunterProjectiles.length = 0;
   tracks.length = 0;
   lastTrackDistance = 0;
 }
@@ -280,12 +290,13 @@ function clearEncounter() {
 function startExploration() {
   clearEncounter();
   faunaHazards.length = 0;
+  const { weapon = huntWeapons.sword, crystal } = state === "title" ? {} : player ?? {};
   player = {
     x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
     elevation: scene.heightAt(camp.x, camp.y), oxygen: maxOxygen, swimming: false, submerged: false, swimInput: 0,
-    attack: 0, attackId: 0, swing: swordSlash, dodge: 0, dodgeAngle: 0,
-    hurt: 0, guard: false, stunned: 0, moving: false,
+    dodgeAngle: 0, hurt: 0, stunned: 0, moving: false,
   };
+  equipHunter(weapon, crystal);
   refreshWildlife();
   camera.yaw = 0;
   camera.pitch = 0.47;
@@ -304,6 +315,7 @@ function openQuestBoard() {
   if (state !== "play" || !post) return;
   camp = post;
   state = "board";
+  pendingQuest = null;
   clearInput();
   updateQuestBoard();
   byId("quest-board").hidden = false;
@@ -315,12 +327,43 @@ function openQuestBoard() {
 
 function updateQuestBoard() {
   const active = activeQuest();
-  questList.hidden = !!active;
-  byId("quest-filter-row").hidden = !!active;
+  const choosing = pendingQuest !== null;
+  questList.hidden = !!active || choosing;
+  byId("quest-filter-row").hidden = !!active || choosing;
+  questSetup.hidden = !choosing;
+  byId("close-board").hidden = choosing;
   byId("abandon-quest").hidden = !active;
   byId("board-active").hidden = !active;
-  if (active) byId("board-active").textContent = "受注中　" + beast.quest.name;
+  if (active) byId("board-active").textContent = `受注中　${beast.quest.name}\n装備　${player.weapon.name}`;
   byId("board-status").hidden = true;
+}
+
+function previewQuestWeapon() {
+  const weapon = huntWeapons[weaponOptions.querySelector(":checked").value];
+  byId("weapon-hint").textContent = weapon.hint + "　必殺技「" + weapon.special.name + "」";
+  byId("crystal-option").hidden = weapon.id !== "cannon";
+}
+
+function selectQuestWeapon(kind) {
+  if (state !== "board" || accepting || activeQuest()) return;
+  const quest = quests[kind];
+  pendingQuest = kind;
+  byId("selected-quest").textContent = quest.name + "の討伐";
+  byId("selected-danger").textContent = "危険度 " + quest.danger;
+  const checked = weaponOptions.querySelector(`[value="${player.weapon.id}"]`);
+  checked.checked = true;
+  crystalSelect.value = player.crystal;
+  previewQuestWeapon();
+  updateQuestBoard();
+  checked.focus({ preventScroll: true });
+}
+
+function backToQuestList() {
+  if (pendingQuest === null || accepting) return;
+  const selection = questList.querySelector(`[data-quest="${pendingQuest}"]`);
+  pendingQuest = null;
+  updateQuestBoard();
+  selection.focus();
 }
 
 function questSpawn(quest) {
@@ -405,14 +448,17 @@ function prepareZegrado() {
   return zegradoLoad;
 }
 
-async function acceptQuest(kind) {
-  if (state !== "board" || accepting || activeQuest()) return;
+async function acceptQuest() {
+  if (state !== "board" || pendingQuest === null || accepting || activeQuest()) return;
+  const kind = pendingQuest;
   const quest = quests[kind];
-  const close = byId("close-board");
-  const buttons = Array.from(questList.querySelectorAll("button"));
+  const weapon = huntWeapons[weaponOptions.querySelector(":checked").value];
+  const crystal = crystalSelect.value;
+  const submit = byId("accept-quest");
+  const controls = [byId("weapon-fieldset"), byId("quest-back"), submit];
   const status = byId("board-status");
   accepting = true;
-  for (const button of [...buttons, close]) button.disabled = true;
+  for (const control of controls) control.disabled = true;
   status.textContent = "依頼を受注中…";
   status.hidden = false;
   try {
@@ -420,19 +466,21 @@ async function acceptQuest(kind) {
     if (kind === "ironjaw") await prepareIronjaw();
     if (kind === "magragan") await prepareMagragan();
     if (kind === "zegrado") await prepareZegrado();
-    clearEncounter();
     const { x, y } = questSpawn(quest);
-    beast = createCreature(kind, x, y, quest.spawn[2]);
+    const target = createCreature(kind, x, y, quest.spawn[2]);
+    clearEncounter();
+    beast = target;
+    equipHunter(weapon, crystal);
     byId("beast-name").textContent = quest.name;
-    announce(quest.name + "の討伐を受注しました");
+    announce(weapon.name + "を装備。" + quest.name + "の討伐を受注しました");
     resumeField();
   } catch (error) {
     console.error("Grand Hunt quest:", error);
     status.textContent = "対象の読み込みに失敗しました";
-    close.focus();
   } finally {
     accepting = false;
-    for (const button of [...buttons, close]) button.disabled = false;
+    for (const control of controls) control.disabled = false;
+    if (state === "board") submit.focus();
   }
 }
 
@@ -474,6 +522,7 @@ function togglePause() {
 
 function resumeField() {
   state = "play";
+  pendingQuest = null;
   byId("modal").hidden = true;
   byId("quest-board").hidden = true;
   chart.close();
@@ -655,12 +704,12 @@ function nearestBeastSection(beast, target) {
   const vertical = target === player && (player.swimming || beast.kind === "zegrado");
   const base = vertical ? beast.elevation ?? scene.heightAt(beast.x, beast.y) : 0;
   const aim = vertical ? hunterCombatHeight() : 0;
-  for (const [offset, radius, side = 0, part, height = 39] of sections) {
+  for (const [offset, radius, side = 0, part = offset < -58 ? "tail" : "body", height = 39] of sections) {
     const x = beast.x + dx * offset - dy * side;
     const y = beast.y + dy * offset + dx * side;
     const elevation = base + height;
     const gap = Math.hypot(target.x - x, target.y - y, vertical ? aim - elevation : 0) - radius;
-    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part, elevation };
+    if (!nearest || gap < nearest.gap) nearest = { x, y, gap, part, offset, elevation };
   }
   return nearest;
 }
@@ -678,18 +727,27 @@ function apexAttackDelta(time, impact, dt, speed = 1) {
   return dt * speed * (.91 + .35 * rush - .12 * recovery);
 }
 
-function battleTarget(reach, swing = false) {
-  let nearest = null;
+function beastReach(actor) {
+  return (actor.kind === "ironjaw" ? ironjawAsset?.reach : actor.kind === "magragan" ? magraganAsset?.reach :
+    actor.kind === "zegrado" ? zegradoAsset?.reach : null) ?? 340;
+}
+
+function* battleTargets(reach, swing = null) {
   for (const actor of [beast, ...wildlife]) {
     if (!actor || actor.phase === "down" || actor.flight?.altitude > 26 || actor.faunaState?.buried || actor.faunaState?.altitude > 65 ||
-        distance(player, actor) > (actor.kind === "ironjaw" ? ironjawAsset.reach :
-          actor.kind === "magragan" ? magraganAsset.reach : actor.kind === "zegrado" ? zegradoAsset.reach : 340) + reach ||
+        distance(player, actor) > beastReach(actor) + reach ||
         (swing && actor.phase === "flee")) continue;
     const section = nearestBeastSection(actor, player);
-    if (section.gap >= reach || (nearest && section.gap >= nearest.section.gap)) continue;
-    const bearing = Math.abs(angleDelta(direction(player, section), player.angle));
-    if (swing && section.gap > 0 && bearing > 1.04) continue;
-    nearest = { actor, section };
+    if (section.gap >= reach) continue;
+    if (swing && section.gap > 0 && Math.abs(angleDelta(direction(player, section), player.angle)) > swing.arc) continue;
+    yield { actor, section };
+  }
+}
+
+function battleTarget(reach, swing) {
+  let nearest = null;
+  for (const target of battleTargets(reach, swing)) {
+    if (!nearest || target.section.gap < nearest.section.gap) nearest = target;
   }
   return nearest;
 }
@@ -702,30 +760,19 @@ function separateHunter() {
   solidMove(player, Math.cos(angle) * room, Math.sin(angle) * room, 13);
 }
 
-function attack(angle, swing = swordSlash) {
-  if (state !== "play" || player.attack > 0 || player.dodge > 0 || player.stunned > 0 ||
-      touch.guard || keys.has("KeyK") || player.stamina < swing.stamina) return;
-  if (Number.isFinite(angle)) player.angle = angle;
-  else {
-    const body = battleTarget(104)?.section;
-    if (body) player.angle = direction(player, body);
-    else player.angle = moveDirection()?.angle ?? player.angle;
-  }
-  player.guard = false;
-  player.swing = swing;
-  player.attack = swing.duration;
-  player.attackId++;
-  player.stamina -= swing.stamina;
-  if (swing.special) note(113, 0.42, "triangle", 0.10, 0, 202);
-  else note(208, 0.13, "triangle", 0.075, 0, 63);
-}
-
 function dodge() {
-  if (state !== "play" || player.dodge > 0 || player.stunned > 0 || player.stamina < 22) return;
+  if (state !== "play") return;
+  const evade = player.weapon.evade ?? defaultEvade;
+  const linked = player.weapon.id === "twinblades" && player.momentum >= 3;
+  const cost = evade.stamina + (linked ? 4 : 0);
+  if (player.dodge > 0 || player.stunned > 0 || player.stamina < cost ||
+      (player.charge && player.weapon.id === "greatsword")) return;
+  player.charge = null;
   player.attack = 0;
   player.guard = false;
-  player.dodge = 0.32;
-  player.stamina -= 22;
+  player.dodge = evade.duration;
+  player.dodgeSpeed = evade.speed * (linked ? 1.2 : 1);
+  player.stamina -= cost;
   player.dodgeAngle = moveDirection()?.angle ?? player.angle;
   player.angle = player.dodgeAngle;
   burst(player.x, player.y + 8, 9, player.swimming ? "#a6e6f5" : "#d5bf7b", 90,
@@ -757,20 +804,30 @@ function hurtPlayer(beast, damage, contact) {
   const elevation = player.swimming ? hunterCombatHeight() : undefined;
   beast.tagged = true;
   const facing = Math.abs(angleDelta(direction(player, contact ?? nearestBeastSection(beast, player)), player.angle));
-  const blocked = player.guard && facing < 1.35 && player.stamina >= 17;
+  const guard = player.weapon.guard;
+  const blocked = player.guard && guard && facing < guard.arc && player.stamina >= guard.cost &&
+    (!guard.parry || fieldTime < player.parryUntil);
   if (blocked) {
-    player.stamina -= 17;
+    player.stamina -= guard.cost;
     player.hurt = 0.42;
     shake = 0.18;
-    floating("防御", player.x, player.y - 23, "#f6dd95", elevation);
+    if (guard.parry || guard.attack) player.riposteUntil = fieldTime + 1.35;
+    if (guard.parry || player.weapon.id === "shieldblade") addWeaponMomentum(guard.parry ? 2 : 1);
+    player.parryUntil = 0;
+    const chip = Math.round(damage * (1 - guard.reduction));
+    player.health = Math.max(0, player.health - chip);
+    floating(chip ? "防御 −" + chip : guard.parry ? "受け流し" : "防御", player.x, player.y - 23, "#f6dd95", elevation);
     burst(player.x, player.y, 13, "#f3dc9a", 150, elevation);
     note(278, 0.17, "triangle", 0.14, 0, 162);
+    if (player.health <= 0) endHunt(false);
     return;
   }
   if (beast.wild && beast.kind === "branch") damage = Math.ceil(damage * 0.56);
   player.health = Math.max(0, player.health - damage);
   player.hurt = 0.78;
   player.attack = 0;
+  player.charge = null;
+  if (player.weapon.id === "gauntlets" && player.momentum > 0) addWeaponMomentum(-1);
   player.stunned = 0.2;
   flash = 0.26;
   shake = 0.28;
@@ -782,16 +839,10 @@ function hurtPlayer(beast, damage, contact) {
   if (player.health <= 0) endHunt(false);
 }
 
-function strikeBeast() {
-  if (player.lastHit === player.attackId) return;
-  const swing = player.swing;
-  const target = battleTarget(swing.reach, true);
-  if (!target) return;
-  const { actor: beast, section: body } = target;
-  player.lastHit = player.attackId;
+function damageBeast(beast, body, swing, origin) {
   const exposed = beast.phase === "stuck" || beast.phase === "landing" ||
     ((beast.quest.fauna || beast.kind === "ironjaw" || beast.kind === "magragan" || beast.kind === "zegrado") && beast.phase === "recover");
-  const rear = Math.abs(angleDelta(direction(beast, player), beast.angle)) > 1.55;
+  const rear = Math.abs(angleDelta(direction(beast, origin), beast.angle)) > 1.55;
   let damage = exposed ? 30 : rear ? 21 : 15;
   if (beast.kind === "ember") damage = hitEmberjaw(beast, body, exposed);
   if (beast.kind === "scarlet") {
@@ -807,24 +858,24 @@ function strikeBeast() {
     const weakPoint = body.part === "head" || body.part === "limb";
     damage = exposed ? (weakPoint ? 34 : 26) : weakPoint ? 22 : 15;
   }
-  damage = Math.round(damage * swing.damageScale);
-  if (beast.quest.fauna) damage = faunaGuardDamage(beast, body, damage);
+  damage = weaponDamage(beast, body, swing, damage, origin);
   beast.health = Math.max(0, beast.health - damage);
+  onWeaponContact(beast, body, swing);
   if (beast.wild) {
     beast.engaged = true;
     beast.seen = true;
     if (beast.phase === "roam" || beast.phase === "returning") beast.phase = "idle";
   }
   beast.hit = 0.18;
-  shake = swing.special ? 0.24 : exposed ? 0.17 : 0.1;
-  const elevation = player.swimming || beast.kind === "zegrado" ? body.elevation : undefined;
-  floating(String(damage), elevation === undefined ? beast.x : body.x,
-    elevation === undefined ? beast.y - 27 : body.y, exposed ? "#ffe28b" : "#fff3d2", elevation);
+  shake = Math.max(shake, swing.shot ? .06 : swing.special ? 0.24 : exposed ? 0.17 : 0.1);
+  const elevation = body.hitZ ?? (player.swimming || beast.kind === "zegrado" ? body.elevation : undefined);
+  floating(String(damage), body.hitX ?? (elevation === undefined ? beast.x : body.x),
+    body.hitY ?? (elevation === undefined ? beast.y - 27 : body.y), exposed ? "#ffe28b" : "#fff3d2", elevation);
   const impactDistance = Math.max(0, body.gap);
   const impactAngle = direction(player, body);
-  burst(player.x + Math.cos(impactAngle) * impactDistance, player.y + Math.sin(impactAngle) * impactDistance,
-    swing.special ? 25 : exposed ? 19 : 11, swing.special ? "#ffad69" : "#fdd894",
-    165, player.swimming ? hunterCombatHeight() : undefined);
+  burst(body.hitX ?? player.x + Math.cos(impactAngle) * impactDistance, body.hitY ?? player.y + Math.sin(impactAngle) * impactDistance,
+    swing.special ? 25 : exposed ? 19 : 11, swing.core?.color ?? (swing.special ? "#ffad69" : "#fdd894"),
+    165, body.hitZ ?? (player.swimming ? hunterCombatHeight() : undefined));
   note(exposed ? 143 : 193, 0.15, "triangle", 0.12, 0, 64);
   if (beast.health <= 0) {
     if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
@@ -883,6 +934,7 @@ function updateHunterWater(dt) {
 
 function updatePlayer(dt) {
   const movement = moveDirection();
+  const chargingWeapon = updateHunterWeapon(dt);
   const attackBefore = player.attack;
   player.attack = Math.max(0, player.attack - dt);
   player.hurt = Math.max(0, player.hurt - dt);
@@ -891,13 +943,16 @@ function updatePlayer(dt) {
   const waterResistance = player.swimming ? .79 : 1;
   if (player.dodge > 0) {
     player.dodge = Math.max(0, player.dodge - dt);
-    solidMove(player, Math.cos(player.dodgeAngle) * 395 * waterResistance * dt,
-      Math.sin(player.dodgeAngle) * 395 * waterResistance * dt, 13);
+    solidMove(player, Math.cos(player.dodgeAngle) * player.dodgeSpeed * waterResistance * dt,
+      Math.sin(player.dodgeAngle) * player.dodgeSpeed * waterResistance * dt, 13);
     updateHunterWater(dt);
     return;
   }
 
-  player.guard = player.attack <= 0 && player.stunned <= 0 && (keys.has("KeyK") || touch.guard) && player.stamina >= 4;
+  const { weapon, charge, swing } = player;
+  const guard = weapon.guard;
+  player.guard = Boolean(guard && !charge && (player.attack <= 0 || guard.attack) && player.stunned <= 0 && guardHeld() &&
+    player.stamina >= 4 && (!guard.parry || fieldTime < player.parryUntil));
   const guarding = player.guard ? battleTarget(245) : null;
   if (guarding) {
     const { actor, section } = guarding;
@@ -905,18 +960,21 @@ function updatePlayer(dt) {
   }
   if (movement && player.stunned <= 0) {
     if (!guarding && player.attack <= 0) player.angle = movement.angle;
-    const speed = (player.guard ? 128 : player.attack > 0 ? 172 : 223) * waterResistance *
+    const pace = player.attack > 0 ? swing.speed : player.guard ? guard.speed : charge ? (weapon.id === "bow" ? 164 : 48) :
+      chargingWeapon ? 59 : weapon.id === "crossbow" && guardHeld() ? 0 : 223;
+    const speed = pace * waterResistance * (player.attack > 0 && player.swimming ? .744 + weapon.swim * .0285 : 1) *
       (fieldTime < (player.chillUntil ?? 0) ? .78 : 1);
-    solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
-    player.moveAngle = movement.angle;
-    player.moving = true;
+    if (speed > 0) {
+      solidMove(player, movement.x * speed * dt, movement.y * speed * dt, 13);
+      player.moveAngle = movement.angle;
+      player.moving = true;
+    }
   }
   updateHunterWater(dt);
   if (state !== "play") return;
   if (player.moving) separateHunter();
-  const { hitStart, hitEnd } = player.swing;
-  if (attackBefore > 0 && player.attack <= hitStart && player.attack >= hitEnd) strikeBeast();
-  if (player.attack <= 0) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
+  resolveHunterStrikes(attackBefore);
+  if (player.attack <= 0 && !charge) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
 }
 
 function aimBeast(beast, target, rate, dt) {
@@ -925,6 +983,7 @@ function aimBeast(beast, target, rate, dt) {
 }
 
 function walkBeast(beast, speed, dt, heading = beast.angle) {
+  if (fieldTime < (beast.weaponBindUntil ?? 0)) speed *= beast.quest.danger >= 7 ? .72 : .29;
   const { x, y } = beast;
   solidMove(beast, Math.cos(heading) * speed * dt, Math.sin(heading) * speed * dt, beastBodyRadius(beast));
   const travel = Math.hypot(beast.x - x, beast.y - y);
@@ -1900,6 +1959,8 @@ function settleMagragan(beast, dt) {
 
 function updateBeast(beast, dt) {
   beast.hit = Math.max(0, beast.hit - dt);
+  if (fieldTime < (beast.weaponStaggerUntil ?? 0)) return;
+  if (fieldTime < (beast.weaponChillUntil ?? 0)) dt *= .72;
   beast.timer -= dt;
   const dist = distance(player, beast);
   if (dist < 365 * (beast.quest.size ?? 1)) beast.seen = true;
@@ -2349,6 +2410,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
+  if (state === "play" && hunterProjectiles.length) updateHunterShots(dt);
   if (state === "play") updateFaunaEffects(dt);
   if (state === "play" && activeQuest()) updateBeast(beast, dt);
   if (state === "play") updateWildlife(dt);
@@ -2376,7 +2438,9 @@ function updateHud() {
   byId("hunter-health").style.transform = "scaleX(" + player.health / 100 + ")";
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
-  specialButton?.toggleAttribute("disabled", player.stamina < swordSpecial.stamina);
+  specialButton.toggleAttribute("disabled", !weaponReady(player.weapon.special));
+  const resource = combatResource();
+  if (weaponResourceLabel.textContent !== resource) weaponResourceLabel.textContent = resource;
   oxygenMeter.hidden = !player.swimming && player.oxygen >= maxOxygen;
   swimControls.hidden = !player.swimming;
   if (!oxygenMeter.hidden) {
@@ -2402,8 +2466,9 @@ function updateHud() {
   byId("target").hidden = !target;
   if (target) {
     byId("beast-name").textContent = (target.wild ? "野生の" : "") + target.quest.name;
-    const phase = target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") :
-      phaseLabels[target.phase] || "";
+    const phase = fieldTime < (target.weaponStaggerUntil ?? 0) ? "気絶" :
+      fieldTime < (target.weaponBindUntil ?? 0) ? "絡縛" :
+      target.phase === "stuck" ? (target.kind === "ember" ? "転倒" : "角が抜けない") : phaseLabels[target.phase] || "";
     const rage = target.kind === "ironjaw" ? "怒り" : target.kind === "magragan" ? "赤熱" : target.kind === "zegrado" ? "極電" : "";
     byId("beast-status").textContent = rage && target.enraged ? [rage, phase].filter(Boolean).join(" · ") : phase;
   }
@@ -2421,7 +2486,7 @@ function recordTracks(dt) {
 
 function draw(dt) {
   if (!scene || state === "title" || !player) return;
-  scene.render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, shake, flash, dt });
+  scene.render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, hunterProjectiles, shake, flash, dt });
   chart.miniature(player, activeQuest() ? beast : null);
 }
 
@@ -2445,7 +2510,10 @@ window.addEventListener("keydown", (event) => {
   }
   if ((key === "Escape" || key === "KeyE") && state === "board") {
     event.preventDefault();
-    if (!accepting && !event.repeat) resumeField();
+    if (!accepting && !event.repeat) {
+      if (pendingQuest !== null) backToQuestList();
+      else resumeField();
+    }
     return;
   }
   if (key === "Escape" && (state === "play" || state === "pause")) {
@@ -2457,12 +2525,16 @@ window.addEventListener("keydown", (event) => {
   event.preventDefault();
   keys.add(key);
   if (event.repeat) return;
-  if (key === "KeyJ") attack();
-  if (key === "KeyL") attack(undefined, swordSpecial);
+  if (key === "KeyJ" || key === "KeyL") beginHunterAttack(key === "KeyL", key);
+  if (key === "KeyK") pressWeaponGuard();
   if (key === "Space") dodge();
   if (key === "KeyE") openQuestBoard();
 });
-window.addEventListener("keyup", (event) => keys.delete(controlKey(event)));
+window.addEventListener("keyup", (event) => {
+  const key = controlKey(event);
+  keys.delete(key);
+  if (key === "KeyJ" || key === "KeyL") releaseHunterAttack(key);
+});
 window.addEventListener("blur", clearInput);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && state === "play") togglePause();
@@ -2505,6 +2577,7 @@ stick.addEventListener("pointerdown", (event) => {
 stick.addEventListener("pointermove", moveStick);
 
 function releasePointer(event) {
+  releaseHunterAttack(event.pointerId, event.type !== "pointerup");
   for (const [direction, id] of swimPointers) {
     if (id === event.pointerId) swimPointers.delete(direction);
   }
@@ -2517,7 +2590,7 @@ function releasePointer(event) {
   if (event.pointerId === cameraPointer?.id) {
     const tapped = cameraPointer.distance < 5;
     cameraPointer = null;
-    if (tapped && event.type === "pointerup" && event.pointerType === "mouse") attack();
+    if (tapped && event.type === "pointerup" && event.pointerType === "mouse") beginHunterAttack();
   }
   if (event.pointerId === guardPointer) {
     guardPointer = null;
@@ -2528,23 +2601,28 @@ for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
   window.addEventListener(eventName, releasePointer);
 }
 
-const guard = byId("screen-guard");
-guard.addEventListener("pointerdown", (event) => {
+guardButton.addEventListener("pointerdown", (event) => {
   if (state !== "play" || event.button !== 0 || guardPointer !== null) return;
   guardPointer = event.pointerId;
   touch.guard = true;
-  guard.setPointerCapture?.(event.pointerId);
+  pressWeaponGuard();
+  guardButton.setPointerCapture?.(event.pointerId);
 });
-function bindAttackButton(button, swing) {
+guardButton.addEventListener("click", event => {
+  if (state === "play" && !event.detail && player.weapon.id === "chain") pressWeaponGuard();
+});
+function bindAttackButton(button, special) {
   button.addEventListener("pointerdown", event => {
-    if (event.button === 0) attack(undefined, swing);
+    if (event.button !== 0 || state !== "play") return;
+    button.setPointerCapture?.(event.pointerId);
+    beginHunterAttack(special, event.pointerId);
   });
   button.addEventListener("click", event => {
-    if (!event.detail) attack(undefined, swing);
+    if (!event.detail) beginHunterAttack(special);
   });
 }
-bindAttackButton(byId("screen-attack"), swordSlash);
-if (specialButton) bindAttackButton(specialButton, swordSpecial);
+bindAttackButton(byId("screen-attack"), false);
+bindAttackButton(specialButton, true);
 byId("screen-dodge").addEventListener("click", dodge);
 for (const button of swimControls.querySelectorAll("button")) {
   const direction = Number(button.dataset.swim);
@@ -2565,7 +2643,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=performance1");
+      const { createHuntScene } = await import("./field3d.js?v=armory1");
       scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();
@@ -2586,6 +2664,25 @@ byId("open-board").addEventListener("click", openQuestBoard);
 byId("close-board").addEventListener("click", () => {
   if (!accepting) resumeField();
 });
+byId("quest-back").addEventListener("click", backToQuestList);
+questSetup.addEventListener("submit", event => {
+  event.preventDefault();
+  acceptQuest();
+});
+weaponOptions.addEventListener("change", previewQuestWeapon);
+for (const weapon of Object.values(huntWeapons)) {
+  const label = document.createElement("label");
+  const radio = document.createElement("input");
+  const name = document.createElement("span");
+  radio.className = "sr-only";
+  radio.type = "radio";
+  radio.name = "weapon";
+  radio.value = weapon.id;
+  name.textContent = weapon.name;
+  label.append(radio, name);
+  weaponOptions.append(label);
+}
+for (const [id, core] of Object.entries(crystalCores)) crystalSelect.add(new Option(core.name, id));
 byId("abandon-quest").addEventListener("click", () => {
   if (state !== "board" || accepting || !activeQuest()) return;
   clearEncounter();
@@ -2601,11 +2698,11 @@ for (const [kind, quest] of Object.entries(quests).sort(([, a], [, b]) => a.dang
   button.type = "button";
   button.dataset.quest = kind;
   button.dataset.danger = quest.danger;
-  button.setAttribute("aria-label", quest.name + "の討伐を受注");
+  button.setAttribute("aria-label", quest.name + "の討伐を選ぶ");
   name.textContent = quest.name + "の討伐";
   details.textContent = "危険度 " + quest.danger;
   button.append(name, details);
-  button.addEventListener("click", () => acceptQuest(kind));
+  button.addEventListener("click", () => selectQuestWeapon(kind));
   questList.append(button);
 }
 questFilter.addEventListener("change", () => {
@@ -2646,6 +2743,7 @@ function travelToCamp() {
   player.swimming = player.submerged = false;
   player.moving = false;
   particles.length = floaters.length = 0;
+  hunterProjectiles.length = 0;
   scene.resetCamera();
   refreshWildlife();
   resumeField();

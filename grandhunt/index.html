@@ -6,16 +6,18 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=continent1">
+  <link rel="stylesheet" href="style.css?v=armory1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
   <script src="continent.js?v=continent1" defer></script>
   <script src="continent-map.js?v=performance1" defer></script>
   <script src="fauna-data.js?v=continent1" defer></script>
-  <script src="fauna-combat.js?v=continent1" defer></script>
+  <script src="fauna-combat.js?v=armory1" defer></script>
   <script src="zegrado/hunt.js?v=apex-moves1" defer></script>
-  <script src="game.js?v=performance1" defer></script>
+  <script src="weapons.js?v=armory1" defer></script>
+  <script src="hunter-combat.js?v=armory1" defer></script>
+  <script src="game.js?v=armory1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -26,6 +28,7 @@
         <div class="hunter-head"><strong>狩人</strong><span id="health-number">100 / 100</span></div>
         <div class="meter hp"><span id="hunter-health"></span></div>
         <div class="meter stamina"><span id="hunter-stamina"></span></div>
+        <div class="weapon-hud"><span id="equipped-weapon">片手剣</span><span id="weapon-resource"></span></div>
         <div id="oxygen" class="oxygen" hidden>
           <div class="oxygen-head"><span>酸素</span><span id="oxygen-seconds"></span></div>
           <div id="oxygen-meter" class="meter" role="meter" aria-label="酸素" aria-valuemin="0"><span id="oxygen-fill"></span></div>
@@ -59,8 +62,8 @@
         </div>
         <button type="button" id="screen-special" aria-keyshortcuts="L">必殺技</button>
         <button type="button" id="screen-dodge">回避</button>
-        <button type="button" id="screen-attack">攻撃</button>
-        <button type="button" id="screen-guard" aria-label="盾を構える（長押し）">盾</button>
+        <button type="button" id="screen-attack" aria-keyshortcuts="J">攻撃</button>
+        <button type="button" id="screen-guard" aria-keyshortcuts="K" aria-label="盾を構える（長押し）">盾</button>
       </div>
     </div>
     <section id="cover" class="cover" aria-labelledby="title">
@@ -102,7 +105,24 @@
           </select>
         </label>
         <div id="quest-list" class="quest-list"></div>
-        <div id="board-status" class="board-status" role="status" hidden></div>
+        <form id="quest-setup" class="quest-setup" hidden>
+          <div class="quest-selection">
+            <strong id="selected-quest"></strong><span id="selected-danger"></span>
+          </div>
+          <fieldset id="weapon-fieldset">
+            <legend>武器種</legend>
+            <div id="weapon-options" class="weapon-options"></div>
+            <div class="weapon-detail">
+              <p id="weapon-hint"></p>
+              <label id="crystal-option" hidden>晶核<select id="crystal-core"></select></label>
+            </div>
+          </fieldset>
+          <div id="board-status" class="board-status" role="status" hidden></div>
+          <div class="quest-confirm">
+            <button id="quest-back" type="button" class="secondary">依頼一覧へ</button>
+            <button id="accept-quest" type="submit" class="primary">受注する</button>
+          </div>
+        </form>
         <button id="abandon-quest" type="button" class="secondary" hidden>受注した依頼を取り消す</button>
         <button id="close-board" type="button" class="secondary">閉じる</button>
       </div>

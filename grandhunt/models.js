@@ -243,7 +243,7 @@ function flankScales(body, profile, finish) {
   surfaceDetails(body, plateGeometry, finish, scales);
 }
 
-function bevel(outline, depth, trim) {
+export function bevel(outline, depth, trim) {
   const shape = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: trim, bevelSize: trim, bevelSegments: 1, steps: 1 });
 }
@@ -322,6 +322,9 @@ export function buildHunter(scene) {
   const legs = [];
   const knees = [];
   const arms = [];
+  const forearms = [];
+  const grips = [];
+  const starterWeapons = [];
   for (const side of [-1, 1]) {
     const leg = group(body, 0, 38, side * 6.7);
     part(leg, sphere, linen, 0, -8, 0, 4.9, 10.1, 4.7);
@@ -349,6 +352,8 @@ export function buildHunter(scene) {
     part(forearm, plateGeometry, iron, 3.1, -5.2, side * 1.8, 3.4, 2.3, 4.3).rotation.z = -0.9;
     part(forearm, sphere, linen, 4.2, -9.3, 0, 3.35, 3.8, 3.45);
     arms.push(arm);
+    forearms.push(forearm);
+    grips.push(group(forearm, 6, -9.3, 0));
 
     if (side > 0) {
       const sword = group(forearm, 6, -9.3, 0);
@@ -357,6 +362,7 @@ export function buildHunter(scene) {
       part(sword, box, bronze, 5, 0, 0, 1.8, 11, 3.2);
       part(sword, bevel([[5, -2.45], [39, -2.3], [52, 0], [40, 2.6], [5, 2.85]], 1.05, 0.45), edge, 0, 0, -0.5, 1, 1, 1);
       part(sword, box, iron, 24, 0.4, 0.63, 31.5, 0.44, 0.4);
+      starterWeapons.push(sword);
     } else {
       const shield = group(forearm, 4, -4, -6.1);
       shield.rotation.y = -0.15;
@@ -368,9 +374,10 @@ export function buildHunter(scene) {
       for (const [x, y] of [[-8, 7], [8, 7], [-6, -6], [6, -6], [0, -13]]) {
         part(shield, sphere, bronze, x, y, -1.45, 1.03, 1.12, 0.9);
       }
+      starterWeapons.push(shield);
     }
   }
-  return { root, body, legs, knees, arms, mantle, helm };
+  return { root, body, legs, knees, arms, forearms, grips, starterWeapons, mantle, helm };
 }
 
 export function buildBeast(scene, details) {

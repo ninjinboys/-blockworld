@@ -79,6 +79,8 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .hp span { background: linear-gradient(90deg, #83a266, #cfe192); }
 .stamina { height: 4px; margin-top: 5px; }
 .stamina span { background: #dbb872; }
+.weapon-hud { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 7px; margin-top: 6px; color: #ebd1a0; font-size: 11px; line-height: 1.25; }
+#weapon-resource { color: #ddd4bc; }
 .oxygen { margin-top: 8px; color: #c8f1f4; }
 .oxygen-head { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; margin-bottom: 4px; }
 .oxygen .meter { height: 5px; background: #233943; }
@@ -108,13 +110,31 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
 .board-card { width: min(490px, 100%); padding: clamp(14px, 4vh, 30px) clamp(12px, 5vw, 26px) 16px; }
 .board-card h2 { font-size: clamp(24px, 5vw, 34px); }
 .quest-filter { display: flex; gap: .8em; align-items: center; margin-top: 12px; }
-.quest-filter select { color: #f8edcd; background: #222c21; border: 1px solid #a68a5b; border-radius: 4px; padding: 6px 10px; font: inherit; }
+.quest-filter select, .weapon-detail select { color: #f8edcd; background: #222c21; border: 1px solid #a68a5b; border-radius: 4px; padding: 6px 10px; font: inherit; }
 .quest-list { display: grid; gap: 8px; margin: 12px 0 8px; max-height: min(48vh, 460px); overflow: auto; overscroll-behavior: contain; padding: 2px; }
 .quest-list button { width: 100%; text-align: left; padding: 9px 13px; border: 1px solid #a68a5b; background: #2a3123; }
 .quest-list button:hover { background: #3b4633; }
 .quest-list button:disabled, .board-card > button:disabled { cursor: wait; opacity: .5; }
 .quest-list strong, .quest-list small { display: block; }
 .quest-list small { margin-top: 4px; color: #d6caaa; font-size: 12px; }
+.quest-setup { text-align: left; }
+.quest-selection { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin: 12px 0 10px; color: #f2dfb6; }
+#selected-danger { font-size: 12px; color: #cfb88a; }
+.quest-setup fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.quest-setup fieldset:disabled { opacity: .6; }
+.quest-setup legend { margin-bottom: 5px; padding: 0; font-size: 12px; color: #cfb88a; }
+.weapon-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.weapon-options label { position: relative; display: grid; place-items: center; min-height: 40px; cursor: pointer; border: 1px solid #74664b; background: #293127; font-weight: 650; font-size: 14px; -webkit-tap-highlight-color: transparent; }
+.weapon-options input:checked + span { color: #292016; background: #e5c68b; }
+.weapon-options input:focus-visible + span { outline: 2px solid #f9e7be; outline-offset: 2px; z-index: 1; }
+.weapon-options span { display: grid; place-items: center; width: 100%; height: 100%; padding: 5px 2px; }
+.weapon-detail { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 8px 0 3px; }
+.weapon-detail #weapon-hint { flex: 1 1 215px; margin: 0; font-size: 12px; line-height: 1.45; color: #dfd9c5; }
+.weapon-detail label { display: flex; align-items: center; gap: 6px; color: #cfb88a; font-size: 12px; }
+.weapon-detail select { min-height: 36px; }
+.quest-confirm { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 5px 8px; margin-top: 7px; }
+.quest-confirm button { min-height: 42px; min-width: 0; margin: 0; padding: 6px 14px; font-size: 14px; }
+.quest-confirm button:disabled { opacity: .6; cursor: wait; }
 .board-status { padding: 9px 0 0; color: #f0d4a5; }
 .continent-map {
   position: absolute;
@@ -376,4 +396,8 @@ button:focus-visible { outline: 2px solid #fff0bd; outline-offset: 4px; }
   grid-auto-rows: max-content;
 }
 [data-landscape] .quest-list button { min-height: 46px; padding-block: 5px; }
+[data-landscape] .quest-setup { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+[data-landscape] .board-card > .quest-setup { flex-shrink: 1; }
+[data-landscape] .quest-selection { margin-block: 5px 6px; }
+[data-landscape] .weapon-options label { min-height: 34px; }
 [data-landscape] #close-board { margin-top: 3px; }
