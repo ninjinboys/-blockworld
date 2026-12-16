@@ -1,10 +1,12 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=performance1";
+import { buildWilds } from "./wilds.js?v=wildlands2";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
 import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
 import { buildFauna } from "./fauna-models.js?v=wildlife-body1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
+
+import { buildCamp } from "./settlement.js?v=1";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -34,45 +36,6 @@ function shadows(scene) {
     beast: (parent) => part(parent, plane.clone(), shade, 0, 0.2, 0, 267, 1, 141),
     contact,
   };
-}
-
-function buildCamp(scene, camp) {
-  const root = group(scene, camp.board.x, 0, camp.board.y);
-  root.rotation.y = -Math.PI / 2;
-  const wood = new THREE.MeshStandardMaterial({ color: 0x63442d, roughness: 0.97 });
-  const canvas = new THREE.MeshStandardMaterial({ color: 0xc9b38a, roughness: 0.96, side: THREE.DoubleSide });
-  const box = new THREE.BoxGeometry(1,1,1);
-  for (const x of [-27,27]) part(root, box, wood, x, 29, 0, 7, 58, 7);
-  part(root, box, wood, 0, 47, 0, 65, 35, 5);
-
-  const paper = document.createElement("canvas");
-  paper.width = 320;
-  paper.height = 160;
-  const ink = paper.getContext("2d");
-  ink.fillStyle = "#cfbc8c";
-  ink.fillRect(0,0,320,160);
-  ink.strokeStyle = "#765734";
-  ink.lineWidth = 5;
-  ink.strokeRect(12,12,296,136);
-  ink.fillStyle = "#373021";
-  ink.textAlign = "center";
-  ink.font = "bold 46px 'Noto Sans JP', sans-serif";
-  ink.fillText("狩猟依頼",160,105);
-  const sign = new THREE.CanvasTexture(paper);
-  sign.colorSpace = THREE.SRGBColorSpace;
-  part(root, new THREE.PlaneGeometry(53,26), new THREE.MeshStandardMaterial({ map: sign, roughness: 1 }), 0, 47, 2.65, 1,1,1);
-
-  const tent = group(root, -95, 0, -27);
-  for (const side of [-1,1]) {
-    const panel = part(tent, new THREE.PlaneGeometry(54,76), canvas, side*17, 20, 0, 1,1,1);
-    panel.rotation.x = -Math.PI/2;
-    panel.rotateY(side*0.88);
-  }
-  part(tent, box, wood, 0, 20, 35, 3,40,3);
-  part(tent, box, wood, 0, 20, -35, 3,40,3);
-  part(root, box, wood, 50, 7, -12, 19,14,18);
-  part(root, box, wood, 56, 1.8, -9, 21,3.6,20);
-  return root;
 }
 
 function magraganImpactEffect(scene) {

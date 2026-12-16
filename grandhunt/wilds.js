@@ -1,5 +1,9 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { woodlandAssets, growWoodland } from "./woodland.js?v=performance1";
+import { woodlandAssets, growWoodland } from "./woodland.js?v=biomes1";
+
+import { addSky, addWater } from "./waterscape.js?v=coast1";
+
+import { settlementLandmarks } from "./settlement.js?v=1";
 
 const tau = Math.PI * 2;
 const stone = new THREE.DodecahedronGeometry(1, 1);
@@ -35,33 +39,85 @@ function batch(parent, geometry, items, sides = THREE.FrontSide, sharedMaterial)
   return { material };
 }
 
+const surfaceProfiles = {
+  meadow: [.03,0,0,.03], woods: [.11,0,0,.26], pines: [.15,0,0,.15],
+  rock: [.80,0,0,0], lava: [.97,0,0,0], cave: [1,0,0,.23],
+  dunes: [.03,1,0,0], sand: [.06,.88,0,.12], sea: [.10,.74,0,.19],
+  snow: [.11,0,1,0], marsh: [.04,0,0,.74],
+};
+
 function makeGroundMaterial(waterTime, waterLevel) {
   const material = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
-  const detail = new THREE.TextureLoader().load(new URL("./assets/meadow.webp", import.meta.url).href);
-  detail.colorSpace = THREE.SRGBColorSpace;
-  detail.wrapS = detail.wrapT = THREE.RepeatWrapping;
-  detail.anisotropy = 4;
+  const loader = new THREE.TextureLoader();
+  const detail = file => {
+    const map = loader.load(new URL(`./assets/${file}.webp`, import.meta.url).href);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = 4;
+    return map;
+  };
+  const soilMap = detail("meadow"), rockMap = detail("shale-albedo");
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.soilDetail = { value: detail };
+    shader.uniforms.soilDetail = { value: soilMap };
+    shader.uniforms.rockDetail = { value: rockMap };
     shader.uniforms.waterTime = waterTime;
     shader.uniforms.waterLevel = { value: waterLevel };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float heat; varying vec3 fieldPoint; varying float molten;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nfieldPoint = position; molten = heat;");
+      .replace("#include <common>", `#include <common>
+        attribute vec4 surfaceMix;
+        attribute vec2 surfaceEffects;
+        varying vec3 fieldPoint;
+        varying vec4 fieldSurface;
+        varying vec2 fieldEffects;
+        varying vec3 fieldNormal;
+      `).replace("#include <begin_vertex>", `#include <begin_vertex>
+        fieldPoint = position;
+        fieldSurface = surfaceMix;
+        fieldEffects = surfaceEffects;
+        fieldNormal = normal;
+      `);
     shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
       #include <common>
       uniform sampler2D soilDetail;
+      uniform sampler2D rockDetail;
       uniform float waterTime;
       uniform float waterLevel;
       varying vec3 fieldPoint;
-      varying float molten;
+      varying vec4 fieldSurface;
+      varying vec2 fieldEffects;
+      varying vec3 fieldNormal;
     `).replace("#include <map_fragment>", `
       #include <map_fragment>
-      vec3 textureGrain = texture2D(soilDetail, fieldPoint.xz / 137.0).rgb;
-      float grain = dot(textureGrain, vec3(.299, .587, .114));
-      diffuseColor.rgb *= clamp(.69 + 1.25 * grain, .68, 1.27);
+      vec2 ground = fieldPoint.xz;
+      vec2 warp = vec2(sin(dot(ground,vec2(.008,.011))),cos(dot(ground,vec2(.013,-.006))));
+      float slope = 1.0 - abs(normalize(fieldNormal).y);
+      float patchiness = sin(dot(ground,vec2(.016,.007)) + warp.y*1.6) * cos(dot(ground,vec2(-.009,.021)) + warp.x);
+      float rock = max(fieldSurface.x, smoothstep(.05,.31,slope)) * (1.0-fieldEffects.y*.78);
+      float sand = fieldSurface.y * (1.0-rock);
+      float snow = fieldSurface.z * (1.0-rock);
+      float grain = dot(texture2D(soilDetail, ground / 115.0 + .14 * warp).rgb,vec3(.299,.587,.114));
+      // Project the stone grain down the rock face as well as across level slabs.
+      vec2 strataUv = ground / 154.0 + fieldPoint.y * vec2(.0041,-.0072) + .07 * warp;
+      float stoneGrain = dot(texture2D(rockDetail,strataUv).rgb,vec3(.299,.587,.114));
+      float soilTone = clamp(.64 + 3.36 * grain + .19 * patchiness,.55,1.48);
+      float stoneTone = clamp(.56 + 4.2 * stoneGrain,.54,1.52);
+      float strata = sin(fieldPoint.y * .135 + ground.x*.021 + ground.y*.016 + 2.2*patchiness);
+      stoneTone *= 1.0 - .23 * smoothstep(.30,.92,strata) * smoothstep(.035,.26,slope);
+      float ripple = dot(ground,vec2(.22,.137)) + 6.3*warp.y + 3.7*patchiness;
+      float windMark = sin(ripple) * (1.0-smoothstep(.7,2.7,fwidth(ripple)));
+      float drifts = .22 + .78 * smoothstep(-.75,.83,warp.x*patchiness);
+      float sandTone = .94 + .12 * patchiness + .059 * windMark * drifts + .40 * (grain - .1);
+      float snowTone = .98 + .105 * patchiness + .53 * (grain - .1);
+      vec3 fineColor = mix(vec3(soilTone),vec3(stoneTone),rock);
+      fineColor = mix(fineColor,vec3(sandTone * 1.05,sandTone,sandTone * .91),sand);
+      fineColor = mix(fineColor,vec3(snowTone * .87,snowTone * .98,snowTone),snow);
+      float damp = max(fieldSurface.w * (.67 + .33*patchiness),
+        1.0-smoothstep(3.5,27.0 + 5.5*patchiness,abs(fieldPoint.y-waterLevel)));
+      fineColor = mix(fineColor,fineColor * vec3(.61,.70,.71),damp*.69);
+      fineColor = mix(fineColor,vec3(.73 + 2.3 * stoneGrain + .077*patchiness),fieldEffects.y*.76);
+      diffuseColor.rgb *= fineColor;
       if (fieldPoint.y < waterLevel) {
-        vec2 p = fieldPoint.xz * .067;
+        vec2 p = ground * .067;
         float caustics = sin(p.x + 1.6 * sin(p.y * .74 - waterTime * .85) + waterTime) *
           sin(p.y - 1.7 * sin(p.x * .68 + waterTime * .53));
         float light = 1.0 - smoothstep(0.0, 430.0, waterLevel - fieldPoint.y);
@@ -72,7 +128,7 @@ function makeGroundMaterial(waterTime, waterLevel) {
       #include <emissivemap_fragment>
       float streak = .5 + .5 * sin(fieldPoint.x * .051 + sin(fieldPoint.z * .054) * 2.4 - waterTime * .65);
       float crust = .5 + .5 * sin(fieldPoint.x * .036 + fieldPoint.z * .068 + streak * 2.8);
-      totalEmissiveRadiance += vec3(1.0,.26,.038) * smoothstep(.21,.86,molten) * (.27 + .87 * pow(crust, 5.0));
+      totalEmissiveRadiance += vec3(1.0,.26,.038) * smoothstep(.21,.86,fieldEffects.x) * (.27 + .87 * pow(crust, 5.0));
     `);
   };
   return material;
@@ -84,11 +140,11 @@ function groundPatch(land, col, row, resolution, material, roofMaterial, palette
   const fine = resolution === 1;
   const heights = fine ? land.tileHeights(col, row) : null;
   const vertexIndex = new Int32Array(stride * stride).fill(-1);
-  const position = [], normals = [], colors = [], heat = [], indices = [];
+  const position = [], normals = [], colors = [], surfaceMix = [], effects = [], indices = [];
   const roofPosition = [], roofVisible = [];
   const normal = new THREE.Vector3();
   const tone = new THREE.Color();
-  const gravel = new THREE.Color("#ae9169");
+  const gravel = new THREE.Color("#a38361");
   const darkRock = new THREE.Color("#676567");
   const basalt = new THREE.Color("#572f28"), molten = new THREE.Color("#f38736");
   let hasRoof = false, wet = false;
@@ -102,7 +158,12 @@ function groundPatch(land, col, row, resolution, material, roofMaterial, palette
     position.push(x, h, z);
     wet ||= h < land.waterLevel - .12;
     const kind = land.regionAt(x, z);
+    const cover = land.habitats[kind].cover;
+    const offsetA = land.regionAt(x + 178, z - 134), offsetB = land.regionAt(x - 161, z + 142);
+    const mix = surfaceProfiles[cover], first = surfaceProfiles[land.habitats[offsetA].cover], second = surfaceProfiles[land.habitats[offsetB].cover];
+    for (let axis = 0; axis < 4; axis++) surfaceMix.push(mix[axis]*.65 + first[axis]*.18 + second[axis]*.17);
     tone.copy(palette[kind]);
+    tone.lerp(palette[offsetA], .18).lerp(palette[offsetB], .17);
     if (fine) {
       const left = i > 0 ? heights[at - 1] : land.heightAt(x - step, z);
       const right = i < tilesPerSide ? heights[at + 1] : land.heightAt(x + step, z);
@@ -110,20 +171,19 @@ function groundPatch(land, col, row, resolution, material, roofMaterial, palette
       const bottom = j < tilesPerSide ? heights[at + stride] : land.heightAt(x, z + step);
       normal.set((left - right) / (2 * step), 1, (top - bottom) / (2 * step)).normalize();
       normals.push(normal.x, normal.y, normal.z);
-      tone.lerp(palette[land.regionAt(x + 178, z - 134)], .21)
-        .lerp(palette[land.regionAt(x - 161, z + 142)], .19);
     }
     const road = land.nearestRoad(x, z);
+    let path = 0;
     if (h >= land.waterLevel && road && kind !== "cave") {
-      const edge = 1 - THREE.MathUtils.smoothstep(road.gap, road.width * .31, road.width * 1.43);
-      tone.lerp(gravel, edge * (road.line.main ? .80 : .63));
+      path = 1 - THREE.MathUtils.smoothstep(road.gap, road.width * .46, road.width * 1.25);
+      tone.lerp(gravel, path * (road.line.main ? .82 : .61));
     }
     const ember = land.lavaHeat(x, z);
-    heat.push(ember);
+    effects.push(ember, path);
     if (ember > 0) tone.lerp(basalt, .53 * ember).lerp(molten, ember * .53);
     if (fine) {
       const cliff = THREE.MathUtils.smoothstep(1 - normal.y, .066, .40);
-      tone.lerp(darkRock, cliff * (land.habitats[kind].cover === "snow" ? .71 : .46));
+      tone.lerp(darkRock, cliff * (cover === "snow" ? .71 : .46));
     }
     tone.multiplyScalar(land.fieldShade(x, z));
     colors.push(tone.r, tone.g, tone.b);
@@ -159,7 +219,8 @@ function groundPatch(land, col, row, resolution, material, roofMaterial, palette
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("heat", new THREE.Float32BufferAttribute(heat, 1));
+  geometry.setAttribute("surfaceMix", new THREE.Float32BufferAttribute(surfaceMix, 4));
+  geometry.setAttribute("surfaceEffects", new THREE.Float32BufferAttribute(effects, 2));
   geometry.setIndex(indices);
   if (fine) geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   else geometry.computeVertexNormals();
@@ -174,6 +235,7 @@ function groundPatch(land, col, row, resolution, material, roofMaterial, palette
   }
   const roofGeometry = new THREE.BufferGeometry();
   roofGeometry.setAttribute("position", new THREE.Float32BufferAttribute(roofPosition, 3));
+  for (const name of ["color", "surfaceMix", "surfaceEffects"]) roofGeometry.setAttribute(name, geometry.getAttribute(name));
   roofGeometry.setIndex(roofIndices);
   roofGeometry.computeVertexNormals();
   roofGeometry.computeBoundingSphere();
@@ -290,32 +352,108 @@ function addWind(brush, wind) {
   };
 }
 
+// A small shared mesh contains the stems and leaves of each entire clump.
+function floraGeometry(kind, compact=false) {
+  const positions = [], colors = [], tone = new THREE.Color();
+  function face(a,b,c,tint) {
+    tone.set(tint);
+    positions.push(...a,...b,...c);
+    for(let i=0;i<3;i++) colors.push(tone.r,tone.g,tone.b);
+  }
+  function leaf(base,tip,width,bend,tint) {
+    const dx=tip[0]-base[0], dz=tip[2]-base[2];
+    const length=Math.hypot(dx,dz) || 1;
+    const x=(base[0]+tip[0])*.5, y=(base[1]+tip[1])*.5+bend, z=(base[2]+tip[2])*.5;
+    const center=[x,y,z], sideX=dz/length*width, sideZ=-dx/length*width;
+    const left=[x+sideX,y-bend*.65,z+sideZ], right=[x-sideX,y-bend*.65,z-sideZ];
+    face(base,left,center,tint); face(center,left,tip,tint);
+    tone.set(tint).multiplyScalar(.74);
+    const shade=tone.getHex();
+    face(base,center,right,shade); face(center,tip,right,shade);
+  }
+  const random=randomSequence(4122);
+  for(let i=0;i<(kind==="fern" && !compact?7:5);i++) {
+    const angle=i*2.399+random()*.4, x=Math.cos(angle), z=Math.sin(angle);
+    const size=.65+random()*.39, height=.68+random()*.37;
+    if(kind==="fern") {
+      let stem=[0,0,0];
+      const pairs=compact?4:5;
+      for(let pair=0;pair<pairs;pair++) {
+        const t=.23+pair*.57/(pairs-1), y=height*Math.sin(t*2.2)*.85;
+        const base=[x*size*t,y,z*size*t], width=(1-t)*.39;
+        leaf(stem,base,.017,.009,0x809452);
+        for(const side of [-1,1]) leaf(base,[base[0]+x*.24-z*side*width,y+.031,base[2]+z*.24+x*side*width],.052*(1-t),.035,0x91aa6c);
+        stem=base;
+      }
+    } else if(kind==="succulent") {
+      leaf([0,0,0],[x*size,height*.84,z*size],.24,.24,0x9aa78a);
+      leaf([0,0,0],[x*size*.65,height*1.11,z*size*.65],.12,.09,0xc0bd89);
+    } else {
+      const stalk=[x*.38,height,z*.38];
+      leaf([x*.33,0,z*.33],stalk,.034,.02,0x687441);
+      leaf([0,.07,0],[x*.68,height*.57,z*.68],.10,.14,0x84934f);
+      if(kind==="reed") {
+        leaf([stalk[0]-x*.02,height*.82,stalk[2]-z*.02],[stalk[0]+x*.02,height*1.06,stalk[2]+z*.02],.108,.024,0xa28052);
+      } else {
+        for(let p=0;p<5;p++) {
+          const a=p*tau/5+angle;
+          leaf(stalk,[stalk[0]+Math.cos(a)*.18,height+.05,stalk[2]+Math.sin(a)*.18],.082,.022,0xf4dfb0);
+        }
+      }
+    }
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
+const grassPalettes = {
+  meadow:[0x9a9a5e,0xb2a667,0x839354,0x9d934e], south:[0xb7a45b,0xb6a771,0xaca05b,0xceac66],
+  woods:[0x5d7c46,0x78905a,0x6f8849,0x88995e], pines:[0x647d57,0x789063,0x587856,0x819060],
+  marsh:[0x76964e,0x8d9d54,0x609054,0x87924c], snow:[0xa4afaa,0xbabbb0,0x869585,0x8ca382],
+  rock:[0x8f8f62,0x878a69,0xa49772,0x8e865b], lava:[0x8f836a,0x7c7f5b,0x907956,0x7e735c],
+  dunes:[0xb0a471,0x9c9863,0xc1aa73,0x9a9b75], sand:[0x9fa068,0xb6aa77,0x889a63,0x9f9563],
+};
+
 function understory(scene, grass, assets) {
-  const clumps = [];
-  const scrub = [];
-  const flowers = [];
-  const lawn = [0x92945e, 0x99874e, 0xb4a56b, 0x91894f, 0x7f874f, 0xa49353];
-  const shade = [0x55745b, 0x6f8865, 0x708457, 0x53704e, 0x888351, 0x53785e];
-  grass.forEach((plant, i) => {
-    const forest = plant.forest;
-    const palette = forest ? shade : lawn;
-    if (i % 5 !== 0) {
-      const length = 3.9 + plant.height * (forest ? 1.16 : 1.51);
-      clumps.push([plant.x, 0, plant.y, 2.3 + plant.height * 0.29, length,
-        3.0 + plant.height * 0.25, palette[Math.floor(plant.tone * palette.length)], plant.phase]);
+  const clumps=[], fern=[], reed=[], blooms=[], succulent=[];
+  for(const plant of grass) {
+    const { x,y,forest,height,tone,phase,cover,kind }=plant;
+    const colors=grassPalettes[kind] ?? grassPalettes[cover] ?? grassPalettes.meadow;
+    const color=colors[Math.floor(tone*colors.length)];
+    const width=2.3+height*.27;
+    const length=4.1+height*(forest?1.09:cover==="meadow"?1.34:.96);
+    clumps.push([x,0,y,width,length,width*.91,color,phase]);
+    if(forest && tone<assets.fernDensity) fern.push([x,.1,y,16,12+height*.57,15,0xadc68a,phase]);
+    if(cover==="marsh" && tone<.14) reed.push([x,.1,y,13,17+height*.82,12,0xc4b17e,phase]);
+    if((cover==="meadow" || cover==="sand" || cover==="snow") && tone>.94) {
+      blooms.push([x,.1,y,8,7+height*.67,8,kind==="south"?0xffcf5a:cover==="snow"?0xc8c4ff:tone>.975?0xe0aedb:0xf7edab,phase]);
     }
-    if (forest && i % 19 === 0) {
-      scrub.push([plant.x, 0.05, plant.y, 14, 18 + plant.height * 0.55, 13, 0x5e7c50, plant.phase]);
-    }
-    if (!forest && i % 37 === 0) {
-      const height = 4 + plant.height;
-      flowers.push([plant.x, height, plant.y, 1.2, 2.1, 1.2, i % 2 ? 0xf8d68c : 0xb797b1, plant.phase]);
-      flowers.push([plant.x + 2, height - 2, plant.y + 1.2, 1.1, 1.6, 1.1, i % 2 ? 0xe9bd78 : 0xa980a7, plant.phase]);
-    }
-  });
-  batch(scene, assets.grass, clumps, THREE.DoubleSide, assets.herbs);
-  batch(scene, assets.scrub, scrub, THREE.DoubleSide, assets.herbs);
-  batch(scene, stone, flowers, THREE.FrontSide, assets.flowers);
+    if((cover==="dunes" || cover==="lava") && tone>.60) succulent.push([x,.1,y,11,8+height*.34,10,0xb2ad8c,phase]);
+  }
+  batch(scene,assets.grass,clumps,THREE.DoubleSide,assets.herbs);
+  batch(scene,assets.fern,fern,THREE.DoubleSide,assets.herbs);
+  batch(scene,assets.reed,reed,THREE.DoubleSide,assets.herbs);
+  batch(scene,assets.bloom,blooms,THREE.DoubleSide,assets.herbs);
+  batch(scene,assets.succulent,succulent,THREE.DoubleSide,assets.herbs);
+}
+
+function strataGeometry() {
+  const geometry=new THREE.IcosahedronGeometry(1,1);
+  const position=geometry.attributes.position, colors=[];
+  for(let i=0;i<position.count;i++) {
+    const x=position.getX(i), y=position.getY(i), z=position.getZ(i);
+    const terrace=Math.round((y+x*.19)*4)/4-x*.19;
+    const edge=1+.19*Math.sin(x*17+z*11);
+    position.setXYZ(i,x*edge,y*.33+terrace*.67,z*(2-edge));
+    const tone=.82+.14*Math.cos(terrace*14)+.04*Math.sin(x*13+z*17);
+    colors.push(tone,tone,tone*.96);
+  }
+  geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geometry.computeVertexNormals();
+  return geometry;
 }
 
 function scatterGround(parent, col, row, land, random, assets) {
@@ -327,25 +465,35 @@ function scatterGround(parent, col, row, land, random, assets) {
     const cover = land.habitats[kind].cover;
     const direction = random() * tau;
     const size = 3 + random() ** 2 * 16;
-    if (h < land.waterLevel) {
-      if (h > land.waterLevel - 260 && i % 3 === 0) {
+    const aboveWater=h-land.waterLevel;
+    if (aboveWater < 0) {
+      if (aboveWater > -220 && i % 3 === 0) {
         rocks.push([x, 1, z, size * 1.75, size * .7, size, 0x536c64, direction]);
-        plants.push([x + size, 0, z, 8, 17 + random() * 23, 7, 0x507345, direction]);
+        plants.push([x, 0, z, 8, 15 + random() * 20, 7, aboveWater > -22 ? 0xa3b57a : 0x72945a, direction]);
       }
       continue;
     }
     if (land.roadGap(x, z) < 57) continue;
+    if ((cover==="marsh" || cover==="sand") && aboveWater < 23 && i%2===0) {
+      for(let j=0;j<4;j++) {
+        const px=x + Math.cos(direction+j*2.3)*j*11, pz=z + Math.sin(direction+j*2.3)*j*11;
+        if(Math.abs(land.heightAt(px,pz)-land.waterLevel)<36 && land.roadGap(px,pz)>57) {
+          plants.push([px,.1,pz,10,21+random()*22,11,0xcbd29d,direction+j*.7]);
+        }
+      }
+    }
     const rock = cover === "lava" || cover === "rock" || cover === "cave";
-    const tint = cover === "lava" ? 0x57505a : cover === "dunes" ? 0xb17b53 :
-      cover === "snow" ? 0x9dabb0 : cover === "cave" ? 0x6a666c : 0x818279;
-    if (i % 2 === 0 || rock) rocks.push([x, size * .11, z, size * 1.48, size * .58, size, tint, direction]);
+    const tint = cover === "lava" ? 0x534949 : cover === "dunes" ? 0xb28663 : cover === "snow" ? 0xb5c3c4 :
+      cover === "cave" ? 0x696574 : cover === "woods" ? 0x73735d : cover === "marsh" ? 0x687466 : 0x8b877b;
+    if (i % 2 === 0 || rock) rocks.push([x, size * .08, z, size * 1.48, size * .58, size, tint, direction, (random()-.5)*.28]);
     if ((rock && i % 9 === 0) || (cover === "dunes" && i % 12 === 0)) {
-      const layers = 3 + Math.floor(random() * 3);
-      const foot = cover === "dunes" ? 32 : 21;
+      const layers = 3 + Math.floor(random() * 2);
+      const foot = cover === "dunes" ? 30 : 23;
       for (let tier = 0; tier < layers; tier++) {
-        const scale = foot + random() * 15 - tier * 4;
-        strata.push([x + tier * 4, 3 + tier * (cover === "lava" ? 15 : 10), z - tier * 3,
-          scale * 1.44, scale * .57, scale, cover === "dunes" && tier % 2 ? 0xc79a68 : tint, direction, .13]);
+        const scale = foot + random() * 10 - tier * 4;
+        const bed = 3 + tier * (cover === "lava" ? 10 : 8);
+        strata.push([x + tier * 2.8, bed, z - tier * 2.4,
+          scale * 1.44, scale * .59, scale, cover === "dunes" && tier % 2 ? 0xcda784 : tint, direction, .12]);
       }
     }
     if ((kind === "gorge" || kind === "cave" || kind === "crystal") && i % 8 === 0) {
@@ -357,115 +505,19 @@ function scatterGround(parent, col, row, land, random, assets) {
     }
   }
   batch(parent, stone, rocks, THREE.FrontSide, assets.stone);
-  batch(parent, assets.slab, strata, THREE.FrontSide, assets.stone);
-  batch(parent, assets.grass, plants, THREE.DoubleSide, assets.aquatic);
+  batch(parent, assets.slab, strata, THREE.FrontSide, assets.strata);
+  batch(parent, assets.reed, plants, THREE.DoubleSide, assets.herbs);
   batch(parent, assets.crystal, crystals, THREE.FrontSide, assets.mineral);
-}
-
-function atmosphere(scene) {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(3550, 30, 18), new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: { sunDirection: { value: sunDirection }, night: { value: 0 } },
-    vertexShader: `
-      varying vec3 sight;
-      void main() {
-        sight = normalize(position);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      varying vec3 sight;
-      uniform vec3 sunDirection;
-      uniform float night;
-      float jitter(vec2 p) { return fract(sin(dot(p, vec2(39.19, 67.31))) * 12743.43); }
-      float noise(vec2 p) {
-        vec2 f = fract(p), i = floor(p);
-        f = f * f * (3.0 - 2.0 * f);
-        return mix(mix(jitter(i), jitter(i + vec2(1, 0)), f.x),
-                   mix(jitter(i + vec2(0, 1)), jitter(i + 1.0), f.x), f.y);
-      }
-      void main() {
-        vec3 ray = normalize(sight);
-        float elevation = max(ray.y, 0.0);
-        float towardsSun = max(dot(ray, sunDirection), 0.0);
-        vec3 horizon = mix(vec3(0.50, 0.66, 0.76), vec3(0.99, 0.83, 0.61), pow(towardsSun, 4.0));
-        vec3 color = mix(horizon, vec3(0.10, 0.29, 0.47), pow(elevation, 0.61));
-        vec2 pos = ray.xz / (0.33 + elevation) * vec2(10.0, 8.0);
-        float clouds = noise(pos) * 0.6 + noise(pos * 2.05) * 0.28 + noise(pos * 4.1) * 0.12;
-        float cover = smoothstep(0.50, 0.73, clouds) * smoothstep(0.035, 0.23, elevation);
-        color = mix(color, mix(vec3(0.75, 0.81, 0.88), vec3(0.99, 0.88, 0.66), pow(towardsSun, 6.0)), cover * 0.83);
-        color += vec3(1.0, 0.82, 0.48) * (pow(towardsSun, 31.0) * 0.22 + smoothstep(0.9991, 0.99966, towardsSun) * 1.4);
-        vec3 moonAxis = normalize(vec3(-0.54, 0.48, 0.69));
-        float moonward = max(dot(ray, moonAxis), 0.0);
-        vec3 dusk = mix(vec3(.11, .16, .23), vec3(.022, .046, .11), pow(elevation, .62));
-        dusk += vec3(.60,.73,.94) * (pow(moonward, 43.0)*.13 + smoothstep(.9992,.99957,moonward)*.95);
-        vec2 stars = ray.xz / (.18 + elevation) * 310.0;
-        float pin = step(.996, jitter(floor(stars))) * (1.0 - smoothstep(.02,.20,length(fract(stars)-.5)));
-        dusk += vec3(.73,.79,.88) * pin * smoothstep(.13,.37,elevation) * (1.0 - cover);
-        gl_FragColor = vec4(mix(color, dusk, night), 1.0);
-        #include <tonemapping_fragment>
-        #include <colorspace_fragment>
-      }
-    `,
-  }));
-  sky.frustumCulled = false;
-  sky.renderOrder = 10;
-  scene.add(sky);
-  return sky;
-}
-
-function addWater(scene, land, time, underwater) {
-  const material = new THREE.MeshLambertMaterial({ color: 0x4395ae, side: THREE.DoubleSide,
-    transparent: true, depthWrite: false, forceSinglePass: true });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.waterTime = time;
-    shader.uniforms.underwater = underwater;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 shore;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nshore = (modelMatrix * vec4(position, 1.0)).xz;");
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `
-      #include <common>
-      varying vec2 shore;
-      uniform float waterTime;
-      uniform float underwater;
-    `).replace("#include <color_fragment>", `
-      #include <color_fragment>
-      float swell = sin(shore.x * .010 + shore.y * .016 - waterTime * .78);
-      float crosswave = sin(shore.y * .075 - shore.x * .026 + waterTime * 1.2 + swell * .86);
-      float ripple = pow(.5 + .5 * crosswave, 8.0) * (.60 + .40 * swell);
-      diffuseColor.rgb *= .81 + ripple * .45 + swell * .10;
-      diffuseColor.rgb += ripple * vec3(.09, .11, .11) + vec3(.025,.083,.13) * underwater;
-      diffuseColor.a = mix(.63, .53, underwater);
-    `);
-  };
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(land.bounds.width + 10400, land.bounds.height + 10400).rotateX(-Math.PI / 2), material);
-  mesh.position.y = land.waterLevel;
-  scene.add(mesh);
-  return mesh;
-}
-
-function settlementLandmarks(scene, land) {
-  const box = new THREE.BoxGeometry(1, 1, 1);
-  const peak = new THREE.CylinderGeometry(0, .72, 1, 4, 1);
-  const column = new THREE.CylinderGeometry(.42, .5, 1, 10);
-  return land.settlements.map(({ x, z, walls, roofs, towers }) => {
-    const group = new THREE.Group();
-    group.userData.heightAt = land.heightAt;
-    batch(group, box, walls);
-    batch(group, peak, roofs);
-    batch(group, column, towers);
-    scene.add(group);
-    return { group, x, z };
-  });
 }
 
 export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
   const wind = { time: { value: 0 }, hunter: { value: new THREE.Vector2() }, beast: { value: new THREE.Vector2() } };
   scene.background = new THREE.Color(0xc2d3d9);
-  scene.fog = new THREE.FogExp2(0xb4c9d0, .00053);
-  const sky = atmosphere(scene);
-  const skyFill = new THREE.HemisphereLight(0xd4e6fb, 0xaf9375, 1.76);
-  const moonlight = new THREE.Color(0x92b6ed), sunlight = new THREE.Color(0xffe3b5);
+  scene.fog = new THREE.FogExp2(0xb4c9d0, .00046);
+  const waterTime = { value: 0 }, underwater = { value: 0 };
+  const sky = addSky(scene, sunDirection, waterTime, scene.fog.color);
+  const skyFill = new THREE.HemisphereLight(0xd4e6fb, 0xa08b76, 1.49);
+  const moonlight = new THREE.Color(0x92b6ed), sunlight = new THREE.Color(0xffe7c6);
   const nightFog = new THREE.Color(0x415471), dayFog = new THREE.Color(0xb4c9d0);
   const shallows = new THREE.Color(0x2d7388), abyss = new THREE.Color(0x123b57);
   const caveFog = new THREE.Color(0x394655);
@@ -474,10 +526,9 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
     marsh: new THREE.Color(0xa7b6ac), snow: new THREE.Color(0xc6d8e5),
   };
   const regionalFog = dayFog.clone();
-  let dryDensity = .00053;
-  const waterTime = { value: 0 }, underwater = { value: 0 };
+  let dryDensity = .00046;
   scene.add(skyFill);
-  const sun = new THREE.DirectionalLight(0xffe3b5, 2.65);
+  const sun = new THREE.DirectionalLight(sunlight, 2.52);
   sun.castShadow = !mobile;
   sun.shadow.mapSize.set(1024, 1024);
   Object.assign(sun.shadow.camera, { left: -350, right: 350, top: 350, bottom: -350, near: 60, far: 1350 });
@@ -489,23 +540,26 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
   const caveLight = new THREE.PointLight(0xc4cfe1, 8.8, 1160, .35);
   scene.add(caveLight);
   const terrain = makeGroundMaterial(waterTime, land.waterLevel);
-  const roofMaterial = new THREE.MeshLambertMaterial({ color: 0x625c5c, side: THREE.DoubleSide });
+  const roofMaterial = terrain.clone();
+  roofMaterial.onBeforeCompile = terrain.onBeforeCompile;
+  roofMaterial.color.set(0xc1b9b4);
+  roofMaterial.side = THREE.DoubleSide;
   const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => [key, new THREE.Color(habitat.ground)]));
   const landmarks = settlementLandmarks(scene, land);
-  const water = addWater(scene, land, waterTime, underwater);
+  const water = addWater(scene, land, sunDirection, waterTime, underwater, sky.material.uniforms.night);
   const herbs = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true, side: THREE.DoubleSide });
   herbs.userData.receiveShadow = false;
   addWind(herbs, wind);
   const assets = {
-    woodland: woodlandAssets(barkTexture()),
-    grass: blades(30, mobile ? 4 : 6, 1.35, mobile), scrub: blades(96, mobile ? 5 : 8, 2.4, mobile),
-    herbs, flowers: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    slab: new THREE.IcosahedronGeometry(1, 1), crystal: new THREE.OctahedronGeometry(1),
+    woodland: woodlandAssets(barkTexture(), mobile),
+    grass: blades(30, mobile ? 4 : 6, 1.35, mobile),
+    fern: floraGeometry("fern",mobile), fernDensity: mobile ? .075 : .11,
+    reed: floraGeometry("reed"), bloom: floraGeometry("bloom"), succulent: floraGeometry("succulent"), herbs,
+    slab: strataGeometry(), crystal: new THREE.OctahedronGeometry(1),
     stone: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+    strata: new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }),
     mineral: new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x243748, emissiveIntensity: .36 }),
-    aquatic: new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }),
   };
-  assets.flowers.userData.receiveShadow = false;
   let contact, contactPlane;
   if (mobile) {
     const image = document.createElement("canvas");
@@ -576,13 +630,17 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
     const center = land.regionAt(entry.x, entry.z);
     const density = land.habitats[center].herbs;
     const attempts = density < .12 ? 130 : 490;
+    const posts=land.camps.filter(camp=>Math.abs(entry.x-camp.board.x)<tileSize && Math.abs(entry.z-camp.board.y)<tileSize);
     for (let j = 0; j < attempts; j++) {
       const x = (col + random()) * tileSize, y = (row + random()) * tileSize;
       if (land.heightAt(x, y) <= land.waterLevel || land.roadGap(x, y) < 48) continue;
+      if(posts.some(camp=>Math.hypot(x-camp.board.x,y-camp.board.y)<105)) continue;
       const kind = land.regionAt(x, y);
-      if (random() > land.habitats[kind].herbs) continue;
+      const patch=.77+.21*Math.sin(x*.014+Math.sin(y*.008))*Math.cos(y*.017-Math.sin(x*.006));
+      if (random() > land.habitats[kind].herbs*patch) continue;
       const cover = land.habitats[kind].cover;
-      grass.push({ x, y, forest: cover === "woods" || cover === "pines", height: 5 + random() * (cover === "marsh" ? 26 : 15),
+      const range = cover === "marsh" ? 25 : cover === "snow" || cover === "lava" ? 8 : kind === "south" ? 19 : 13;
+      grass.push({ x, y, kind, cover, forest: cover === "woods" || cover === "pines", height: 5 + random() * range,
         tone: random(), phase: random() * tau });
     }
     understory(group, grass, assets);
@@ -597,7 +655,7 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
     const trees = tileTrees(entry.col, entry.row);
     entry.far = gap > nearTrees;
     growWoodland(group, trees, randomSequence(94761 ^ Math.imul(entry.col, 73856093) ^
-      Math.imul(entry.row, 19349663)), assets.woodland, batch, entry.far);
+      Math.imul(entry.row, 19349663)), assets.woodland, batch, land, entry.far);
     if (contact && trees.length) {
       batch(group, contactPlane, trees.map(tree => [
         tree.x, .8, tree.y, tree.radius * 4.2, 1, tree.radius * 4.2, 0xffffff,
@@ -663,7 +721,8 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
       if (entry.details) entry.details.visible = gap <= grasses + 95;
       else if (gap <= grasses && (!addDetails || addDetails.gap > gap)) addDetails = { entry, gap };
     }
-    water.visible = waterInView || player.swimming;
+    water.mesh.visible = waterInView || player.swimming;
+    if (water.mesh.visible) water.update(player);
     if (arriving) return;
     if (addTrees && addTrees.gap < tileSize * .73) {
       growTrees(addTrees.entry, addTrees.gap);
@@ -687,8 +746,8 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
       underwater.value = Number(below);
       sky.material.uniforms.night.value = night;
       sky.visible = !below && !underRock;
-      skyFill.intensity = underRock ? 1.23 : (1.76 - night * .79) * (below ? .82 - .16 * depth : 1);
-      sun.intensity = underRock ? .45 : (2.65 - night * 1.85) * (below ? .68 - .39 * depth : 1);
+      skyFill.intensity = underRock ? 1.23 : (1.49 - night * .52) * (below ? .93 - .15 * depth : 1);
+      sun.intensity = underRock ? .45 : (2.52 - night * 1.72) * (below ? .72 - .39 * depth : 1);
       sun.color.copy(sunlight).lerp(moonlight, night);
       if (below) scene.fog.color.copy(shallows).lerp(abyss, depth).multiplyScalar(1 - .42 * night);
       else if (underRock) scene.fog.color.copy(caveFog);
@@ -696,9 +755,9 @@ export function buildWilds(scene, land, tileTrees, nightfall, mobile) {
         regionalFog.lerp(climateFog[cover] ?? dayFog, .095);
         scene.fog.color.copy(regionalFog).lerp(nightFog, night);
       }
-      const density = cover === "marsh" || cover === "lava" ? .00067 : cover === "dunes" ? .00048 : .00053;
+      const density = cover === "marsh" || cover === "lava" ? .00059 : cover === "dunes" ? .00043 : .00046;
       dryDensity += (density - dryDensity) * .095;
-      scene.fog.density = below ? .00165 + depth * .0011 : underRock ? .0011 : dryDensity;
+      scene.fog.density = below ? .00128 + depth * .0011 : underRock ? .0011 : dryDensity;
       scene.background.copy(scene.fog.color);
       caveLight.visible = underRock;
       if (underRock) caveLight.position.set(player.x, player.elevation + 106, player.y);

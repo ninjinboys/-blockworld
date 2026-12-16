@@ -321,35 +321,87 @@ const continent = (() => {
     [18100,7640,4100,2350,369],[-23700,-2590,5500,3900,340],[-28200,4400,4200,5600,287],
     [-13250,13100,3200,5220,424],[-5500,13600,4350,3790,231],[42820,-6380,2300,1750,566],[41710,9070,2540,1800,692],
     [1750,-1510,1810,1140,147],[2690,2060,1720,1150,182],[5320,936,1710,1960,275],
+    [1860,-470,1190,660,206],[2040,1530,1070,670,116],[-1060,1760,1090,700,128],
     [-22200,6810,1950,1240,303],[-26050,8150,1760,1590,352],[-24830,9400,1050,940,257],
   ];
+  const peakSectors = new Map();
+  const peakSectorSize = 4100;
+  for (const peak of peaks) {
+    const [x, y, width, height] = peak;
+    for (let row = Math.floor((y - height - 265) / peakSectorSize);
+      row <= Math.floor((y + height + 265) / peakSectorSize); row++) {
+      for (let col = Math.floor((x - width - 215) / peakSectorSize);
+        col <= Math.floor((x + width + 215) / peakSectorSize); col++) {
+        const key = row * 128 + col;
+        if (!peakSectors.has(key)) peakSectors.set(key, []);
+        peakSectors.get(key).push(peak);
+      }
+    }
+  }
+  const noPeaks = [];
 
   function hill(x, y, cx, cy, width, height) {
     const m = ((x - cx) / width) ** 2 + ((y - cy) / height) ** 2;
     return m < 1 ? (1 - m) ** 2 : 0;
   }
 
-  function landform(x, y) {
+  function landform(x, y, workedRoad = false) {
     const low = noise(x + 340, y, 1970), fold = noise(x, y + 792, 585);
     const north = smooth((-y - 6400 + Math.sin(x / 2510) * 1310) / 8810);
     const desert = smooth((-x - 11000 + Math.sin(y / 1950) * 2400) / 6400);
-    const duneline = x * .0091 + y * .0029 + noise(x, y, 963) * 5.7;
     let height = 55 + low * 116 + (fold - .5) * 46 + north * (165 + low * 169);
-    height += desert * (31 + (1 + Math.sin(duneline)) ** 2 * (15 + 11 * fold));
-    for (const [px, py, rx, ry, peak] of peaks) height += peak * hill(x, y, px, py, rx, ry);
+    if (desert > 0) {
+      // Dunes bend and bunch under a shifting wind. The leeward face is steeper.
+      const line = x * .0062 + y * .0036 + noise(x + 850, y, 1280) * 4.8;
+      const crest = .5 + .5 * Math.sin(line + .48 * Math.sin(line - .5));
+      height += desert * (31 + (42 + 67 * low) *
+        mix(crest ** 2, .5, workedRoad ? .81 : 0));
+    }
+    const axial = (fold - .5) * 430, cross = (low - .5) * 530;
+    const sector = Math.floor(y / peakSectorSize) * 128 + Math.floor(x / peakSectorSize);
+    for (const [px, py, rx, ry, peak] of peakSectors.get(sector) ?? noPeaks) {
+      const rough = peak > 450 && !workedRoad;
+      height += peak * hill(x + (rough ? axial : 0), y + (rough ? cross : 0), px, py, rx, ry);
+    }
     height -= 940 * hill(x, y, 28030, 3220, 1440, 1490);
     height -= 285 * hill(x, y, 24530, 1600, 765, 881);
     height += 180 * hill(x, y, 6360, -9750, 4220, 3420);
     height += 125 * hill(x, y, 4890, 6280, 3400, 2150);
-    height -= 32 * hill(x, y, 1140, 650, 1790, 800);
+    height -= 45 * hill(x, y, 1450, 625, 2300, 670);
     return Math.max(21, height);
   }
 
+  function terrace(height, interval, bedding) {
+    const layer = (height + bedding) / interval;
+    const floor = Math.floor(layer);
+    return interval * (floor + smooth((layer - floor - .24) / .58) - layer);
+  }
+
+  function groundRelief(x, y, height) {
+    const broken = noise(x - 470, y + 630, 360);
+    const slate = Math.max(hill(x, y, 18200, 1300, 8120, 7020),
+      hill(x, y, 16900, -7010, 6380, 5010));
+    const high = smooth((height - 315) / 630);
+    const stone = Math.max(high, slate);
+    const lowRelief = (broken - .5) * 32 + (noise(x, y, 189) - .5) * 17;
+    if (stone === 0) return lowRelief;
+    const bedding = x * .072 - y * .043 + (broken - .5) * 36;
+    const strata = terrace(height, 79, bedding);
+    const ribs = 1 - Math.abs(2 * noise(x + y * .39, y - x * .33, 770) - 1);
+    // Rock highlands have eroded ribs and layered strata. Soft soil keeps gentler folds.
+    return lowRelief + stone * (strata * .58 + (ribs ** 2 - .39) * (64 + 42 * high));
+  }
+
+  const campLevels = camps.map(camp => camp.style === "port" ? 36 : landform(camp.x, camp.y));
   function waterBank(x, y, coast) {
     if (coast.distance < 0) {
       const depth = -coast.distance;
-      return { edge: coast.distance, depth: 112 * smooth(depth / 340) + 450 * smooth((depth - 220) / 1630)
-        + 390 * smooth((depth - 1800) / 5300), bank: 420 };
+      const shelf = noise(x + 120, y - 510, 1720);
+      const shoal = (noise(x, y, 380) - .5) * 18 * smooth(depth / 195);
+      const channels = depth > 310 ? (noise(x + y * .47, y, 1070) - .5) * 81 * smooth((depth - 310) / 1050) : 0;
+      return { edge: coast.distance,
+        depth: Math.max(0, 92 * smooth(depth / (285 + shelf * 215)) + shoal + channels +
+          450 * smooth((depth - 235 - 165 * shelf) / 1650) + 390 * smooth((depth - 1800) / 5300)) };
     }
     let channel = null;
     const flow = nearestRiver(x, y);
@@ -381,30 +433,40 @@ const continent = (() => {
       const bed = bank.depth * (1 + .10 * (noise(x, y, 333) - .5));
       return waterLevel - mix(bed, Math.min(18, bed), shallow);
     }
-    const grade = road ? smooth(1 - road.gap / (road.width + 160)) : 0;
+    const grade = road ? 1 - smooth((road.gap - road.width * .25) / (road.width + 160)) : 0;
     let land = landform(x, y);
-    if (grade > 0) land = mix(land, landform(road.x, road.y), grade * .82);
-    land += (noise(x, y, 187) - .5) * 20 * (1 - grade * .88);
+    land += groundRelief(x, y, land) * (1 - grade * .94);
+    if (grade > 0) land = mix(land, landform(road.x, road.y, true), grade * .84);
     if (bank && bank.edge < bank.bank) {
-      land = mix(4 + Math.min(bank.edge, 150) * .116, land, smooth(bank.edge / bank.bank));
+      const rise = bank.edge / bank.bank;
+      land = mix(waterLevel + Math.min(bank.edge, 150) * .14, land, smooth(rise));
       if (bank.gorge) {
-        const ridge = Math.sin(Math.PI * smooth(bank.edge / bank.bank));
-        const face = 420 + 280 * noise(x, y, 910);
+        const weathering = noise(x - y * .19, y, 725);
+        const ridge = Math.sin(Math.PI * smooth(rise)) ** 1.35;
+        const ledge = terrace(rise * 474, 91, 27 * weathering);
+        const face = 320 + 335 * weathering + ledge * 2.35;
         land += ridge * face * (1 - Math.max(grade, smooth(ford * 1.3)));
       }
     }
-    if (coast.distance < 540) land = mix(3.4 + coast.distance * .14, land, smooth(coast.distance / 540));
+    if (coast.distance < 660) {
+      const shoreWidth = 250 + 385 * noise(x + 437, y, 2050);
+      const shoreRise = smooth(coast.distance / shoreWidth);
+      const rock = smooth((land - 235) / 285) * (1 - grade);
+      const ledge = terrace(coast.distance * .43, 47, 19 * noise(x, y, 490));
+      const beach = waterLevel + coast.distance * .084 + rock * ledge * smooth(coast.distance / 135);
+      land = mix(beach, land, shoreRise);
+    }
     const cave = caveAt(x, y);
     if (cave) {
       const valley = (1 - smooth((cave.spread - .61) / .86)) * (1 - cave.exposed);
       land = mix(land, cave.floor, valley);
     }
-    for (const camp of camps) {
+    for (let i = 0; i < camps.length; i++) {
+      const camp = camps[i];
       const px = x - camp.x, py = y - camp.y;
       if (Math.abs(px) > 650 || Math.abs(py) > 570) continue;
       const terrace = 1 - smooth((Math.hypot(px / 650, py / 570) - .43) / .57);
-      const level = camp.style === "port" ? 36 : landform(camp.x, camp.y);
-      land = mix(land, level, terrace);
+      land = mix(land, campLevels[i], terrace);
     }
     return land;
   }

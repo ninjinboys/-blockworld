@@ -126,48 +126,51 @@ function toGeometry(buffer) {
   return geometry;
 }
 
-function treeTemplate(pine,seed,distant=false) {
+function treeTemplate(kind,seed,distant=false,mobile=false) {
   const bark=geometryBuffer(), foliage=geometryBuffer(), random=sequence(seed);
-  const lean= (random()-.5)*(pine?.10:.23);
-  const sway= (random()-.5)*.15;
-  const tall=(pine?1.03:0.9)+random()*.21;
-  const radius=pine?.057:.072;
-  const diameter=pine?.84:1;
+  const pine=kind==="pine", river=kind==="river", spreading=kind==="spreading";
+  const lean=(random()-.5)*(pine?.10:river?.34:.23);
+  const sway=(random()-.5)*(river?.29:.15);
+  const tall=(pine?1.03:river?.87:spreading?1.02:.90)+random()*.17;
+  const radius=pine?.057:river?.074:.072;
+  const joints=distant ? 1 : mobile ? 2 : 3;
   sweep(bark,[[0,-.045,0],[0,.055,0],[lean*.3,.34,sway*.1],[lean*.81,.68,sway*.61],[lean,tall,sway]],
-    [radius*1.42,radius*.98,radius*.68,radius*.41,.009],distant?6:10,distant?1:3);
-  for(let i=0;i<5;i++) {
-    const angle=i*tau/5+seed, radius=.12+random()*.048;
+    [radius*(river?1.72:1.42),radius*.98,radius*.68,radius*.41,.009],distant ? 6 : mobile ? 8 : 10,joints);
+  const roots=river || spreading ? 7 : 5;
+  for(let i=0;i<roots;i++) {
+    const angle=i*tau/roots+seed, radius=.12+random()*.048+(river?.055:0);
     const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-    if(!distant) sweep(bark,[[0,.13,0],[x*.41,.04,z*.41],[x,-.042,z]],[.033,.026,.002],6);
+    if(!distant) sweep(bark,[[0,river?.21:.13,0],[x*.41,.045,z*.41],[x,-.042,z]],[radius*.24,radius*.15,.002],6,joints);
   }
-  const limbs=pine?22:12;
+  const limbs=pine?21:river?10:12;
   for(let i=0;i<limbs;i++) {
     const t=i/(limbs-1);
     const a=i*2.38+(random()-.5)*.95;
     const rx=Math.cos(a),rz=Math.sin(a);
-    const y=pine?.29+t*.7:.47+t*.44;
-    const reach=pine ? (.39-.32*t)*(.72+random()*.43) : (.26+.16*Math.sin(Math.PI*t))*(.78+random()*.42);
-    const rise=pine ? (.03+.08*random()) : (.16+random()*.20);
+    const y=pine?.29+t*.7:river?.43+t*.36:spreading?.54+t*.38:.47+t*.44;
+    const reach=pine ? (.34-.27*t)*(.72+random()*.43) : (.26+(river?.24:.16)*Math.sin(Math.PI*t))*(.78+random()*.42);
+    const rise=pine ? (.03+.08*random()) : spreading ? (.11+.12*random()) : (.16+random()*.20);
     const by=y*tall, x=lean*y, z=sway*y;
-    const end=[x+rx*reach*diameter,by+rise,z+rz*reach*diameter];
-    if(!distant || i%4===0) sweep(bark,[[x,by,z],[x+rx*reach*.46,by+rise*.37,z+rz*reach*.46],end],
-      [radius*(.36-.19*t),radius*(.22-.11*t),.002],distant?4:6,distant?1:3);
-    for(let leaf=0;leaf<(pine?5:7);leaf++) {
+    const end=[x+rx*reach,by+rise,z+rz*reach];
+    if(!distant || i%4===0) sweep(bark,[[x,by,z],[x+rx*reach*.50,by+rise*(river?.73:.39),z+rz*reach*.50],end],
+      [radius*(.36-.19*t),radius*(.22-.11*t),.002],distant?4:6,joints);
+    for(let leaf=0;leaf<(pine?5:6);leaf++) {
       const outward=.46+leaf/(pine?7.0:9.0);
       const drift=(random()-.5)*(pine?.16:.23);
-      const center=[x+outward*(end[0]-x)-rz*drift,by+outward*rise+(random()-.43)*(pine?.13:.21),z+outward*(end[2]-z)+rx*drift];
-      const size=(pine?(.30-.17*t):(.29+.07*random()))*(.78+random()*.42);
-      const inclination=(random()-.5)*(pine?2.2:1.68);
+      const droop=river ? .21 * Math.max(0, outward-.4) : 0;
+      const center=[x+outward*(end[0]-x)-rz*drift,by+outward*rise+(random()-.43)*(pine?.13:.21)-droop,z+outward*(end[2]-z)+rx*drift];
+      const size=(pine?(.31-.18*t):(.29+.08*random()))*(.80+random()*.42);
+      const inclination=spreading ? (random()-.5)*.96+1.02 : (random()-.5)*(pine?2.2:1.68);
       if(!distant || leaf===1 || (i%2===0 && leaf===3)) {
         const width = size * (distant ? 1.37 : 1);
-        card(foliage, center, width, width * (pine ? .79 : .91), a + leaf * 1.41, inclination);
+        card(foliage, center, width, width * (pine ? .79 : river ? 1.24 : .91), a + leaf * 1.41, inclination);
       }
     }
   }
   return { bark: toGeometry(bark), foliage: toGeometry(foliage) };
 }
 
-export function woodlandAssets(barkMap) {
+export function woodlandAssets(barkMap, mobile) {
   const bark=new THREE.MeshLambertMaterial({ color:0xffffff,map:barkMap });
   bark.userData.castShadow=true;
   const leaves=type => new THREE.MeshLambertMaterial({
@@ -175,36 +178,43 @@ export function woodlandAssets(barkMap) {
   });
   const broad = leaves(false), pine = leaves(true);
   for (const material of [bark, broad, pine]) material.userData.woodland = true;
-  const species=[[false,153],[false,542],[true,741],[true,829]];
-  const templates=species.map(([pine,seed])=>{
-    const near=treeTemplate(pine,seed);
-    const far=treeTemplate(pine,seed,true);
+  const species=[["broad",153],["broad",542],["pine",741],["pine",829],["river",374],["spreading",458]];
+  const templates=species.map(([kind,seed])=>{
+    const near=treeTemplate(kind,seed,false,mobile);
+    const far=treeTemplate(kind,seed,true);
     near.bark.userData.distant=far.bark;
     near.foliage.userData.distant=far.foliage;
-    return near;
+    return { ...near, leaves: kind==="pine" ? pine : broad };
   });
-  return {
-    bark, broad, pine,
-    templates,
-  };
+  return { bark, templates };
 }
 
-export function growWoodland(parent, trees, random, assets, batch, distant = false) {
-  const palette=[0x718c5c,0x829164,0x728b52,0x8e955f,0x8f8f5b];
-  const needle=[0x5c775f,0x617c61,0x687d58,0x748766];
+const treeColors = {
+  broad:[0x7e995d,0x8e9e65,0x7d8b56,0x9a9b61],
+  pine:[0x597762,0x65846d,0x778964,0x72836a],
+  snow:[0x8d9f99,0xa9baba,0x7f9691,0x97acaa],
+  river:[0x7e9251,0x8a9f59,0x6d8c5d,0x9ba965],
+  emerald:[0x699559,0x739253,0x568651,0x819d5f],
+  firewood:[0x9c8f48,0xab9554,0x827d47,0xa3874c],
+};
+
+export function growWoodland(parent, trees, random, assets, batch, land, distant = false) {
   const trunks=assets.templates.map(()=>[]);
   const crowns=assets.templates.map(()=>[]);
   for(const tree of trees) {
-    const pine=tree.conifer;
-    const index=(pine?2:0)+Math.floor(random()*2);
-    const wood=random()>.53?0x766653:0x61584b;
-    const hues=pine?needle:palette;
+    const region=land.regionAt(tree.x,tree.y);
+    const cover=land.habitats[region].cover;
+    const river=cover==="marsh", warm=region==="emerald" || region==="firewood";
+    const colors=river ? "river" : warm ? region : cover==="snow" ? "snow" : tree.conifer ? "pine" : "broad";
+    const index=river ? 4 : warm ? 5 : (tree.conifer?2:0)+Math.floor(random()*2);
+    const wood=river ? 0x897860 : cover==="snow" ? 0x817970 : random()>.53 ? 0x77654f : 0x695d4e;
+    const hues=treeColors[colors];
     trunks[index].push([tree.x,-1,tree.y,tree.width,tree.height,tree.width,wood,tree.turn]);
     crowns[index].push([tree.x,-1,tree.y,tree.width,tree.height,tree.width,hues[Math.floor(random()*hues.length)],tree.turn]);
   }
   assets.templates.forEach((tree,i)=>{
     batch(parent,tree.bark,trunks[i],THREE.FrontSide,assets.bark);
-    batch(parent,tree.foliage,crowns[i],THREE.DoubleSide,i<2?assets.broad:assets.pine);
+    batch(parent,tree.foliage,crowns[i],THREE.DoubleSide,tree.leaves);
   });
   for (const mesh of parent.children) {
     const geometry = mesh.geometry.userData.distant;

@@ -1,38 +1,75 @@
 "use strict";
 
 function rasterContinentMap(land, bounds, wide, tall, detail) {
-  const palette = Object.fromEntries(Object.entries(land.habitats).map(([key, habitat]) => {
+  const biomes = Object.entries(land.habitats);
+  const palette = biomes.map(([, habitat]) => {
     const value = Number.parseInt(habitat.map.slice(1), 16);
-    return [key, [value >> 16, (value >> 8) & 255, value & 255]];
-  }));
+    return [value >> 16, (value >> 8) & 255, value & 255];
+  });
+  const biomeIndex = Object.fromEntries(biomes.map(([key], index) => [key, index]));
   const pixels = new Uint8ClampedArray(wide * tall * 4);
   const elevations = new Float32Array(wide * tall);
+  const regions = new Uint8Array(wide * tall);
   const readHeight = detail && bounds.width < 4500 ? land.heightAt : land.rawHeight;
   const dx = bounds.width / wide, dy = bounds.height / tall;
-  for (let j = 0; j < tall; j++) {
-    const y = bounds.top + (j + .5) * dy;
-    for (let i = 0; i < wide; i++) elevations[j * wide + i] = readHeight(bounds.left + (i + .5) * dx, y);
-  }
+  const water = land.waterLevel;
+  const contourStep = detail ? 42 : 160;
+  const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const smooth = (value, low, high) => {
+    const t = clamp((value - low) / (high - low), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
   for (let j = 0; j < tall; j++) {
     const y = bounds.top + (j + .5) * dy;
     for (let i = 0; i < wide; i++) {
-      const x = bounds.left + (i + .5) * dx;
-      const index = j * wide + i;
-      const h = elevations[index], wet = h < land.waterLevel;
-      const east = elevations[j * wide + Math.min(i + 1, wide - 1)];
-      const south = elevations[Math.min(j + 1, tall - 1) * wide + i];
-      const depth = Math.max(0, Math.min(1, (land.waterLevel - h) / (detail ? 420 : 810)));
-      const contour = !wet && h > 100 && h % (detail ? 35 : 140) < (detail ? 3 : 12) ? 12 : 0;
-      const grade = (h - east + h - south) * (detail ? .77 : .23);
-      const light = wet ? -depth * 22 : Math.max(-38, Math.min(26, grade)) - contour;
+      const index = j * wide + i, x = bounds.left + (i + .5) * dx;
+      elevations[index] = readHeight(x, y);
+      if (elevations[index] >= water) regions[index] = biomeIndex[land.regionAt(x, y)];
+    }
+  }
+  for (let j = 0; j < tall; j++) {
+    const north = Math.max(0, j - 1) * wide, south = Math.min(j + 1, tall - 1) * wide;
+    for (let i = 0; i < wide; i++) {
+      const index = j * wide + i, h = elevations[index];
+      const west = i > 0 ? index - 1 : index, east = i < wide - 1 ? index + 1 : index;
+      const up = north + i, down = south + i;
+      const riseX = elevations[east] - elevations[west], riseY = elevations[down] - elevations[up];
+      const gradientX = riseX * 1.48 / dx, gradientY = riseY * 1.48 / dy;
+      const slope = Math.abs(gradientX) + Math.abs(gradientY);
+      const sun = (gradientX * .48 + gradientY * .55 + .68) / Math.sqrt(1 + gradientX ** 2 + gradientY ** 2);
+      const light = clamp((sun - .68) * 67, -42, 24);
       const offset = index * 4;
-      if (wet && h > -490) {
-        pixels[offset] = 66 - depth * 21 + light;
-        pixels[offset + 1] = 116 - depth * 22 + light;
-        pixels[offset + 2] = 132 - depth * 18 + light;
+      if (h < water) {
+        const depth = water - h;
+        const shelf = smooth(depth, 2, 140), abyss = smooth(depth, 85, 550);
+        const bank = (1 - smooth(depth, 1, 12)) * (detail ? 13 : 7);
+        const bed = light * (1 - abyss) * .35;
+        pixels[offset] = mix(69, 25, shelf) - 6 * abyss + bank + bed;
+        pixels[offset + 1] = mix(137, 84, shelf) - 42 * abyss + bank + bed;
+        pixels[offset + 2] = mix(136, 111, shelf) - 49 * abyss + bank + bed;
       } else {
-        const color = palette[land.regionAt(x, y)];
-        for (let c = 0; c < 3; c++) pixels[offset + c] = color[c] + light;
+        const color = palette[regions[index]];
+        const westColor = elevations[west] >= water ? palette[regions[west]] : color;
+        const eastColor = elevations[east] >= water ? palette[regions[east]] : color;
+        const northColor = elevations[up] >= water ? palette[regions[up]] : color;
+        const southColor = elevations[down] >= water ? palette[regions[down]] : color;
+        const highland = smooth(h, 365, 1650);
+        const valley = 1 - smooth(h, 24, 180);
+        const relief = smooth(slope, .19, 2.1);
+        const coast = (1 - smooth(h - water, 5, 68)) * (1 - .66 * relief);
+        const level = Math.round(h / contourStep);
+        const contourWidth = clamp((Math.abs(riseX) + Math.abs(riseY)) * .20, 1.3, contourStep * .20);
+        const contour = (1 - smooth(Math.abs(h - level * contourStep), contourWidth * .38, contourWidth)) *
+          smooth(h, 85, 175) * smooth(slope, .045, .18) * (level % 5 === 0 ? 12 : detail ? 8 : 5);
+        for (let c = 0; c < 3; c++) {
+          const average = (westColor[c] + eastColor[c] + northColor[c] + southColor[c]) * .25;
+          const tint = mix(color[c], average, .39);
+          const rock = c === 0 ? 166 : c === 1 ? 164 : 157;
+          const shore = c === 0 ? 176 : c === 1 ? 157 : 116;
+          const elevation = mix(tint, rock, Math.min(.41, highland * .31 + relief * .15));
+          pixels[offset + c] = mix(elevation, shore, coast * .56) + light + highland * 14 - valley * 5 - contour;
+        }
       }
       pixels[offset + 3] = 255;
     }
@@ -68,7 +105,7 @@ function mapSurfaces(land) {
     if (!initialized) {
       initialized = true;
       try {
-        worker = new Worker(new URL("continent-map-worker.js?v=performance1", document.baseURI));
+        worker = new Worker(new URL("continent-map-worker.js?v=wildlands2", document.baseURI));
         worker.onmessage = ({ data }) => {
           const job = pending.get(data.id);
           if (!job) return;
@@ -143,13 +180,12 @@ function createContinentMap(land, minimap, canvas) {
 
   function paths(ctx, project, visible, wide, alpha, cave) {
     ctx.save();
-    ctx.strokeStyle = cave ? "#dec0dc" : "#f2d9a0";
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.setLineDash(cave ? [4, 3] : []);
     for (const route of cave ? land.tunnels : land.roads) {
-      ctx.globalAlpha = alpha * (route.main || cave ? 1 : .57);
-      ctx.lineWidth = wide * (route.main || cave ? 1 : .75);
+      const opacity = alpha * (route.main || cave ? 1 : .61);
+      const width = wide * (route.main || cave ? 1 : .73);
       ctx.beginPath();
       let open = false;
       for (const [x, y] of route.points) {
@@ -162,6 +198,13 @@ function createContinentMap(land, minimap, canvas) {
         else ctx.moveTo(point[0], point[1]);
         open = true;
       }
+      ctx.strokeStyle = cave ? "#322c3d" : "#473a2a";
+      ctx.globalAlpha = opacity * .76;
+      ctx.lineWidth = width + 1.15;
+      ctx.stroke();
+      ctx.strokeStyle = cave ? "#dec0dc" : route.main ? "#ebce91" : "#d5b47a";
+      ctx.globalAlpha = opacity;
+      ctx.lineWidth = width;
       ctx.stroke();
     }
     ctx.restore();
@@ -206,7 +249,7 @@ function createContinentMap(land, minimap, canvas) {
     if (localMap && Math.hypot(focusX - localMap.x, focusY - localMap.y) <= 560) {
       imageAt(miniContext, localMap, w, h, scale, focusX, focusY);
     } else {
-      miniContext.fillStyle = "#192b36";
+      miniContext.fillStyle = "#132a3e";
       miniContext.fillRect(0, 0, w, h);
       if (background) imageAt(miniContext, background, w, h, scale, focusX, focusY);
     }
@@ -242,7 +285,7 @@ function createContinentMap(land, minimap, canvas) {
     const project = (x, y) => [width / 2 + (x - view.x) * scale, height / 2 + (y - view.y) * scale];
     const visible = (x, y) => Math.abs(x - view.x) < width / (2 * scale) + 400 && Math.abs(y - view.y) < height / (2 * scale) + 400;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    context.fillStyle = "#192b36";
+    context.fillStyle = "#132a3e";
     context.fillRect(0, 0, width, height);
     let surfaceImage = background;
     if (view.zoom > 7) {
