@@ -153,7 +153,7 @@ function indexRing(index, i, j, sides, reverse = false) {
 const white = new THREE.Color(1,1,1);
 
 // Each section is [forward, height, upper radius, half-width, optional lower radius].
-export function sculpt(profile, { sides = 24, samples = 3, squareness = .94, paint, relief = .023 } = {}) {
+export function sculpt(profile, { sides = 24, samples = 3, squareness = .94, paint, relief = .023, seam = 0 } = {}) {
   const rings = { points: [], uvs: [], colors: [], index: [] };
   const last = profile.length-1, slices = last*samples;
   const at = (row, column) => profile[row][column] ?? profile[row][2];
@@ -165,7 +165,7 @@ export function sculpt(profile, { sides = 24, samples = 3, squareness = .94, pai
     const x = lerp(profile[row][0], profile[row+1][0], t);
     const center = read(1), top = Math.max(.08,read(2)), width = Math.max(.08,read(3)), bottom = Math.max(.08,read(4));
     for (let j=0; j<=sides; j++) {
-      const theta = j/sides*tau;
+      const theta = seam + j/sides*tau;
       const up = Math.sin(theta), side = Math.cos(theta);
       const ripple = 1+relief*(.53*Math.cos(x*.17+Math.abs(up)*11)+.47*Math.cos(theta*6-x*.28));
       const y = center + (up>=0 ? top : bottom) * Math.sign(up)*Math.abs(up)**squareness*ripple;

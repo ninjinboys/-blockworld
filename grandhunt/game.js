@@ -2708,7 +2708,7 @@ async function launchExploration() {
   status.hidden = false;
   try {
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=wildlife-anatomy2");
+      const { createHuntScene } = await import("./field3d.js?v=wildlife-body1");
       scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();

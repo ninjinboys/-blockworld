@@ -32,14 +32,86 @@ function footCycle(phase,support,length,height,cycle) {
   return cycle.set(length*(2*smooth(swing,0,1)-1),height*(rise+.18*(1-smooth(swing,0,.3))),toe);
 }
 
+function plantedFeet(legs, support, lift, frequency) {
+  const states = legs.map(()=>({ ready:false, stepping:false }));
+  const world = new THREE.Vector3();
+  const swingDistance = (1-support)*tau/(frequency*.085);
+  const angleDelta = (a,b) => Math.atan2(Math.sin(a-b),Math.cos(a-b));
+
+  return (index,target,frame,phase,grounded,angles) => {
+    const leg = legs[index], state = states[index];
+    const { matrix,inverse,terrain,cos,sin,scale,dt,speed,yaw,reset,forward,across,mix } = frame;
+    if (!grounded) {
+      state.ready=false;
+      return;
+    }
+
+    world.copy(target).applyMatrix4(matrix);
+    const restX=world.x, restZ=world.z;
+    if (reset || !state.ready) {
+      state.ready=true;
+      state.stepping=false;
+      state.x=restX;
+      state.z=restZ;
+      state.yaw=yaw;
+      state.swingWindow=false;
+      state.cycle=-1;
+    }
+    const cycle=Math.floor(phase), window=phase-cycle>=support;
+    const scheduled = speed>3 && window && (!state.swingWindow || cycle!==state.cycle);
+    state.swingWindow=window;
+    state.cycle=cycle;
+    const delta=Math.hypot(state.x-restX,state.z-restZ);
+    const turn=Math.abs(angleDelta(yaw,state.yaw));
+    const offBalance=delta>leg.swing*.98+4 || (turn>.42 && delta>3.4);
+
+    if (!state.stepping && (scheduled || offBalance)) {
+      const distance = scheduled ? Math.min(leg.swing+12,(leg.swing+swingDistance*.73)*mix) : Math.min(leg.swing,speed*.10);
+      const aheadX=forward*cos-across*sin, aheadZ=forward*sin+across*cos;
+      state.stepping=true;
+      state.age=0;
+      state.duration=scheduled ? clamp(swingDistance/speed,.13,.38) : .21;
+      state.height=lift*(scheduled ? Math.max(.54,mix) : .56);
+      state.startX=state.x;
+      state.startZ=state.z;
+      state.startYaw=state.yaw;
+      state.endX=restX+aheadX*distance*scale;
+      state.endZ=restZ+aheadZ*distance*scale;
+      state.endYaw=yaw;
+    }
+
+    angles.x=0;
+    if (state.stepping) {
+      state.age+=dt;
+      const t=clamp(state.age/state.duration,0,1);
+      const eased=smooth(t,0,1);
+      state.x=blend(state.startX,state.endX,eased);
+      state.z=blend(state.startZ,state.endZ,eased);
+      state.yaw=state.startYaw+angleDelta(state.endYaw,state.startYaw)*eased;
+      target.y+=Math.sin(Math.PI*t)**1.5*state.height;
+      angles.x=.20*Math.sin(2*Math.PI*t);
+      state.stepping=t<1;
+    }
+
+    // Keep the same world contact point even when the trunk leans on a slope.
+    const basis=matrix.elements;
+    const plane=basis[13]-(basis[4]*(state.x-basis[12])+basis[6]*(state.z-basis[14]))/basis[5];
+    const correction=terrain ? clamp(terrain(state.x,state.z)-plane,-9*scale,12*scale) : 0;
+    world.set(state.x,plane+correction+target.y*scale*scale/basis[5],state.z);
+    target.copy(world).applyMatrix4(inverse);
+    angles.y=clamp(angleDelta(yaw,state.yaw),-.50,.50);
+  };
+}
+
 function legSolver() {
   const reach = new THREE.Vector3(), foot = new THREE.Vector3(), ankle = new THREE.Vector3();
   const bend = new THREE.Vector3(), joint = new THREE.Vector3(), axis = new THREE.Vector3();
   const next = new THREE.Vector3(), direction = new THREE.Vector3(), along = new THREE.Vector3();
   const upperInverse = new THREE.Quaternion(), lowerInverse = new THREE.Quaternion(), flex = new THREE.Quaternion();
   const roll = new THREE.Quaternion();
-  const pitch = new THREE.Vector3(0,0,1);
-  return (leg, target, bodyInverse, heelPitch) => {
+  const pitch = new THREE.Vector3(0,0,1), up = new THREE.Vector3(0,1,0);
+  const turn = new THREE.Quaternion();
+  return (leg, target, bodyInverse, heelPitch, yaw) => {
     const { root,knee,hock,paw,upper,lower,heel,upperLength:a,lowerLength:b } = leg;
     const c = heel.length(), max = a+b-.24, min = Math.abs(a-b)+.20;
     foot.copy(target).sub(root.position);
@@ -78,54 +150,56 @@ function legSolver() {
     next.copy(ankle).negate().normalize().applyQuaternion(lowerInverse);
     hock.quaternion.setFromUnitVectors(direction.copy(heel).normalize(),next);
     flex.setFromAxisAngle(pitch,heelPitch);
+    turn.setFromAxisAngle(up,yaw);
     roll.copy(hock.quaternion).invert().multiply(lowerInverse);
-    paw.quaternion.copy(roll).multiply(bodyInverse).multiply(flex);
+    paw.quaternion.copy(roll).multiply(bodyInverse).multiply(turn).multiply(flex);
   };
 }
 
 export function faunaPose(rig, skin, kind) {
   const {root,body} = rig;
   const inverse = new THREE.Quaternion(), target = new THREE.Vector3(), cycle = new THREE.Vector3();
+  const angles = new THREE.Vector2(), frame = {};
+  const rootInverse = new THREE.Matrix4(), groundPoint = new THREE.Vector3();
+  const balance = new THREE.Vector3(), rotated = new THREE.Vector3();
   const solveLeg = legSolver();
   const [frequency,support,lift,bob] = gaitProfile[kind];
+  const placeFoot = plantedFeet(rig.legs,support,lift,frequency);
   const manyLegs = rig.legs.length>4;
-  const jawRest = { boar:-.014, wolf:.014, bear:-.021, hyena:.025, sabertooth:-.017,
-    chameleon:-.018, shark:-.062, croc:-.034, armadillo:-.026, salamander:-.017, frog:-.026 };
+  const hipHeight = rig.legs.length ? rig.legs.reduce((sum,leg)=>sum+leg.root.position.y,0)/rig.legs.length : 0;
   const headRest = rig.head?.position.clone(), tailRest = rig.tail?.position.clone();
-  let previous, lastTime, lastPace, lastX, lastY, gaitMix=0, corpse=0;
+  let previous, lastTime, lastX, lastY, gaitMix=0, corpse=0, jawAngle=0, rollAngle=0, wasRolled=false;
   let stepForward = 1, stepAcross = 0;
   const camoColors = kind==="chameleon"
     ? [skin.surface,skin.base,skin.shade,skin.pale,skin.armor].map(material=>[material,material.color.clone()]) : [];
 
-  return (actor,time,terrainOffset) => {
+  return (actor,time,terrain) => {
     const { action, progress:p, altitude, buried, camouflage } = actor.faunaState;
     const phase = actor.phase, down = phase==="down";
     const windup=phase==="windup", active=phase==="active", recover=phase==="recover";
     const moving = actor.walking || phase==="approach" || active && advancing.has(action);
-    const changed = actor!==previous;
+    const dx=actor.x-lastX, dz=actor.y-lastY, distance=Math.hypot(dx,dz);
+    const changed = actor!==previous || time-lastTime>.28 || distance>45;
     const dt = changed ? 1/60 : clamp(time-lastTime,0,.10);
-    const travel = changed ? 0 : Math.max(0,actor.pace-lastPace);
+    const travel = changed ? 0 : distance;
     if (changed) {
       stepForward = 1;
       stepAcross = 0;
-    } else {
-      const x=actor.x-lastX, z=actor.y-lastY, distance=Math.hypot(x,z);
-      if (distance>.035) {
-        const cos=Math.cos(actor.angle), sin=Math.sin(actor.angle);
-        const match=1-Math.exp(-dt*13);
-        stepForward=blend(stepForward,(x*cos+z*sin)/distance,match);
-        stepAcross=blend(stepAcross,(z*cos-x*sin)/distance,match);
-      }
+    } else if (distance>.035) {
+      const cos=Math.cos(actor.angle), sin=Math.sin(actor.angle);
+      const match=1-Math.exp(-dt*13);
+      stepForward=blend(stepForward,(dx*cos+dz*sin)/distance,match);
+      stepAcross=blend(stepAcross,(dz*cos-dx*sin)/distance,match);
     }
     lastX=actor.x;
     lastY=actor.y;
-    const steps = moving && !down && (changed || travel>.001 || !dt);
-    const distanceVelocity = changed || !dt ? 1 : clamp((travel/dt)/4.5,.36,1);
+    const steps = moving && !down && (changed || travel>.015 || !dt);
+    const speed = steps && dt>.001 ? travel/dt : 0;
+    const distanceVelocity = changed || !dt ? 1 : clamp(speed/53,.36,1);
     gaitMix = changed ? Number(steps) : blend(gaitMix,steps ? distanceVelocity : 0,1-Math.exp(-dt*(steps ? 17 : 11)));
     corpse = changed ? Number(down) : blend(corpse,Number(down),1-Math.exp(-dt*9));
     previous=actor;
     lastTime=time;
-    lastPace=actor.pace;
 
     const phaseStep = actor.pace*frequency;
     const gather = windup ? smooth(p,0,1) : active ? 1-smooth(p,0,.34) : 0;
@@ -134,8 +208,8 @@ export function faunaPose(rig, skin, kind) {
     const settling = windup ? 0 : recover ? 1-smooth(p,0,1) : 0;
     const air = smooth(altitude,4,48);
     const swimming = kind==="croc" && actor.inWater;
-    const displacement = kind==="shark" ? buried ? -82 : windup ? blend(-82,-27,smooth(p,.78,1)) :
-      active ? blend(-27,0,smooth(p,0,.19)) : -65*smooth(p,.36,1) : swimming ? -15 : 0;
+    const displacement = kind==="shark" ? buried ? -82 : windup ? blend(-82,-34,smooth(p,.78,1)) :
+      active ? blend(-34,-3,smooth(p,0,.24))-27*smooth(p,.63,1) : blend(-30,-82,smooth(p,.05,1)) : swimming ? -15 : 0;
     const rollAction = action==="roll";
     const curled = rollAction ? windup ? smooth(p,.33,.92) : active ? 1 : recover ? 1-smooth(p,0,.43) : 0 : 0;
 
@@ -182,6 +256,10 @@ export function faunaPose(rig, skin, kind) {
       look += .10*gather-.22*blow;
       dip -= 3.8*blow;
     }
+    if (curled) {
+      pitch -= .14*curled;
+      dip -= 2.5*curled;
+    }
     if (phase==="feeding") {
       pitch=-.086;
       look=-.29+Math.sin(time*5.4)*.047;
@@ -191,14 +269,22 @@ export function faunaPose(rig, skin, kind) {
     root.position.x = actor.x;
     root.position.z = actor.y;
     root.scale.setScalar(actor.leader ? 1.085 : 1);
+    root.updateMatrix();
+    rootInverse.copy(root.matrix).invert();
+    Object.assign(frame,{ matrix:root.matrix,inverse:rootInverse,terrain,cos:Math.cos(actor.angle),sin:Math.sin(actor.angle),yaw:actor.angle,
+      scale:root.scale.x,dt,speed:speed/root.scale.x,reset:changed,
+      forward:stepForward,across:stepAcross,mix:gaitMix });
     body.rotation.set(blend(lean,1.16,corpse), actor.turn*.045*blow*Number(action==="swipe"),pitch*(1-corpse),"YXZ");
-    body.position.set(Math.sin(pitch)*11,blend(liftAboveGround+dip,actor.quest.radius*.24-6,corpse),0);
+    body.position.set(0,blend(liftAboveGround+dip,actor.quest.radius*.24-6,corpse),Math.sin(phaseStep+.25)*bob*.48*gaitMix*(1-air));
+    balance.set(kind==="bear" && claws.has(action) ? -26*gather : 0,hipHeight*.65,0);
+    rotated.copy(balance).applyQuaternion(body.quaternion);
+    body.position.addScaledVector(balance.sub(rotated),1-corpse);
     if (rig.head) {
       rig.head.rotation.z = blend(look - pitch*.25 - curled*.86,-.20,corpse);
       rig.head.rotation.y = (action==="swipe" || action==="claws" ? actor.turn*.26*blow : Math.sin(time*.89)*.06)*(1-corpse);
     }
     if (rig.jaw) {
-      let open=jawRest[kind] ?? -.02;
+      let open=kind==="wolf" || kind==="shark" ? -.019 : -.008;
       if (phase==="feeding") open -= .18*Math.abs(Math.sin(time*5.4));
       if (bites.has(action)) {
         const gulp = action==="swallow" || action==="erupt";
@@ -207,9 +293,11 @@ export function faunaPose(rig, skin, kind) {
         else if (active) {
           const contact = action==="lunge" || action==="erupt" ? .64 : .25;
           open -= spread*(1-smooth(p,.055,contact));
-        } else open -= spread*gather + .048*settling;
+        } else open -= spread*gather + .048*Math.sin(settling*Math.PI);
       }
-      rig.jaw.rotation.z=blend(open,-.17,corpse);
+      const desired = blend(open,-.17,corpse);
+      jawAngle=changed ? desired : blend(jawAngle,desired,1-Math.exp(-dt*33));
+      rig.jaw.rotation.z=jawAngle;
     }
     rig.ears.forEach((ear,index)=>{
       const baseYaw = (index===0 ? -.37 : .37);
@@ -228,22 +316,34 @@ export function faunaPose(rig, skin, kind) {
     }
 
     inverse.copy(body.quaternion).invert();
-    for (const leg of rig.legs) {
+    for (let i=0;i<rig.legs.length;i++) {
+      const leg = rig.legs[i];
       const { foot,side,row } = leg;
       const stagger = manyLegs ? row*.46+(side<0 ? .5 : 0) :
         (side<0 ? .5 : 0) + row*(kind==="bear" ? .34 : kind==="frog" ? .62 : .47);
-      const sample = (phaseStep/tau+stagger)%1;
+      const stepPhase = phaseStep/tau+stagger, sample = stepPhase%1;
       const stride = Math.min(leg.swing,support*Math.PI/(frequency*.085));
       footCycle(sample,support,stride,lift,cycle);
       const swing = cycle.x*gaitMix*(1-air)*(swimming ? .31 : 1);
       const raise = cycle.y*gaitMix*(1-air);
+      const striking = claws.has(action) && row===0 && !manyLegs && (gather+release)>.06;
+      const jumping = kind==="frog" && action==="hop" && (gather+release)>.15;
+      const grounded = air<.10 && !swimming && !down && curled<.1 && !striking && !jumping;
       target.copy(foot);
-      target.x += swing*stepForward;
-      target.z += swing*stepAcross+side*(brace+(leg.shell ? .23 : .12)*raise);
-      target.y += liftAboveGround + raise;
-      if (terrainOffset && !swimming && !down) {
-        target.y += terrainOffset(target.x,target.z)*(1-air)*(1-curled);
+      target.z += side*brace;
+      target.y += liftAboveGround;
+      angles.set(cycle.z*gaitMix-air*.46,0);
+      if (!grounded) {
+        target.x += swing*stepForward;
+        target.z += swing*stepAcross+side*(leg.shell ? .23 : .12)*raise;
+        target.y += raise;
+        if (terrain && !swimming && !down && air<1 && curled<1) {
+          groundPoint.set(target.x,0,target.z).applyMatrix4(root.matrix);
+          const offset=(terrain(groundPoint.x,groundPoint.z)-groundPoint.y)/root.scale.x;
+          target.y += clamp(offset,-9,12)*(1-air)*(1-curled);
+        }
       }
+      placeFoot(i,target,frame,stepPhase,grounded,angles);
       if (kind==="frog" && action==="hop") {
         target.x += row===1 ? -11*gather-14*release : 5*gather+12*release;
         target.y += row===1 ? 20*release : 12*release;
@@ -260,18 +360,21 @@ export function faunaPose(rig, skin, kind) {
       target.x = blend(target.x,foot.x+(row ? 6 : -5),corpse);
       target.y = blend(target.y,foot.y+17,corpse);
       target.z = blend(target.z,foot.z+side*5,corpse);
-      solveLeg(leg,target,inverse,(cycle.z*gaitMix - air*.46)* (1-corpse));
+      solveLeg(leg,target,inverse,angles.x*(1-corpse),angles.y);
     }
 
     if (rig.branch) rig.branch.visible = !down && action==="log" && (active || windup && p>.49);
     if (rig.roll) {
       const rolled = curled > .93 && !down;
-      rig.head.position.set(headRest.x-21*curled,headRest.y-9*curled,headRest.z);
-      rig.tail.position.set(tailRest.x+19*curled,tailRest.y+14*curled,tailRest.z);
-      rig.tail.rotation.z+=.92*curled;
+      rig.head.position.set(headRest.x-28*curled,headRest.y-11*curled,headRest.z);
+      rig.tail.position.set(tailRest.x+24*curled,tailRest.y+11*curled,tailRest.z);
+      rig.tail.rotation.z+=1.13*curled;
       body.visible=!rolled;
       rig.roll.visible=rolled;
-      rig.roll.rotation.z=-actor.pace/(.085*39)+gather*.38;
+      if (changed || !wasRolled) rollAngle = -.22*curled;
+      if (rolled && active) rollAngle -= travel/39;
+      wasRolled=rolled;
+      rig.roll.rotation.z=rollAngle;
     }
     if (rig.tongue) {
       const extension = active && action==="tongue" ? smooth(p,.02,.22)*(1-smooth(p,.56,.98)) : 0;
@@ -299,7 +402,7 @@ export function faunaPose(rig, skin, kind) {
     }
     if (rig.sting) rig.sting.rotation.z = action==="sting" ? .12*gather+.78*blow : 0;
 
-    const spread = action==="swoop" ? windup ? smooth(p,0,.55) : active ? 1 : recover ? 1-smooth(p,0,.75) : 0 :
+    const spread = action==="swoop" ? windup ? smooth(p,0,.55) : active ? 1-.38*smooth(p,.68,1) : recover ? .62*(1-smooth(p,0,.75)) : 0 :
       action==="gust" ? Math.min(1,.95*gather+release) : air*.76;
     const flap = Math.sin(time*(action==="gust" ? 12.4 : 6.7));
     for (const {wing,elbow,wrist,side} of rig.wings) {

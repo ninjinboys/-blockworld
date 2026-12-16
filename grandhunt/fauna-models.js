@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { group, part } from "./models.js";
-import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=3";
-import { buildFaunaLegs, skinFaunaHinges } from "./fauna-limbs.js?v=2";
-import { faunaPose } from "./fauna-motion.js?v=2";
+import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=4";
+import { buildFaunaLegs, skinFaunaHinges } from "./fauna-limbs.js?v=3";
+import { faunaPose } from "./fauna-motion.js?v=3";
 
 const globe = new THREE.SphereGeometry(1,14,9);
 const lens = new THREE.SphereGeometry(1,12,8);
@@ -53,6 +53,13 @@ function eyeBead(parent, color, x,y,z, ax,ay,az) {
 
 function form(parent, material, profile, settings) {
   return part(parent,sculpt(profile,settings),material,0,0,0,1,1,1);
+}
+
+function socketedTorso(body, skin, profile, y, squareness) {
+  const columns = 28;
+  const mesh = form(body,skin.surface,profile,{ paint:skin.paint, sides:columns, samples:4, seam:Math.PI/2, squareness });
+  mesh.position.y = y;
+  return { mesh, columns };
 }
 
 const narrow = { sides:7, samples:2 };
@@ -106,12 +113,38 @@ function tooth(parent, x,y,z, length, radius, direction, skew = 0) {
   ],{ sides:6, samples:1 });
 }
 
-function jaw(head, material, hinge, profile) {
+function sectionAt(profile, x) {
+  const i = profile.findIndex(section=>section[0]>=x);
+  if (i===0) return profile[0];
+  if (i<0) return profile.at(-1);
+  const a=profile[i-1], b=profile[i];
+  const blend = (x-a[0])/(b[0]-a[0]);
+  return [x,...[1,2,3,4].map(j=>THREE.MathUtils.lerp(a[j]??a[2],b[j]??b[2],blend))];
+}
+
+function lipHeight(section, z, power, upper) {
+  const side = Math.min(.995,Math.abs(z)/Math.max(.1,section[3]));
+  const arc = (1-side**(2/power))**(power*.5);
+  return section[1]+arc*(upper ? -(section[4]??section[2]) : section[2]);
+}
+
+function jaw(head, material, hinge, profile, skull, skullPower = .94) {
   const lower = group(head,...hinge);
-  form(lower,material,profile,{ sides:16, samples:3, squareness:.81 });
-  const tip = profile.at(-1)[0], width = Math.max(...profile.map(s=>s[3]));
-  ellipsoid(lower,throat,tip*.49,2.0,0,tip*.49,1.9,width*.81,lens);
-  return lower;
+  const tip = profile.at(-1)[0], fit = Math.min(tip,skull.at(-1)[0]-hinge[0]-.95);
+  const sections = profile.map(([x,y,height,width,depth])=>{
+    const forward = x<tip*.46 ? x : THREE.MathUtils.lerp(tip*.46,fit,(x-tip*.46)/(tip*.54));
+    const upper = sectionAt(skull,forward+hinge[0]);
+    const half = Math.min(width,upper[3]*.96+.4);
+    const lip = half*.84;
+    const gap = lipHeight(upper,lip,skullPower,true) - hinge[1] - lipHeight([x,y,height,half],lip,.81,false);
+    const close = THREE.MathUtils.smoothstep(x,tip*.12,tip*.43);
+    return [forward,y+close*THREE.MathUtils.clamp(gap-.57,-4.5,8.8),height,half,depth??height];
+  });
+  form(lower,material,sections,{ sides:18, samples:3, squareness:.81 });
+  // The palate follows the inside of the jaw and stops short of the skin at the lip.
+  const palate = sections.map(([x,y,height,width])=>[x,y+height*.77,height*.33,width*.65,height*.30]);
+  form(lower,throat,palate,{ sides:10, samples:2, squareness:.81 });
+  return { lower,sections };
 }
 
 const forms = {
@@ -132,12 +165,12 @@ const forms = {
     mandible:[[-6,1,1,3],[2,-1,4,10],[13,-1,3,7.8],[23,-1.7,2.5,6],[30,-1.6,1.8,4.9],[34,-1.8,.2,.3]],
   },
   bear: {
-    belly:72, head:[48,79,0],
-    trunk:[[-72,-6,.4,.6],[-59,-2,24,27,21],[-37,0,30,35,29],[-12,2,33,36,29],[10,7,42,42,37],
-      [31,8,43,43,40],[49,4,36,36,35],[63,3,20,25,23],[70,0,9,14]],
-    skull:[[-16,0,12,16],[-8,3,21,24,20],[5,2,21,24,17],[17,-1,15,19,15],[28,-5,11,14,10],
-      [37,-6,6,11,7],[41,-6,.3,.5]],
-    mandible:[[-9,0,2,5],[0,0,6,15],[14,-1,8,17],[32,-4,5,12],[40,-3,2,9],[43,-3,.2,.3]],
+    belly:72, head:[54,89,0],
+    trunk:[[-72,-6,.4,.6],[-59,-2,24,27,21],[-37,0,30,35,29],[-12,2,34,36,29],[10,7,43,41,37],
+      [30,8,42,41,37],[48,6,31,32,31],[62,6,22,24,21],[71,8,12,16]],
+    skull:[[-20,-2,13,14],[-11,3,20,23,17],[3,2,19,22,16],[15,-1,14,18,14],[25,-4,9.5,13.6,9],
+      [34,-5,7,10.8,7],[39,-6,.35,.72]],
+    mandible:[[-9,0,2,5],[0,1,5,14],[14,-1,5.7,15],[27,-3,4,11],[36,-4,2.3,8.5],[39,-4,.2,.3]],
   },
   hyena: {
     belly:54, head:[35,65,0],
@@ -185,13 +218,14 @@ function mammalTail(rig, skin, kind) {
 function mammal(rig, skin, kind) {
   const { body } = rig;
   const spec = forms[kind], isBoar = kind==="boar", isBear = kind==="bear", isCat = kind==="sabertooth";
-  form(group(body,0,spec.belly,0),skin.surface,spec.trunk,{ paint:skin.paint, samples:4 });
+  const torso = socketedTorso(body,skin,spec.trunk,spec.belly);
   const head = rig.head = group(body,...spec.head);
   form(head,skin.surface,spec.skull,{ paint:skin.paint,samples:4 });
-  const lower = rig.jaw = jaw(head,skin.armor,[1,isBoar ? -7 : -10,0],spec.mandible);
+  const { lower,sections:mandible } = jaw(head,isBoar ? skin.shade : skin.base,[1,isBoar ? -7 : -10,0],spec.mandible,spec.skull);
+  rig.jaw = lower;
   const face = {
     boar:[17,8,22,2.45,43,-10,5.4,6.6,12.2], wolf:[13,2.8,10,2.55,32,-5.5,3.3,3.85,6.1],
-    bear:[14,5,19.4,2.65,37,-5.7,4.1,4.7,9.1], hyena:[14,3.6,15.3,2.70,32,-4.3,3.6,4.4,8.9],
+    bear:[13.8,4.4,17.6,2.75,35.7,-4.9,3.9,3.9,8.6], hyena:[14,3.6,15.3,2.70,32,-4.3,3.6,4.4,8.9],
     sabertooth:[15,3.2,17.1,3.18,33,-4.1,3.75,4.7,9.2],
   };
   const [eyeX,eyeY,eyeZ,eyeSize,noseX,noseY,noseLength,noseHeight,noseWidth] = face[kind];
@@ -203,7 +237,7 @@ function mammal(rig, skin, kind) {
   }
   rig.ears = [];
   for (const side of sides) {
-    eye(head,eyeX,eyeY,side*eyeZ,side,eyeSize,{ iris:isCat ? 0x93b9c0 : 0xbc863e, lid:skin.armor, forward:isCat ? .73 : .57 });
+    eye(head,eyeX,eyeY,side*eyeZ,side,eyeSize,{ iris:isCat ? 0x93b9c0 : 0xbc863e, lid:skin.armor, forward:isBear ? .87 : isCat ? .73 : .57 });
     plate(head,skin.armor,eyeX-4,eyeY+2.5,side*(eyeZ-1),9,2.8,3,.10,side*.30);
     if (isBoar) {
       ellipsoid(head,keratin,48.35,noseY+.25,side*5.8,.83,2.85,3.2,lens).rotation.x = side*.43;
@@ -225,11 +259,14 @@ function mammal(rig, skin, kind) {
           [25,-28,side*14.3,2.65,2.0],[20,-37,side*13.4,.11,.10]],{ sides:12,samples:4,
           paint:t=>new THREE.Color(0xffffff).lerp(new THREE.Color(0xb8d9e0),t*.70) });
       } else tooth(head,whiskerX+1,-7.7,side*(whiskerZ-1.15),isBear ? 6.5 : 4.7,1.5,-1,side*.25);
-      for (let i=0;i<3;i++) tooth(lower,9+i*4.2,.97,side*(spec.mandible[2][3]*.75-i*.49),3.2+(i%2),1.3,1);
+      for (let i=0;i<3;i++) {
+        const x = 9+i*4.2, section = sectionAt(mandible,x), z = side*section[3]*.70;
+        tooth(lower,x,lipHeight(section,z,.81,false)-.66,z,2.5+(i%2),1.22,1);
+      }
     }
     const ears = {
       boar:[-7,19,18,17,7,false,1.87], wolf:[-8,10,11,20,7,false,1.63],
-      bear:[-10,15,19,12.8,7.4,true,2.08], hyena:[-8,15,13,17.6,8.7,true,1.78],
+      bear:[-7,16.7,17.7,14,8.6,true,1.81], hyena:[-8,15,13,17.6,8.7,true,1.78],
       sabertooth:[-9,15,16,10.8,7.1,true,1.94],
     };
     const [ex,ey,ez,length,width,round,angle] = ears[kind];
@@ -255,6 +292,7 @@ function mammal(rig, skin, kind) {
     }
   }
   mammalTail(rig,skin,kind);
+  return torso;
 }
 
 const reptileForms = {
@@ -445,10 +483,13 @@ function reptile(rig, skin, kind) {
   const f = reptileForms[kind];
   const shark = kind==="shark", croc = kind==="croc", frog = kind==="frog";
   const sal = kind==="salamander", cham = kind==="chameleon", arm = kind==="armadillo";
-  form(group(body,0,f.y,0),skin.surface,f.trunk,{ paint:skin.paint,samples:4,squareness:croc ? .74 : .91 });
+  const torso = shark ? null : socketedTorso(body,skin,f.trunk,f.y,croc ? .74 : .91);
+  if (shark) form(group(body,0,f.y,0),skin.surface,f.trunk,{ paint:skin.paint,samples:4,squareness:.91 });
   const head = rig.head = group(body,...f.head);
-  form(head,skin.surface,f.skull,{ paint:skin.paint,samples:4,squareness:croc ? .67 : frog ? .76 : .93 });
-  const lower = rig.jaw = jaw(head,frog ? skin.muzzle : skin.base,f.hinge,f.jaw);
+  const skullPower = croc ? .67 : frog ? .76 : .93;
+  form(head,skin.surface,f.skull,{ paint:skin.paint,samples:4,squareness:skullPower });
+  const { lower,sections:mandible } = jaw(head,frog ? skin.muzzle : skin.base,f.hinge,f.jaw,f.skull,skullPower);
+  rig.jaw = lower;
   if (f.tail) reptileTail(rig,skin,kind,...f.tail);
   for (const side of sides) {
     if (cham) {
@@ -472,11 +513,11 @@ function reptile(rig, skin, kind) {
     }
     if (croc || shark) {
       for(let i=0;i<(croc ? 10 : 8);i++) {
-        const x = 14 + i*(croc ? 4.0 : 4.2);
-        const width = side * (shark ? 32-i*1.48 : 23.0-Math.max(0,i-2)*.16 - Math.max(0,i-8)*1.55);
-        const upper = (shark ? -9.1 : -7.4) + Math.max(0,i-7)*.70;
-        tooth(head,x,upper,width*.95,(croc ? 4.5 : 3.2)+(i%3)*1.06,1.34+(i%3)*.26,-1,side*.19);
-        tooth(lower,x-f.hinge[0]+1.7,1.9,width*.89,2.7+(i%3)*.81,1.13,1,side*.22);
+        const x = 14 + i*(croc ? 4.0 : 4.2), cap = sectionAt(f.skull,x);
+        const upperZ = side*cap[3]*.83, upperY = lipHeight(cap,upperZ,skullPower,true)+.69;
+        tooth(head,x,upperY,upperZ,(croc ? 3.9 : 2.8)+(i%3)*.69,1.2+(i%3)*.23,-1,-side*.28);
+        const lowerX = x-f.hinge[0]+1.45, section = sectionAt(mandible,lowerX), lowerZ = side*section[3]*.74;
+        tooth(lower,lowerX,lipHeight(section,lowerZ,.81,false)-.55,lowerZ,2.6+(i%3)*.55,1.11,1,side*.21);
       }
       if (croc) {
         plate(head,skin.armor,6,12.2,side*19.6,11,4.6,8,-.13,side*.43);
@@ -536,10 +577,11 @@ function reptile(rig, skin, kind) {
     tongue.visible=false;
   }
   if (frog || sal) {
-    rig.sac = ellipsoid(head,frog ? skin.pale : skin.armor,frog ? 15 : 6,frog ? -9.7 : -6.2,0,
-      frog ? 25.7 : 14,frog ? 7.1 : 3.1,frog ? 28.5 : 14.1);
+    rig.sac = ellipsoid(head,frog ? skin.muzzle : skin.armor,frog ? 6 : 1,frog ? -9.4 : -5.7,0,
+      frog ? 20.7 : 13.6,frog ? 6.5 : 3.1,frog ? 24 : 14.1);
     rig.sacRest = rig.sac.scale.clone();
   }
+  return torso;
 }
 
 function pincer(rig, skin, side, kind) {
@@ -762,12 +804,13 @@ export function buildFauna(parent, kind) {
   if (!templates.has(kind)) {
     const root = new THREE.Group(), skin = faunaSkin(kind);
     const rig = { root, body:group(root), legs:[], pincers:[], turrets:[], spine:[], wings:[], ears:[] };
-    if (forms[kind]) mammal(rig,skin,kind);
-    else if (reptileForms[kind]) reptile(rig,skin,kind);
+    let torso;
+    if (forms[kind]) torso=mammal(rig,skin,kind);
+    else if (reptileForms[kind]) torso=reptile(rig,skin,kind);
     else if (kind==="owl") owl(rig,skin);
     else arthropod(rig,skin,kind);
     const paintHeight = forms[kind]?.belly ?? reptileForms[kind]?.y ?? (kind==="owl" ? 50 : 32);
-    buildFaunaLegs(rig,skin,kind,paintHeight);
+    buildFaunaLegs(rig,skin,kind,paintHeight,torso);
     if (kind==="bear") {
       const paw = rig.legs.find(leg=>leg.side===-1 && leg.row===0).paw;
       rig.branch = group(paw,4,6,1);

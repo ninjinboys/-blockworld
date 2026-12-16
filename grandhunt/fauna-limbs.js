@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { part } from "./models.js";
-import { sculpt, tendon } from "./fauna-surfaces.js?v=3";
+import { sculpt, tendon } from "./fauna-surfaces.js?v=4";
+import { faunaBodySkin } from "./fauna-body.js?v=1";
 
 const { lerp, smoothstep } = THREE.MathUtils;
 const TAU = Math.PI * 2;
@@ -18,23 +19,23 @@ const pad = new THREE.MeshStandardMaterial({ color: 0x56433b, roughness: .84 });
 // Shoulder/hip, elbow/stifle, wrist/hock and foot. Coordinates face +X.
 const stance = {
   boar: [
-    [[31,68,21],[26,38,24],[32,13,25],[38,3.9,26],15,8.4,"stocky","hoof"],
+    [[33,68,21],[22,38,24],[31,13,25],[38,3.9,26],15,8.4,"stocky","hoof"],
     [[-40,64,19],[-27,37,22],[-44,14,25],[-37,3.9,25],15.3,8.2,"haunch","hoof"],
   ],
   wolf: [
-    [[26,60,14],[21,34,17],[25,13,18],[31,3.9,19],11.6,6.6,"runner","paw"],
+    [[29,60,14],[15,35,16],[24,13,18],[31,3.9,19],11.6,6.6,"runner","paw"],
     [[-39,58,12],[-26,35,17],[-45,15,20],[-39,3.9,19],12.8,6.4,"haunch","paw"],
   ],
   bear: [
-    [[32,76,28],[27,43,31],[34,13,35],[37,4.8,35],22,13.1,"stocky","bear"],
+    [[34,75,27],[16,44,30],[33,12,35],[39,4.8,36],22,13.1,"stocky","bear"],
     [[-43,66,24],[-29,34,28],[-41,12,31],[-39,4.8,31],19.5,11.3,"haunch","bear"],
   ],
   hyena: [
-    [[25,61,16],[19,35,20],[24,13,21],[29,3.9,21],14.6,7.5,"stocky","paw"],
+    [[26,61,16],[12,36,19],[22,13,21],[29,3.9,21],14.6,7.5,"stocky","paw"],
     [[-34,44,13],[-24,29,16],[-39,13,19],[-35,3.7,19],10.8,6.2,"haunch","paw"],
   ],
   sabertooth: [
-    [[30,67,20],[22,38,24],[27,14,26],[34,5.2,26],18,11.3,"stocky","cat"],
+    [[31,67,20],[18,39,24],[28,14,26],[34,5.2,26],18,11.3,"stocky","cat"],
     [[-41,65,19],[-26,36,25],[-49,16,27],[-42,5,27],19.4,10.1,"haunch","cat"],
   ],
   chameleon: [
@@ -89,11 +90,20 @@ const contours = {
     [1.24,.41,.42],[1.54,.36,.38],[1.94,.36,.36],[2.18,.30,.33],
     [2.52,.251,.282],[2.89,.36,.37],[3.12,.40,.46],[3.24,.13,.28],
   ],
-  shell: [
-    [-.27,.24,.25],[.01,.70,.62],[.22,.92,.86],[.55,.87,.75],[.84,.67,.57],
-    [.98,.51,.48],[1.15,.66,.59],[1.31,.99,.71],[1.51,.91,.69],[1.82,.62,.47],
-    [1.97,.42,.39],[2.12,.46,.42],[2.33,.43,.38],[2.60,.31,.27],
-    [2.88,.23,.23],[3.08,.17,.20],[3.22,.045,.062],
+  scorpion: [
+    [-.27,.24,.25],[.06,.64,.69],[.25,.83,.80],[.70,.70,.64],[.98,.47,.45],
+    [1.13,.57,.55],[1.38,.83,.60],[1.76,.58,.47],[1.98,.34,.31],
+    [2.16,.39,.36],[2.39,.33,.36],[2.75,.23,.29],[3.05,.15,.21],[3.22,.055,.07],
+  ],
+  crab: [
+    [-.27,.29,.28],[.04,.75,.65],[.26,1.03,.77],[.68,.88,.63],[.99,.54,.47],
+    [1.16,.67,.58],[1.32,.97,.72],[1.72,.69,.54],[1.98,.42,.36],
+    [2.13,.48,.48],[2.35,.50,.43],[2.69,.36,.33],[3.05,.17,.23],[3.22,.056,.08],
+  ],
+  beetle: [
+    [-.27,.25,.25],[.03,.73,.65],[.28,.97,.84],[.64,.88,.69],[.98,.47,.46],
+    [1.15,.74,.58],[1.39,1.01,.68],[1.66,.78,.54],[1.98,.42,.37],
+    [2.13,.43,.42],[2.32,.45,.38],[2.60,.32,.31],[3.05,.16,.22],[3.22,.052,.07],
   ],
 };
 
@@ -110,7 +120,7 @@ function shellLeg(kind, row) {
     [x+sweep*.37,y+(crab ? 9 : beetle ? 4 : 8),z+reach*.46],
     [x+sweep*.82,y*.40,z+reach*.80],
     [x+sweep,1.5,z+reach],
-    (crab ? 7.6 : beetle ? 9.6 : 6.3) - row*.32, 2.2, "shell", "shell",
+    (crab ? 8.1 : beetle ? 9.6 : 6.6) - row*.32, crab ? 3.2 : 2.7, kind, "shell",
   ];
 }
 
@@ -146,9 +156,9 @@ function bindSkin(body, bones, pieces) {
         normals.push(normal.x,normal.y,normal.z);
         uvs.push(attr.uv.getX(i),attr.uv.getY(i));
         colors.push(tint.r,tint.g,tint.b);
-        const [a,b,weight] = section.weights(i);
-        joints.push(a,b,0,0);
-        weights.push(1-weight,weight,0,0);
+        const [a,b,weight,c=0,extra=0] = section.weights(i);
+        joints.push(a,b,c,0);
+        weights.push(1-weight-extra,weight,extra,0);
       }
       for (const index of section.geometry.index.array) indices.push(base+index);
     }
@@ -195,8 +205,8 @@ export function skinFaunaHinges(base, surface, positions, axis, blendWidth) {
   return bones.slice(1);
 }
 
-function legSurface(points, width, shape, style, side, row, skin, paintHeight, footWidth) {
-  const armored = shape === "shell";
+function legSurface(points, width, shape, style, side, row, skin, paintHeight, footWidth, border) {
+  const armored = style === "shell";
   const padded = !armored && style!=="hoof";
   const [hip,knee,hock,toe] = points;
   const start = hip.clone().lerp(knee,-.35);
@@ -204,15 +214,15 @@ function legSurface(points, width, shape, style, side, row, skin, paintHeight, f
   const curve = new THREE.CatmullRomCurve3([start,hip,knee,hock,toe,end]);
   const profile = contours[shape];
   const rings = [], positions = [], colors = [], uvs = [], indices = [];
-  const slices = armored ? 24 : 28;
-  const sides = armored ? 11 : 13;
+  const slices = border ? 22 : armored ? 24 : 28;
+  const sides = border?.length ?? (armored ? 11 : 13);
   const center = new THREE.Vector3(), axis = new THREE.Vector3();
   const along = new THREE.Vector3(), across = new THREE.Vector3(), vertex = new THREE.Vector3();
   const tint = new THREE.Color();
   const socket = new THREE.Color(0x846d60);
   let next = 1;
   for (let i=0; i<=slices; i++) {
-    const t = lerp(profile[0][0],padded ? 3.31 : profile.at(-1)[0],i/slices);
+    const t = lerp(border ? .70 : profile[0][0],padded ? 3.31 : profile.at(-1)[0],i/slices);
     rings.push(t);
     while (next<profile.length-1 && t>profile[next][0]) next++;
     const [a,ax,az] = profile[next-1], [b,bx,bz] = profile[next];
@@ -233,23 +243,24 @@ function legSurface(points, width, shape, style, side, row, skin, paintHeight, f
     if (padded) center.x += .13*footWidth*smoothstep(t,2.59,3.01)*(1-smoothstep(t,3.03,3.31));
     for (let j=0; j<=sides; j++) {
       const theta = j/sides*TAU, x = Math.cos(theta), z = Math.sin(theta);
-      const ridge = armored ? 1+.14*Math.cos(3*theta + row*.32)*Math.sin(t*2.9) :
+      const ridge = armored ? 1+.17*Math.cos(3*theta + row*.32)*Math.sin(t*2.9) :
         1+.072*Math.sin(theta*3+t*4)*muscle;
       const asymmetric = 1 + (row ? .17 : -.14)*muscle*x;
-      const edge = armored ? .70 : 1;
+      const edge = armored ? .62 : 1;
       vertex.copy(center)
         .addScaledVector(along,fore*Math.sign(x)*Math.abs(x)**edge*ridge*asymmetric)
         .addScaledVector(across,lateral*Math.sign(z)*Math.abs(z)**edge*ridge*(1+.11*side*z*muscle));
       positions.push(vertex.x,Math.max(.13,vertex.y),vertex.z);
       uvs.push(i/slices*.79,j/sides);
       const height = THREE.MathUtils.clamp((vertex.y-paintHeight)/32,-1,.65);
-      tint.copy(skin.paint(vertex.x, vertex.y-paintHeight,vertex.z,height));
+      const underside = (1-side*z)*.5;
+      const coatHeight = armored ? height : lerp(height,.24-.76*underside,smoothstep(t,.78,2.23));
+      tint.copy(skin.paint(vertex.x,vertex.y-paintHeight,vertex.z,coatHeight));
       if (armored) {
         const seam = 1 - .22*Math.exp(-(((t-1.03)/.12)**2)) - .24*Math.exp(-(((t-2.01)/.13)**2));
         tint.multiplyScalar(seam).lerp(socket,.12*smoothstep(t,1.1,3.11));
       } else {
-        const underside = (1-side*z)*.5;
-        tint.multiplyScalar(1-.19*smoothstep(t,1.0,3.02)-.12*underside*muscle);
+        tint.multiplyScalar(1-.13*smoothstep(t,1.0,3.02)-.12*underside*muscle);
         if (padded) tint.lerp(skin.base.color,smoothstep(t,2.23,3.13));
       }
       colors.push(tint.r,tint.g,tint.b);
@@ -318,6 +329,8 @@ function webbing(parent, material, w, y, side, targets) {
 
 function buildFoot(parent, skin, style, w, y, side, row) {
   if (style==="shell") {
+    tendon(parent,skin.armor,[[-w*.70,.62,0,w*.51,w*.35],[w*.38,.35,0,w*.43,w*.33],
+      [w*.92,-y*.43,0,w*.26,w*.27],[w*1.3,-y*.82,0,.18,.10]],{sides:8,samples:2});
     for (const s of [-1,1]) {
       tendon(parent,nail.talon,[[0,.35,0,1.5],[w*.57,-y*.50,s*w*.57,1.0],
         [w*1.15,-y*.87,s*w*.67,.12]],{sides:6,samples:2});
@@ -364,19 +377,20 @@ function buildFoot(parent, skin, style, w, y, side, row) {
   }
 }
 
-function influence(t, first) {
-  const section = t<1.22 ? 1 : t<2.19 ? 2 : 3;
-  const centers = [0,.97,1.94,2.95];
-  const span = .50;
+function influence(t, first, armored) {
+  const section = t<1.5 ? 1 : t<2.51 ? 2 : 3;
+  const centers = [0,.99,1.98,2.96];
+  const span = armored ? .26 : .52;
   const p = smoothstep(t,centers[section]-span*.5,centers[section]+span*.5);
   return [first+section,first+section+1,p];
 }
 
-export function buildFaunaLegs(rig, skin, kind, paintHeight) {
+export function buildFaunaLegs(rig, skin, kind, paintHeight, torso) {
   if (kind==="shark") return;
   const { body } = rig;
   const anchor = bone(body,new THREE.Vector3());
   const bones = [anchor], pieces = [];
+  const core = torso && faunaBodySkin(torso.mesh,torso.columns);
   const count = stance[kind]?.length ?? (kind==="beetle" ? 3 : 4);
   for (const side of [-1,1]) {
     for (let row=0;row<count;row++) {
@@ -391,13 +405,15 @@ export function buildFaunaLegs(rig, skin, kind, paintHeight) {
       const paw = bone(hock,heel);
       const first = bones.length-1;
       bones.push(root,knee,hock,paw);
-      const { geometry, station } = legSurface(points,width,shape,style,side,row,skin,paintHeight,foot);
-      const material = skin.surface;
-      pieces.push({ geometry, material, matrix:new THREE.Matrix4(), weights:i=>{
+      const border = core?.socket(hip,elbow,width,side);
+      const { geometry, station } = legSurface(points,width,shape,style,side,row,skin,paintHeight,foot,border);
+      const weights = i=>{
         const t = station(i);
         if (t<.16) return [0,first+1,smoothstep(t,-.26,.16)];
-        return influence(t,first);
-      } });
+        return influence(t,first,style==="shell");
+      };
+      if (core) core.join(border,geometry,weights);
+      else pieces.push({ geometry, material:skin.surface, matrix:new THREE.Matrix4(), weights });
       const footModel = new THREE.Group();
       buildFoot(footModel,skin,style,foot,palm.y,side,row);
       footModel.position.copy(palm);
@@ -409,12 +425,13 @@ export function buildFaunaLegs(rig, skin, kind, paintHeight) {
       const reach = ankle.clone().sub(hip).normalize();
       const bend = upper.clone().addScaledVector(reach,-upper.dot(reach)).normalize();
       rig.legs.push({
-        root,knee,hock,paw,upper,lower,heel,bend,foot: palm, side,row,
+        root,knee,hock,paw,upper,lower,heel,bend,foot:palm,padWidth:foot,side,row,
         shell:style==="shell", upperLength:upper.length(),lowerLength:lower.length(),
         swing:Math.min(27,Math.hypot(hip.y,palm.x-hip.x)*.41+.3*foot),
       });
     }
   }
+  if (core) pieces.push(core.finish());
   body.updateMatrixWorld(true);
   bindSkin(body,bones,pieces);
 }
