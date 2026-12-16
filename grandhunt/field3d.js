@@ -1,12 +1,12 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { buildWilds } from "./wilds.js?v=wildlands2";
-import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
-import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
+import { buildWilds } from "./wilds.js?v=forge1";
+import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=forge1";
+import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=forge1";
 import { buildFauna } from "./fauna-models.js?v=wildlife-body1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
-import { buildCamp } from "./settlement.js?v=1";
+import { buildCamp } from "./settlement.js?v=2";
 
 const TAU = Math.PI * 2;
 const rock = new THREE.DodecahedronGeometry(1, 1);
@@ -287,7 +287,8 @@ function updateHunter(hunter, armory, shade, player, time) {
   hunter.arms[0].rotation.y = player.guard ? -0.94 : -0.11;
   const swordArm = hunter.arms[1];
   const restAngle = swimming ? .37 + stroke * .29 : player.moving ? stroke * .20 : .02;
-  const gear = armory(player.weapon.id);
+  const gear = armory(player.weapon.id, player.weapon.crafted, player, time);
+  for (const node of gear.nodes) node.visible = !player.carving;
   if (player.weapon.id !== "sword") {
     poseHunterWeapon(hunter, gear, player, time, stroke);
   } else if (attacking && swing.pose === "shieldJab") {
@@ -311,6 +312,25 @@ function updateHunter(hunter, armory, shade, player, time) {
     const sweep = swing.pose === "swordStep" ? -1 : 1;
     swordArm.rotation.y = attacking ? sweep * (-1.38 + (1 - player.attack / swing.duration) * 2.96) : -.14;
     if (attacking && swing.pose === "swordStep") hunter.body.rotation.z -= .16;
+  }
+
+  hunter.knife.visible = !!player.carving;
+  if (player.carving) {
+    const progress = THREE.MathUtils.clamp(1 - (player.carving.end - time) / .95, 0, 1);
+    const reach = THREE.MathUtils.smoothstep(progress, 0, .32);
+    const cut = Math.sin(progress * Math.PI * 5) * reach;
+    if (!swimming) {
+      hunter.body.position.y -= reach * 11;
+      hunter.body.rotation.z -= reach * .35;
+      hunter.legs[0].rotation.z += reach * .69;
+      hunter.knees[0].rotation.z -= reach * .79;
+      hunter.legs[1].rotation.z -= reach * .43;
+      hunter.knees[1].rotation.z -= reach * .49;
+    }
+    hunter.arms[0].rotation.set(0, -.49, .64);
+    hunter.arms[1].rotation.set(0, .25 - .18 * cut, .54 + .25 * cut);
+    hunter.forearms[1].rotation.z = .68 + .22 * cut;
+    hunter.knife.rotation.z = -.86 + .19 * cut;
   }
 
   shade.position.set(player.x, 0.18, player.y);
@@ -654,6 +674,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
   let ready = false;
   let wasSubmerged = false;
   let wasInCave = false;
+  let wasInWorkshop = false;
   let width = 0;
   let height = 0;
   let pixelRatio = 1;
@@ -739,9 +760,23 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
     let closeFraming = 0;
     const portrait = cam.aspect < 0.8;
     const inCave = land.ceilingAt(player.x, player.y) !== null;
-    if (wasSubmerged !== player.submerged || wasInCave !== inCave) ready = false;
+    const workshop = !player.swimming && land.workshopAt(player.x, player.y)?.forge;
+    if (wasSubmerged !== player.submerged || wasInCave !== inCave || wasInWorkshop !== Boolean(workshop)) ready = false;
     wasSubmerged = player.submerged;
     wasInCave = inCave;
+    wasInWorkshop = Boolean(workshop);
+    if (workshop) {
+      const { clamp } = THREE.MathUtils;
+      const x = clamp(player.x - cos * 68, workshop.x - 70, workshop.x + 70);
+      const z = clamp(player.y - sin * 68, workshop.y - 49, workshop.y + 49);
+      cameraTarget.set(x, terrainAt(workshop.x, workshop.y) + 85, z);
+      if (ready) cam.position.lerp(cameraTarget, 1 - Math.exp(-Math.max(dt, .01) * 15));
+      else cam.position.copy(cameraTarget);
+      lookAt.set(player.x, player.elevation + 33, player.y);
+      cam.lookAt(lookAt);
+      ready = true;
+      return;
+    }
     const extraSize = (beast?.quest.size ?? 1) - 1;
     const altitude = beast?.flight?.altitude ?? beast?.faunaState?.altitude ?? 0;
     if (altitude > 14) {

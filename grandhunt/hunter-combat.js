@@ -4,6 +4,7 @@ const hunterProjectiles = [];
 const guardHeld = () => touch.guard || keys.has("KeyK");
 
 function equipHunter(weapon, crystal = "fire") {
+  crystal = weapon.crafted?.series.core ?? crystal;
   Object.assign(player, {
     weapon, crystal, core: weapon.id === "cannon" ? crystalCores[crystal] : null,
     swing: weapon.normal, attack: 0, attackId: 0, nextStrike: 0, charge: null,
@@ -11,6 +12,7 @@ function equipHunter(weapon, crystal = "fire") {
     parryUntil: 0, riposteUntil: 0, chainOpen: false, chainSwitch: 0, weaponFocus: 0,
     rounds: 3, reloadAt: 0, heat: 0, actionAt: null, braced: false, heldAttack: null, queuedMove: null,
     comboStep: 0, comboUntil: 0, readyUntil: 0, hitPause: 0, slip: null, partFocus: null, stance: "",
+    forgedCharge: 0, forgedLastContact: -Infinity, forgedAwakeUntil: 0, forgedCoolUntil: 0, lastEvadeAt: -Infinity,
   });
   equippedWeaponLabel.textContent = weapon.name;
   const action = weapon.guard?.label ?? weapon.action;
@@ -71,6 +73,7 @@ function canCancelHunterMove() {
 
 function pressWeaponGuard() {
   if (state !== "play" || player.stunned > 0) return;
+  if (!player.carving?.saving) player.carving = null;
   const { weapon } = player;
   if (weapon.id === "crossbow") player.actionAt = fieldTime;
   if (weapon.auxiliary) {
@@ -120,6 +123,7 @@ function beginHunterAttack(special = false, input = null) {
 
 function requestHunterMove(command, input = null, buffer = true) {
   if (state !== "play" || player.stunned > 0 || (player.dodge && command !== "normal")) return false;
+  if (!player.carving?.saving) player.carving = null;
   const { weapon, charge } = player;
   if ((charge && !(weapon.id === "bow" && command === "action")) ||
       (weapon.guard && !weapon.guard.attack && fieldTime >= player.riposteUntil &&
@@ -159,14 +163,16 @@ function releaseHunterAttack(input, cancel = false) {
 
 function startHunterMove(move, chargeLevel, step = 0) {
   const { weapon, momentum, swimming, crystal } = player;
+  const forged = forgedAttack(move);
+  const series = forged?.recipe.series;
   const braced = player.braced && weapon.id === "crossbow";
   const core = weapon.id === "cannon" ? crystalCores[crystal] : null;
   const tempo = !move.special && weapon.gauge?.tempo && momentum >= weapon.gauge.max ? weapon.gauge.tempo : 1;
-  const timing = tempo * (swimming ? 1 + (9 - weapon.swim) * .043 : 1);
+  const timing = tempo * (swimming ? 1 + (9 - weapon.swim) * .043 : 1) * (forged?.tempo ?? 1);
   const remainingWindup = move.hold ? chargeLevel / 3 * Math.max(0, move.hits[0] - (move.shot ? .07 : .16)) : 0;
   const aim = move.shot ? camera.yaw : move.manual && player.guard ? player.angle : moveDirection()?.angle ?? player.angle;
   const reach = move.reach * (core?.range ?? 1) * (braced ? 1.13 : 1) * (swimming ? .744 + weapon.swim * .0285 : 1) *
-    (weapon.id === "glaive" && momentum >= 3 ? 1.14 : 1);
+    (weapon.id === "glaive" && momentum >= 3 ? 1.14 : 1) * (forged?.reach ?? 1);
   const aimReach = Math.max(104, reach + 30);
   const assist = weapon.id === "sword" ? null : { ...move, reach: aimReach, arc: move.manual ? .32 : 1.42, facing: aim };
   const target = move.shot ? aimHunterShot(reach, aim) : battleTarget(aimReach, assist);
@@ -175,14 +181,18 @@ function startHunterMove(move, chargeLevel, step = 0) {
   player.angle = aim + (move.manual ? clamp(difference, -.16, .16) : difference);
   player.guard = Boolean(weapon.guard?.attack && guardHeld());
   player.swing = {
-    ...move, reach, core, braced, chargeLevel,
+    ...move, reach, core, braced, chargeLevel, forged,
+    partDamage: (move.partDamage ?? 0) + (series?.partDamage ?? 0) + (series?.elements?.includes("earth") ? 14 : 0),
+    pierceArmor: Math.max(move.pierceArmor ?? 0, series?.pierce ?? 0),
+    stun: (move.stun ?? 0) + (series?.stun ?? 0),
+    bind: move.bind ? move.bind + (series?.bind ?? 0) : undefined,
     prepared: move.hold && chargeLevel ? .48 + .17 * chargeLevel : 0,
     aimPitch: move.shot && point ? Math.atan2(point.elevation - hunterCombatHeight(), distance(player, point)) : 0,
     duration: (move.duration - remainingWindup) * timing, hits: move.hits.map(hit => (hit - remainingWindup) * timing),
     speed: braced || move.planted && chargeLevel >= 2 ? 0 : move.speed ?? 172,
     advance: braced && move.advance ? [move.advance[0] * .4, ...move.advance.slice(1)] : move.advance,
     damageScale: move.damageScale * (1 + (move.chargePower ?? 0) * chargeLevel / 3) *
-      (braced ? 1.21 : 1) * (core?.power ?? 1),
+      (braced ? 1.21 : 1) * (core?.power ?? 1) * (forged?.power ?? 1),
   };
   player.attack = player.swing.duration;
   player.attackId++;
@@ -202,6 +212,9 @@ function startHunterMove(move, chargeLevel, step = 0) {
 
 function updateHunterWeapon(dt) {
   const { weapon, charge } = player;
+  if (weapon.crafted?.kind === "ember" && fieldTime - player.forgedLastContact > 1.3) {
+    player.forgedCharge = Math.max(0, player.forgedCharge - dt * .94);
+  }
   if (charge && charge.level < 3) {
     const level = Math.min(3, Math.floor((fieldTime - charge.started) / charge.move.hold * 3.125));
     if (level > charge.level) note(weapon.id === "bow" ? 288 + 55 * level : 85 + 36 * level, .09, "triangle", .065);
@@ -292,7 +305,11 @@ function weaponDamage(actor, section, move, base, origin) {
   const armored = (actor.kind === "ironjaw" || actor.kind === "magragan" || actor.kind === "zegrado") && base === 15;
   const multiplier = 1 + (broken ? .23 : 0) + (armored ? (move.pierceArmor ?? 0) * .45 : 0);
   const reaping = move.reaping && section.gap < 37 ? .64 : optimal && broadside ? 1.29 : 1;
-  const damage = Math.round(base * move.damageScale * multiplier * reaping);
+  const elements = move.forged?.recipe.series.elements;
+  const affinity = forgeSeries[actor.kind]?.elements ?? [];
+  const elemental = elements?.length ? (elements.every(key => affinity.includes(key)) ? 1.025 : 1.105) : 1;
+  const discharge = move.forged?.discharge && !move.forged.contacted ? (move.forged.recipe.kind === "magragan" ? .72 : .40) : 0;
+  const damage = Math.round(base * (move.damageScale * multiplier * reaping * elemental + discharge));
   const guarded = actor.quest.fauna ? faunaGuardDamage(actor, section, damage, origin) : damage;
   return Math.max(1, Math.round(guarded + (damage - guarded) * (broken ? 1 : move.pierceArmor ?? 0)));
 }
@@ -305,6 +322,7 @@ function onWeaponContact(actor, section, move) {
     player.gainedMomentum = true;
   }
   if (move.core?.returnStamina) player.stamina = Math.min(100, player.stamina + move.core.returnStamina);
+  onForgedContact(actor, section, move);
   if (actor.health <= 0) return;
   if (move.core?.chill) actor.weaponChillUntil = fieldTime + move.core.chill;
   const head = section.part === "head" || section.part === "jaw" || section.part === "horn";
@@ -331,6 +349,87 @@ function onWeaponContact(actor, section, move) {
       floating("絡縛", section.x, section.y - 8, "#d8e8b4", player.swimming ? section.elevation : undefined);
     }
   }
+}
+
+function forgedAttack(move) {
+  const recipe = player.weapon.crafted;
+  if (!recipe) return null;
+  const { kind, series } = recipe;
+  const charged = player.forgedCharge >= 5;
+  const energized = kind === "zegrado" && charged;
+  const postEvade = kind === "scarlet" && fieldTime - player.lastEvadeAt < 1.35;
+  const heat = kind === "ember" ? 1 + player.forgedCharge * .041 : 1;
+  const awakened = kind === "ironjaw" && fieldTime < player.forgedAwakeUntil ? 1.21 : 1;
+  const elements = series.elements ?? [];
+  return {
+    recipe, power: series.power * heat * awakened * (postEvade ? 1.22 : 1) * (energized ? 1.08 : 1),
+    tempo: (series.tempo ?? 1) * (energized ? .84 : 1),
+    reach: (postEvade ? 1.16 : 1) * (elements.includes("water") && player.swimming ? 1.14 : 1) * (kind === "owl" ? 1.1 : 1),
+    color: forgeAffinity[elements[0]]?.color ?? (kind === "magragan" ? "#ffae58" : null),
+    discharge: charged && move.special && (kind === "magragan" || kind === "zegrado"),
+  };
+}
+
+function onForgedEvade() {
+  player.lastEvadeAt = fieldTime;
+  if (player.weapon.crafted?.kind === "zegrado") player.forgedCharge = Math.min(5, player.forgedCharge + .7);
+}
+
+function onForgedContact(actor, section, move) {
+  const forged = move.forged;
+  if (!forged) return;
+  const { kind, series } = forged.recipe;
+  if (series.elements?.includes("ice")) actor.weaponChillUntil = fieldTime + 1.65;
+  if (series.poison && actor.health > 0 && fieldTime >= (actor.weaponPoisonUntil ?? 0)) {
+    actor.weaponPoison = (fieldTime < (actor.weaponPoisonBuildUntil ?? 0) ? actor.weaponPoison ?? 0 : 0) + (move.special || move.requires ? 2 : 1);
+    actor.weaponPoisonBuildUntil = fieldTime + 9;
+    if (actor.weaponPoison >= 3 + (actor.weaponPoisonings ?? 0) + Number(actor.quest.danger >= 7)) {
+      actor.weaponPoison = 0;
+      actor.weaponPoisonings = (actor.weaponPoisonings ?? 0) + 1;
+      actor.weaponPoisonUntil = fieldTime + 6;
+      actor.weaponPoisonTick = fieldTime + .85;
+      floating("毒", section.x, section.y - 10, "#ccb2e8", section.hitZ);
+    }
+  }
+  if (forged.contacted) return;
+  forged.contacted = true;
+  if (forged.discharge) {
+    player.forgedCharge = 0;
+    if (kind === "magragan") player.forgedCoolUntil = fieldTime + 4.5;
+    const { hitX = section.x, hitY = section.y, hitZ } = section;
+    burst(hitX, hitY, 24, forged.color, 215, hitZ ?? (player.swimming ? section.elevation : undefined));
+    floating(kind === "magragan" ? "爆熱" : "放電", hitX, hitY - 9, forged.color, hitZ);
+    shake = Math.max(shake, .24);
+  } else if (kind === "ember" || kind === "zegrado" || kind === "ironjaw" && fieldTime >= player.forgedAwakeUntil ||
+      kind === "magragan" && fieldTime >= player.forgedCoolUntil) {
+    player.forgedLastContact = fieldTime;
+    player.forgedCharge = Math.min(5, player.forgedCharge + 1);
+    if (kind === "ironjaw" && player.forgedCharge >= 5) {
+      player.forgedCharge = 0;
+      player.forgedAwakeUntil = fieldTime + 9;
+      floating(forged.recipe.ability, section.x, section.y - 13, forged.color, section.hitZ);
+    }
+  }
+}
+
+function updatePoison(actor) {
+  if (!(fieldTime < actor.weaponPoisonUntil && fieldTime >= actor.weaponPoisonTick)) return false;
+  actor.weaponPoisonTick = fieldTime + 1;
+  const damage = actor.quest.danger >= 7 ? 21 : 5;
+  actor.health = Math.max(0, actor.health - damage);
+  floating(String(damage), actor.x, actor.y, "#ccb2e8", actor.kind === "zegrado" ? actor.elevation + 28 : undefined);
+  if (actor.health > 0) return false;
+  actor.weaponPoisonUntil = 0;
+  finishBeastDefeat(actor);
+  return true;
+}
+
+function forgedWeaponResource() {
+  const kind = player.weapon.crafted?.kind;
+  if (kind === "ironjaw" && fieldTime < player.forgedAwakeUntil) return player.weapon.crafted.ability;
+  if (kind === "magragan" && fieldTime < player.forgedCoolUntil) return "排熱中";
+  const label = kind === "zegrado" ? "蓄電" : kind === "magragan" || kind === "ember" ? "蓄熱" : kind === "ironjaw" ? "闇脈" : "";
+  return label && player.forgedCharge > 0 ? `${label} ${Math.ceil(player.forgedCharge)}/5` : "";
 }
 
 function* shotSections(actor) {
@@ -383,7 +482,7 @@ function fireHunterShot(move) {
   const yaw = target ? direction(player, target) : facing;
   const pitch = target ? Math.atan2(target.elevation - elevation, distance(player, target)) : 0;
   move.aimPitch = pitch;
-  const color = core?.color ?? (move.special ? "#ffce83" : "#fff1c8");
+  const color = move.forged?.color ?? core?.color ?? (move.special ? "#ffce83" : "#fff1c8");
   if (player.weapon.id === "crossbow") {
     player.rounds -= move.rounds ?? 1;
     if (player.rounds === 0) player.reloadAt = fieldTime + 1.62;

@@ -6,18 +6,21 @@
   <meta name="theme-color" content="#000000">
   <meta name="description" content="陸と海で大型獣を追う3D狩猟アクション。">
   <title>グランドハンター｜Grand Hunter</title>
-  <link rel="stylesheet" href="style.css?v=weapon-moves1">
+  <link rel="stylesheet" href="style.css?v=forge1">
   <script type="importmap">
     {"imports":{"three":"./vendor/three.module.min.js"}}
   </script>
-  <script src="continent.js?v=wildlands2" defer></script>
-  <script src="continent-map.js?v=wildlands2" defer></script>
-  <script src="fauna-data.js?v=continent1" defer></script>
-  <script src="fauna-combat.js?v=armory1" defer></script>
+  <script src="continent.js?v=forge1" defer></script>
+  <script src="continent-map.js?v=forge1" defer></script>
+  <script src="fauna-data.js?v=forge1" defer></script>
+  <script src="fauna-combat.js?v=forge1" defer></script>
   <script src="zegrado/hunt.js?v=apex-moves1" defer></script>
   <script src="weapons.js?v=weapon-moves1" defer></script>
-  <script src="hunter-combat.js?v=charge-hold1" defer></script>
-  <script src="game.js?v=wildlands2" defer></script>
+  <script src="forge-data.js?v=1" defer></script>
+  <script src="forge.js?v=1" defer></script>
+  <script src="workshop-ui.js?v=1" defer></script>
+  <script src="hunter-combat.js?v=forge1" defer></script>
+  <script src="game.js?v=forge1" defer></script>
 </head>
 <body>
   <main id="game" aria-label="グランドハンター">
@@ -46,7 +49,12 @@
           <button type="button" class="square" data-fullscreen aria-label="全画面にする" aria-pressed="false" hidden>⛶</button>
         </div>
       </div>
-      <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板</button>
+      <div class="field-interactions" role="group" aria-label="周辺の操作">
+        <button id="open-board" type="button" class="square" aria-label="依頼板を開く" hidden>依頼板</button>
+        <button id="open-forge" type="button" class="square" hidden>鍛冶屋</button>
+        <button id="carve" type="button" class="square" hidden>剥ぎ取る</button>
+      </div>
+      <div id="loot-notice" class="loot-notice" role="status" hidden></div>
       <div class="target" id="target" hidden>
         <strong id="beast-name"></strong><span id="beast-status"></span>
       </div>
@@ -85,8 +93,8 @@
         <div class="crest" aria-hidden="true"><span></span><i></i><span></span></div>
         <h2 id="modal-title"></h2>
         <p id="modal-copy" hidden></p>
+        <button id="explore" class="primary" type="button" hidden>剥ぎ取りへ</button>
         <button id="modal-primary" class="primary"></button>
-        <button id="explore" class="secondary" type="button" hidden>探索を続ける</button>
         <button id="return-camp" class="secondary" type="button" hidden>野営地へ戻る</button>
         <button id="menu" class="secondary">タイトルへ</button>
       </div>
@@ -113,6 +121,7 @@
             <legend>武器種</legend>
             <div id="weapon-options" class="weapon-options"></div>
             <div class="weapon-detail">
+              <label id="crafted-option" hidden>装備する武器<select id="crafted-weapon"></select></label>
               <p id="weapon-hint"></p>
               <label id="crystal-option" hidden>晶核<select id="crystal-core"></select></label>
             </div>
@@ -125,6 +134,42 @@
         </form>
         <button id="abandon-quest" type="button" class="secondary" hidden>受注した依頼を取り消す</button>
         <button id="close-board" type="button" class="secondary">閉じる</button>
+      </div>
+    </section>
+    <section id="forge" class="modal forge" role="dialog" aria-modal="true" aria-labelledby="forge-title" hidden>
+      <div class="forge-card">
+        <header class="forge-header">
+          <div><span id="forge-town"></span><h2 id="forge-title">鍛冶屋</h2></div>
+          <button type="button" class="square" id="close-forge">閉じる</button>
+        </header>
+        <div class="forge-navigation" role="group" aria-label="鍛冶屋のメニュー">
+          <button type="button" class="square" id="forge-show-recipes" aria-pressed="true">武器製作</button>
+          <button type="button" class="square" id="forge-show-materials" aria-pressed="false">素材箱</button>
+        </div>
+        <div id="forge-crafting" class="forge-crafting">
+          <div class="forge-catalog">
+            <div class="forge-filters">
+              <select id="forge-species" aria-label="素材モンスター"><option value="">すべての素材元</option></select>
+              <select id="forge-type" aria-label="武器種"><option value="">すべての武器種</option></select>
+            </div>
+            <div id="forge-recipes" class="forge-recipes" aria-label="製作できる武器"></div>
+          </div>
+          <section id="forge-recipe" class="forge-recipe" aria-label="製作内容">
+            <div class="forge-recipe-info">
+              <header><span id="forge-weapon-grade"></span><h3 id="forge-weapon-name"></h3></header>
+              <p id="forge-weapon-trait"></p>
+              <h4>必要素材</h4>
+              <ul id="forge-requirements" class="forge-materials"></ul>
+              <p id="forge-condition"></p>
+            </div>
+            <button type="button" class="primary" id="forge-craft">製作する</button>
+          </section>
+        </div>
+        <div id="forge-storage" class="forge-storage" aria-label="所持素材" hidden>
+          <p id="forge-empty">手持ちの素材はありません</p>
+          <ul id="forge-materials" class="forge-materials"></ul>
+        </div>
+        <p id="forge-status" class="forge-status" role="status"></p>
       </div>
     </section>
     <section id="continent-map" class="continent-map" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>

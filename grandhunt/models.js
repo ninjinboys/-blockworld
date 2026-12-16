@@ -377,7 +377,11 @@ export function buildHunter(scene) {
       starterWeapons.push(shield);
     }
   }
-  return { root, body, legs, knees, arms, forearms, grips, starterWeapons, mantle, helm };
+  const knife = group(grips[1]);
+  part(knife, box, hide, 0, 0, 0, 8, 2.4, 2.6);
+  part(knife, bevel([[4,-1.3],[13,-2.8],[19,0],[12,1.7],[4,1.5]], .9, .28), edge, 0, 0, -.45, 1, 1, 1);
+  knife.visible = false;
+  return { root, body, legs, knees, arms, forearms, grips, starterWeapons, mantle, helm, knife };
 }
 
 export function buildBeast(scene, details) {

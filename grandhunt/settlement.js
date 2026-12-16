@@ -253,14 +253,106 @@ export function buildCamp(scene, camp) {
   return root;
 }
 
+let forgeSign;
+function buildForge(scene, camp, land) {
+  const { forge } = camp;
+  const root = new THREE.Group();
+  root.position.set(forge.x, land.heightAt(forge.x, forge.y), forge.y);
+  root.rotation.y = forge.facing < 0 ? Math.PI : 0;
+  scene.add(root);
+  const { wood, stone, shingle, neutral, lamp } = materials();
+  const workshop = batches(root);
+  const sandstone = camp.style === "sand";
+  const walls = sandstone ? 0xbda682 : camp.style === "forge" ? 0x88807a : 0xa69c88;
+  const tiles = camp.style === "snow" ? 0x415667 : camp.style === "port" ? 0x3b585b : 0x594435;
+  for (const [x, y, z, w, h, d] of forge.walls) {
+    workshop.add(box, stone, x, y - 3, z, w, h + 6, d, walls);
+    workshop.add(box, wood, x, 98, z, w + 2, 8, d + 2, 0x74513b);
+  }
+  workshop.add(box, stone, 0, -.6, 0, 162, 3.2, 124, 0x716c5e);
+  for (let row = 0; row < 6; row++) {
+    for (let col = 0; col < 7; col++) {
+      const x = (col - 3) * 22, z = -73 + row * 21;
+      workshop.add(box, stone, x, 1.2, z, 21, 1.4, 20, (row + col) % 3 ? 0x91826a : 0x887a68);
+    }
+  }
+  for (const x of [-83, -43, 43, 83]) {
+    workshop.add(box, stone, x, 6, -61, 12, 14, 12, 0x8b8275);
+    workshop.add(box, wood, x, 54, -61, 8, 95, 10, 0x765544);
+    workshop.add(box, neutral, x, 79, -67, 9, 3.6, 1.2, 0x574d48);
+  }
+  workshop.add(box, wood, 0, 100, -62, 174, 10, 13, 0x674535);
+  for (const side of [-1, 1]) {
+    workshop.pole(box, wood, [side * 44, 76, -66], [side * 26, 101, -66], 5, 0x6a4a36);
+    workshop.add(box, wood, side * 50, 78, -65, 7, 9, 7, 0x4d3a31);
+    workshop.add(box, lamp, side * 50, 75, -69, 4.5, 6, 3, 0xffffff);
+  }
+  // The entrance is a full-height opening. All tools and fixtures are behind it.
+  const half = 92, rise = 44;
+  workshop.add(gable, wood, 0, 102, 0, 174, rise - 4, 123, 0x987356);
+  for (const side of [-1, 1]) {
+    for (let row = 0; row < 7; row++) {
+      const t = (row + .5) / 7;
+      workshop.add(box, shingle, side * half * t, 102 + rise * (1 - t), 0,
+        Math.hypot(half, rise) / 7 + 3, 4, 148, new THREE.Color(tiles).multiplyScalar(row % 2 ? .91 : 1.08),
+        0, 0, -side * Math.atan2(rise, half));
+    }
+    workshop.add(box, wood, half * side, 103, 0, 6, 7, 151, 0x4d372d);
+  }
+  workshop.add(box, wood, 0, 146, 0, 9, 6, 152, 0x594131);
+
+  const [[fx, fy, fz, fw, fh, fd], [bx, by, bz, bw, bh, bd], [ax, ay, az, aw, ah, ad]] = forge.furniture;
+  workshop.add(box, stone, fx, fy, fz, fw, fh, fd, 0x8e7264);
+  workshop.add(box, stone, fx, 104, fz + 3, 24, 140, 24, 0x918072);
+  workshop.add(box, stone, fx, 173, fz + 3, 32, 8, 31, 0x766c64);
+  workshop.add(box, neutral, fx, 27, fz - fd / 2 - .9, 22, 24, 2.5, 0x392725);
+  workshop.add(box, lamp, fx, 24, fz - fd / 2 - 2.3, 15, 11, 1.1, 0xb35021);
+  for (const [x, y, z] of [[-7, 22, -17], [-1, 23, -20], [5, 21, -19], [3, 27, -17]]) {
+    workshop.add(slab, lamp, fx + x, y, fz + z, 3.7, 2.8, 2.7, 0xfeb76a);
+  }
+  for (const side of [-1, 1]) {
+    workshop.add(box, wood, bx + side * 18, by * .9, bz - 6, 4, bh * .89, 4, 0x714e39);
+    workshop.add(box, wood, bx + side * 18, by * .9, bz + 6, 4, bh * .89, 4, 0x714e39);
+  }
+  workshop.add(box, wood, bx, bh - 1, bz, bw, 5, bd, 0xac7d57);
+  for (let i = -1; i <= 1; i++) {
+    workshop.add(box, neutral, bx + i * 10, bh + 2.5, bz, 2.8, 1.7, 12 + i * 3, 0x77746d, 0, i * .48);
+  }
+  workshop.add(cylinder, wood, ax, ay * .71, az, aw, ah * .71, ad, 0x876242);
+  workshop.add(box, neutral, ax, ah - 3.5, az, aw * .78, 8, ad * .83, 0x564e4b);
+  workshop.add(box, neutral, ax + 1.7, ah + 2, az, aw * 1.53, 6, ad * .56, 0x77706a);
+  workshop.add(slab, neutral, ax - 15, ah + 1.5, az, 7, 3.8, 4.1, 0x77706a);
+  workshop.finish();
+
+  if (!forgeSign) {
+    const map = paintTexture(ink => {
+      ink.fillStyle = "#51382e";
+      ink.fillRect(0, 0, 256, 256);
+      ink.strokeStyle = "#d3a96e";
+      ink.lineWidth = 4;
+      ink.strokeRect(11, 16, 234, 224);
+      ink.fillStyle = "#f1d6a6";
+      ink.textAlign = "center";
+      ink.scale(1, 3);
+      ink.font = "bold 52px 'Noto Sans JP', sans-serif";
+      ink.fillText("鍛冶屋", 128, 62);
+    });
+    forgeSign = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+  }
+  const signGeo = new THREE.PlaneGeometry(52, 15);
+  const sign = new THREE.Mesh(signGeo, forgeSign);
+  sign.position.set(0, 100, -70);
+  sign.rotation.y = Math.PI;
+  root.add(sign);
+}
+
 export function settlementLandmarks(scene, land) {
   const { wood, stone, shingle, neutral, lamp } = materials();
-  const controls = new Map(land.camps.map(camp => [camp.x+","+camp.y,camp.style]));
-  return land.settlements.map(({ x,z,walls,roofs,towers }) => {
+  return land.settlements.map(({ x,z,walls,roofs,towers,camp }) => {
     const group = new THREE.Group();
     scene.add(group);
     const site = batches(group);
-    const style = controls.get(x+","+z);
+    const style = camp?.style;
     const roofAt = new Map(roofs.map(roof=>[roof[0]+","+roof[2],roof]));
     const house = (px,y,pz,w,h,d,color,ground,roof) => {
       const base = Math.max(8,h*.22), top = y+h*.5;
@@ -270,8 +362,8 @@ export function settlementLandmarks(scene, land) {
       for (const side of [-1,1]) {
         for (const sign of [-1,1]) site.add(box,wood,px+side*(w*.5-.8),y+2,pz+sign*(d*.5-.6),4.4,h-5,4.4,0x644a36);
         const face = pz+side*(d*.5+1);
-        site.add(box,wood,px,ground+13,face,13,28,2.6,0x49382c);
-        site.add(box,wood,px,ground+27,face,18,2.7,3.6,0x765438);
+        site.add(box,wood,px,ground+25,face,24,51,2.6,0x49382c);
+        site.add(box,wood,px,ground+51,face,29,3.7,3.6,0x765438);
         for (const offset of [-w*.29,w*.29]) {
           site.add(box,neutral,px+offset,top-18,face,10,12,1.3,0x403b34);
           site.add(box,wood,px+offset,top-24,face+side,13,2.3,4,0x806043);
@@ -282,7 +374,7 @@ export function settlementLandmarks(scene, land) {
         site.add(box,wood,sideFace,top-26,pz-6,3.3,2.1,16,0x8a6747);
       }
       if (roof) {
-        const tint = roof[6], rise = style==="snow" ? 36 : 26;
+        const tint = roof[6], rise = style==="snow" ? 42 : 32;
         site.add(gable,wood,px,top-2,pz,w,rise,d,color);
         const half = w*.56;
         const angle = Math.atan2(rise,half);
@@ -301,7 +393,7 @@ export function settlementLandmarks(scene, land) {
     for (const [px,y,pz,w,h,d,color,yaw=0,tilt=0] of walls) {
       const terrain = land.heightAt(px,pz);
       const roof = roofAt.get(px+","+pz);
-      const home = style && h>42 && w>=58 && w<89 && d>=48 && y<h*.75;
+      const home = style && h>=75 && w>=82 && w<=102 && d>=62 && y<h*.75;
       const masonry = !home || style==="capital" || style==="sand" || style==="mine" || style==="forge";
       site.add(box,masonry ? stone : wood,px,terrain+y,pz,w,h,d,color,0,yaw,tilt);
       if (home) house(px,terrain+y,pz,w,h,d,color,terrain,roof);
@@ -324,6 +416,7 @@ export function settlementLandmarks(scene, land) {
       if (tower) site.add(gable,wood,px,land.heightAt(px,pz)+y-h*.5,pz,w,h,d,tint,0,Math.PI*.25);
     }
     site.finish();
+    if (camp) buildForge(group, camp, land);
     return {group,x,z};
   });
 }

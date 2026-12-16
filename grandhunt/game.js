@@ -31,8 +31,7 @@ const magraganDamage = attack => ironjawStats.damage[attack].map(value => Math.r
 const quests = {
   branch: {
     name: "森角獣 セルバン", danger: 1, maxHealth: 170,
-    sections: [[-76, 33], [-24, 43], [28, 57], [66, 39], [108, 30]],
-    reward: "枝角 ×1・厚い毛皮 ×2",
+    sections: [[-76, 33], [-24, 43], [28, 57], [66, 39, 0, "head"], [108, 30, 0, "head"]],
   },
   ember: {
     name: "焦牙竜 バルカドン", danger: 3, maxHealth: 225,
@@ -40,7 +39,6 @@ const quests = {
       [-60, 52], [-23, 48], [-43, 29, -43, "leftLeg"], [-43, 29, 43, "rightLeg"],
       [23, 42], [65, 28, 0, "throat"], [99, 23, 0, "throat"], [133, 14, 0, "throat"]],
     roarDuration: 0.92, fire: { start: 133, reach: 292, spread: 0.28, windup: 1.34, duration: 0.73 },
-    reward: "焦牙竜の牙 ×1・灰羽 ×2",
   },
   scarlet: {
     name: "烈翼竜 アルヴォル", danger: 5, maxHealth: 255,
@@ -48,7 +46,6 @@ const quests = {
       [-43,22,29,"leg"],[0,36],[33,37],[18,22,-52,"wing"],[18,22,52,"wing"],
       [72,24,0,"neck"],[106,19,0,"head"],[133,12,0,"head"]],
     flightHeight: 176, impactRadius: 88,
-    reward: "烈翼竜の翼膜 ×2・黒曜の鉤 ×1",
   },
   ironjaw: {
     name: "砕骨竜 オステルガル", danger: 7, ...ironjawStats,
@@ -56,18 +53,15 @@ const quests = {
       bellyCrush: [48, 60], kick: [39, 50] },
     // About 20.6 m nose to tail with the hunter as a 1.75 m reference.
     size: 1.85,
-    reward: "砕骨竜の重装甲 ×2・砕骨竜の牙 ×1",
   },
   magragan: {
     name: "爆震竜 マグラガン", danger: 7,
     maxHealth: Math.round(ironjawStats.maxHealth * magraganPower), size: 1.68, impactRadius: 156,
     damage: { bite: magraganDamage("bite"), wing: magraganDamage("tail"), blast: magraganDamage("rush"),
       scales: [48, 59], crush: [54, 65] },
-    reward: "爆震竜の黒殻 ×2・熔鉱片 ×1",
   },
   zegrado: {
     name: "雷脊竜 ゼグラード", danger: 7, maxHealth: 8_400, size: 1.95, radius: 78,
-    reward: "雷脊竜の黒装甲 ×2・蓄電棘 ×1",
   },
 };
 const questList = byId("quest-list");
@@ -75,6 +69,9 @@ const questFilter = byId("quest-filter");
 const questSetup = byId("quest-setup");
 const weaponOptions = byId("weapon-options");
 const crystalSelect = byId("crystal-core");
+const craftedSelect = byId("crafted-weapon");
+const lootNotice = byId("loot-notice");
+const carveButton = byId("carve");
 const ironjawRushDuration = .69;
 const ironjawRushSpeeds = [241, 269];
 const ironjawStompRadius = 71;
@@ -103,6 +100,7 @@ let state = "title";
 let player;
 let beast;
 const wildCells = new Map();
+const questCorpses = new Map();
 let wildlife = [];
 let wildSeed = 0;
 let wildlifeCheck = 0;
@@ -110,6 +108,7 @@ let elapsed = 0;
 let fieldTime = 0;
 let shake = 0;
 let flash = 0;
+let lootNoticeUntil = 0;
 let lastFrame = performance.now();
 let audio;
 let soundOn = false;
@@ -129,6 +128,7 @@ function inForest(x, y) {
 for (const [kind, species] of Object.entries(faunaRoster)) {
   quests[kind] = { ...species, fauna: true, maxHealth: species.hp };
 }
+const forgePanel = createForgePanel(continent.camps, quests, resumeField);
 for (const [kind, quest] of Object.entries(quests)) quest.spawn = continent.hunts[kind];
 quests.branch.retreat = { x: 2580, y: 410 };
 quests.ember.retreat = { x: -7040, y: -180 };
@@ -274,6 +274,7 @@ function clearInput() {
     player.slip = null;
     player.queuedMove = null;
     player.heldAttack = null;
+    if (!player.carving?.saving) player.carving = null;
     releaseWeaponGuard(true);
   }
 }
@@ -294,7 +295,9 @@ function clearEncounter() {
 function startExploration() {
   clearEncounter();
   faunaHazards.length = 0;
-  const { weapon = huntWeapons.sword, crystal } = state === "title" ? {} : player ?? {};
+  const { loadout } = forgeProgress.stock;
+  const { weapon, crystal } = state === "title" || !player ?
+    { weapon: equipFromArmory(loadout.type, loadout.variant), crystal: loadout.crystal } : player;
   player = {
     x: camp.x, y: camp.y, angle: -0.06, health: 100, stamina: 100,
     elevation: scene.heightAt(camp.x, camp.y), oxygen: maxOxygen, swimming: false, submerged: false, swimInput: 0,
@@ -314,9 +317,95 @@ function startExploration() {
 const nearBoard = () => player && continent.camps.find(post => distance(player, post.board) <= post.reach);
 const activeQuest = () => beast && beast.phase !== "down";
 
+function nearForge() {
+  return !player.swimming && continent.workshopAt(player.x, player.y);
+}
+
+function openForge() {
+  if (state !== "play" || player.carving) return;
+  const post = nearForge();
+  if (!post) return;
+  camp = post;
+  state = "forge";
+  clearInput();
+  byId("hud").inert = true;
+  byId("screen-controls").hidden = true;
+  forgePanel.open(post);
+}
+
+function materialLines(items, separator = "・") {
+  return items.map(([id, quantity]) => `${materialBook.get(id).name} ×${quantity}`).join(separator);
+}
+
+function nearestCarcass() {
+  let nearest, best = 35;
+  const reachHeight = hunterCombatHeight();
+  for (const actor of [...questCorpses.values(), ...wildlife]) {
+    if (!actor.carveLoot || distance(player, actor) > 510 * (actor.quest.size ?? 1)) continue;
+    const vertical = player.swimming || actor.kind === "zegrado";
+    for (const section of shotSections(actor)) {
+      const gap = Math.hypot(player.x - section.x, player.y - section.y, vertical ? reachHeight - section.elevation : 0) - section.radius;
+      if (gap >= best) continue;
+      nearest = { actor, section };
+      best = gap;
+    }
+  }
+  return nearest;
+}
+
+function beginCarving() {
+  if (state !== "play" || player.carving || player.stunned > 0 || player.hurt > 0 ||
+      player.dodge > 0 || player.attack > 0 || player.charge) return;
+  const target = nearestCarcass();
+  if (!target) return;
+  clearInput();
+  player.angle = direction(player, target.section);
+  player.carving = { actor: target.actor, x: player.x, y: player.y, elevation: player.elevation, end: fieldTime + .95 };
+  updateHud();
+}
+
+async function storeCarving(hunter, action) {
+  const { actor } = action;
+  await actor.rewardSave;
+  const loot = actor.carveLoot;
+  const reward = actor.unclaimedReward;
+  const saved = await forgeProgress.grant(reward ? [...loot, ...reward] : loot);
+  if (saved) actor.carveLoot = actor.unclaimedReward = null;
+  hunter.carving = null;
+  if (player !== hunter || state !== "play") return;
+  lootNotice.textContent = saved ? materialLines(reward ? mergeLoot(loot, reward) : loot, "\n") : "素材を保存できませんでした";
+  lootNoticeUntil = fieldTime + 4.5;
+  updateHud();
+}
+
+function mergeLoot(carved, rewarded) {
+  const combined = new Map(carved);
+  for (const [id, count] of rewarded) combined.set(id, (combined.get(id) ?? 0) + count);
+  return [...combined];
+}
+
+function updateCarving() {
+  const action = player.carving;
+  if (!action || action.saving) return;
+  if (state !== "play" || player.hurt > 0 || player.stunned > 0 || player.dodge > 0 || player.attack > 0 ||
+      moveDirection() || Math.hypot(player.x - action.x, player.y - action.y, player.elevation - action.elevation) > 19) {
+    player.carving = null;
+  } else if (fieldTime >= action.end) {
+    action.saving = true;
+    storeCarving(player, action);
+  }
+}
+
+function interact() {
+  if (state !== "play" || player.carving) return;
+  if (!carveButton.hidden) beginCarving();
+  else if (nearForge()) openForge();
+  else openQuestBoard();
+}
+
 function openQuestBoard() {
   const post = nearBoard();
-  if (state !== "play" || !post) return;
+  if (state !== "play" || !post || player.carving) return;
   camp = post;
   state = "board";
   pendingQuest = null;
@@ -343,9 +432,19 @@ function updateQuestBoard() {
 }
 
 function previewQuestWeapon() {
-  const weapon = huntWeapons[weaponOptions.querySelector(":checked").value];
+  const weapon = equipFromArmory(weaponOptions.querySelector(":checked").value, craftedSelect.value);
   byId("weapon-hint").textContent = weapon.hint + "　必殺技「" + weapon.special.name + "」";
-  byId("crystal-option").hidden = weapon.id !== "cannon";
+  byId("crystal-option").hidden = weapon.id !== "cannon" || !!weapon.crafted?.series.core;
+}
+
+function updateQuestWeapons(preferred) {
+  const type = weaponOptions.querySelector(":checked").value;
+  const variants = forgeProgress.stock.weapons.map(id => recipeBook.get(id)).filter(recipe => recipe.type === type);
+  craftedSelect.replaceChildren(new Option(`支給品の${huntWeapons[type].name}`, ""),
+    ...variants.map(recipe => new Option(recipe.name, recipe.id)));
+  if (preferred && variants.some(recipe => recipe.id === preferred)) craftedSelect.value = preferred;
+  byId("crafted-option").hidden = variants.length === 0;
+  previewQuestWeapon();
 }
 
 function selectQuestWeapon(kind) {
@@ -357,7 +456,7 @@ function selectQuestWeapon(kind) {
   const checked = weaponOptions.querySelector(`[value="${player.weapon.id}"]`);
   checked.checked = true;
   crystalSelect.value = player.crystal;
-  previewQuestWeapon();
+  updateQuestWeapons(player.weapon.crafted?.id);
   updateQuestBoard();
   checked.focus({ preventScroll: true });
 }
@@ -456,8 +555,8 @@ async function acceptQuest() {
   if (state !== "board" || pendingQuest === null || accepting || activeQuest()) return;
   const kind = pendingQuest;
   const quest = quests[kind];
-  const weapon = huntWeapons[weaponOptions.querySelector(":checked").value];
-  const crystal = crystalSelect.value;
+  const weapon = equipFromArmory(weaponOptions.querySelector(":checked").value, craftedSelect.value);
+  const crystal = weapon.crafted?.series.core ?? crystalSelect.value;
   const submit = byId("accept-quest");
   const controls = [byId("weapon-fieldset"), byId("quest-back"), submit];
   const status = byId("board-status");
@@ -475,6 +574,7 @@ async function acceptQuest() {
     clearEncounter();
     beast = target;
     equipHunter(weapon, crystal);
+    await forgeProgress.setLoadout(weapon, crystal);
     byId("beast-name").textContent = quest.name;
     announce(weapon.name + "を装備。" + quest.name + "の討伐を受注しました");
     resumeField();
@@ -490,15 +590,24 @@ async function acceptQuest() {
 
 function endHunt(won) {
   state = won ? "won" : "lost";
+  const target = beast;
   const minutes = Math.floor(elapsed / 60);
   const seconds = String(Math.floor(elapsed % 60)).padStart(2, "0");
-  const result = won ? "報酬　" + beast.quest.reward + "\n狩猟時間　" + minutes + ":" + seconds : "";
-  showModal(won ? "討伐成功" : "狩猟失敗", "野営地へ戻る", result);
   if (won) {
+    const reward = target.unclaimedReward;
+    const result = `討伐報酬　${materialLines(reward)}\n狩猟時間　${minutes}:${seconds}`;
+    showModal("討伐成功", "拠点へ戻る", result);
+    target.rewardSave = forgeProgress.grant(reward).then(saved => {
+      if (saved) target.unclaimedReward = null;
+      else if (state === "won" && beast === target) {
+        byId("modal-copy").textContent = result + "\n討伐報酬は剥ぎ取り時に受け取れます。";
+      }
+      return saved;
+    });
     note(392, 0.22, "triangle", 0.14);
     note(523, 0.29, "triangle", 0.13, 0.14);
     note(659, 0.44, "triangle", 0.12, 0.3);
-  }
+  } else showModal("狩猟失敗", "拠点へ戻る");
 }
 
 function showModal(title, action, copy = "") {
@@ -507,12 +616,14 @@ function showModal(title, action, copy = "") {
   const details = byId("modal-copy");
   details.textContent = copy;
   details.hidden = !copy;
-  byId("modal-primary").textContent = action;
+  const primary = byId("modal-primary");
+  primary.textContent = action;
+  primary.className = state === "won" ? "secondary" : "primary";
   byId("explore").hidden = state !== "won";
   byId("return-camp").hidden = state !== "pause" || !!activeQuest() || nearBoard();
   byId("modal").hidden = false;
   byId("screen-controls").hidden = true;
-  byId("modal-primary").focus();
+  (state === "won" ? byId("explore") : primary).focus();
 }
 
 function togglePause() {
@@ -529,6 +640,7 @@ function resumeField() {
   pendingQuest = null;
   byId("modal").hidden = true;
   byId("quest-board").hidden = true;
+  forgePanel.close();
   chart.close();
   byId("hud").inert = false;
   byId("screen-controls").hidden = false;
@@ -542,6 +654,7 @@ function titleScreen() {
   state = "title";
   byId("modal").hidden = true;
   byId("quest-board").hidden = true;
+  forgePanel.close();
   chart.close();
   byId("hud").inert = false;
   byId("cover").hidden = false;
@@ -780,6 +893,8 @@ function dodge() {
   const cost = evade.stamina + (linked ? 4 : 0);
   if (player.dodge > 0 || player.stunned > 0 || player.stamina < cost || !canCancelHunterMove() ||
       (player.charge && weapon.id === "greatsword")) return;
+  if (!player.carving?.saving) player.carving = null;
+  onForgedEvade();
   player.charge = null;
   player.attack = 0;
   player.queuedMove = null;
@@ -867,6 +982,7 @@ function hurtPlayer(beast, damage, contact) {
 }
 
 function damageBeast(beast, body, swing, origin) {
+  if (beast.phase === "down") return;
   const exposed = beast.phase === "stuck" || beast.phase === "landing" ||
     ((beast.quest.fauna || beast.kind === "ironjaw" || beast.kind === "magragan" || beast.kind === "zegrado") && beast.phase === "recover");
   const rear = Math.abs(angleDelta(direction(beast, origin), beast.angle)) > 1.55;
@@ -902,31 +1018,41 @@ function damageBeast(beast, body, swing, origin) {
   const impactDistance = Math.max(0, body.gap);
   const impactAngle = direction(player, body);
   burst(body.hitX ?? player.x + Math.cos(impactAngle) * impactDistance, body.hitY ?? player.y + Math.sin(impactAngle) * impactDistance,
-    swing.special ? 25 : exposed ? 19 : 11, swing.core?.color ?? (swing.special ? "#ffad69" : "#fdd894"),
+    swing.special ? 25 : exposed ? 19 : 11, swing.forged?.color ?? swing.core?.color ?? (swing.special ? "#ffad69" : "#fdd894"),
     165, body.hitZ ?? (player.swimming ? hunterCombatHeight() : undefined));
   if (swing.stop) note(94 + swing.stop * 420, .19, "triangle", .16, 0, 42);
   else note(exposed ? 143 : 193, .15, "triangle", .12, 0, 64);
-  if (beast.health <= 0) {
-    if (!beast.wild && !beast.fled && (beast.kind === "branch" || beast.kind === "ember")) {
-      beast.health = 1;
-      flee(beast);
-      return;
-    }
-    beast.phase = "down";
-    beast.apexGuard = null;
-    if (beast.flight) beast.flight.altitude = 0;
-    if (beast.kind === "magragan") {
-      beast.magmaZone = null;
-      setMagraganMotion(beast, "Idle", 0);
-    }
-    if (beast.kind === "zegrado") settleZegrado(beast);
-    if (beast.wild) {
-      beast.respawnAt = fieldTime + (beast.kind === "branch" ? 95 : 270);
-      announce("野生の" + beast.quest.name + "を討伐しました");
-    } else endHunt(true);
+  if (beast.health <= 0) return finishBeastDefeat(beast);
+  if (!beast.wild && beast.kind === "branch" && beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee(beast);
+}
+
+function finishBeastDefeat(actor) {
+  if (actor.phase === "down") return;
+  if (!actor.wild && !actor.fled && (actor.kind === "branch" || actor.kind === "ember")) {
+    actor.health = 1;
+    flee(actor);
     return;
   }
-  if (!beast.wild && beast.kind === "branch" && beast.health <= 96 && !beast.fled && beast.phase !== "stuck") flee(beast);
+  actor.phase = "down";
+  actor.apexGuard = null;
+  actor.carveLoot = carveMaterials(actor);
+  if (actor.flight) actor.flight.altitude = 0;
+  if (actor.faunaState) Object.assign(actor.faunaState, { altitude: 0, action: null, buried: false });
+  if (actor.kind === "magragan") {
+    actor.flight.extra = 0;
+    actor.magmaZone = null;
+    setMagraganMotion(actor, "Idle", 0);
+  }
+  if (actor.kind === "zegrado") settleZegrado(actor);
+  removeFaunaHazards(actor);
+  if (actor.wild) {
+    actor.respawnAt = fieldTime + (actor.kind === "branch" ? 95 : 270);
+    announce("野生の" + actor.quest.name + "を討伐しました");
+  } else {
+    questCorpses.set(actor.kind, actor);
+    actor.unclaimedReward = questMaterialReward(actor.kind);
+    endHunt(true);
+  }
 }
 
 function flee(beast) {
@@ -1015,7 +1141,10 @@ function updatePlayer(dt) {
   if (player.moving && (!dodgeBefore || weapon.id === "gauntlets")) separateHunter();
   resolveHunterStrikes(attackBefore);
   continueHunterMoves();
-  if (player.attack <= 0 && !player.charge && !dodgeBefore) player.stamina = Math.min(100, player.stamina + (player.guard ? 8 : 27) * dt);
+  if (player.attack <= 0 && !player.charge && !dodgeBefore) {
+    const recovery = player.guard ? 8 : weapon.crafted?.kind === "branch" && fieldTime >= player.readyUntil ? 33 : 27;
+    player.stamina = Math.min(100, player.stamina + recovery * dt);
+  }
 }
 
 function moveHunterBy(angle, travel) {
@@ -2006,6 +2135,7 @@ function settleMagragan(beast, dt) {
 }
 
 function updateBeast(beast, dt) {
+  if (updatePoison(beast)) return;
   beast.hit = Math.max(0, beast.hit - dt);
   if (fieldTime < (beast.weaponStaggerUntil ?? 0)) return;
   if (fieldTime < (beast.weaponChillUntil ?? 0)) dt *= .72;
@@ -2384,6 +2514,7 @@ function refreshWildlife() {
 
 function startWildlife() {
   wildCells.clear();
+  questCorpses.clear();
   wildSeed = Math.floor(Math.random() * 0x7fffffff);
   // Keep one accessible Selvan near the camp.
   const column = Math.floor(firstSelvanHome.x / wildCellSize);
@@ -2394,7 +2525,7 @@ function startWildlife() {
 
 function updateWildlife(dt) {
   if (fieldTime >= wildlifeCheck) refreshWildlife();
-  const shelter = nearestCamp(player.x, player.y, 195);
+  const shelter = nearestCamp(player.x, player.y, 195) || nearForge();
   for (const actor of wildlife) {
     if (state !== "play") break;
     if (actor.phase === "down") continue;
@@ -2458,6 +2589,7 @@ function update(dt) {
   shake = Math.max(0, shake - dt);
   flash = Math.max(0, flash - dt);
   updatePlayer(dt);
+  updateCarving();
   if (state === "play" && hunterProjectiles.length) updateHunterShots(dt);
   if (state === "play") updateFaunaEffects(dt);
   if (state === "play" && activeQuest()) updateBeast(beast, dt);
@@ -2487,7 +2619,7 @@ function updateHud() {
   byId("hunter-stamina").style.transform = "scaleX(" + player.stamina / 100 + ")";
   byId("health-number").textContent = Math.ceil(player.health) + " / 100";
   specialButton.toggleAttribute("disabled", !weaponReady(player.weapon.special));
-  const resource = combatResource();
+  const resource = [combatResource(), forgedWeaponResource()].filter(Boolean).join(" · ");
   if (weaponResourceLabel.textContent !== resource) weaponResourceLabel.textContent = resource;
   if (player.weapon.id === "chain") {
     const label = player.chainOpen ? "連結" : "展開";
@@ -2508,6 +2640,16 @@ function updateHud() {
   byId("zone").textContent = habitats[habitatAt(player.x, player.y)].name;
   const board = byId("open-board");
   board.hidden = state !== "play" || !nearBoard();
+  byId("open-forge").hidden = state !== "play" || !nearForge();
+  const carve = state === "play" ? (player.carving ?? nearestCarcass()) : null;
+  carveButton.hidden = !carve;
+  if (carve) {
+    carveButton.disabled = !!player.carving;
+    const label = player.carving ? "剥ぎ取り中…" : "剥ぎ取る";
+    if (carveButton.textContent !== label) carveButton.textContent = label;
+    carveButton.setAttribute("aria-label", carve.actor.quest.name + "を" + label);
+  }
+  lootNotice.hidden = fieldTime >= lootNoticeUntil;
   let target = activeQuest() && beast.seen ? beast : null;
   let closest = target ? distance(player, target) : Infinity;
   for (const actor of wildlife) {
@@ -2541,8 +2683,10 @@ function recordTracks(dt) {
 
 function draw(dt) {
   if (!scene || state === "title" || !player) return;
-  scene.render({ player, beast, wildlife, camera, fieldTime, tracks, particles, floaters, hunterProjectiles, shake, flash, dt });
-  chart.miniature(player, activeQuest() ? beast : null);
+  const visibleBeast = activeQuest() ? beast : null;
+  const visibleWildlife = questCorpses.size ? wildlife.concat([...questCorpses.values()]) : wildlife;
+  scene.render({ player, beast: visibleBeast, wildlife: visibleWildlife, camera, fieldTime, tracks, particles, floaters, hunterProjectiles, shake, flash, dt });
+  chart.miniature(player, visibleBeast);
 }
 
 const moveKeys = ["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"];
@@ -2558,7 +2702,7 @@ function controlKey(event) {
 }
 window.addEventListener("keydown", (event) => {
   const key = controlKey(event);
-  if (key === "Escape" && state === "map") {
+  if (key === "Escape" && (state === "map" || state === "forge")) {
     event.preventDefault();
     if (!event.repeat) resumeField();
     return;
@@ -2583,7 +2727,7 @@ window.addEventListener("keydown", (event) => {
   if (key === "KeyJ" || key === "KeyL") beginHunterAttack(key === "KeyL", key);
   if (key === "KeyK") pressWeaponGuard();
   if (key === "Space") dodge();
-  if (key === "KeyE") openQuestBoard();
+  if (key === "KeyE") interact();
 });
 window.addEventListener("keyup", (event) => {
   const key = controlKey(event);
@@ -2707,8 +2851,9 @@ async function launchExploration() {
   status.textContent = "3Dを準備中…";
   status.hidden = false;
   try {
+    await forgeProgress.refresh();
     if (!scene) {
-      const { createHuntScene } = await import("./field3d.js?v=wildlands2");
+      const { createHuntScene } = await import("./field3d.js?v=forge1");
       scene = await createHuntScene({ canvas, effects, land: continent, tileTrees, isWater, nearbyTrees, nightfall: faunaNightfall });
     }
     fit();
@@ -2726,6 +2871,8 @@ async function launchExploration() {
 }
 byId("start").addEventListener("click", launchExploration);
 byId("open-board").addEventListener("click", openQuestBoard);
+byId("open-forge").addEventListener("click", openForge);
+carveButton.addEventListener("click", beginCarving);
 byId("close-board").addEventListener("click", () => {
   if (!accepting) resumeField();
 });
@@ -2734,7 +2881,8 @@ questSetup.addEventListener("submit", event => {
   event.preventDefault();
   acceptQuest();
 });
-weaponOptions.addEventListener("change", previewQuestWeapon);
+weaponOptions.addEventListener("change", () => updateQuestWeapons(player.weapon.crafted?.id));
+craftedSelect.addEventListener("change", previewQuestWeapon);
 for (const weapon of Object.values(huntWeapons)) {
   const label = document.createElement("label");
   const radio = document.createElement("input");
@@ -2781,7 +2929,7 @@ byId("explore").addEventListener("click", () => {
   if (state === "won") resumeField();
 });
 function openContinentMap() {
-  if (state !== "play") return;
+  if (state !== "play" || player.carving) return;
   state = "map";
   clearInput();
   byId("hud").inert = true;

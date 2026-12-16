@@ -135,6 +135,12 @@ const continent = (() => {
   }
 
   const portShore = southernBank(-1260);
+  const forgeWalls = [
+    [-81,50,0,8,100,124], [81,50,0,8,100,124], [0,50,59,162,100,8],
+    [-63,50,-59,42,100,8], [63,50,-59,42,100,8],
+  ];
+  const forgeFurniture = [[-54,27,38,37,54,30], [45,18,19,45,36,22], [-14,14,27,18,28,18]];
+  const forgeOffsets = { halven: [320, -160], elgard: [236, 129], nordia: [204, -218], ravon: [236, 129] };
   const camps = [
     ["halven", "開拓都市ハルヴェン", 322, 584, "frontier"],
     ["elgard", "王都エルガルド", 3670, -5250, "capital"],
@@ -143,7 +149,11 @@ const continent = (() => {
     ["radum", "砂漠都市ラドゥム", -21020, 3270, "sand"],
     ["salck", "港湾都市サルク", -1260, portShore - 480, "port"],
     ["ravon", "火山都市レイヴォン", 21420, -1620, "forge"],
-  ].map(([id, name, x, y, style]) => ({ id, name, x, y, style, board: { x: x + 90, y: y - 26 }, reach: 142 }));
+  ].map(([id, name, x, y, style]) => {
+    const [dx, dy] = forgeOffsets[id] ?? [188, 99];
+    return { id, name, x, y, style, board: { x: x + 90, y: y - 26 }, reach: 142,
+      forge: { x: x + dx, y: y + dy, facing: Math.sign(dy), walls: forgeWalls, furniture: forgeFurniture } };
+  });
 
   function curve(points, interval = 185) {
     const trace = [points[0]];
@@ -467,6 +477,8 @@ const continent = (() => {
       if (Math.abs(px) > 650 || Math.abs(py) > 570) continue;
       const terrace = 1 - smooth((Math.hypot(px / 650, py / 570) - .43) / .57);
       land = mix(land, campLevels[i], terrace);
+      const workshopEdge = Math.max(Math.abs(x - camp.forge.x) - 90, Math.abs(y - camp.forge.y) - 78);
+      if (workshopEdge < 45) land = mix(campLevels[i], land, smooth(workshopEdge / 45));
     }
     return land;
   }
@@ -519,13 +531,14 @@ const continent = (() => {
       for (const side of [-1, 1]) {
         for (let row = 0; row < (camp.style === "capital" ? 3 : 2); row++) {
           for (let col = 0; col < 3; col++) {
-            const x = centerX + side * (128 + col * 108), z = centerY + row * 124 + (random() - .5) * 20;
-            const wide = 63 + random() * 23, depth = 49 + random() * 22;
-            const height = 44 + random() * 24 + (camp.style === "capital" ? 24 : 0);
-            if (roadGap(x, z) < 67) continue;
-            walls.push([x, height * .42, z, wide, height, depth, wall]);
-            if (camp.style !== "sand") roofs.push([x, height + 6, z, wide * 1.08, 26, depth * 1.08, roof, Math.PI / 4]);
-            else walls.push([x, height * .96, z, wide * 1.06, 10, depth * 1.06, roof]);
+          const x = centerX + side * (128 + col * 130), z = centerY + row * 145 + (random() - .5) * 20;
+          const wide = 82 + random() * 20, depth = 62 + random() * 19;
+          const height = 75 + random() * 26 + (camp.style === "capital" ? 16 : 0);
+          if (roadGap(x, z) < 78 || waterDepth(x, z) > 1 ||
+              (camp.style !== "port" && Math.hypot(x - centerX, z - centerY) > (camp.style === "capital" ? 396 : 346))) continue;
+          walls.push([x, height * .42, z, wide, height, depth, wall]);
+          if (camp.style !== "sand") roofs.push([x, height + 6, z, wide * 1.08, 26, depth * 1.08, roof, Math.PI / 4]);
+          else walls.push([x, height * .96, z, wide * 1.06, 10, depth * 1.06, roof]);
           }
         }
       }
@@ -534,7 +547,8 @@ const continent = (() => {
         for (let i = 0; i < 28; i++) {
           const a = i * tau / 28;
           const x = centerX + Math.cos(a) * r, z = centerY + Math.sin(a) * r;
-        if ((Math.sin(a) < -.78 && Math.abs(Math.cos(a)) < .37) || roadGap(x, z) < 86) continue;
+          if ((Math.sin(a) < -.78 && Math.abs(Math.cos(a)) < .37) || roadGap(x, z) < 86 ||
+              (Math.abs(x - camp.forge.x) < 115 && Math.abs(z - camp.forge.y) < 90)) continue;
           walls.push([x, 17, z, r * .251, 38, 18, wall, -a + Math.PI / 2]);
           if (i % 5 === 0) {
             towers.push([x, 35, z, 45, 74, 45, wall]);
@@ -559,7 +573,10 @@ const continent = (() => {
           towers.push([x, 159, z, 45, 11, 45, 0x746255]);
         }
       }
-      return { walls, roofs, towers, x: camp.x, z: camp.y };
+      const { forge } = camp;
+      const workshop = [...forge.walls, ...forge.furniture].map(([x, y, z, w, h, d]) =>
+        [x * forge.facing + forge.x, y, z * forge.facing + forge.y, w, h, d]);
+      return { walls, roofs, towers, camp, solidWalls: walls.concat(workshop), x: camp.x, z: camp.y };
     });
     for (const [x, z, angle] of [[13400, -3760, -1.27], [17000, -4210, -1.35], [16140, -5600, -1.03],
       [15580, -3860, .21], [6960, 6620, -.3], [6320, -9940, -.6]]) {
@@ -576,10 +593,14 @@ const continent = (() => {
 
   const settlements = makeSettlements();
 
+  function workshopAt(x, y) {
+    return camps.find(({ forge }) => Math.abs(x - forge.x) < 76 && Math.abs(y - forge.y) < 52);
+  }
+
   function blocked(x, y, radius) {
     for (const site of settlements) {
       if (Math.abs(x - site.x) > 770 + radius || Math.abs(y - site.z) > 805 + radius) continue;
-      for (const [cx, low, cy, width, height, depth, angle = 0] of site.walls) {
+      for (const [cx, low, cy, width, height, depth, angle = 0] of site.solidWalls ?? site.walls) {
         if (low - height / 2 > 53 || low + height / 2 < 15 || Math.abs(cx - x) > width + radius ||
             Math.abs(cy - y) > width + depth + radius) continue;
         const dx = x - cx, dy = y - cy;
@@ -620,5 +641,5 @@ const continent = (() => {
 
   return { bounds, habitats, camps, hunts, labels, roads, tunnels, tileSize, tilesPerSide, step, waterLevel,
     regionAt, rawHeight, heightAt, tileHeights, waterDepth, nearestRoad, roadGap, nearestRiver, ceilingAt, fieldShade,
-    lavaHeat, settlements, blocked };
+    lavaHeat, settlements, blocked, workshopAt };
 })();

@@ -3,7 +3,7 @@ import { woodlandAssets, growWoodland } from "./woodland.js?v=biomes1";
 
 import { addSky, addWater } from "./waterscape.js?v=coast1";
 
-import { settlementLandmarks } from "./settlement.js?v=1";
+import { settlementLandmarks } from "./settlement.js?v=2";
 
 const tau = Math.PI * 2;
 const stone = new THREE.DodecahedronGeometry(1, 1);

@@ -1,5 +1,5 @@
 import * as THREE from "./vendor/three.module.min.js";
-import { bevel, group, part, swept } from "./models.js?v=armory1";
+import { bevel, group, part, swept } from "./models.js?v=forge1";
 
 const TAU = Math.PI * 2;
 const cube = new THREE.BoxGeometry(1, 1, 1);
@@ -214,12 +214,85 @@ const makeGear = {
   },
 };
 
+const forgingShapes = {
+  bone: bevel([[-.7,-.25], [-.4,-.70], [.1,-.57], [.97,.15], [.18,.26], [-.59,.46]], .52, .13),
+  shell: bevel([[-.90,-.34], [-.43,-.61], [.45,-.60], [.91,-.12], [.53,.46], [-.48,.59]], .68, .19),
+  scale: bevel([[-.92,-.25], [-.44,-.52], [.24,-.45], [.98,0], [.15,.42], [-.61,.31]], .39, .11),
+  feather: bevel([[-.92,-.15], [-.18,-.38], [.25,-.61], [1,-.38], [.23,.27], [-.64,.26]], .28, .07),
+};
+// Hand, location and span of the stock that accepts a monster-material inlay.
+const forgeFittings = {
+  sword: [[1, 12, 1, 1.6, 6.7], [0, 0, 2, -4, 7]],
+  greatsword: [[1, 31, -1, 2.1, 17]], longblade: [[1, 24, .8, 1.3, 10]],
+  twinblades: [[0, 14, .8, 1.5, 7], [1, 14, .8, 1.5, 7]],
+  hammer: [[1, 53, 1, 12, 14]], lance: [[1, 89, 1.1, 1.5, 9], [0, -3, 5, -9, 7]],
+  axe: [[1, 54, -3, 2.4, 15]], scythe: [[1, 90, 0, 1.5, 12]],
+  bow: [[0, 7, 14, 1.2, 8], [0, 7, -14, 1.2, 8]], crossbow: [[1, 10, 9, 2.6, 15]],
+  chain: [[1, 1, 4, .8, 6]], stake: [[1, 15, 2, 5.5, 10]], shieldblade: [[0, -3, 5, -9, 11]],
+  gauntlets: [[0, 1, 4.2, 5.2, 6], [1, 1, 4.2, 5.2, 6]],
+  glaive: [[1, 51, 0, 1.4, 8], [1, -51, 0, 1.4, 8]], cannon: [[1, 26, 2, 7, 14]],
+};
+
+const craftedFinishes = new Map();
+function forgedFinish(recipe) {
+  if (!craftedFinishes.has(recipe.kind)) {
+    const [edge, base, accent] = recipe.series.palette;
+    const shell = metal(base, .73, .20);
+    const blade = metal(edge, .48, recipe.series.shape === "bone" ? .15 : .48);
+    const lining = metal(accent, .46, .34);
+    if (recipe.rarity === 7) lining.emissive.set(accent);
+    craftedFinishes.set(recipe.kind, { shell, blade, lining });
+  }
+  return craftedFinishes.get(recipe.kind);
+}
+
+function recolorGear(gear, id, recipe) {
+  gear.finishKey = recipe?.kind ?? "standard";
+  for (const group of gear.fittings ?? []) group.removeFromParent();
+  gear.fittings = [];
+  gear.originalFinishes ??= gear.nodes.flatMap((node, side) => {
+    const surfaces = [];
+    node.traverse(mesh => {
+      if (!mesh.isMesh || mesh.material === gear.core?.material) return;
+      const material = mesh.material;
+      const accent = material === brass || id === "sword" && (side === 1 ? surfaces.length === 1 : surfaces.length > 3);
+      const edge = material === steel || material === horn || id === "sword" && (side === 1 ? surfaces.length === 2 : surfaces.length === 0);
+      const key = accent ? "lining" : edge ? "blade" : material === leather ? null : "shell";
+      surfaces.push({ mesh, material, key });
+    });
+    return surfaces;
+  });
+  const materials = recipe ? forgedFinish(recipe) : null;
+  for (const { mesh, material, key } of gear.originalFinishes) mesh.material = materials?.[key] ?? material;
+  if (!recipe) return;
+  gear.fittings = forgeFittings[id].map(([hand, x, y, z, span]) => {
+    const mount = group(gear.nodes[hand], x, y, z);
+    const shape = recipe.series.shape;
+    const flip = z < 0 ? -1 : 1;
+    const plate = forgingShapes[shape];
+    if (shape === "bone") {
+      part(mount, plate, materials.blade, 0, 0, -.13 * flip, span, span * .49, 1.6 * flip).rotation.z = .18;
+      part(mount, plate, materials.shell, -span * .21, span * .20, .45 * flip, span * .58, span * .42, flip).rotation.z = .64;
+    } else {
+      const lean = shape === "feather" ? -.43 : shape === "scale" ? -.22 : .06;
+      for (let row = 0; row < 3; row++) {
+        const cover = part(mount, plate, materials.shell, (row - 1) * span * .61, (row % 2 - .5) * span * .20,
+          (.71 + row * .13) * flip, span * .62, span * .46, 1.85 * flip);
+        cover.rotation.z = lean;
+      }
+      part(mount, plate, materials.lining, span * .14, 0, 1.92 * flip, span * .48, span * .10, .54 * flip).rotation.z = lean;
+    }
+    return mount;
+  });
+}
+
 export function hunterArmory(hunter) {
   const rack = new Map([["sword", { nodes: hunter.starterWeapons }]]);
   let selected;
-  return (id) => {
-    if (id === selected) return rack.get(id);
-    for (const piece of rack.get(selected)?.nodes ?? []) piece.visible = false;
+  return (id, recipe, hunterState, time) => {
+    if (id !== selected) {
+      for (const piece of rack.get(selected)?.nodes ?? []) piece.visible = false;
+    }
     if (!rack.has(id)) {
       const left = group(hunter.grips[0]), right = group(hunter.grips[1]);
       const gear = { nodes: [left, right], left, right };
@@ -227,7 +300,12 @@ export function hunterArmory(hunter) {
       rack.set(id, gear);
     }
     const gear = rack.get(id);
-    for (const piece of gear.nodes) piece.visible = true;
+    if (gear.finishKey !== (recipe?.kind ?? "standard")) recolorGear(gear, id, recipe);
+    if (recipe?.rarity === 7) {
+      const energy = Math.max(hunterState.forgedCharge / 5, Number(hunterState.forgedAwakeUntil > time));
+      forgedFinish(recipe).lining.emissiveIntensity = .15 + .85 * energy;
+    }
+    if (id !== selected) for (const piece of gear.nodes) piece.visible = true;
     selected = id;
     return gear;
   };

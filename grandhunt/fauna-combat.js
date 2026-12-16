@@ -66,7 +66,7 @@ function seedFaunaHabitats() {
 }
 
 function scavengeFauna(actor, dt) {
-  const corpse = [beast, ...wildlife].find(other => other && other.kind !== "hyena" &&
+  const corpse = [...questCorpses.values(), ...wildlife].find(other => other.kind !== "hyena" &&
     other.phase === "down" && distance(actor, other) < 470 && distance(actor.home, other) < 575);
   if (!corpse) {
     if (actor.phase === "scavenge" || actor.phase === "feeding") {
