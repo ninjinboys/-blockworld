@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=performance1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
 import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
-import { buildFauna } from "./fauna-models.js?v=wildlife-detail1";
+import { buildFauna } from "./fauna-models.js?v=wildlife-anatomy1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
@@ -609,6 +609,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
   const armory = hunterArmory(hunter);
   const marks = groundEffects(scene);
   const modelPool = [];
+  const footPoint = new THREE.Vector3();
   const builders = {
     branch: (parent) => buildBeast(parent, details),
     ember: (parent) => buildEmberjaw(parent, details),
@@ -624,6 +625,12 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
       kind, layer, rig, shadow: shade.beast(layer),
       impact: kind === "magragan" ? magraganImpactEffect(layer) : null,
       flame: kind === "ember" ? fireEffects(layer) : null, animation: { rig, pose: {} }, owner: null,
+    };
+    if (fauna) entry.footHeight = (x,z) => {
+      const { position, quaternion, scale } = rig.root;
+      footPoint.set(x,0,z).multiplyScalar(scale.x).applyQuaternion(quaternion).add(position);
+      const correction = (terrainAt(footPoint.x,footPoint.z)-footPoint.y) / scale.x;
+      return THREE.MathUtils.clamp(correction,-9,12);
     };
     modelPool.push(entry);
     return entry;
@@ -972,14 +979,18 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
           modelPool.find(model => model.owner === null && model.kind === actor.kind) ?? addModel(actor.kind, actor.quest.fauna);
         entry.owner = actor;
         entry.layer.visible = true;
-        if (actor.quest.fauna) entry.rig.pose(actor, fieldTime);
+        const footprint = actor.quest.radius ?? (actor.kind === "branch" ? 43 : isGiant(actor) ? 78 * actor.quest.size : 58);
+        const tilt = (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 35 ? 0 : 1;
+        if (actor.quest.fauna) {
+          groundActor(entry.rig.root,actor,footprint,tilt);
+          entry.rig.pose(actor,fieldTime,entry.footHeight);
+        }
         else if (actor.kind === "scarlet") poseScarlet(entry.animation, actor, fieldTime);
         else if (actor.kind === "ember") poseEmberjaw(entry.rig, actor, fieldTime, dt);
         else if (isGiant(actor)) entry.rig.pose(actor, fieldTime, dt);
         else poseBranchBeast(entry.rig, actor, fieldTime);
-        const footprint = actor.quest.radius ?? (actor.kind === "branch" ? 43 : isGiant(actor) ? 78 * actor.quest.size : 58);
         if (actor.kind === "zegrado") entry.rig.effects(actor, fieldTime, cam, waterLevel);
-        else groundActor(entry.rig.root, actor, footprint, (actor.flight?.altitude ?? actor.faunaState?.altitude ?? 0) > 35 ? 0 : 1);
+        else if (!actor.quest.fauna) groundActor(entry.rig.root,actor,footprint,tilt);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
         if (entry.impact) {

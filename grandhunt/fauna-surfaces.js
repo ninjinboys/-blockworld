@@ -19,19 +19,35 @@ const palettes = {
   owl:        ["flight", 0x8f827e, 0x494754, 0xd0c6b6, 0x6e6870],
 };
 
-const loader = new THREE.TextureLoader();
+const loader = new THREE.ImageLoader();
 const families = new Map();
 const skins = new Map();
 const relief = { fur: .57, scale: .79, shell: 1.08, skin: .86, flight: .64 };
 const roughness = { fur: .93, scale: .73, shell: .57, skin: .36, flight: .85 };
 
+function texturePixel(color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = color;
+  ctx.fillRect(0,0,1,1);
+  return canvas;
+}
+
+let basePixels;
 function mapsFor(family) {
   if (!families.has(family)) {
+    basePixels ??= { color: texturePixel("#ffffff"), normal: texturePixel("#8080ff") };
     const load = (channel, colorSpace) => {
-      const texture = loader.load(new URL(`./assets/fauna-${family}-${channel}.webp?v=1`, import.meta.url).href);
+      const texture = new THREE.Texture(basePixels[channel]);
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = 2;
       texture.colorSpace = colorSpace;
+      texture.needsUpdate = true;
+      loader.load(new URL(`./assets/fauna-${family}-${channel}.webp?v=1`, import.meta.url).href, image=>{
+        texture.image = image;
+        texture.needsUpdate = true;
+      });
       return texture;
     };
     families.set(family, {
@@ -91,7 +107,6 @@ export function faunaSkin(kind) {
       paint: coat(kind,mid,shade,pale),
     };
     if (fur || kind==="frog") skin.muzzle = material(new THREE.Color(mid).lerp(new THREE.Color(pale),kind==="sabertooth" ? .45 : .23));
-    if (fur) skin.limb = material(new THREE.Color(mid).lerp(new THREE.Color(shade),kind==="sabertooth" ? .07 : .28));
     skins.set(kind,skin);
   }
   const source = skins.get(kind);
@@ -198,10 +213,10 @@ export function mergeFaunaParts(root, animated) {
   const normalMatrix = new THREE.Matrix3(), vector = new THREE.Vector3();
   const tint = new THREE.Color();
   root.traverse(node => {
-    if (!node.isGroup) return;
+    if (!node.isGroup && !node.isBone) return;
     const batches = new Map();
     for (const mesh of node.children) {
-      if (!mesh.isMesh || animated.has(mesh)) continue;
+      if (!mesh.isMesh || mesh.isSkinnedMesh || animated.has(mesh)) continue;
       if (!batches.has(mesh.material)) batches.set(mesh.material,[]);
       batches.get(mesh.material).push(mesh);
     }

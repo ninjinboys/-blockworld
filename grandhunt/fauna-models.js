@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { group, part } from "./models.js";
-import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=1";
-import { faunaPose } from "./fauna-motion.js?v=1";
+import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=2";
+import { buildFaunaLegs, skinFaunaHinges } from "./fauna-limbs.js?v=1";
+import { faunaPose } from "./fauna-motion.js?v=2";
 
 const globe = new THREE.SphereGeometry(1,14,9);
 const lens = new THREE.SphereGeometry(1,12,8);
@@ -115,107 +116,56 @@ function jaw(head, material, hinge, profile) {
 
 const forms = {
   boar: {
-    belly:59, head:[44,64,0],
-    trunk:[[-62,0,.4,.5],[-49,3,21,23],[-29,1,27,29],[-5,3,32,31],[21,7,35,36],[39,6,32,31],[57,3,19,23],[64,1,6,7]],
-    skull:[[-16,7,13,16],[-8,8,24,25],[5,7,28,26],[20,2,21,24],[31,-4,14,19],[43,-10,10,14],[47,-11,7,12],[49,-11,.2,.5]],
-    legs:[[[30,62,19],[25,32,21],[37,6,22],12,8], [[-40,60,18],[-28,29,22],[-39,6,22],12,7]],
+    belly:59, head:[44,62,0],
+    trunk:[[-62,0,.4,.5],[-50,3,20,23,19],[-32,2,25,28,23],[-10,2,31,29,25],[11,6,36,33,27],
+      [29,7,38,35,33],[44,5,31,31,32],[58,2,20,24,22],[66,0,7,8]],
+    skull:[[-16,6,13,16],[-8,7,23,24,17],[5,7,24,25,17],[19,3,19,22,15],[32,-4,12,17,13],
+      [42,-10,9,13,8],[47,-11,6,11],[49,-11,.2,.5]],
     mandible:[[-9,0,1,5],[0,0,4,16],[18,-3,5,18],[34,-7,4,14],[44,-8,3,10],[46,-8,.2,.3]],
   },
   wolf: {
-    belly:55, head:[37,72,0],
-    trunk:[[-57,2,.4,.7],[-43,2,16,15],[-28,1,18,17],[-8,0,16,15],[15,3,22,21],[28,6,24,22],[40,11,18,15],[51,13,9,8]],
-    skull:[[-17,-2,9,12],[-8,-1,15,15],[4,0,14,14],[15,-4,8,9],[28,-7,5,7],[34,-7,3,5],[36,-7,.3,.5]],
-    legs:[[[25,54,12],[22,29,15],[31,6,15],9,5.4], [[-38,55,13],[-26,30,15],[-40,6,15],10,5.5]],
-    mandible:[[-6,1,1,3],[2,-1,5,11],[14,-3,4,9],[27,-4,2,6],[33,-3,1,4],[35,-3,.2,.3]],
+    belly:55, head:[38,70,0],
+    trunk:[[-57,2,.4,.7],[-43,3,16,16,15],[-29,2,17,17,13],[-11,1,16,13,10],[8,1,20,17,20],
+      [25,5,25,21,27],[38,9,21,17,22],[52,10,11,10,12]],
+    skull:[[-18,-2,10,10],[-9,1,15,14,12],[4,1,13,14,10],[12,-1,9,10,8],[21,-4,5.8,8,5.9],
+      [30,-5.5,4.2,6,4.4],[34,-5.6,2.6,4],[36,-5.7,.3,1]],
+    mandible:[[-6,1,1,3],[2,-1,4,10],[13,-1,3,7.8],[23,-1.7,2.5,6],[30,-1.6,1.8,4.9],[34,-1.8,.2,.3]],
   },
   bear: {
-    belly:72, head:[48,80,0],
-    trunk:[[-72,-4,.4,.6],[-58,-2,24,26],[-38,0,29,31],[-13,3,33,34],[10,8,43,42],[31,8,43,44],[49,4,34,36],[62,3,21,25],[69,0,8,14]],
-    skull:[[-16,0,11,16],[-8,3,21,24],[5,2,22,24],[17,-2,16,19],[28,-6,12,14],[37,-7,8,12],[41,-7,.3,.5]],
-    legs:[[[34,69,27],[29,36,29],[42,7,30],20,13], [[-43,62,22],[-34,32,25],[-45,7,26],17,11]],
+    belly:72, head:[48,79,0],
+    trunk:[[-72,-6,.4,.6],[-59,-2,24,27,21],[-37,0,30,35,29],[-12,2,33,36,29],[10,7,42,42,37],
+      [31,8,43,43,40],[49,4,36,36,35],[63,3,20,25,23],[70,0,9,14]],
+    skull:[[-16,0,12,16],[-8,3,21,24,20],[5,2,21,24,17],[17,-1,15,19,15],[28,-5,11,14,10],
+      [37,-6,6,11,7],[41,-6,.3,.5]],
     mandible:[[-9,0,2,5],[0,0,6,15],[14,-1,8,17],[32,-4,5,12],[40,-3,2,9],[43,-3,.2,.3]],
   },
   hyena: {
-    belly:54, head:[34,66,0],
-    trunk:[[-54,-10,.3,.5],[-43,-9,14,15],[-22,-7,19,13],[-4,0,22,17],[17,7,28,24],[30,10,27,25],[42,11,16,17],[52,9,8,9]],
-    skull:[[-13,0,11,10],[-5,4,18,19],[7,2,18,19],[20,-3,11,13],[29,-5,8,11],[34,-5,6,9],[35,-5,.2,.4]],
-    legs:[[[25,57,15],[22,29,17],[29,5.7,18],11,6.5], [[-36,41,11],[-26,24,14],[-37,5.5,14],9,5.5]],
+    belly:54, head:[35,65,0],
+    trunk:[[-54,-10,.3,.5],[-43,-9,13,14,12],[-23,-7,16,13,12],[-5,-1,22,17,16],[16,6,28,24,27],
+      [30,9,27,25,30],[43,9,20,20,22],[53,8,10,11]],
+    skull:[[-13,0,12,11],[-5,4,18,19,16],[7,3,18,18,14],[18,-1,11,14,10],[28,-4,7,11,7],
+      [33,-4,5,8.9,6],[35,-4,.2,.4]],
     mandible:[[-7,0,2,5],[0,-1,7,13],[13,-4,8,14],[25,-4,5,12],[31,-3,2,7],[34,-3,.2,.3]],
   },
   sabertooth: {
-    belly:61, head:[43,73,0],
-    trunk:[[-65,2,.3,.5],[-51,1,20,24],[-31,2,24,27],[-11,-2,21,23],[12,1,27,25],[28,6,34,31],[42,6,29,27],[56,4,18,20],[61,4,7,8]],
-    skull:[[-16,-1,10,13],[-8,3,20,20],[4,2,22,22],[13,-2,17,20],[23,-5,11,16],[31,-5,9,16],[36,-5,4,12],[37,-5,.3,.5]],
-    legs:[[[32,62,19],[25,34,22],[33,6,22],16,11], [[-44,60,20],[-28,33,22],[-41,6,23],17,9]],
+    belly:61, head:[44,72,0],
+    trunk:[[-65,2,.3,.5],[-51,1,20,24,21],[-31,2,23,27,22],[-11,-2,19,21,18],[10,0,25,24,27],
+      [29,5,30,31,32],[43,5,27,27,27],[56,4,16,19,16],[62,4,7,8]],
+    skull:[[-16,-1,11,13],[-8,2,19,19,17],[4,2,19,22,18],[14,-1,16,21,14],[24,-4,10,17,11],
+      [30,-4,8,15,8],[35,-5,3,11,5],[36,-5,.3,.5]],
     mandible:[[-6,0,2,5],[1,-1,5,15],[13,-2,5,16],[28,-3,4,12],[34,-2,2,8],[36,-2,.2,.4]],
   },
 };
 
-function buildLeg(rig, material, hip, joint, ankle, upperWidth, footWidth, side, row, style) {
-  const root = group(rig.body,...hip);
-  const thigh = new THREE.Vector3(...joint).sub(root.position);
-  const shin = new THREE.Vector3(...ankle).sub(new THREE.Vector3(...joint));
-  const knee = group(root,...thigh);
-  const paw = group(knee,...shin);
-  const plated = style === "arthropod";
-  const wide = upperWidth;
-  tendon(root,material,[
-    [-thigh.x*.12,-thigh.y*.12,-thigh.z*.12,wide*.69,wide*.77],
-    [thigh.x*.14,thigh.y*.13,thigh.z*.15,wide,wide*.90],
-    [thigh.x*.61-2,thigh.y*.58,thigh.z*.61,wide*(plated ? .68 : .71),wide*.59],
-    [thigh.x*1.04,thigh.y*1.04,thigh.z*1.04,wide*.42,wide*.44],
-  ],{ sides:10, samples:2 });
-  tendon(knee,material,[
-    [-shin.x*.11,-shin.y*.11,-shin.z*.11,wide*.43,wide*.44],
-    [shin.x*.30,shin.y*.32,shin.z*.34,wide*.47,wide*.43],
-    [shin.x*.79,shin.y*.77,shin.z*.76,wide*.29,wide*.35],
-    [...shin,plated ? .75 : footWidth*.48,plated ? .8 : footWidth*.49],
-  ],{ sides:9, samples:2 });
-  ellipsoid(knee,material,0,0,0,wide*.456,wide*.458,wide*.458,detail);
-  if (plated) {
-    ellipsoid(knee,material,shin.x*.32,shin.y*.32,shin.z*.32,wide*.42,wide*.41,wide*.43,detail);
-  } else {
-    const hoof = style === "hoof", web = style === "web", claws = style === "talon";
-    const toeCount = hoof ? 2 : 4;
-    ellipsoid(paw,material,footWidth*.22,-.3,0,footWidth*(web ? .65 : .86),ankle[1]*.78,footWidth*.85,lens);
-    for (let i=0; i<toeCount; i++) {
-      const offset = (i-(toeCount-1)/2) * footWidth*(hoof ? .88 : .44);
-      const length = footWidth*(web ? 1.69 : claws ? 1.45 : 1.02)*(1-.12*Math.abs(i-(toeCount-1)/2));
-      const tip = hoof ? keratin : material;
-      const radius = footWidth*(hoof ? .42 : web ? .27 : .31);
-      tendon(paw,tip,[
-        [footWidth*.15,0,offset*.65,radius],
-        [length*.63,-ankle[1]*.30,offset*.96,radius*(hoof ? 1.05 : .78)],
-        [length,-ankle[1]*.68,offset*(web ? 1.37 : 1.04),radius*(hoof ? .66 : .48)],
-        [length + radius*.47,-ankle[1]*.71,offset*(web ? 1.43 : 1.07),.19],
-      ],{ sides:7, samples:2 });
-      if (!hoof && !web) {
-        tendon(paw,claws ? keratin : bone,[
-          [length*.88,-ankle[1]*.48,offset, radius*.57],
-          [length+radius*.61,-ankle[1]*.59,offset*1.12,radius*.32],
-          [length+radius*(claws ? 1.4 : .96),-ankle[1]*.93,offset*1.13,.13],
-        ],{ sides:6, samples:1 });
-      }
-    }
-  }
-  const reach = thigh.clone().add(shin);
-  const axis = reach.clone().normalize();
-  const bend = thigh.clone().addScaledVector(axis,-thigh.dot(axis)).normalize();
-  rig.legs.push({
-    root,knee,paw,side,row,thigh,shin,bend,
-    stance:new THREE.Vector3(...ankle), upperLength:thigh.length(),lowerLength:shin.length(),
-    swingLimit:Math.max(6,Math.min(25,reach.length()*.43)),
-  });
-  return { root,knee,paw };
-}
-
 function ear(head, skin, x,y,z, side, length, width, rounded, angle) {
   const lobe = group(head,x,y,z);
   lobe.rotation.set(side*.45,side*.37,angle,"ZYX");
-  form(lobe,skin.base,[[-3,0,.2,.2],[.1,0,width*.51,width*.65],
-    [length*.42,-.4,width*.58,width],[length*.77,0,width*(rounded ? .54 : .26),width*(rounded ? .78 : .45)],
-    [length,0,.12,.15]],{ sides:12, samples:2,squareness:.86 });
-  ellipsoid(lobe,skin.shade,length*.49,-width*.35,0,length*.34,width*.26,width*.64,lens);
+  form(lobe,skin.base,[[-3,0,.2,.2],[.1,0,width*.48,width*.61],
+    [length*.38,-.2,width*.43,width*.89],[length*.72,.15,width*(rounded ? .38 : .21),width*(rounded ? .78 : .49)],
+    [length,width*.10,.12,.15]],{ sides:12, samples:3,squareness:.85 });
+  form(lobe,skin.shade,[[length*.11,-width*.29,.14,.18],[length*.29,-width*.38,width*.09,width*.49],
+    [length*.53,-width*.34,width*.09,width*.51],[length*.72,-width*.22,width*.06,width*(rounded ? .38 : .20)],
+    [length*.86,-width*.08,.11,.13]],{ sides:10,samples:2 });
   return lobe;
 }
 
@@ -240,32 +190,33 @@ function mammal(rig, skin, kind) {
   form(head,skin.surface,spec.skull,{ paint:skin.paint,samples:4 });
   const lower = rig.jaw = jaw(head,skin.armor,[1,isBoar ? -7 : -10,0],spec.mandible);
   const face = {
-    boar:[17,8,23,2.35,43,-9,6,8,14], wolf:[13,2,10.7,2.5,32,-6,4,4.7,6.8],
-    bear:[14,5,19.4,2.5,36,-5.2,5,5.4,10], hyena:[14,4,15,2.75,31,-4.1,4.8,5.2,10],
-    sabertooth:[14,2.5,17.8,3.0,33,-3.7,4.2,5.5,9.1],
+    boar:[17,8,22,2.45,43,-10,5.4,6.6,12.2], wolf:[13,2.8,10,2.55,32,-5.5,3.3,3.85,6.1],
+    bear:[14,5,19.4,2.65,37,-5.7,4.1,4.7,9.1], hyena:[14,3.6,15.3,2.70,32,-4.3,3.6,4.4,8.9],
+    sabertooth:[15,3.2,17.1,3.18,33,-4.1,3.75,4.7,9.2],
   };
   const [eyeX,eyeY,eyeZ,eyeSize,noseX,noseY,noseLength,noseHeight,noseWidth] = face[kind];
   ellipsoid(head,isBoar ? skin.shade : nose,noseX,noseY,0,noseLength,noseHeight,noseWidth,lens);
   if (isBoar) {
-    ellipsoid(head,skin.pale,noseX+3.5,noseY,0,2.5,noseHeight*.9,noseWidth*.91);
-    for (let i=0;i<6;i++) plate(head,i%2 ? skin.armor : skin.base,8+i*5.3,28-i*3.55,0,6,2.7,10-i*.61,-.53);
+    form(head,skin.muzzle,[[40,-10,6,10],[44,-10,7.1,12],[47,-10,7.15,12.5],
+      [48.5,-10,5.8,11.7],[49,-10,2.0,6]],{sides:15,samples:2,squareness:.66});
+    for (let i=0;i<5;i++) plate(head,i%2 ? skin.armor : skin.base,7+i*6,26.4-i*3.3,0,6.6,1.5,9-i*.64,-.45);
   }
   rig.ears = [];
   for (const side of sides) {
     eye(head,eyeX,eyeY,side*eyeZ,side,eyeSize,{ iris:isCat ? 0x93b9c0 : 0xbc863e, lid:skin.armor, forward:isCat ? .73 : .57 });
     plate(head,skin.armor,eyeX-4,eyeY+2.5,side*(eyeZ-1),9,2.8,3,.10,side*.30);
     if (isBoar) {
-      ellipsoid(head,keratin,49,noseY+.25,side*5.8,1.0,2.9,3.6,lens).rotation.x = side*.35;
+      ellipsoid(head,keratin,48.35,noseY+.25,side*5.8,.83,2.85,3.2,lens).rotation.x = side*.43;
       tendon(lower,bone,[
         [25,-2,side*13,5.3],[35,-3,side*18,5.5],[43,3,side*23,4.1],
         [44,13,side*24,2.5],[39,23,side*25,.1],
       ],{sides:12, samples:4});
       tendon(head,bone,[[33,-10,side*13,3.0],[38,-10,side*17,2.7],[42,-4,side*20,.12]],narrow);
     } else {
-      const whiskerX = isBear ? 24 : isCat ? 25 : 22;
-      const whiskerZ = isBear ? 11 : isCat ? 12 : 8;
-      ellipsoid(head,skin.muzzle,whiskerX,-5.2,side*(whiskerZ-1.8),
-        isCat ? 11 : 8,isCat ? 6.4 : 3.8,isCat ? 6.5 : 4.35,lens);
+      const whiskerX = isBear ? 27 : isCat ? 26 : 23;
+      const whiskerZ = isBear ? 11 : isCat ? 13 : 8;
+      ellipsoid(head,skin.muzzle,whiskerX,-5.3,side*(whiskerZ-2.6),
+        isCat ? 9.2 : 7,isCat ? 5.75 : 3.35,isCat ? 6.3 : 3.4,lens);
       for(const [dx,dy] of [[-3,-1],[.8,1.0],[3,-1.3]]) {
         ellipsoid(head,nose,whiskerX+dx,-5.3+dy,side*(whiskerZ+1.8+(isCat ? 1.7 : 0)),.66,.42,.35,detail);
       }
@@ -273,32 +224,22 @@ function mammal(rig, skin, kind) {
         tendon(head,bone,[[27,-8,side*14.4,4.35,3.65],[27,-17,side*14.9,4,3.25],
           [25,-28,side*14.3,2.65,2.0],[20,-37,side*13.4,.11,.10]],{ sides:12,samples:4,
           paint:t=>new THREE.Color(0xffffff).lerp(new THREE.Color(0xb8d9e0),t*.70) });
-      } else tooth(head,whiskerX+1,-7.8,side*whiskerZ,isBear ? 7.1 : 5.0,1.8,-1,side*.5);
-      for (let i=0;i<3;i++) tooth(lower,9+i*4.2,.97,side*(spec.mandible[2][3]*.83-i*.55),3.6+(i%2),1.45,1);
+      } else tooth(head,whiskerX+1,-7.7,side*(whiskerZ-1.15),isBear ? 6.5 : 4.7,1.5,-1,side*.25);
+      for (let i=0;i<3;i++) tooth(lower,9+i*4.2,.97,side*(spec.mandible[2][3]*.75-i*.49),3.2+(i%2),1.3,1);
     }
     const ears = {
-      boar:[-7,19,18,19,7,false,1.88], wolf:[-8,11,11,20,8,false,1.72],
-      bear:[-10,15,19,12.5,7.3,true,2.15], hyena:[-8,16,13,18.3,7.6,true,1.78],
-      sabertooth:[-9,16,17,11.8,6.6,true,1.98],
+      boar:[-7,19,18,17,7,false,1.87], wolf:[-8,10,11,20,7,false,1.63],
+      bear:[-10,15,19,12.8,7.4,true,2.08], hyena:[-8,15,13,17.6,8.7,true,1.78],
+      sabertooth:[-9,15,16,10.8,7.1,true,1.94],
     };
     const [ex,ey,ez,length,width,round,angle] = ears[kind];
     rig.ears.push(ear(head,skin,ex,ey,side*ez,side,length,width,round,angle));
-    spec.legs.forEach(([hip,knee,ankle,upperWidth,footWidth],row) => {
-      const reflect = ([x,y,z])=>[x,y,z*side];
-      const leg = buildLeg(rig,skin.limb,reflect(hip),reflect(knee),reflect(ankle),upperWidth,footWidth,side,row,isBoar ? "hoof" : "claw");
-      if (isBear && side===-1 && row===0) {
-        const branch = rig.branch = group(leg.paw,4,6,1);
-        tendon(branch,wood,[[-16,-1,-32,4],[2,1,-4,5],[-2,-2,29,3.9],[-8,2,57,1.8]],{ sides:8, samples:2 });
-        tendon(branch,wood,[[-1,-1,20,3.5],[13,6,32,2.1],[20,9,53,.4]],narrow);
-        branch.visible = false;
-      }
-    });
     if (kind==="wolf" || isCat || isBear) {
-      for (let i=0; i<5;i++) {
-        tuft(body,i<2 ? skin.armor : skin.base,35-i*7,spec.belly+14+i*.5,side*(spec.trunk[4][3]*.75+1.3),
-          10,3.5+i*.19,4.6,2.89,-side*.16,-side*.52);
-        tuft(head,i<2 ? skin.armor : skin.pale,-5-i*1.2,3-i*3.9,side*(eyeZ-2.1),
-          9-i*.45,3.0,4.1,2.57+i*.13,-side*.19,side*.51);
+      for (let i=0; i<4;i++) {
+        tuft(body,skin.base,38-i*7.8,spec.belly+11+i*.3,side*(spec.trunk[5][3]*.72+.7),
+          11,2.75+i*.22,3.8,2.76,-side*.15,-side*.43);
+        tuft(head,skin.base,-5-i*1.5,2-i*3.6,side*(eyeZ-2.6),
+          8.8-i*.78,2.6,3.6,2.51+i*.16,-side*.16,side*.44);
       }
     }
   }
@@ -319,44 +260,47 @@ function mammal(rig, skin, kind) {
 const reptileForms = {
   chameleon: {
     y:49, head:[40,62,0], hinge:[-4,-8,0], tail:[-48,54],
-    trunk:[[-58,-1,.6,.8],[-44,1,15,15],[-29,5,24,20],[-9,5,29,23],[16,4,25,21],[33,6,21,18],[51,7,11,10]],
+    trunk:[[-58,-1,.6,.8],[-44,1,15,15,12],[-29,5,24,19,18],[-9,5,30,22,23],[13,4,27,20,24],
+      [31,5,23,15,17],[50,7,12,10,11]],
     skull:[[-16,-2,5,6],[-11,8,31,11],[-3,9,32,17],[10,6,22,23],[23,2,14,20],[37,-2,9,16],[47,-5,4,9],[51,-5,.3,.5]],
     jaw:[[-5,0,.3,.6],[1,-1,5,14],[14,-1,6,18],[35,-1,4,14],[49,0,2,8],[53,1,.2,.3]],
-    legs:[[[26,47,15],[16,28,28],[34,4,35],7.9,5.6],[[-32,44,13],[-18,23,25],[-33,4,33],9,5.8]],
   },
   shark: {
-    y:36, head:[46,37,0], hinge:[-4,-11,0], tail:[-74,36],
-    trunk:[[-93,0,.4,.6],[-72,-1,13,13],[-49,0,21,22],[-20,1,25,31],[8,1,27,37],[33,1,25,39],[54,-1,14,26],[65,-1,5,14]],
-    skull:[[-23,0,11,25],[-10,0,23,36],[8,1,22,39],[26,1,17,36],[39,-2,11,29],[49,-4,5,19],[51,-4,.2,1.3]],
+    y:36, head:[45,37,0], hinge:[-4,-11,0], tail:[-74,36],
+    trunk:[[-93,-1,.4,.6],[-75,-2,11,10],[-54,-1,19,18,16],[-30,0,24,27,20],[-1,1,27,33,24],
+      [24,2,28,37,25],[43,0,24,36,24],[59,-1,12,24,19],[68,-2,4,10]],
+    skull:[[-24,-1,13,25],[-11,0,22,34,19],[4,1,23,38,20],[22,0,15,34,14],[38,-2,9,27,9],
+      [50,-4,4.9,16,4],[53,-4,.25,1.3]],
     jaw:[[-10,-1,1,12],[0,-1,8,27],[19,-2,8,30],[39,-1,4,24],[49,1,2,13],[52,2,.3,.6]],
   },
   croc: {
     y:28, head:[51,32,0], hinge:[-9,-7,0], tail:[-62,27],
-    trunk:[[-79,-3,.4,3],[-65,-2,11,21],[-46,0,18,28],[-19,1,19,34],[5,2,21,37],[30,3,18,33],[48,2,12,25],[58,2,9,21]],
-    skull:[[-18,-1,10,19],[-9,3,14,24],[4,2,14,27],[16,-2,10,25],[31,-4,7,21],[47,-3,7,23],[57,-2,4,17],[59,-2,.6,2]],
+    trunk:[[-79,-3,.4,3],[-65,-2,12,22,11],[-46,0,18,31,17],[-19,1,20,35,21],[5,2,21,39,21],
+      [30,3,18,34,18],[48,2,12,26,14],[60,2,9,22]],
+    skull:[[-18,-1,10,20],[-9,2,14,26,11],[4,2,14.5,27,10],[17,-2,9,22,6.4],[31,-3,6.9,18.5,5.1],
+      [44,-3.5,5.8,20,4.4],[53,-2,5.7,20.4,5],[58,-2,3.5,14],[60,-2,.4,2]],
     jaw:[[-4,-1,1,13],[3,-2,6,23],[16,-3,6,26],[34,-3,5,24],[54,-2,4,22],[63,0,3,14],[67,0,.4,.6]],
-    legs:[[[23,25,24],[15,16,42],[36,3.9,48],9,5.8],[[-37,24,23],[-24,15,38],[-39,4,43],10,6.0]],
   },
   frog: {
-    y:30, head:[22,33,0], hinge:[-12,-8,0],
-    trunk:[[-53,-3,.4,.6],[-46,0,13,20],[-30,3,26,34],[-8,3,29,37],[14,4,26,37],[34,1,19,33],[45,-1,10,21]],
+    y:30, head:[20,33,0], hinge:[-12,-8,0],
+    trunk:[[-53,-3,.4,.6],[-46,-1,13,21,12],[-30,2,26,34,25],[-8,3,28,39,23],[14,4,25,37,22],
+      [34,1,19,34,17],[46,-1,10,21]],
     skull:[[-18,-2,9,21],[-8,1,22,29],[8,2,22,38],[24,-1,16,37],[38,-4,10,32],[46,-5,5,23],[50,-5,.4,1]],
     jaw:[[-1,-2,1,17],[10,-3,8,32],[26,-3,7,37],[43,-2,4.7,32],[56,1,2.4,21],[60,1,.3,1.8]],
-    legs:[[[25,24,28],[23,13,35],[36,4,38],7.4,5.9],[[-34,28,29],[-12,19,42],[-35,5,48],15,7.2]],
   },
   salamander: {
     y:18, head:[37,22,0], hinge:[-7,-5,0], tail:[-53,17],
-    trunk:[[-63,-2,.3,2],[-48,-1,10,15],[-28,0,14,23],[-4,2,15,26],[18,2,14,25],[35,2,11,23],[48,2,7,15]],
-    skull:[[-15,1,8,13],[-5,2,12,23],[10,0,12,26],[27,-3,8,24],[38,-3,6,17],[43,-3,.3,1]],
+    trunk:[[-63,-2,.3,2],[-49,0,10,17,10],[-29,0,13,23,11],[-8,2,14,25,13],[15,2,14,25,14],
+      [33,2,11,23,11],[48,2,7,15]],
+    skull:[[-15,1,8,14],[-5,2,12,24,9],[10,1,11,26,10],[26,-2,7.2,24,6.5],[38,-3,5.8,17,5.7],[43,-3,.3,1]],
     jaw:[[-4,0,.8,11],[3,-1,5,21],[19,-3,4.5,24],[37,-2,3.5,21],[47,-1,2,12],[49,-1,.3,.7]],
-    legs:[[[21,18,19],[14,11,32],[32,3.6,36],7,4.9],[[-37,18,16],[-26,10,28],[-42,3.6,32],7.6,5.1]],
   },
   armadillo: {
     y:32, head:[33,26,0], hinge:[-2,-5,0], tail:[-43,26],
-    trunk:[[-57,-7,.4,1],[-48,-1,15,20],[-34,2,25,28],[-14,2,31,35],[9,2,29,36],[29,1,24,31],[44,-1,17,23],[52,-3,8,13]],
+    trunk:[[-57,-7,.4,1],[-48,-1,15,21,14],[-34,2,24,29,19],[-14,2,27,35,20],[9,2,27,35,21],
+      [29,1,24,31,20],[44,-1,17,24,16],[53,-3,8,13]],
     skull:[[-12,0,7,10],[-3,3,13,14],[9,1,11,13],[22,-3,6.6,9],[34,-6,3.7,6],[36,-6,.3,.7]],
     jaw:[[-3,0,1,3],[3,-1,4,10],[18,-2,3.2,8],[30,-3,2.7,5],[34,-3,.3,.6]],
-    legs:[[[26,27,21],[24,15,27],[31,3.8,29],9.5,5.4],[[-32,24,19],[-19,14,24],[-32,3.8,26],9.6,5.0]],
   },
 };
 
@@ -394,22 +338,23 @@ function fin(parent, material, sections, normal) {
 function reptileTail(rig, skin, kind, x,y) {
   const root = rig.tail = group(rig.body,x,y,0);
   if (kind==="chameleon") {
-    const tailTip = rig.tailTip = group(root,-36,-4,0);
-    tendon(root,skin.surface,[[5,0,0,14,12],[-9,-3,0,11.7,10],[-23,-4,0,8.2],[-39,-4,0,6.6]],
-      { sides:14, paint:t=>skin.paint(t*61-100,4,0,.32) });
-    tendon(tailTip,skin.surface,[
-      [3,0,0,6.7],[-15,-3,0,6.1],[-33,1,0,5],[-42,15,0,4.6],[-36,30,0,3.9],
-      [-21,35,0,3.2],[-10,25,0,2],[-15,14,1,1.2],[-25,16,3,.35],
-    ],{ sides:12, samples:4, paint:t=>skin.paint(t*72-143,19,0,.53) });
+    const coil = tendon(root,skin.surface,[
+      [11,0,0,14.4,12.3],[1,-1,0,13.1,11.7],[-18,-4,0,10.5,9.1],[-36,-4,0,7.1],
+      [-53,-7,0,6.0],[-68,-3,0,5.3],[-78,11,0,4.5],[-73,25,0,3.8],
+      [-57,31,0,3.1],[-46,21,0,2.3],[-49,10,2,1.1],[-58,12,3,.26],
+    ],{ sides:14,samples:3,paint:t=>skin.paint(-t*72-49,17*Math.sin(t*4.5),0,.52-.30*t) });
+    [rig.tailTip] = skinFaunaHinges(root,coil,[[-36,-4,0]],0,12);
     return;
   }
-  const lengths = { shark:[48,42,17,23], croc:[49,61,22,23], salamander:[43,48,15,18], armadillo:[24,29,12,9] };
+  const lengths = { shark:[49,45,16,23], croc:[51,66,22,25], salamander:[43,50,15,19], armadillo:[23,29,12,10] };
   const [first,last,height,width] = lengths[kind];
-  const tailTip = rig.tailTip = group(root,-first,-1,0);
-  form(root,skin.surface,[[-first-7,-2,height*.47,width*.38],[-first*.58,-1,height*.54,width*.62],
-    [-first*.27,0,height*.74,width*.79],[8,0,height*.91,width]],{ paint:skin.paint,sides:14 });
-  form(tailTip,skin.surface,[[-last,1,.18,.2],[-last*.81,-.8,height*.14,width*.15],[-last*.41,-1,height*.33,width*.25],
-    [-last*.07,-1,height*.49,width*.47],[6,0,height*.55,width*.48]],{ paint:skin.paint,sides:14 });
+  const spine = form(root,skin.surface,[
+    [-first-last,1,.18,.2],[-first-last*.83,-.5,height*.14,width*.12],[-first-last*.43,-1,height*.30,width*.24],
+    [-first,-1,height*.48,width*.43],[-first*.66,-1,height*.60,width*.61],[-first*.30,0,height*.77,width*.79],
+    [9,1,height*.93,width,kind==="croc" ? height*.71 : height*.88],
+  ],{ paint:skin.paint,sides:18,samples:4,squareness:kind==="croc" ? .75 : .92 });
+  const [tailTip] = skinFaunaHinges(root,spine,[[-first,-1,0]],0,first*.39);
+  rig.tailTip = tailTip;
   if (kind==="croc" || kind==="armadillo") {
     for(let i=0;i<7;i++) {
       const base = i<4 ? root : tailTip;
@@ -506,10 +451,6 @@ function reptile(rig, skin, kind) {
   const lower = rig.jaw = jaw(head,frog ? skin.muzzle : skin.base,f.hinge,f.jaw);
   if (f.tail) reptileTail(rig,skin,kind,...f.tail);
   for (const side of sides) {
-    if (f.legs) f.legs.forEach(([root,knee,foot,w,paw],row)=>{
-      const mirror = ([x,y,z])=>[x,y,z*side];
-      buildLeg(rig,skin.base,mirror(root),mirror(knee),mirror(foot),w,paw,side,row,frog || sal || cham ? "web" : "claw");
-    });
     if (cham) {
       const turret = group(head,9,10,side*17);
       ellipsoid(turret,skin.armor,0,0,side*2,11,10,8);
@@ -633,33 +574,24 @@ function pincer(rig, skin, side, kind) {
   rig.pincers.push({arm,pinch,side,shield});
 }
 
-function insectLeg(rig, skin, side, row, kind, bodyWidth) {
-  const beetle = kind==="beetle", crab = kind==="crab";
-  const x = beetle ? 22-row*26 : 17-row*15;
-  const z = bodyWidth*(.58 + (row%3)*.045);
-  const reach = (crab ? 47 : 37) - row*1.45;
-  const spread = (beetle ? 21 : 25) - row*(beetle ? 22 : 16.7);
-  const y = beetle ? 28 : crab ? 24 : 21;
-  const w = (beetle ? 9.1 : crab ? 7.1 : 6.3) - row*.45;
-  buildLeg(rig,skin.armor,[x,y,side*z],[x+spread*.66,y+5+(row%2)*2,side*(z+reach*.62)],
-    [x+spread,1.15,side*(z+reach)],w,1,side,row,"arthropod");
-}
-
 function arthropod(rig, skin, kind) {
   const { body } = rig;
   const scorpion = kind==="scorpion", crab = kind==="crab";
   const beetle = kind==="beetle";
+  const shells = {
+    scorpion:[[-61,-1,.5,.7],[-52,-1,12,18,9],[-36,0,17,23,14],[-17,1,19,26,15],
+      [4,2,20,29,16],[25,1,14,24,13],[41,-2,9,15,8],[45,-3,.5,3]],
+    crab:[[-51,0,.5,1],[-42,1,11,31,8],[-23,3,16,42,10],[-4,2,19,47,12],
+      [18,1,15,43,12],[33,-1,11,34,9],[43,-3,4,18,6],[46,-4,.5,4]],
+    beetle:[[-61,-1,.5,.7],[-55,0,9,20,10],[-37,0,14,28,17],[-13,2,21,32,19],
+      [9,2,20,33,19],[26,0,13,26,14],[43,-3,10,16,9],[48,-4,.6,3]],
+  };
   const y = crab ? 32 : scorpion ? 27 : 34;
-  const width = crab ? 43 : scorpion ? 28 : 34;
-  form(group(body,0,y,0),skin.surface,
-    [[-62,-1,.5,.7],[-54,-1,12,width*.59],[-36,1,20,width*.89],[-13,4,22,width],
-     [7,2,19,width*.96],[25,0,15,width*.82],[40,-3,8,width*.51],[45,-4,.5,4]],
-    { paint:skin.paint,sides:25,samples:4,squareness:crab ? .69 : .84 });
+  form(group(body,0,y,0),skin.surface,shells[kind],{ paint:skin.paint,sides:24,samples:4,squareness:crab ? .65 : .85 });
   const head = rig.head = group(body,crab ? 28 : 38,y-3,0);
   form(head,skin.shade,[[-12,0,5,9],[-5,0,9,16],[6,0,7.5,16],[14,-2,5,10],[18,-2,.3,3]],
     { sides:14,samples:2,squareness:.75 });
   for(const side of sides) {
-    for(let row=0;row<(beetle ? 3 : 4);row++) insectLeg(rig,skin,side,row,kind,width);
     if (crab) {
       const stalk = group(head,4,1,side*12.2);
       tendon(stalk,skin.armor,[[0,0,0,4.6],[6,7,side*5.9,3.15],[9,14,side*6.7,2.5]],{ sides:8 });
@@ -667,9 +599,10 @@ function arthropod(rig, skin, kind) {
       eye(stalk,11.4,15.0,side*8.7,side,2.2,{forward:1.8,slit:.45});
       rig.turrets.push(stalk);
       tendon(head,skin.pale,[[1,-8,side*7,3.0],[12,-5,side*10,2.55],[16,-2,side*6,.18]],narrow);
-      for(let i=0;i<6;i++) {
-        plate(body,i%3 ? skin.armor : skin.pale,20-i*10,y+14+(i%2)*2.7,side*(width*.8 + Math.sin(i*.6)*6),
-          8.4,3.7,6,-.16,side*.64);
+      for(let i=0;i<7;i++) {
+        const flank = 30+13.7*Math.sin(Math.PI*(i+.95)/8.1);
+        plate(body,i%3 ? skin.armor : skin.base,24-i*9.25,y+8+(i%2)*1.6,side*flank,
+          9.0,3.1,4.2,-.08,side*.73);
       }
     } else if (scorpion) {
       ellipsoid(head,pupil,1,8.4,side*3.9,2.85,2.1,2.6,lens);
@@ -706,7 +639,7 @@ function arthropod(rig, skin, kind) {
   for(let i=0;i<6;i++) {
     const x=20-i*13;
     const fullness=Math.sin((i*.125+.24)*Math.PI);
-    band(body,i%3 ? skin.armor : skin.base,x,31,17+fullness*7,17+fullness*12,7.9);
+    band(body,i%3 ? skin.armor : skin.base,x,29,17+fullness*5.5,17+fullness*12,7.2);
   }
   let pivot = group(body,-48,30,0);
   const tail = [[-20,8,12.1],[-15,20,10.5],[-2,22,9.3],[11,18,8.3],[16,11,7.3]];
@@ -741,14 +674,11 @@ function feather(parent, material, start, end, width, bank = 0) {
 
 function owlWing(rig, skin, side) {
   const wing = group(rig.body,13,61,side*21);
-  const elbow = group(wing,0,4,side*52);
-  const wrist = group(elbow,12,-2,side*45);
-  tendon(wing,skin.surface,[[0,0,0,15.7,13],[0,3,side*21,14,11],[0,4,side*53,8.8,8.5]],
-    { sides:12,paint:t=>skin.paint(5-t*34,22,0,.57) });
-  ellipsoid(elbow,skin.base,0,0,0,9.5,8.5,10.2,lens);
-  ellipsoid(wrist,skin.base,0,-.3,0,5.8,5.5,6.3,detail);
-  tendon(elbow,skin.base,[[0,0,-side*2,9.3,10],[4,0,side*22,8.1,8],[12,-2,side*46,5.25,5.65]],{ sides:10 });
-  tendon(wrist,skin.base,[[0,0,0,5.4],[1,-3,side*19,4.6],[-5,-6,side*31,2.6],[-13,-8,side*41,.18]],{ sides:9 });
+  const spar = tendon(wing,skin.surface,[[-2,-.8,-side*7,12.45,11.7],[0,2,side*15,14.8,12.8],
+    [0,4,side*52,9.7,8.7],[4,3,side*73,8.4,7.0],[12,2,side*97,5.6,5.2],
+    [12,-.4,side*114,4.95,4.0],[6,-4,side*130,2.9,2.4],[-1,-6,side*139,.3,.25]],
+    { sides:13,samples:4,paint:t=>skin.paint(4-t*39,22,0,.45+t*.27) });
+  const [elbow,wrist] = skinFaunaHinges(wing,spar,[[0,4,side*52],[12,2,side*97]],2,12.5);
   for(let i=0;i<7;i++) {
     const s=i/6;
     feather(wing,i%3===0 ? skin.armor : skin.base,[-2,2,side*(4+s*45)],[-54+s*8,-4-s*3,side*(13+s*47)],9.1);
@@ -761,8 +691,8 @@ function owlWing(rig, skin, side) {
       feather(wrist,skin.base,[2-s*7,0,side*(s*25)],[-32+s*9,-6,side*(10+s*41)],6.0);
     }
     if(i<5) {
-      feather(wing,skin.base,[10,4,side*(i*9)],[-19,6,side*(10+i*9)],8.3);
-      feather(elbow,skin.armor,[9+i*1.4,4,side*(i*8.9)],[-12+i*2.6,3,side*(10+i*8.7)],7.1);
+      feather(wing,i%3 ? skin.base : skin.armor,[6,4,side*(i*9)],[-23,5.2,side*(13+i*9)],9.3);
+      feather(elbow,skin.armor,[7+i*1.5,4,side*(i*8.9)],[-15+i*2.2,3,side*(10+i*8.7)],8.4);
     }
   }
   rig.wings.push({wing,elbow,wrist,side});
@@ -770,18 +700,18 @@ function owlWing(rig, skin, side) {
 
 function owl(rig, skin) {
   const {body} = rig;
-  form(group(body,0,50,0),skin.surface,[[-61,-7,.6,1],[-45,-5,13,18],[-25,0,23,24],
-    [-5,2,31,31],[15,6,31,31],[31,10,25,25],[47,12,15,17]],{ paint:skin.paint });
-  const head=rig.head=group(body,36,80,0), tail=rig.tail=group(body,-44,44,0);
-  form(head,skin.surface,[[-21,0,5,9],[-13,3,19,22],[0,3,25,28],[12,2,24,26],[21,0,13,18],[23,0,.5,1]],
+  form(group(body,0,50,0),skin.surface,[[-61,-7,.6,1],[-46,-4,13,18,11],[-27,0,21,24,19],
+    [-8,2,27,29,28],[13,5,29,31,32],[31,10,24,25,25],[47,12,15,17,17]],{ paint:skin.paint });
+  const head=rig.head=group(body,36,78,0), tail=rig.tail=group(body,-44,44,0);
+  form(head,skin.surface,[[-21,0,6,9],[-13,3,19,21],[0,3,23,26],[12,2,22,25],[21,0,12,16],[23,0,.5,1]],
     { paint:skin.paint,squareness:.85,samples:4 });
   tendon(head,keratin,[[18,-1,0,6.5,7.5],[25,-2,0,6.0,6.0],[29,-6,0,3.7,3.8],[25,-14,0,.2,.18]],
     { sides:10,samples:3 });
   for(const side of sides) {
-    const shield = ellipsoid(head,skin.armor,14.5,1.7,side*10.9,8.6,20.6,16.4);
+    const shield = ellipsoid(head,skin.armor,14.6,1.7,side*10.0,8.1,19.2,15.3);
     shield.rotation.x = side*.15;
-    ellipsoid(head,skin.pale,17,2.1,side*10.4,6.4,18.6,14.6).rotation.y = -side*.18;
-    eye(head,21.2,6.3,side*12.3,side,6.45,{forward:2.4,lid:skin.armor,slit:.44});
+    ellipsoid(head,skin.pale,17,2,side*9.2,5.9,17.8,13.6).rotation.y = -side*.19;
+    eye(head,21.4,6.7,side*11.8,side,5.75,{forward:2.4,lid:skin.armor,slit:.42});
     for(let i=0;i<7;i++) {
       const a=i/6*Math.PI*1.04-.14;
       feather(head,i%3 ? skin.base : skin.armor,[17,5+Math.cos(a)*12.6,side*(8+Math.sin(a)*11)],
@@ -795,8 +725,6 @@ function owl(rig, skin) {
       const x=21-i*6.9;
       feather(body,i%2 ? skin.base : skin.pale,[x,59,side*22],[x-24,44+i*2,side*24],5.7,-side*1.3);
     }
-    const leg=buildLeg(rig,skin.armor,[3,34,side*15],[-7,16,side*16],[1,4.5,side*18],8.6,6.8,side,0,"talon");
-    tendon(leg.paw,keratin,[[0,-.5,side*2,2.6],[-7,-2,side*4,1.9],[-10,-4,side*4.2,.13]],narrow);
     owlWing(rig,skin,side);
   }
 }
@@ -811,6 +739,15 @@ function instantiate(template,parent) {
     source.children.forEach((child,i)=>bind(child,clone.children[i]));
   };
   bind(template.rig.root,root);
+  const skeletons = new Map();
+  for (const [source,clone] of counterparts) {
+    if (!source.isSkinnedMesh) continue;
+    const skeleton = source.skeleton;
+    if (!skeletons.has(skeleton)) {
+      skeletons.set(skeleton,new THREE.Skeleton(skeleton.bones.map(bone=>counterparts.get(bone)),skeleton.boneInverses));
+    }
+    clone.bind(skeletons.get(skeleton),source.bindMatrix);
+  }
   const remap = value => {
     if (value?.isObject3D) return counterparts.get(value);
     if (Array.isArray(value)) return value.map(remap);
@@ -829,6 +766,15 @@ export function buildFauna(parent, kind) {
     else if (reptileForms[kind]) reptile(rig,skin,kind);
     else if (kind==="owl") owl(rig,skin);
     else arthropod(rig,skin,kind);
+    const paintHeight = forms[kind]?.belly ?? reptileForms[kind]?.y ?? (kind==="owl" ? 50 : 32);
+    buildFaunaLegs(rig,skin,kind,paintHeight);
+    if (kind==="bear") {
+      const paw = rig.legs.find(leg=>leg.side===-1 && leg.row===0).paw;
+      rig.branch = group(paw,4,6,1);
+      tendon(rig.branch,wood,[[-16,-1,-32,4],[2,1,-4,5],[-2,-2,29,3.9],[-8,2,57,1.8]],{ sides:8, samples:2 });
+      tendon(rig.branch,wood,[[-1,-1,20,3.5],[13,6,32,2.1],[20,9,53,.4]],narrow);
+      rig.branch.visible = false;
+    }
     mergeFaunaParts(root,new Set([rig.sac]));
     templates.set(kind,{rig,skin});
   }

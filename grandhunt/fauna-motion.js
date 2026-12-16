@@ -13,58 +13,91 @@ const projectMouth = new Set(["tongue","jet","ember"]);
 const claws = new Set(["swipe","claws","slam","log","talons"]);
 const stingBend = [-1.25,.05,-.08,.10,.03];
 const gaitProfile = {
-  boar:[1.05,.65,7.6,1.8], wolf:[.97,.56,10.5,2.3], bear:[.95,.73,8.7,2.8],
+  boar:[1.02,.65,8.7,1.9], wolf:[1.12,.58,12.3,2.4], bear:[1.04,.72,8.5,2.8],
   chameleon:[1.06,.71,8.4,1.3], scorpion:[1.41,.67,5.5,1.0],
-  armadillo:[1.4,.69,6.2,1.25], hyena:[1.04,.58,9.4,2.1], croc:[1.29,.71,5.7,1.55],
+  armadillo:[1.53,.69,5.6,1.15], hyena:[1.12,.59,10.3,2.1], croc:[1.61,.71,5.2,1.35],
   crab:[1.51,.65,5.8,1.2], frog:[1.22,.65,6,1.9], salamander:[1.44,.72,4.7,1.2],
   beetle:[1.34,.68,6.4,1.25], sabertooth:[.91,.60,12,2.5], owl:[1.67,.70,7.8,1.3],
   shark:[.90,.60,0,0],
 };
 
-function footCycle(phase,support,length,height) {
-  if (phase < support) return [length*(1-2*phase/support),0,0];
+function footCycle(phase,support,length,height,cycle) {
+  if (phase < support) {
+    const push = smooth(phase,support*.80,support);
+    return cycle.set(length*(1-2*phase/support),height*.18*push,-.16*push);
+  }
   const swing = (phase-support)/(1-support);
   const rise = Math.sin(swing*Math.PI)**1.4;
-  return [length*(2*smooth(swing,0,1)-1),height*rise,.26*rise];
+  const toe = -.16*(1-smooth(swing,0,.38))+.21*Math.sin(Math.PI*swing);
+  return cycle.set(length*(2*smooth(swing,0,1)-1),height*(rise+.18*(1-smooth(swing,0,.3))),toe);
 }
 
 function legSolver() {
-  const reach = new THREE.Vector3(), bend = new THREE.Vector3(), joint = new THREE.Vector3();
-  const axis = new THREE.Vector3(), next = new THREE.Vector3(), direction = new THREE.Vector3();
-  const hipInverse = new THREE.Quaternion(), heel = new THREE.Quaternion();
+  const reach = new THREE.Vector3(), foot = new THREE.Vector3(), ankle = new THREE.Vector3();
+  const bend = new THREE.Vector3(), joint = new THREE.Vector3(), axis = new THREE.Vector3();
+  const next = new THREE.Vector3(), direction = new THREE.Vector3(), along = new THREE.Vector3();
+  const upperInverse = new THREE.Quaternion(), lowerInverse = new THREE.Quaternion(), flex = new THREE.Quaternion();
+  const roll = new THREE.Quaternion();
   const pitch = new THREE.Vector3(0,0,1);
   return (leg, target, bodyInverse, heelPitch) => {
-    const { root,knee,paw,thigh,shin,upperLength:a,lowerLength:b } = leg;
-    reach.copy(target).sub(root.position);
-    const distance = clamp(reach.length(),Math.abs(a-b)+.16,a+b-.16);
-    axis.copy(reach).normalize();
+    const { root,knee,hock,paw,upper,lower,heel,upperLength:a,lowerLength:b } = leg;
+    const c = heel.length(), max = a+b-.24, min = Math.abs(a-b)+.20;
+    foot.copy(target).sub(root.position);
+    // At full extension, shorten the reach along the ground before lifting the foot.
+    const fullest = max+c-.10;
+    if (foot.lengthSq()>fullest*fullest) {
+      const horizontal = Math.hypot(foot.x,foot.z);
+      const limit = Math.sqrt(Math.max(0,fullest*fullest-foot.y*foot.y));
+      const ratio = horizontal>.001 ? Math.min(1,limit/horizontal) : 0;
+      foot.set(foot.x*ratio,clamp(foot.y,-fullest,fullest),foot.z*ratio);
+    }
+    ankle.copy(heel).negate().applyAxisAngle(pitch,heelPitch*.63).applyQuaternion(bodyInverse);
+    reach.copy(foot).add(ankle);
+    const distance = reach.length();
+    if (distance>max || distance<min) {
+      // The hock follows the foot. Adjust its angle inside the reachable range.
+      const d = Math.max(.01,foot.length());
+      const bound = clamp(distance,min,max);
+      along.copy(foot).multiplyScalar(1/d);
+      const axial = clamp((bound*bound - d*d - c*c)/(2*d),-c,c);
+      ankle.addScaledVector(along,-ankle.dot(along)).normalize();
+      if (ankle.lengthSq()<.001) ankle.copy(leg.bend).addScaledVector(along,-leg.bend.dot(along)).normalize();
+      ankle.multiplyScalar(Math.sqrt(Math.max(0,c*c-axial*axial))).addScaledVector(along,axial);
+      reach.copy(foot).add(ankle);
+    }
+    const length = Math.max(.01,reach.length());
+    axis.copy(reach).multiplyScalar(1/length);
     bend.copy(leg.bend).addScaledVector(axis,-leg.bend.dot(axis)).normalize();
-    const along = (a*a-b*b+distance*distance)/(2*distance);
-    joint.copy(axis).multiplyScalar(along).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-along*along)));
-    direction.copy(thigh).normalize();
-    root.quaternion.setFromUnitVectors(direction,next.copy(joint).normalize());
-    hipInverse.copy(root.quaternion).invert();
-    next.copy(axis).multiplyScalar(distance).sub(joint).normalize().applyQuaternion(hipInverse);
-    knee.quaternion.setFromUnitVectors(direction.copy(shin).normalize(),next);
-    heel.setFromAxisAngle(pitch,heelPitch);
-    paw.quaternion.copy(knee.quaternion).invert().multiply(hipInverse).multiply(bodyInverse).multiply(heel);
+    const base = (a*a-b*b+length*length)/(2*length);
+    joint.copy(axis).multiplyScalar(base).addScaledVector(bend,Math.sqrt(Math.max(0,a*a-base*base)));
+    root.quaternion.setFromUnitVectors(direction.copy(upper).normalize(),next.copy(joint).normalize());
+    upperInverse.copy(root.quaternion).invert();
+    next.copy(reach).sub(joint).normalize().applyQuaternion(upperInverse);
+    knee.quaternion.setFromUnitVectors(direction.copy(lower).normalize(),next);
+    lowerInverse.copy(knee.quaternion).invert().multiply(upperInverse);
+    next.copy(ankle).negate().normalize().applyQuaternion(lowerInverse);
+    hock.quaternion.setFromUnitVectors(direction.copy(heel).normalize(),next);
+    flex.setFromAxisAngle(pitch,heelPitch);
+    roll.copy(hock.quaternion).invert().multiply(lowerInverse);
+    paw.quaternion.copy(roll).multiply(bodyInverse).multiply(flex);
   };
 }
 
 export function faunaPose(rig, skin, kind) {
   const {root,body} = rig;
-  const inverse = new THREE.Quaternion(), target = new THREE.Vector3();
+  const inverse = new THREE.Quaternion(), target = new THREE.Vector3(), cycle = new THREE.Vector3();
   const solveLeg = legSolver();
   const [frequency,support,lift,bob] = gaitProfile[kind];
   const manyLegs = rig.legs.length>4;
   const jawRest = { boar:-.014, wolf:.014, bear:-.021, hyena:.025, sabertooth:-.017,
     chameleon:-.018, shark:-.062, croc:-.034, armadillo:-.026, salamander:-.017, frog:-.026 };
   const headRest = rig.head?.position.clone(), tailRest = rig.tail?.position.clone();
-  let previous, lastTime, lastPace, gaitMix=0, corpse=0;
+  let previous, lastTime, lastPace, lastX, lastY, gaitMix=0, corpse=0;
+  let stepForward = 1, stepAcross = 0;
   const camoColors = kind==="chameleon"
     ? [skin.surface,skin.base,skin.shade,skin.pale,skin.armor].map(material=>[material,material.color.clone()]) : [];
 
-  return (actor,time) => {
+  return (actor,time,terrainOffset) => {
     const { action, progress:p, altitude, buried, camouflage } = actor.faunaState;
     const phase = actor.phase, down = phase==="down";
     const windup=phase==="windup", active=phase==="active", recover=phase==="recover";
@@ -72,6 +105,20 @@ export function faunaPose(rig, skin, kind) {
     const changed = actor!==previous;
     const dt = changed ? 1/60 : clamp(time-lastTime,0,.10);
     const travel = changed ? 0 : Math.max(0,actor.pace-lastPace);
+    if (changed) {
+      stepForward = 1;
+      stepAcross = 0;
+    } else {
+      const x=actor.x-lastX, z=actor.y-lastY, distance=Math.hypot(x,z);
+      if (distance>.035) {
+        const cos=Math.cos(actor.angle), sin=Math.sin(actor.angle);
+        const match=1-Math.exp(-dt*13);
+        stepForward=blend(stepForward,(x*cos+z*sin)/distance,match);
+        stepAcross=blend(stepAcross,(z*cos-x*sin)/distance,match);
+      }
+    }
+    lastX=actor.x;
+    lastY=actor.y;
     const steps = moving && !down && (changed || travel>.001 || !dt);
     const distanceVelocity = changed || !dt ? 1 : clamp((travel/dt)/4.5,.36,1);
     gaitMix = changed ? Number(steps) : blend(gaitMix,steps ? distanceVelocity : 0,1-Math.exp(-dt*(steps ? 17 : 11)));
@@ -141,7 +188,8 @@ export function faunaPose(rig, skin, kind) {
     }
     if (phase==="roost") look=-.14;
     const liftAboveGround = altitude + displacement;
-    root.position.set(actor.x,0,actor.y);
+    root.position.x = actor.x;
+    root.position.z = actor.y;
     root.scale.setScalar(actor.leader ? 1.085 : 1);
     body.rotation.set(blend(lean,1.16,corpse), actor.turn*.045*blow*Number(action==="swipe"),pitch*(1-corpse),"YXZ");
     body.position.set(Math.sin(pitch)*11,blend(liftAboveGround+dip,actor.quest.radius*.24-6,corpse),0);
@@ -181,16 +229,21 @@ export function faunaPose(rig, skin, kind) {
 
     inverse.copy(body.quaternion).invert();
     for (const leg of rig.legs) {
-      const { stance,side,row } = leg;
+      const { foot,side,row } = leg;
       const stagger = manyLegs ? row*.46+(side<0 ? .5 : 0) :
         (side<0 ? .5 : 0) + row*(kind==="bear" ? .34 : kind==="frog" ? .62 : .47);
-      const cycle = (phaseStep/tau+stagger)%1;
-      const stride = Math.min(leg.swingLimit,support*Math.PI/(frequency*.085));
-      const [swing,raise,heel] = footCycle(cycle,support,stride,lift);
-      target.copy(stance);
-      target.x += swing*gaitMix*(1-air)*(swimming ? .31 : 1);
-      target.z += side*(brace+.13*raise*gaitMix)+swing*gaitMix*(kind==="crab" ? .35 : 0);
-      target.y += liftAboveGround + raise*gaitMix*(1-air);
+      const sample = (phaseStep/tau+stagger)%1;
+      const stride = Math.min(leg.swing,support*Math.PI/(frequency*.085));
+      footCycle(sample,support,stride,lift,cycle);
+      const swing = cycle.x*gaitMix*(1-air)*(swimming ? .31 : 1);
+      const raise = cycle.y*gaitMix*(1-air);
+      target.copy(foot);
+      target.x += swing*stepForward;
+      target.z += swing*stepAcross+side*(brace+(leg.shell ? .23 : .12)*raise);
+      target.y += liftAboveGround + raise;
+      if (terrainOffset && !swimming && !down) {
+        target.y += terrainOffset(target.x,target.z)*(1-air)*(1-curled);
+      }
       if (kind==="frog" && action==="hop") {
         target.x += row===1 ? -11*gather-14*release : 5*gather+12*release;
         target.y += row===1 ? 20*release : 12*release;
@@ -204,10 +257,10 @@ export function faunaPose(rig, skin, kind) {
       target.y += air*(row ? 6 : 9)+8*curled;
       if (swimming) target.y += 7+3*Math.sin(time*3.8+row*1.2+side);
       target.sub(body.position).applyQuaternion(inverse);
-      target.x = blend(target.x,stance.x+(row ? 6 : -5),corpse);
-      target.y = blend(target.y,stance.y+17,corpse);
-      target.z = blend(target.z,stance.z+side*5,corpse);
-      solveLeg(leg,target,inverse,(heel*gaitMix - air*.46)* (1-corpse));
+      target.x = blend(target.x,foot.x+(row ? 6 : -5),corpse);
+      target.y = blend(target.y,foot.y+17,corpse);
+      target.z = blend(target.z,foot.z+side*5,corpse);
+      solveLeg(leg,target,inverse,(cycle.z*gaitMix - air*.46)* (1-corpse));
     }
 
     if (rig.branch) rig.branch.visible = !down && action==="log" && (active || windup && p>.49);
