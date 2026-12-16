@@ -202,11 +202,10 @@ function startHunterMove(move, chargeLevel, step = 0) {
 
 function updateHunterWeapon(dt) {
   const { weapon, charge } = player;
-  if (charge) {
+  if (charge && charge.level < 3) {
     const level = Math.min(3, Math.floor((fieldTime - charge.started) / charge.move.hold * 3.125));
     if (level > charge.level) note(weapon.id === "bow" ? 288 + 55 * level : 85 + 36 * level, .09, "triangle", .065);
     charge.level = level;
-    if (fieldTime - charge.started > charge.move.hold + .42) releaseHunterAttack(charge.input);
   }
   if (weapon.gauge?.expire && fieldTime - player.momentumAt > weapon.gauge.expire && !player.attack) {
     if (player.momentum > 0) addWeaponMomentum(-1);
