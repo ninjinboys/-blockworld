@@ -1,0 +1,40 @@
+name: World Dominion map assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/world-dominion-assets.yml'
+      - 'world-dominion/build-map-assets.mjs'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: world-dominion-assets
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare world map
+        run: |
+          curl --fail --location --retry 3 'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_admin_1_states_provinces.geojson' -o /tmp/admin1.geojson
+          node --max-old-space-size=4096 world-dominion/build-map-assets.mjs /tmp/admin1.geojson
+      - name: Optimize terrain raster
+        run: |
+          curl --fail --location --retry 3 'https://raw.githubusercontent.com/matplotlib/basemap/develop/data/basemap_data/src/mpl_toolkits/basemap_data/shadedrelief.jpg' -o /tmp/relief.jpg
+          python -m pip install Pillow
+          python -c "from PIL import Image; im=Image.open('/tmp/relief.jpg').convert('RGB'); im.thumbnail((4096,2048),Image.Resampling.LANCZOS); im.save('world-dominion/assets/relief-v1.webp','WEBP',quality=86,method=6)"
+      - name: Publish generated assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add world-dominion/assets/
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Build World Dominion map and terrain assets"
+          git pull --rebase origin main
+          git push origin HEAD:main
