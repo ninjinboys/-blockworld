@@ -45,6 +45,8 @@ function mapsFor(family) {
       texture.colorSpace = colorSpace;
       texture.needsUpdate = true;
       loader.load(new URL(`./assets/fauna-${family}-${channel}.webp?v=1`, import.meta.url).href, image=>{
+        // Release the placeholder's one-pixel allocation before the larger image is uploaded.
+        texture.dispose();
         texture.image = image;
         texture.needsUpdate = true;
       });

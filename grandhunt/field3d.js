@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=performance1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
 import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
-import { buildFauna } from "./fauna-models.js?v=wildlife-anatomy1";
+import { buildFauna } from "./fauna-models.js?v=wildlife-anatomy2";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 

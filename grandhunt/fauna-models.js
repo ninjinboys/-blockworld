@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { group, part } from "./models.js";
-import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=2";
-import { buildFaunaLegs, skinFaunaHinges } from "./fauna-limbs.js?v=1";
+import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=3";
+import { buildFaunaLegs, skinFaunaHinges } from "./fauna-limbs.js?v=2";
 import { faunaPose } from "./fauna-motion.js?v=2";
 
 const globe = new THREE.SphereGeometry(1,14,9);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { part } from "./models.js";
-import { sculpt, tendon } from "./fauna-surfaces.js?v=2";
+import { sculpt, tendon } from "./fauna-surfaces.js?v=3";
 
 const { lerp, smoothstep } = THREE.MathUtils;
 const TAU = Math.PI * 2;
