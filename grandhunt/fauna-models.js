@@ -1,635 +1,845 @@
 import * as THREE from "three";
-import { group, part, loft, swept, detailedSurface } from "./models.js";
+import { group, part } from "./models.js";
+import { faunaSkin, mergeFaunaParts, sculpt, tendon } from "./fauna-surfaces.js?v=1";
+import { faunaPose } from "./fauna-motion.js?v=1";
 
-const oval = new THREE.SphereGeometry(1, 16, 12);
-const ivory = new THREE.MeshStandardMaterial({ color: 0xc6b99b, roughness: .65 });
-const dark = new THREE.MeshStandardMaterial({ color: 0x211916, roughness: .68 });
-const mouth = new THREE.MeshStandardMaterial({ color: 0x503034, roughness: .46 });
-const amber = new THREE.MeshStandardMaterial({ color: 0xd7a54a, emissive: 0xbd7a32, emissiveIntensity: .15, roughness: .32 });
-const blue = new THREE.MeshStandardMaterial({ color: 0x89ced4, emissive: 0x409caa, emissiveIntensity: .12, roughness: .33 });
-const fire = new THREE.MeshStandardMaterial({ color: 0x772e18, emissive: 0xfe5f22, emissiveIntensity: .35, roughness: .73 });
-const twoPi = Math.PI * 2;
-const moss = new THREE.Color(0x3c4931);
-const mossShadow = new THREE.Color(0x506246);
-const furSpecies = new Set(["boar", "wolf", "bear", "hyena", "sabertooth", "owl"]);
-const palette = {
-  boar: [0x654b36, 0x2d2925, 0x92795a, 0x39322a],
-  wolf: [0x625c4d, 0x312931, 0xb1a38a, 0x443d45],
-  bear: [0x3d2d24, 0x252826, 0x826b53, 0x544034],
-  chameleon: [0x61714a, 0x42453e, 0x9a9161, 0x596647],
-  scorpion: [0x77503d, 0x3f2c29, 0xaa8059, 0x906349],
-  shark: [0x987252, 0x574943, 0xc6a984, 0x785b48],
-  armadillo: [0x736752, 0x3d3c3a, 0x9e8667, 0x777074],
-  hyena: [0x94795b, 0x39312e, 0xbda78a, 0x544038],
-  croc: [0x4c6259, 0x282e2c, 0x9b9e72, 0x495648],
-  crab: [0x654940, 0x473933, 0xb89a7b, 0x875c50],
-  frog: [0x697247, 0x425b49, 0x9aab76, 0x776949],
-  salamander: [0x403636, 0x2c292b, 0x81563f, 0x5c4237],
-  beetle: [0x453234, 0x25242a, 0x8a6447, 0x724037],
-  sabertooth: [0xa2aab1, 0x535b68, 0xdfddd2, 0x818b96],
-  owl: [0x656474, 0x403e50, 0xb5b4b3, 0x777886],
+const globe = new THREE.SphereGeometry(1,14,9);
+const lens = new THREE.SphereGeometry(1,12,8);
+const detail = new THREE.SphereGeometry(1,8,5);
+for (const geo of [globe,lens,detail]) addColor(geo);
+const bone = new THREE.MeshStandardMaterial({ color:0xe0cba8, roughness:.52, vertexColors:true });
+const keratin = new THREE.MeshStandardMaterial({ color:0x392e2a, roughness:.52 });
+const nose = new THREE.MeshStandardMaterial({ color:0x392f2c, roughness:.57 });
+const mucosa = new THREE.MeshStandardMaterial({ color:0x6b3f3d, roughness:.38, vertexColors:true });
+const throat = new THREE.MeshStandardMaterial({ color:0x39272b, roughness:.71 });
+const pupil = new THREE.MeshStandardMaterial({ color:0x141316, roughness:.24 });
+const eyeFinish = new THREE.MeshStandardMaterial({ roughness:.29, vertexColors:true });
+const eyeColors = new Map();
+const hot = new THREE.MeshStandardMaterial({ color:0xa9633b, emissive:0xdd4a19, emissiveIntensity:.54, roughness:.48, vertexColors:true });
+const hornHeat = hot.clone();
+const ramp = new Uint8Array(16*4);
+for (let i=0;i<16;i++) {
+  const value = 255*THREE.MathUtils.smoothstep(i/15,.0,.49);
+  ramp.set([value,value,value,255],i*4);
+}
+hornHeat.emissiveMap = new THREE.DataTexture(ramp,16,1);
+hornHeat.emissiveMap.magFilter = hornHeat.emissiveMap.minFilter = THREE.LinearFilter;
+hornHeat.emissiveMap.needsUpdate = true;
+const poison = new THREE.MeshStandardMaterial({ color:0x63433d, roughness:.54, vertexColors:true });
+const wood = new THREE.MeshStandardMaterial({ color:0x6e5540, roughness:.98 });
+const tau = Math.PI*2;
+const sides = [-1,1];
+
+function addColor(geometry) {
+  const colors = new Float32Array(geometry.attributes.position.count*3).fill(1);
+  geometry.setAttribute("color",new THREE.BufferAttribute(colors,3));
+}
+
+function ellipsoid(parent, material, x,y,z, ax,ay,az, geometry = globe) {
+  return part(parent,geometry,material,x,y,z,ax,ay,az);
+}
+
+function eyeBead(parent, color, x,y,z, ax,ay,az) {
+  if (!eyeColors.has(color)) {
+    const tint = new THREE.Color(color);
+    const shape = detail.clone();
+    const attr = shape.attributes.color;
+    for(let i=0;i<attr.count;i++) attr.setXYZ(i,tint.r,tint.g,tint.b);
+    eyeColors.set(color,shape);
+  }
+  ellipsoid(parent,eyeFinish,x,y,z,ax,ay,az,eyeColors.get(color));
+}
+
+function form(parent, material, profile, settings) {
+  return part(parent,sculpt(profile,settings),material,0,0,0,1,1,1);
+}
+
+const narrow = { sides:7, samples:2 };
+const armorTile = sculpt([[-1,0,.04,.11],[-.68,.03,.47,.65],[-.04,.10,.88,.95],[.53,.03,.64,.79],[1,-.10,.08,.14]],
+  { sides:8, samples:1, squareness:.77, relief:.09 });
+const crestTuft = sculpt([[-1,0,.19,.37],[-.54,-.02,.44,.87],[.02,.17,.71,.74],[.72,.41,.29,.28],[1,.52,.04,.06]],
+  { sides:8, samples:1, squareness:.92, relief:.034 });
+
+function plate(parent, material, x,y,z, length,height,width, pitch = 0, roll = 0) {
+  const plate = part(parent,armorTile,material,x,y,z,length,height,width);
+  plate.rotation.set(roll,0,pitch,"ZXY");
+  return plate;
+}
+
+function tuft(parent, material, x,y,z, length,height,width, pitch = 0, yaw = 0, roll = 0) {
+  const patch = part(parent,crestTuft,material,x,y,z,length,height,width);
+  patch.rotation.set(roll,yaw,pitch,"ZYX");
+  return patch;
+}
+
+function eye(parent, x,y,z, side, size, { forward = .33, lid, slit = .34, iris = 0xbc863e, socket } = {}) {
+  const orb = new THREE.Group();
+  orb.position.set(x,y,z);
+  orb.rotation.y = -Math.atan2(side,forward);
+  // The iris is recessed into a lid, with a narrow dark edge even in profile.
+  if (socket) ellipsoid(orb,socket,-size*.06,0,0,size*.42,size*.72,size*.95,detail);
+  else eyeBead(orb,0x1e1b1b,-size*.06,0,0,size*.42,size*.72,size*.95);
+  eyeBead(orb,0x70502c,size*.30,0,-side*size*.04,size*.30,size*.60,size*.66);
+  eyeBead(orb,iris,size*.47,0,-side*size*.085,size*.17,size*.52,size*.56);
+  eyeBead(orb,0x141316,size*.60,-size*.01,-side*size*.08,size*.088,size*.46,size*slit);
+  if (lid) {
+    const frame = [
+      [size*.14,-size*.11,side*size*1.15,size*.25],
+      [size*.36,size*.42,side*size*.48,size*.33],
+      [size*.48,size*.55,-side*size*.20,size*.29],
+      [size*.20,size*.25,-side*size*1.05,size*.17],
+    ];
+    tendon(orb,lid,frame,narrow);
+  }
+  orb.updateMatrix();
+  for (const child of [...orb.children]) {
+    child.applyMatrix4(orb.matrix);
+    parent.add(child);
+  }
+}
+
+function tooth(parent, x,y,z, length, radius, direction, skew = 0) {
+  tendon(parent,bone,[
+    [x,y,z,radius], [x+.06*length,y+length*direction*.51,z+skew,radius*.72],
+    [x-.16*length,y+length*direction,z+skew*.66,.10],
+  ],{ sides:6, samples:1 });
+}
+
+function jaw(head, material, hinge, profile) {
+  const lower = group(head,...hinge);
+  form(lower,material,profile,{ sides:16, samples:3, squareness:.81 });
+  const tip = profile.at(-1)[0], width = Math.max(...profile.map(s=>s[3]));
+  ellipsoid(lower,throat,tip*.49,2.0,0,tip*.49,1.9,width*.81,lens);
+  return lower;
+}
+
+const forms = {
+  boar: {
+    belly:59, head:[44,64,0],
+    trunk:[[-62,0,.4,.5],[-49,3,21,23],[-29,1,27,29],[-5,3,32,31],[21,7,35,36],[39,6,32,31],[57,3,19,23],[64,1,6,7]],
+    skull:[[-16,7,13,16],[-8,8,24,25],[5,7,28,26],[20,2,21,24],[31,-4,14,19],[43,-10,10,14],[47,-11,7,12],[49,-11,.2,.5]],
+    legs:[[[30,62,19],[25,32,21],[37,6,22],12,8], [[-40,60,18],[-28,29,22],[-39,6,22],12,7]],
+    mandible:[[-9,0,1,5],[0,0,4,16],[18,-3,5,18],[34,-7,4,14],[44,-8,3,10],[46,-8,.2,.3]],
+  },
+  wolf: {
+    belly:55, head:[37,72,0],
+    trunk:[[-57,2,.4,.7],[-43,2,16,15],[-28,1,18,17],[-8,0,16,15],[15,3,22,21],[28,6,24,22],[40,11,18,15],[51,13,9,8]],
+    skull:[[-17,-2,9,12],[-8,-1,15,15],[4,0,14,14],[15,-4,8,9],[28,-7,5,7],[34,-7,3,5],[36,-7,.3,.5]],
+    legs:[[[25,54,12],[22,29,15],[31,6,15],9,5.4], [[-38,55,13],[-26,30,15],[-40,6,15],10,5.5]],
+    mandible:[[-6,1,1,3],[2,-1,5,11],[14,-3,4,9],[27,-4,2,6],[33,-3,1,4],[35,-3,.2,.3]],
+  },
+  bear: {
+    belly:72, head:[48,80,0],
+    trunk:[[-72,-4,.4,.6],[-58,-2,24,26],[-38,0,29,31],[-13,3,33,34],[10,8,43,42],[31,8,43,44],[49,4,34,36],[62,3,21,25],[69,0,8,14]],
+    skull:[[-16,0,11,16],[-8,3,21,24],[5,2,22,24],[17,-2,16,19],[28,-6,12,14],[37,-7,8,12],[41,-7,.3,.5]],
+    legs:[[[34,69,27],[29,36,29],[42,7,30],20,13], [[-43,62,22],[-34,32,25],[-45,7,26],17,11]],
+    mandible:[[-9,0,2,5],[0,0,6,15],[14,-1,8,17],[32,-4,5,12],[40,-3,2,9],[43,-3,.2,.3]],
+  },
+  hyena: {
+    belly:54, head:[34,66,0],
+    trunk:[[-54,-10,.3,.5],[-43,-9,14,15],[-22,-7,19,13],[-4,0,22,17],[17,7,28,24],[30,10,27,25],[42,11,16,17],[52,9,8,9]],
+    skull:[[-13,0,11,10],[-5,4,18,19],[7,2,18,19],[20,-3,11,13],[29,-5,8,11],[34,-5,6,9],[35,-5,.2,.4]],
+    legs:[[[25,57,15],[22,29,17],[29,5.7,18],11,6.5], [[-36,41,11],[-26,24,14],[-37,5.5,14],9,5.5]],
+    mandible:[[-7,0,2,5],[0,-1,7,13],[13,-4,8,14],[25,-4,5,12],[31,-3,2,7],[34,-3,.2,.3]],
+  },
+  sabertooth: {
+    belly:61, head:[43,73,0],
+    trunk:[[-65,2,.3,.5],[-51,1,20,24],[-31,2,24,27],[-11,-2,21,23],[12,1,27,25],[28,6,34,31],[42,6,29,27],[56,4,18,20],[61,4,7,8]],
+    skull:[[-16,-1,10,13],[-8,3,20,20],[4,2,22,22],[13,-2,17,20],[23,-5,11,16],[31,-5,9,16],[36,-5,4,12],[37,-5,.3,.5]],
+    legs:[[[32,62,19],[25,34,22],[33,6,22],16,11], [[-44,60,20],[-28,33,22],[-41,6,23],17,9]],
+    mandible:[[-6,0,2,5],[1,-1,5,15],[13,-2,5,16],[28,-3,4,12],[34,-2,2,8],[36,-2,.2,.4]],
+  },
 };
 
-function ball(parent, material, x, y, z, width, height, depth) {
-  return part(parent, oval, material, x, y, z, width, height, depth);
-}
-function shell(parent, material, profile, power = .87) {
-  return part(parent, loft(profile, 20, power), material, 0, 0, 0, 1, 1, 1);
-}
-function limb(parent, material, path, radii) {
-  return swept(parent, material, path, radii, 10);
-}
-
-// A sharp outer ridge and rounded root make each plate read as grown tissue.
-const plateMesh = loft([[-1,0,.015,.012],[-.62,.02,.28,.41],[-.02,.05,.52,.77],[.62,0,.29,.66],[1,0,.02,.05]], 10, .66);
-function plate(parent, material, x, y, z, length, rise, width, tilt = 0) {
-  const mesh = part(parent, plateMesh, material, x, y, z, length, rise, width);
-  mesh.rotation.z = tilt;
-  return mesh;
-}
-
-let furMap;
-function furTexture() {
-  if (furMap) return furMap;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 256;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#bab1a4";
-  ctx.fillRect(0,0,256,256);
-  let seed = 39917;
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  for (let i = 0; i < 10000; i++) {
-    const x = random() * 256, y = random() * 256;
-    const shade = Math.floor(70 + random() * 170);
-    const length = 2 + random() * 12;
-    ctx.strokeStyle = "rgba(" + [shade,shade,shade,.31].join(",") + ")";
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    ctx.quadraticCurveTo(x+length*.6,y+1,x+length,y+2 + Math.sin(y*.05)*2);
-    ctx.stroke();
+function buildLeg(rig, material, hip, joint, ankle, upperWidth, footWidth, side, row, style) {
+  const root = group(rig.body,...hip);
+  const thigh = new THREE.Vector3(...joint).sub(root.position);
+  const shin = new THREE.Vector3(...ankle).sub(new THREE.Vector3(...joint));
+  const knee = group(root,...thigh);
+  const paw = group(knee,...shin);
+  const plated = style === "arthropod";
+  const wide = upperWidth;
+  tendon(root,material,[
+    [-thigh.x*.12,-thigh.y*.12,-thigh.z*.12,wide*.69,wide*.77],
+    [thigh.x*.14,thigh.y*.13,thigh.z*.15,wide,wide*.90],
+    [thigh.x*.61-2,thigh.y*.58,thigh.z*.61,wide*(plated ? .68 : .71),wide*.59],
+    [thigh.x*1.04,thigh.y*1.04,thigh.z*1.04,wide*.42,wide*.44],
+  ],{ sides:10, samples:2 });
+  tendon(knee,material,[
+    [-shin.x*.11,-shin.y*.11,-shin.z*.11,wide*.43,wide*.44],
+    [shin.x*.30,shin.y*.32,shin.z*.34,wide*.47,wide*.43],
+    [shin.x*.79,shin.y*.77,shin.z*.76,wide*.29,wide*.35],
+    [...shin,plated ? .75 : footWidth*.48,plated ? .8 : footWidth*.49],
+  ],{ sides:9, samples:2 });
+  ellipsoid(knee,material,0,0,0,wide*.456,wide*.458,wide*.458,detail);
+  if (plated) {
+    ellipsoid(knee,material,shin.x*.32,shin.y*.32,shin.z*.32,wide*.42,wide*.41,wide*.43,detail);
+  } else {
+    const hoof = style === "hoof", web = style === "web", claws = style === "talon";
+    const toeCount = hoof ? 2 : 4;
+    ellipsoid(paw,material,footWidth*.22,-.3,0,footWidth*(web ? .65 : .86),ankle[1]*.78,footWidth*.85,lens);
+    for (let i=0; i<toeCount; i++) {
+      const offset = (i-(toeCount-1)/2) * footWidth*(hoof ? .88 : .44);
+      const length = footWidth*(web ? 1.69 : claws ? 1.45 : 1.02)*(1-.12*Math.abs(i-(toeCount-1)/2));
+      const tip = hoof ? keratin : material;
+      const radius = footWidth*(hoof ? .42 : web ? .27 : .31);
+      tendon(paw,tip,[
+        [footWidth*.15,0,offset*.65,radius],
+        [length*.63,-ankle[1]*.30,offset*.96,radius*(hoof ? 1.05 : .78)],
+        [length,-ankle[1]*.68,offset*(web ? 1.37 : 1.04),radius*(hoof ? .66 : .48)],
+        [length + radius*.47,-ankle[1]*.71,offset*(web ? 1.43 : 1.07),.19],
+      ],{ sides:7, samples:2 });
+      if (!hoof && !web) {
+        tendon(paw,claws ? keratin : bone,[
+          [length*.88,-ankle[1]*.48,offset, radius*.57],
+          [length+radius*.61,-ankle[1]*.59,offset*1.12,radius*.32],
+          [length+radius*(claws ? 1.4 : .96),-ankle[1]*.93,offset*1.13,.13],
+        ],{ sides:6, samples:1 });
+      }
+    }
   }
-  furMap = new THREE.CanvasTexture(canvas);
-  furMap.wrapS = furMap.wrapT = THREE.RepeatWrapping;
-  furMap.colorSpace = THREE.SRGBColorSpace;
-  return furMap;
+  const reach = thigh.clone().add(shin);
+  const axis = reach.clone().normalize();
+  const bend = thigh.clone().addScaledVector(axis,-thigh.dot(axis)).normalize();
+  rig.legs.push({
+    root,knee,paw,side,row,thigh,shin,bend,
+    stance:new THREE.Vector3(...ankle), upperLength:thigh.length(),lowerLength:shin.length(),
+    swingLimit:Math.max(6,Math.min(25,reach.length()*.43)),
+  });
+  return { root,knee,paw };
 }
 
-function finishes(kind, details) {
-  const fur = furSpecies.has(kind);
-  const maps = details.hide;
-  const darkMaps = details["ember-scales"];
-  const [base, shade, pale, armor] = palette[kind];
-  const gloss = ["frog", "salamander"].includes(kind);
-  const surface = (color, relief) => fur
-    ? new THREE.MeshStandardMaterial({ color, map: furTexture(), roughness: .94 })
-    : detailedSurface(color, maps, null, gloss ? .48 : .83, relief);
-  return { base: surface(base,.61), shade: surface(shade,.49), pale: surface(pale,.31),
-    armor: detailedSurface(armor, fur ? {} : darkMaps, fur ? furTexture() : null, .71, .49, !fur) };
+function ear(head, skin, x,y,z, side, length, width, rounded, angle) {
+  const lobe = group(head,x,y,z);
+  lobe.rotation.set(side*.45,side*.37,angle,"ZYX");
+  form(lobe,skin.base,[[-3,0,.2,.2],[.1,0,width*.51,width*.65],
+    [length*.42,-.4,width*.58,width],[length*.77,0,width*(rounded ? .54 : .26),width*(rounded ? .78 : .45)],
+    [length,0,.12,.15]],{ sides:12, samples:2,squareness:.86 });
+  ellipsoid(lobe,skin.shade,length*.49,-width*.35,0,length*.34,width*.26,width*.64,lens);
+  return lobe;
 }
 
-function eye(parent, x, y, z, size, color = amber, exposed = false) {
-  const side = Math.sign(z);
-  ball(parent, dark, x, y, z, size*1.25, size*.86, size*.66);
-  ball(parent, color, x+.8, y+.1, z+side*size*.49, size*(exposed ? .83 : .66), size*.61, size*.38);
-  ball(parent, dark, x+1.4, y, z+side*size*.83, size*.21, size*.48, size*.10);
+function mammalTail(rig, skin, kind) {
+  const tails = {
+    boar:[-52,63,[[0,0,0,4.3],[-12,-5,0,3],[-19,-6,1,2.4],[-20,1,4,1.2],[-19,5,8,.3]]],
+    wolf:[-49,61,[[0,0,0,6.8],[-13,-5,0,8.1],[-31,-11,0,7.6],[-42,-16,0,4.8],[-51,-12,0,.5]]],
+    bear:[-58,72,[[2,0,0,6],[-6,-3,0,6.8],[-13,-8,0,4.6],[-15,-10,0,.4]]],
+    hyena:[-46,50,[[2,0,0,4.6],[-11,-9,0,4.3],[-26,-16,0,6],[-35,-21,0,3.4],[-40,-17,0,.4]]],
+    sabertooth:[-54,64,[[2,0,0,6.7],[-9,-3,0,6.1],[-20,-4,0,5.1],[-31,-1,1,3],[-36,3,2,.4]]],
+  };
+  const [x,y,path] = tails[kind];
+  rig.tail = group(rig.body,x,y,0);
+  tendon(rig.tail,skin.surface,path,{ paint:t=>skin.paint(t*98-90,10,7,.55-.8*t) });
 }
 
-const mammals = {
-  boar: { y: 57, head: [40, 64, 0], legs: [[33,51,21],[-36,49,22]], stride: .54,
-    trunk: [[-67,0,2,3],[-51,0,22,25],[-27,3,29,32],[1,5,33,34],[29,7,37,35],[49,5,25,26],[61,4,5,7]],
-    skull: [[-15,0,12,18],[-5,6,25,26],[13,2,20,25],[28,-5,13,21],[45,-8,10,19],[49,-8,6,15]], tail: 30 },
-  wolf: { y: 49, head: [33, 64, 0], legs: [[26,44,14],[-35,43,15]], stride: .66,
-    trunk: [[-59,0,2,2],[-42,1,17,20],[-22,1,17,17],[2,0,22,20],[25,5,25,23],[44,9,14,16],[49,9,3,4]],
-    skull: [[-14,0,11,13],[-7,2,15,16],[6,1,13,14],[17,-3,8,10],[31,-4,6,8],[34,-4,2,5]], tail: 51 },
-  bear: { y: 67, head: [49, 82, 0], legs: [[37,61,28],[-39,51,25]], stride: .47,
-    trunk: [[-70,0,2,3],[-56,0,25,29],[-32,0,32,35],[-5,4,34,37],[27,12,44,42],[52,10,35,32],[66,7,13,19]],
-    skull: [[-18,0,14,22],[-8,3,24,25],[8,4,24,24],[24,-2,15,18],[36,-5,12,15],[40,-5,5,12]], tail: 15 },
-  hyena: { y: 53, head: [34, 66, 0], legs: [[25,50,16],[-33,39,13]], stride: .65,
-    trunk: [[-55,-10,2,2],[-43,-9,15,15],[-21,-8,14,16],[1,1,23,21],[24,7,30,26],[39,10,19,20],[49,10,3,6]],
-    skull: [[-14,0,11,15],[-5,3,19,19],[8,1,17,18],[23,-3,10,13],[32,-4,8,12],[35,-4,3,7]], tail: 34 },
-  sabertooth: { y: 59, head: [44, 69, 0], legs: [[35,52,20],[-40,53,22]], stride: .67,
-    trunk: [[-68,0,2,2],[-51,1,23,27],[-28,2,23,25],[0,0,24,23],[27,4,33,30],[49,5,24,25],[60,5,4,8]],
-    skull: [[-17,0,11,16],[-8,4,22,22],[8,4,21,22],[21,-1,13,18],[34,-4,11,15],[39,-4,4,11]], tail: 37 },
-};
-
-function groundLeg(parent, material, x, y, z, width, fore, foot = "claw") {
-  const root = group(parent, x, y, z);
-  const jx = y * (fore ? -.12 : .22);
-  const jh = y*.54;
-  const knee = group(root,jx,-jh,0);
-  limb(root, material, [[-3,5,0],[0,-10,0],[jx*.7,-jh*.74,0],[jx,-jh,0]], [width*.9,width,width*.75,width*.47]);
-  const lower = y-jh-5;
-  const toe = fore ? y*.12 : -y*.14;
-  limb(knee, material, [[0,2,0],[toe*.45,-lower*.56,0],[toe,-lower,0]], [width*.56,width*.48,width*.38]);
-  const paw = group(knee, toe,-lower,0);
-  ball(paw, material, width*.22,-1,0,width*.87,4.4,width*.65);
-  for (const digit of [-1,0,1]) {
-    const dz = digit*width*.41;
-    if (foot === "hoof" && digit === 0) continue;
-    limb(paw, foot === "hoof" ? dark : foot === "web" ? material : ivory,
-      [[width*.46,0,dz*.75],[width*.95,-1,dz],[width*1.19,-4,dz*1.15]],
-      [foot === "hoof" ? 4.6 : 2.6, foot === "hoof" ? 3.7 : 1.8, foot === "hoof" ? 2.8 : .12]);
-  }
-  return { root, knee };
-}
-
-function jaw(parent, material, length, width, y = -9) {
-  const hinge = group(parent, 1, y, 0);
-  shell(hinge, material, [[-7,0,2,width*.43],[2,-1,6,width],[length*.64,-4,5,width*.72],[length,-4,3,width*.51],[length+3,-3,.5,1]]);
-  ball(hinge,mouth,length*.46,0,0,length*.56,2,width*.82);
-  return hinge;
-}
-
-function mammal(rig, material, kind) {
+function mammal(rig, skin, kind) {
   const { body } = rig;
-  const form = mammals[kind];
-  shell(group(body,0,form.y,0),material.base,form.trunk);
-  const skull = rig.head = group(body,...form.head);
-  shell(skull,material.base,form.skull);
-  const last = form.skull.at(-1);
-  rig.jaw = jaw(skull,material.shade,last[0]-1,last[3]*1.01,-10);
-  ball(skull, kind === "boar" ? material.shade : dark,last[0]-2,last[1]+2,0,4,kind === "boar" ? 9 : 6,last[3]);
-  for (const side of [-1,1]) {
-    const wide = form.skull[2][3];
-    eye(skull,kind === "boar" ? 17 : 13,kind === "wolf" ? 5 : 7,side*wide*.88,kind === "bear" ? 2.8 : kind === "boar" ? 3 : 3.65,kind === "sabertooth" ? blue : amber);
-    plate(skull,material.shade,8,11,side*(wide*.87),11,4,5,-.18);
-    const ear = kind === "wolf" ? 16 : kind === "hyena" ? 11 : kind === "boar" ? 12 : 5;
-    limb(skull,material.shade,[[-9,9,side*wide*.73],[-12,17,side*(wide*.86+2)],[-15,18+ear,side*(wide*.89+4)]],
-      [kind === "bear" ? 9 : 7, 6, kind === "wolf" || kind === "boar" ? .15 : 3.5]);
-    if (kind === "boar") {
-      limb(rig.jaw,ivory,[[26,-4,side*15],[38,-1,side*23],[43,12,side*25],[39,25,side*27]],[5,4.2,2.9,.1]);
-      limb(skull,ivory,[[33,-9,side*16],[37,-13,side*22],[43,-7,side*25]],[3.2,2.4,.1]);
-    } else if (kind === "sabertooth") {
-      limb(skull,ivory,[[25,-6,side*12],[28,-16,side*14],[23,-32,side*14],[18,-42,side*13]],[4.6,4,2.4,.1]);
-      for (const [x,y] of [[13,59],[-12,60],[-36,59]]) {
-        plate(body,material.shade,x,y,side*(x === 13 ? 25 : 23),7,13,2,-.34);
-      }
+  const spec = forms[kind], isBoar = kind==="boar", isBear = kind==="bear", isCat = kind==="sabertooth";
+  form(group(body,0,spec.belly,0),skin.surface,spec.trunk,{ paint:skin.paint, samples:4 });
+  const head = rig.head = group(body,...spec.head);
+  form(head,skin.surface,spec.skull,{ paint:skin.paint,samples:4 });
+  const lower = rig.jaw = jaw(head,skin.armor,[1,isBoar ? -7 : -10,0],spec.mandible);
+  const face = {
+    boar:[17,8,23,2.35,43,-9,6,8,14], wolf:[13,2,10.7,2.5,32,-6,4,4.7,6.8],
+    bear:[14,5,19.4,2.5,36,-5.2,5,5.4,10], hyena:[14,4,15,2.75,31,-4.1,4.8,5.2,10],
+    sabertooth:[14,2.5,17.8,3.0,33,-3.7,4.2,5.5,9.1],
+  };
+  const [eyeX,eyeY,eyeZ,eyeSize,noseX,noseY,noseLength,noseHeight,noseWidth] = face[kind];
+  ellipsoid(head,isBoar ? skin.shade : nose,noseX,noseY,0,noseLength,noseHeight,noseWidth,lens);
+  if (isBoar) {
+    ellipsoid(head,skin.pale,noseX+3.5,noseY,0,2.5,noseHeight*.9,noseWidth*.91);
+    for (let i=0;i<6;i++) plate(head,i%2 ? skin.armor : skin.base,8+i*5.3,28-i*3.55,0,6,2.7,10-i*.61,-.53);
+  }
+  rig.ears = [];
+  for (const side of sides) {
+    eye(head,eyeX,eyeY,side*eyeZ,side,eyeSize,{ iris:isCat ? 0x93b9c0 : 0xbc863e, lid:skin.armor, forward:isCat ? .73 : .57 });
+    plate(head,skin.armor,eyeX-4,eyeY+2.5,side*(eyeZ-1),9,2.8,3,.10,side*.30);
+    if (isBoar) {
+      ellipsoid(head,keratin,49,noseY+.25,side*5.8,1.0,2.9,3.6,lens).rotation.x = side*.35;
+      tendon(lower,bone,[
+        [25,-2,side*13,5.3],[35,-3,side*18,5.5],[43,3,side*23,4.1],
+        [44,13,side*24,2.5],[39,23,side*25,.1],
+      ],{sides:12, samples:4});
+      tendon(head,bone,[[33,-10,side*13,3.0],[38,-10,side*17,2.7],[42,-4,side*20,.12]],narrow);
     } else {
-      limb(skull,ivory,[[24,-8,side*8],[25,-12,side*9],[23,-16,side*9]],[2.6,2,.1]);
+      const whiskerX = isBear ? 24 : isCat ? 25 : 22;
+      const whiskerZ = isBear ? 11 : isCat ? 12 : 8;
+      ellipsoid(head,skin.muzzle,whiskerX,-5.2,side*(whiskerZ-1.8),
+        isCat ? 11 : 8,isCat ? 6.4 : 3.8,isCat ? 6.5 : 4.35,lens);
+      for(const [dx,dy] of [[-3,-1],[.8,1.0],[3,-1.3]]) {
+        ellipsoid(head,nose,whiskerX+dx,-5.3+dy,side*(whiskerZ+1.8+(isCat ? 1.7 : 0)),.66,.42,.35,detail);
+      }
+      if (isCat) {
+        tendon(head,bone,[[27,-8,side*14.4,4.35,3.65],[27,-17,side*14.9,4,3.25],
+          [25,-28,side*14.3,2.65,2.0],[20,-37,side*13.4,.11,.10]],{ sides:12,samples:4,
+          paint:t=>new THREE.Color(0xffffff).lerp(new THREE.Color(0xb8d9e0),t*.70) });
+      } else tooth(head,whiskerX+1,-7.8,side*whiskerZ,isBear ? 7.1 : 5.0,1.8,-1,side*.5);
+      for (let i=0;i<3;i++) tooth(lower,9+i*4.2,.97,side*(spec.mandible[2][3]*.83-i*.55),3.6+(i%2),1.45,1);
     }
-    form.legs.forEach(([x,y,z], row) => {
-      const width = kind === "bear" ? (row ? 19 : 21) : kind === "boar" ? 11 : kind === "sabertooth" ? 13 : 9;
-      rig.legs.push(groundLeg(body,material.base,x,y,side*z,width,!row,kind === "boar" ? "hoof" : "claw"));
+    const ears = {
+      boar:[-7,19,18,19,7,false,1.88], wolf:[-8,11,11,20,8,false,1.72],
+      bear:[-10,15,19,12.5,7.3,true,2.15], hyena:[-8,16,13,18.3,7.6,true,1.78],
+      sabertooth:[-9,16,17,11.8,6.6,true,1.98],
+    };
+    const [ex,ey,ez,length,width,round,angle] = ears[kind];
+    rig.ears.push(ear(head,skin,ex,ey,side*ez,side,length,width,round,angle));
+    spec.legs.forEach(([hip,knee,ankle,upperWidth,footWidth],row) => {
+      const reflect = ([x,y,z])=>[x,y,z*side];
+      const leg = buildLeg(rig,skin.limb,reflect(hip),reflect(knee),reflect(ankle),upperWidth,footWidth,side,row,isBoar ? "hoof" : "claw");
+      if (isBear && side===-1 && row===0) {
+        const branch = rig.branch = group(leg.paw,4,6,1);
+        tendon(branch,wood,[[-16,-1,-32,4],[2,1,-4,5],[-2,-2,29,3.9],[-8,2,57,1.8]],{ sides:8, samples:2 });
+        tendon(branch,wood,[[-1,-1,20,3.5],[13,6,32,2.1],[20,9,53,.4]],narrow);
+        branch.visible = false;
+      }
     });
-    if (kind === "wolf" || kind === "bear") {
-      for (let i=0; i<5; i++) plate(body,i>1 ? material.base : material.armor,
-        44-i*8,form.y+18-i*.9,side*(18+i*.75),9,8-i*.53,4,.45);
-    }
-    if (kind === "hyena") {
-      for (const [x,y,z,r] of [[-31,50,15,4],[18,62,24,6],[-12,62,17,5],[2,47,20,4],[-33,54,14,3],[19,49,23,4]]) {
-        ball(body,material.shade,x,y,side*z,r,3,2.2);
+    if (kind==="wolf" || isCat || isBear) {
+      for (let i=0; i<5;i++) {
+        tuft(body,i<2 ? skin.armor : skin.base,35-i*7,spec.belly+14+i*.5,side*(spec.trunk[4][3]*.75+1.3),
+          10,3.5+i*.19,4.6,2.89,-side*.16,-side*.52);
+        tuft(head,i<2 ? skin.armor : skin.pale,-5-i*1.2,3-i*3.9,side*(eyeZ-2.1),
+          9-i*.45,3.0,4.1,2.57+i*.13,-side*.19,side*.51);
       }
     }
   }
-  if (["boar", "hyena"].includes(kind)) {
-    for (let i=0;i<10;i++) {
-      const height = kind==="boar" ? 8+(i%3)*2.4 : 5+(i%3)*2;
-      const x = 32-i*8;
-      const crown = (kind==="boar" ? 97 : 86) - Math.max(0,i-3)*(kind==="boar" ? 2.8 : 4.4);
-      plate(body,material.shade,x,crown,0,12,height,4,-.32);
+  if (isBoar || kind==="hyena") {
+    const ridge = (isBoar ? [[-39,82],[-19,89],[3,94],[22,100],[39,96],[49,91]] :
+      [[-22,66],[-9,74],[4,83],[17,92],[27,94],[38,89]]);
+    for (let i=0;i<ridge.length-1;i++) {
+      for (let k=0;k<4;k++) {
+        const [x,y] = ridge[i].map((v,j)=>THREE.MathUtils.lerp(v,ridge[i+1][j],k/4));
+        tuft(body,k%2 ? skin.shade : skin.armor,x,y+(k%2)*1.3,(k%2 ? -1 : 1)*(1+(k%3)*2),
+          5.2+2*Math.sin(i),isBoar ? 5.6 : 4.4,2.75,2.77,.10*(k-2));
+      }
     }
   }
-  const length = form.tail;
-  rig.tail = group(body,-53,form.y+5,0);
-  limb(rig.tail,material.shade,[[2,0,0],[-length*.41,-length*.16,0],[-length*.76,-length*.27,0],[-length,-length*.22,0]],
-    [kind === "wolf" ? 10 : 6,kind === "wolf" ? 11 : 5,4,.2]);
-  if (kind === "bear") {
-    rig.branch = group(rig.legs[0].knee,4,-26,3);
-    limb(rig.branch,material.pale,[[-35,0,0],[10,0,0],[46,3,0],[61,8,-3]],[4.5,5,3,1]);
-    limb(rig.branch,material.shade,[[31,1,0],[39,15,1],[53,20,5]],[3.7,2.1,.4]);
-    rig.branch.visible = false;
-  }
+  mammalTail(rig,skin,kind);
 }
 
-const reptiles = {
+const reptileForms = {
   chameleon: {
-    y: 56, head: [42,67,0], tail: [84,11],
-    body: [[-57,0,3,4],[-43,3,19,14],[-24,8,29,19],[0,5,31,23],[24,5,25,19],[47,7,13,13]],
-    skull: [[-15,5,10,10],[-6,14,28,20],[10,6,23,23],[25,1,15,20],[44,-4,8,16],[50,-4,2,5]],
-    legs: [[27,48,16],[-32,45,14]],
+    y:49, head:[40,62,0], hinge:[-4,-8,0], tail:[-48,54],
+    trunk:[[-58,-1,.6,.8],[-44,1,15,15],[-29,5,24,20],[-9,5,29,23],[16,4,25,21],[33,6,21,18],[51,7,11,10]],
+    skull:[[-16,-2,5,6],[-11,8,31,11],[-3,9,32,17],[10,6,22,23],[23,2,14,20],[37,-2,9,16],[47,-5,4,9],[51,-5,.3,.5]],
+    jaw:[[-5,0,.3,.6],[1,-1,5,14],[14,-1,6,18],[35,-1,4,14],[49,0,2,8],[53,1,.2,.3]],
+    legs:[[[26,47,15],[16,28,28],[34,4,35],7.9,5.6],[[-32,44,13],[-18,23,25],[-33,4,33],9,5.8]],
   },
   shark: {
-    y: 34, head: [44,34,0], tail: [104,17],
-    body: [[-96,-3,5,5],[-63,-3,12,13],[-39,1,20,24],[-8,2,27,36],[31,1,26,39],[56,0,13,26]],
-    skull: [[-22,0,15,34],[-5,2,24,40],[21,2,20,37],[40,-2,13,29],[50,-4,6,17]],
+    y:36, head:[46,37,0], hinge:[-4,-11,0], tail:[-74,36],
+    trunk:[[-93,0,.4,.6],[-72,-1,13,13],[-49,0,21,22],[-20,1,25,31],[8,1,27,37],[33,1,25,39],[54,-1,14,26],[65,-1,5,14]],
+    skull:[[-23,0,11,25],[-10,0,23,36],[8,1,22,39],[26,1,17,36],[39,-2,11,29],[49,-4,5,19],[51,-4,.2,1.3]],
+    jaw:[[-10,-1,1,12],[0,-1,8,27],[19,-2,8,30],[39,-1,4,24],[49,1,2,13],[52,2,.3,.6]],
   },
   croc: {
-    y: 28, head: [52,33,0], tail: [111,22],
-    body: [[-79,-3,6,7],[-57,0,17,24],[-28,3,22,33],[3,3,25,41],[31,3,21,33],[52,2,13,25]],
-    skull: [[-20,-1,12,21],[-8,4,16,29],[7,3,14,27],[25,-1,8,22],[47,-2,7,24],[58,-1,4,16]],
-    legs: [[20,25,31],[-33,25,27]],
-  },
-  salamander: {
-    y: 19, head: [35,24,0], tail: [100,15],
-    body: [[-64,-1,4,7],[-44,-1,12,18],[-23,2,16,25],[3,2,18,28],[25,3,14,26],[43,2,11,20]],
-    skull: [[-12,1,10,17],[-4,2,15,26],[11,0,13,28],[29,-3,8,22],[40,-4,4,12]],
-    legs: [[23,17,21],[-37,16,18]],
+    y:28, head:[51,32,0], hinge:[-9,-7,0], tail:[-62,27],
+    trunk:[[-79,-3,.4,3],[-65,-2,11,21],[-46,0,18,28],[-19,1,19,34],[5,2,21,37],[30,3,18,33],[48,2,12,25],[58,2,9,21]],
+    skull:[[-18,-1,10,19],[-9,3,14,24],[4,2,14,27],[16,-2,10,25],[31,-4,7,21],[47,-3,7,23],[57,-2,4,17],[59,-2,.6,2]],
+    jaw:[[-4,-1,1,13],[3,-2,6,23],[16,-3,6,26],[34,-3,5,24],[54,-2,4,22],[63,0,3,14],[67,0,.4,.6]],
+    legs:[[[23,25,24],[15,16,42],[36,3.9,48],9,5.8],[[-37,24,23],[-24,15,38],[-39,4,43],10,6.0]],
   },
   frog: {
-    y: 31, head: [24,33,0],
-    body: [[-55,0,5,6],[-44,-1,20,24],[-26,0,30,36],[0,3,34,40],[23,3,30,37],[42,0,17,30]],
-    skull: [[-12,0,17,27],[-2,5,25,39],[9,4,23,41],[30,-2,13,33],[44,-6,7,23],[48,-5,3,10]],
-    legs: [[29,22,28],[-35,28,31]],
+    y:30, head:[22,33,0], hinge:[-12,-8,0],
+    trunk:[[-53,-3,.4,.6],[-46,0,13,20],[-30,3,26,34],[-8,3,29,37],[14,4,26,37],[34,1,19,33],[45,-1,10,21]],
+    skull:[[-18,-2,9,21],[-8,1,22,29],[8,2,22,38],[24,-1,16,37],[38,-4,10,32],[46,-5,5,23],[50,-5,.4,1]],
+    jaw:[[-1,-2,1,17],[10,-3,8,32],[26,-3,7,37],[43,-2,4.7,32],[56,1,2.4,21],[60,1,.3,1.8]],
+    legs:[[[25,24,28],[23,13,35],[36,4,38],7.4,5.9],[[-34,28,29],[-12,19,42],[-35,5,48],15,7.2]],
+  },
+  salamander: {
+    y:18, head:[37,22,0], hinge:[-7,-5,0], tail:[-53,17],
+    trunk:[[-63,-2,.3,2],[-48,-1,10,15],[-28,0,14,23],[-4,2,15,26],[18,2,14,25],[35,2,11,23],[48,2,7,15]],
+    skull:[[-15,1,8,13],[-5,2,12,23],[10,0,12,26],[27,-3,8,24],[38,-3,6,17],[43,-3,.3,1]],
+    jaw:[[-4,0,.8,11],[3,-1,5,21],[19,-3,4.5,24],[37,-2,3.5,21],[47,-1,2,12],[49,-1,.3,.7]],
+    legs:[[[21,18,19],[14,11,32],[32,3.6,36],7,4.9],[[-37,18,16],[-26,10,28],[-42,3.6,32],7.6,5.1]],
   },
   armadillo: {
-    y: 34, head: [32,28,0], tail: [58,10],
-    body: [[-53,1,4,5],[-43,0,20,24],[-24,3,29,34],[1,3,29,38],[25,1,23,29],[45,-3,11,16]],
-    skull: [[-13,2,9,13],[-2,2,14,16],[16,-1,9,11],[36,-5,3,5]],
-    legs: [[20,23,22],[-28,22,21]],
+    y:32, head:[33,26,0], hinge:[-2,-5,0], tail:[-43,26],
+    trunk:[[-57,-7,.4,1],[-48,-1,15,20],[-34,2,25,28],[-14,2,31,35],[9,2,29,36],[29,1,24,31],[44,-1,17,23],[52,-3,8,13]],
+    skull:[[-12,0,7,10],[-3,3,13,14],[9,1,11,13],[22,-3,6.6,9],[34,-6,3.7,6],[36,-6,.3,.7]],
+    jaw:[[-3,0,1,3],[3,-1,4,10],[18,-2,3.2,8],[30,-3,2.7,5],[34,-3,.3,.6]],
+    legs:[[[26,27,21],[24,15,27],[31,3.8,29],9.5,5.4],[[-32,24,19],[-19,14,24],[-32,3.8,26],9.6,5.0]],
   },
 };
 
-function fin(parent, material, path, width) {
-  const geometry = loft([[-1,0,.01,.01],[-.43,0,.23,.41],[.09,0,.34,.6],[.58,0,.22,.59],[1,0,.01,.01]], 10, .62);
-  const start = new THREE.Vector3(...path[0]);
-  const end = new THREE.Vector3(...path[1]);
-  const center = start.clone().lerp(end,.5);
-  const mesh = part(parent,geometry,material,center.x,center.y,center.z,start.distanceTo(end)*.5,width*.25,width);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),end.sub(start).normalize());
-  return mesh;
+function fin(parent, material, sections, normal) {
+  const positions = [], uv = [], index = [];
+  for (const [section,a] of sections.entries()) {
+    const [leading, trailing, width] = a;
+    for (let j=0;j<=10;j++) {
+      const angle = j/10*tau;
+      const t = .5-.5*Math.cos(angle), rise = Math.sin(angle)*width;
+      const v = leading.map((from,axis)=>THREE.MathUtils.lerp(from,trailing[axis],t)+normal[axis]*rise);
+      positions.push(...v);
+      uv.push(t,section/(sections.length-1));
+      const k = section*11+j;
+      if (section < sections.length-1 && j<10) index.push(k,k+11,k+1,k+11,k+12,k+1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  geo.setIndex(index);
+  const normals = new THREE.Vector3();
+  normal.forEach((a,i)=>normals.setComponent(i,a));
+  const edge = new THREE.Vector3(...sections[0][1]).sub(new THREE.Vector3(...sections[0][0]));
+  const span = new THREE.Vector3(...sections[1][0]).sub(new THREE.Vector3(...sections[0][0]));
+  if (span.cross(edge).dot(normals)<0) {
+    for(let i=0;i<index.length;i+=3) [index[i+1],index[i+2]]=[index[i+2],index[i+1]];
+    geo.setIndex(index);
+  }
+  geo.computeVertexNormals();
+  addColor(geo);
+  return part(parent,geo,material,0,0,0,1,1,1);
 }
 
-function taperTail(rig, material, x, y, length, thick, shape) {
-  const tail = rig.tail = group(rig.body,x,y,0);
-  const tip = rig.tailTip = group(tail,-length*.53,-1,0);
-  limb(tail, material, [[4,0,0],[-length*.28,-2,0],[-length*.56,-1,0]], [thick,thick*.82,thick*.55]);
-  if (shape === "curl") {
-    limb(tip,material,[[3,0,0],[-length*.20,-4,0],[-length*.42,8,0],[-length*.46,23,0],[-length*.27,31,0],[-length*.11,21,0],[-length*.15,11,0]],
-      [thick*.59,thick*.51,thick*.41,thick*.32,thick*.23,thick*.15,.08]);
-  } else {
-    limb(tip,material,[[3,0,0],[-length*.21,-3,0],[-length*.47,shape === "fins" ? 0 : 2,0]], [thick*.59,thick*.42,shape === "fins" ? 3 : .2]);
+function reptileTail(rig, skin, kind, x,y) {
+  const root = rig.tail = group(rig.body,x,y,0);
+  if (kind==="chameleon") {
+    const tailTip = rig.tailTip = group(root,-36,-4,0);
+    tendon(root,skin.surface,[[5,0,0,14,12],[-9,-3,0,11.7,10],[-23,-4,0,8.2],[-39,-4,0,6.6]],
+      { sides:14, paint:t=>skin.paint(t*61-100,4,0,.32) });
+    tendon(tailTip,skin.surface,[
+      [3,0,0,6.7],[-15,-3,0,6.1],[-33,1,0,5],[-42,15,0,4.6],[-36,30,0,3.9],
+      [-21,35,0,3.2],[-10,25,0,2],[-15,14,1,1.2],[-25,16,3,.35],
+    ],{ sides:12, samples:4, paint:t=>skin.paint(t*72-143,19,0,.53) });
+    return;
   }
-  if (shape === "fins") {
-    const base = -length*.45;
-    for (const [dy,dx,w] of [[38,-27,11],[-23,-18,9]]) {
-      const mesh = fin(tip, material, [[base+8,0,0],[base+dx,dy,0]],w);
-      mesh.rotateX(Math.PI/2);
+  const lengths = { shark:[48,42,17,23], croc:[49,61,22,23], salamander:[43,48,15,18], armadillo:[24,29,12,9] };
+  const [first,last,height,width] = lengths[kind];
+  const tailTip = rig.tailTip = group(root,-first,-1,0);
+  form(root,skin.surface,[[-first-7,-2,height*.47,width*.38],[-first*.58,-1,height*.54,width*.62],
+    [-first*.27,0,height*.74,width*.79],[8,0,height*.91,width]],{ paint:skin.paint,sides:14 });
+  form(tailTip,skin.surface,[[-last,1,.18,.2],[-last*.81,-.8,height*.14,width*.15],[-last*.41,-1,height*.33,width*.25],
+    [-last*.07,-1,height*.49,width*.47],[6,0,height*.55,width*.48]],{ paint:skin.paint,sides:14 });
+  if (kind==="croc" || kind==="armadillo") {
+    for(let i=0;i<7;i++) {
+      const base = i<4 ? root : tailTip;
+      const distance = i<4 ? i*first*.245 : (i-4)*last*.29;
+      for(const side of sides) plate(base,skin.armor,-distance,height*(.91-i*.108),side*width*(.31-i*.034),
+        4.4+(kind==="croc" ? 3.3 : 0),2.0,Math.max(1.6,5.8-i*.50),.10,side*.23);
     }
+  }
+  if (kind==="shark") {
+    const tip = -last+4;
+    fin(tailTip,skin.armor,[
+      [[tip+16,0,0],[tip-12,-1,0],5.2],[[tip-2,18,0],[tip-21,7,0],3.0],
+      [[tip-28,35,0],[tip-36,31,0],1.0],[[tip-44,46,0],[tip-44.7,45,0],.12],
+    ],[0,0,1]);
+    fin(tailTip,skin.shade,[
+      [[tip+13,0,0],[tip-7,0,0],4.8],[[tip+1,-13,0],[tip-15,-9,0],2.4],
+      [[tip-23,-25,0],[tip-27,-23,0],.15],
+    ],[0,0,-1]);
+  }
+}
+
+function band(parent, material, x,y,rise,width, length, scutes = false) {
+  const position = [], uv = [], colors = [], index = [];
+  // Each band laps the previous one. The edge tucks into the hide below the flanks.
+  const lip = [[-1,.90],[-.61,.985],[.15,1.045],[.82,1.012],[1,.90]];
+  for (const [row,[forward,scale]] of lip.entries()) {
+    for (let j=0;j<=22;j++) {
+      const angle = -.31+(Math.PI+.62)*j/22;
+      const seam = Math.abs(Math.cos(angle*(scutes ? 7.4 : 4)+.081*x));
+      const edge = (1-.025*seam**11+.019*Math.cos(angle*6+x*.13))*scale;
+      position.push(x+forward*length+.81*Math.cos(angle*4)+.32*seam,y+Math.sin(angle)*rise*edge,Math.cos(angle)*width*edge);
+      uv.push((forward+1)*.5,j/22);
+      const tint = (scutes ? .81 : .88) + .15*(1-seam**9) + .08*Math.sin(j*.36+x*.4) + (row===3 ? .05 : -.025);
+      colors.push(tint,tint,tint);
+      const k = row*23+j;
+      if (row<lip.length-1 && j<22) index.push(k,k+23,k+1,k+23,k+24,k+1);
+    }
+  }
+  const mesh = new THREE.BufferGeometry();
+  mesh.setAttribute("position",new THREE.Float32BufferAttribute(position,3));
+  mesh.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));
+  mesh.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  mesh.setIndex(index);
+  mesh.computeVertexNormals();
+  return part(parent,mesh,material,0,0,0,1,1,1);
+}
+
+function bandedShell(rig, skin) {
+  const sections = [
+    [-44,34,22,24,8],[-34,34,28,30,7.3],[-23,34,32,34,7.2],[-12,34,34,37,7.1],
+    [-1,34,34,38,7.2],[10,33,33,38,7],[21,33,31,36,7.5],[32,32,27,33,7.7],[42,30,21,26,7.5],
+  ];
+  for (const [i,section] of sections.entries()) band(rig.body,i%3===1 ? skin.base : skin.armor,...section,true);
+  const roll = rig.roll = group(rig.root,0,39,0);
+  roll.visible = false;
+  form(roll,skin.shade,[[-39,0,.2,1],[-31,0,23,20],[-20,0,32,28],[0,0,38,33],[19,0,33,29],[31,0,24,21],[39,0,.2,1]],{ sides:22 });
+  for (let i=-4;i<=4;i++) {
+    const radius = Math.sqrt(1-(i*.207)**2);
+    const mat = i%3 ? skin.armor : skin.base;
+    band(roll,mat,i*8.7,0,39*radius,34*radius,6.05,true);
+    band(roll,mat,i*8.7,0,39*radius,34*radius,6.05,true).rotateX(Math.PI);
+  }
+}
+
+function sharkDetails(rig, skin) {
+  const dorsal = [[[-3,57,0],[-57,53,0],6.8],[[-13,77,0],[-52,69,0],4.5],
+    [[-27,96,0],[-47,83,0],2],[[-48,113,0],[-49,112,0],.16]];
+  fin(rig.body,skin.armor,dorsal,[0,0,1]);
+  fin(rig.body,skin.armor,[[[-62,46,0],[-84,43,0],4],[[-74,57,0],[-87,50,0],2],
+    [[-89,63,0],[-90,62,0],.2]],[0,0,1]);
+  for (const side of sides) {
+    fin(rig.body,skin.shade,[[[9,30,side*31],[-35,28,side*25],5.0],
+      [[-7,21,side*49],[-43,22,side*43],3.6],[[-31,12,side*66],[-53,16,side*57],1.5],
+      [[-57,10,side*78],[-58,10,side*78.3],.12]],[0,side,0]);
+    for(let i=0;i<5;i++) {
+      const x = 33-i*5.5;
+      const edge = 36-i*.39;
+      tendon(rig.body,skin.shade,[[x,54,side*(edge-7),.58],[x-3.8,47,side*(edge+.25),1.27],
+        [x-4,35,side*(edge+1.5),1.45],[x+.7,27,side*(edge-.55),.45]],narrow);
+    }
+    // The wedge is for separating sand. The eyes sit above and behind the cutting lip.
+    plate(rig.head,skin.armor,16,9,side*34,14,3.2,4.1,.01,side*.48);
   }
 }
 
 function reptile(rig, skin, kind) {
   const { body } = rig;
-  const f = reptiles[kind];
-  shell(group(body,0,f.y,0),skin.base,f.body);
-  ball(body,skin.pale,6,f.y-9,0,kind === "frog" ? 35 : 44,kind === "frog" ? 25 : 10,f.body[3][3]*.84);
+  const f = reptileForms[kind];
+  const shark = kind==="shark", croc = kind==="croc", frog = kind==="frog";
+  const sal = kind==="salamander", cham = kind==="chameleon", arm = kind==="armadillo";
+  form(group(body,0,f.y,0),skin.surface,f.trunk,{ paint:skin.paint,samples:4,squareness:croc ? .74 : .91 });
   const head = rig.head = group(body,...f.head);
-  shell(head,skin.base,f.skull,kind === "croc" ? .56 : .83);
-  const nose = f.skull.at(-1)[0];
-  rig.jaw = jaw(head,skin.pale,nose-3,f.skull[2][3]*(kind === "shark" ? .91 : .84),kind === "shark" ? -10 : -8);
-  if (f.tail) taperTail(rig,skin.shade,f.body[0][0]+11,f.y,f.tail[0],f.tail[1],kind === "shark" ? "fins" : kind === "chameleon" ? "curl" : kind);
-  for (const side of [-1,1]) {
-    const wide = f.skull[2][3];
-    if (kind === "chameleon") {
-      const turret = group(head,9,11,side*20);
-      ball(turret,skin.armor,0,0,0,12,12,10);
-      eye(turret,4,2,side*8,4.3,amber);
-      rig.turrets.push(turret);
-      for (let i=0;i<5;i++) plate(body,skin.shade,21-i*13,70+(i%2)*5,side*16,9,14,5,-.51);
-    } else {
-      const height = kind === "frog" ? 21 : kind === "croc" ? 10 : 8;
-      if (kind === "frog") ball(head,skin.shade,8,15,side*(wide-8),13,16,12);
-      eye(head,kind === "shark" ? 27 : 12,height,side*(wide-2),kind === "frog" ? 6 : 4,kind === "shark" ? dark : amber);
-      if (kind !== "frog") plate(head,skin.armor,9,height+6,side*(wide-5),19,5,6,-.10);
-    }
-    if (kind === "croc" || kind === "shark") {
-      for (let i=0;i<6;i++) {
-        const x = 15 + i * (nose-17)/7;
-        const z = side*(wide*.77-i*.96);
-        limb(head,ivory,[[x,-6,z],[x+1,-11-(i%3),z],[x-1,-15-(i%3),z*.97]],[2.6,1.8,.08]);
-      }
-    }
-    if (kind === "shark") {
-      fin(body,skin.shade,[[-4,25,side*28],[-50,12,side*77]],15);
-      for (let i=0;i<4;i++) plate(body,skin.shade,32-i*8,35,side*(39-(i%2)),4,11,2,-.43);
-      continue;
-    }
-    f.legs.forEach(([x,y,z],row) => {
-      const width = kind === "frog" ? (row ? 16 : 8) : kind === "croc" ? 10 : 7;
-      const leg = groundLeg(body,skin.base,x,y,side*z,width,!row,kind === "frog" || kind === "salamander" ? "web" : "claw");
-      leg.root.rotation.x = -side*(kind === "croc" ? .41 : .25);
-      rig.legs.push(leg);
+  form(head,skin.surface,f.skull,{ paint:skin.paint,samples:4,squareness:croc ? .67 : frog ? .76 : .93 });
+  const lower = rig.jaw = jaw(head,frog ? skin.muzzle : skin.base,f.hinge,f.jaw);
+  if (f.tail) reptileTail(rig,skin,kind,...f.tail);
+  for (const side of sides) {
+    if (f.legs) f.legs.forEach(([root,knee,foot,w,paw],row)=>{
+      const mirror = ([x,y,z])=>[x,y,z*side];
+      buildLeg(rig,skin.base,mirror(root),mirror(knee),mirror(foot),w,paw,side,row,frog || sal || cham ? "web" : "claw");
     });
-    if (kind === "croc" || kind === "armadillo") {
-      for (let j=0;j<7;j++) {
-        const x = 30-j*12;
-        const tier = Math.sin((j+.8)/8*Math.PI);
-        for(const [y,z,width] of [[f.y+13+tier*18,10,10],[f.y+tier*13,14+tier*16,9]]) {
-          plate(body,skin.armor,x,y,side*z,9,kind === "croc" ? 11 : 9,width,-.16);
+    if (cham) {
+      const turret = group(head,9,10,side*17);
+      ellipsoid(turret,skin.armor,0,0,side*2,11,10,8);
+      eye(turret,3.1,0,side*8.6,side,3.8,{lid:skin.base,forward:.81,socket:skin.armor,slit:.24});
+      rig.turrets.push(turret);
+      for(let i=0;i<7;i++) {
+        plate(body,i%3 ? skin.armor : skin.pale,27-i*10.8,f.y+14+Math.sin(i*.65)*5,side*(17.8+i*.27),
+          7,2.2,3.2,-.28+i*.05,side*.66);
+      }
+    } else {
+      if (frog) {
+        ellipsoid(head,skin.base,4,13,side*26,14,14,13);
+        plate(head,skin.armor,9,18.5,side*29,11,4.7,7,-.28,side*.33);
+      }
+      const position = shark ? [25,5,33.7,3.05] : croc ? [6,11,22,3.8] :
+        frog ? [13,13.5,32.5,6.2] : sal ? [18,3.0,23.2,2.8] : [8,3.2,12.3,2.65];
+      const [x,y,z,size] = position;
+      eye(head,x,y,side*z,side,size,{ forward:frog ? .69 : .67, lid:frog ? skin.armor : skin.shade, slit:frog ? .42 : .21 });
+    }
+    if (croc || shark) {
+      for(let i=0;i<(croc ? 10 : 8);i++) {
+        const x = 14 + i*(croc ? 4.0 : 4.2);
+        const width = side * (shark ? 32-i*1.48 : 23.0-Math.max(0,i-2)*.16 - Math.max(0,i-8)*1.55);
+        const upper = (shark ? -9.1 : -7.4) + Math.max(0,i-7)*.70;
+        tooth(head,x,upper,width*.95,(croc ? 4.5 : 3.2)+(i%3)*1.06,1.34+(i%3)*.26,-1,side*.19);
+        tooth(lower,x-f.hinge[0]+1.7,1.9,width*.89,2.7+(i%3)*.81,1.13,1,side*.22);
+      }
+      if (croc) {
+        plate(head,skin.armor,6,12.2,side*19.6,11,4.6,8,-.13,side*.43);
+        ellipsoid(head,keratin,53,1.9,side*7.5,3.9,1.27,3.06,lens).rotation.z=-.20;
+        for(let i=0;i<8;i++) {
+          const x=32-i*12;
+          const fullness = Math.sin((i+1)*.295);
+          for(let row=0; row<3;row++) {
+            plate(body,row===0 ? skin.armor : skin.base,x+(row%2)*2.5,43+5*fullness-row*4.13,
+              side*(5+row*(8.2+fullness*1.7)),8.4+row*1.6,3.8+(row===0 ? 3.2 : 0),5.45,
+              -.048+Math.sin(i*.52)*.054,side*row*.44);
+          }
         }
       }
     }
-    if (kind === "salamander") {
-      for (let i=0;i<5;i++) {
-        plate(body,i%2 ? skin.pale : fire,24-i*17,21+(i%2)*5,side*(25-i),8,6,3,.31);
-        limb(head,skin.shade,[[0,0,side*18],[-9,2+i*2,side*(28+i)],[-18,4+i*3,side*(32+i)]],[3,2,.08]);
+    if (sal) {
+      for(let g=0;g<3;g++) {
+        const x=-6-g*3.3, height=5+g*3;
+        tendon(head,skin.armor,[[x,-.1,side*19,3.3],[x-8,height*.48,side*26,2.8],
+          [x-15,height,side*(31+g*2),1.45],[x-20,height+4,side*(33+g*2),.14]],narrow);
+        for(let barb=0;barb<3;barb++) {
+          tendon(head,skin.pale,[[x-9-barb*2,height*.49+barb*1.45,side*(27+g+barb),1.3],
+            [x-13-barb*1.8,height+barb*1.3,side*(30+g+barb),.5],
+            [x-16-barb*1.5,height+3.1+barb*1.8,side*(32+g+barb),.07]],narrow);
+        }
+      }
+      for(let i=0;i<6;i++) {
+        const x=17-i*10.8;
+        plate(body,i%3===0 ? hot : skin.pale,x,22+Math.sin(i*1.33)*2.0,side*(24.7 - .30*i*i),4,1.25,1.75,-.30,side*.8);
       }
     }
-  }
-  if (kind === "shark") {
-    fin(body,skin.armor,[[13,50,0],[-38,111,0]],13).rotateX(Math.PI/2);
-    fin(body,skin.shade,[[-48,45,0],[-76,72,0]],6).rotateX(Math.PI/2);
-  }
-  if (kind === "chameleon") {
-    for (let i=0;i<10;i++) plate(body,skin.pale,37-i*9,81+Math.sin(i*.32)*10,0,7,9,3,-.24);
-    rig.tongue = limb(head,mouth,[[36,-7,0],[61,-7,0],[91,-6,0],[119,-4,0]],[3.5,2,2.5,4]);
-    rig.tongue.position.x = 32;
-    rig.tongue.geometry.translate(-32,0,0);
-    rig.tongue.visible = false;
-  }
-  if (kind === "frog" || kind === "salamander") {
-    rig.sac = ball(head,kind === "frog" ? skin.pale : fire,8,-15,0,kind === "frog" ? 28 : 12,10,kind === "frog" ? 31 : 11);
-  }
-  if (kind === "armadillo") {
-    rig.roll = group(rig.root,0,38,0);
-    rig.roll.visible = false;
-    ball(rig.roll,skin.shade,0,0,0,38,38,32);
-    for (let band = -2; band <= 2; band++) {
-      const radius = Math.sqrt(1 - (band * .31)**2) * 41;
-      for (let index=0;index<12;index++) {
-        const angle = (index+(band%2)*.5)*twoPi/12;
-        const tile = plate(rig.roll,skin.armor,Math.cos(angle)*radius,Math.sin(angle)*radius,band*12,13,8,8,angle-Math.PI/2);
-        tile.rotation.y = band*.085;
+    if (frog) {
+      for(let i=0;i<11;i++) {
+        const x=23-i*5.7;
+        const y=51+5.2*Math.sin(i*.51) -(i===10 ? 4 : 0);
+        const z=24.7+Math.sin(i*2.83)*5.3-i*.46;
+        ellipsoid(body,i%3 ? skin.base : skin.armor,x,y,side*z,2.4+(i%4)*.72,1.7+(i%3)*.48,2.8,lens);
       }
+      ellipsoid(head,skin.shade,45,.15,side*9.3,2,1.26,1.8,lens);
     }
+    if (arm) {
+      ear(head,skin,-7,6,side*9.6,side,12.5,4.8,true,1.94);
+      for(let i=0;i<3;i++) plate(head,skin.armor,5+i*7,12-i*2.4,side*3,5.5,2.4,4,-.33,side*.24);
+    }
+  }
+  if (shark) sharkDetails(rig,skin);
+  if (arm) bandedShell(rig,skin);
+  if (cham) {
+    for(let i=0;i<13;i++) {
+      const x = 37-i*6.7;
+      const y = 75+9*Math.sin(i*.246) - Math.max(0,i-7)*3.0;
+      tuft(body,i%4 ? skin.armor : skin.pale,x,y,0,4.9,4.3+1.3*Math.sin(i),2.5,2.58);
+    }
+    const tongue = rig.tongue = group(head,27,-5,0);
+    tendon(tongue,mucosa,[[0,0,0,3.8],[22,-.5,0,3.33],[52,-1,0,2.5],[82,.5,0,3.22],
+      [92,1.04,0,4.7,6],[98,.3,0,1,.5]],{ sides:10 });
+    tongue.visible=false;
+  }
+  if (frog || sal) {
+    rig.sac = ellipsoid(head,frog ? skin.pale : skin.armor,frog ? 15 : 6,frog ? -9.7 : -6.2,0,
+      frog ? 25.7 : 14,frog ? 7.1 : 3.1,frog ? 28.5 : 14.1);
+    rig.sacRest = rig.sac.scale.clone();
   }
 }
 
-function arthropodLeg(parent, material, x, y, z, side, sweep, length, fat) {
-  const root = group(parent,x,y,side*z);
-  const knee = group(root,sweep,3,side*length*.57);
-  limb(root,material,[[0,0,0],[sweep*.55,6,side*length*.36],[sweep,3,side*length*.57]], [fat,fat*.76,fat*.56]);
-  limb(knee,material,[[0,0,0],[sweep*.29,-y*.46,side*length*.29],[sweep*.5,-y-1,side*length*.42]],
-    [fat*.56,fat*.48,.65]);
-  return { root, knee };
+function pincer(rig, skin, side, kind) {
+  const shield = kind==="crab" && side===-1, scorpion = kind==="scorpion";
+  const arm = group(rig.body,16,24,side*(scorpion ? 15 : 28));
+  tendon(arm,skin.base,[[0,0,0,8],[5,-3,side*12,8.2],[15,-1,side*22,6.6],[26,1,side*20,7.2]],{ sides:10 });
+  const claws = group(arm,24,1,side*19);
+  const width = shield ? 21 : scorpion ? 15 : 11, height = shield ? 26 : scorpion ? 11.5 : 9.5;
+  const length = shield ? 41 : scorpion ? 33 : 27;
+  form(claws,skin.surface,[[-12,0,.8,4],[-7,0,height*.43,width*.69],[7,1,height*.87,width],
+    [length*.50,2,height,width*.91],[length*.84,0,height*.64,width*.67],[length,-1,height*.2,width*.39]],
+  { paint:skin.paint,squareness:shield ? .68 : .89,sides:20 });
+  const grip = shield ? 14 : 13;
+  tendon(claws,skin.armor,[[length*.57,3,side*width*.52,grip*.77,grip*.95],
+    [length+4,3,side*(width*.66+2),grip*.58],[length+15,1,side*(width*.62),grip*.35],
+    [length+24,-.5,side*width*.18,.18]],{ sides:10 });
+  const pinch = group(claws,length*.48,-1,-side*width*.52);
+  tendon(pinch,skin.base,[[0,0,0,grip*.68],[length*.46,-2,-side*6,grip*.59],
+    [length*.87,-3,-side*6,grip*.35],[length*1.13,-3,side*3,.12]],{ sides:10 });
+  for(let i=0;i<4;i++) {
+    const x = length*.59+i*5;
+    plate(claws,skin.pale,x,2.1,side*(width*.53-1),3.7-i*.4,1.8,2.25,-.37,side*.67);
+    plate(pinch,skin.pale,9+i*4.6,-1.7,-side*2.45,3.8-i*.42,1.6,2.2,.36,-side*.75);
+  }
+  if(shield) {
+    for(let i=0;i<6;i++) {
+      const z=side*(width*.55 + 2.6*Math.sin(i*1.03));
+      plate(claws,i<2 ? skin.pale : skin.armor,i*5.4-2,height*.74+2.3*Math.sin(i*.57),z,8.2,4.3,5.4,.12,side*.45);
+    }
+    claws.rotation.x = side*.33;
+  }
+  rig.pincers.push({arm,pinch,side,shield});
 }
 
-function pincers(rig, skin, kind) {
-  for (const side of [-1,1]) {
-    const large = kind === "crab" && side === -1;
-    const scale = large ? 1.47 : kind === "crab" ? .83 : 1;
-    const arm = group(rig.body,20,24,side*22);
-    limb(arm,skin.base,[[0,0,0],[5,-5,side*23],[25,2,side*22]],[9,9,8]);
-    const claw = group(arm,24,2,side*22);
-    claw.scale.setScalar(scale);
-    shell(claw,skin.armor,[[-9,0,5,7],[0,1,10,14],[14,1,12,17],[27,0,8,12],[34,0,1,5]]);
-    limb(claw,skin.pale,[[19,3,side*9],[34,4,side*14],[48,4,side*10],[50,3,side*2]],[7,6,4,.15]);
-    const pinch = group(claw,17,1,-side*8);
-    limb(pinch,skin.base,[[0,0,0],[16,-2,-side*6],[29,-4,-side*3],[33,-4,side*7]],[7,6,4,.08]);
-    rig.pincers.push({ arm,pinch,side });
-  }
+function insectLeg(rig, skin, side, row, kind, bodyWidth) {
+  const beetle = kind==="beetle", crab = kind==="crab";
+  const x = beetle ? 22-row*26 : 17-row*15;
+  const z = bodyWidth*(.58 + (row%3)*.045);
+  const reach = (crab ? 47 : 37) - row*1.45;
+  const spread = (beetle ? 21 : 25) - row*(beetle ? 22 : 16.7);
+  const y = beetle ? 28 : crab ? 24 : 21;
+  const w = (beetle ? 9.1 : crab ? 7.1 : 6.3) - row*.45;
+  buildLeg(rig,skin.armor,[x,y,side*z],[x+spread*.66,y+5+(row%2)*2,side*(z+reach*.62)],
+    [x+spread,1.15,side*(z+reach)],w,1,side,row,"arthropod");
 }
 
 function arthropod(rig, skin, kind) {
   const { body } = rig;
-  const isCrab = kind === "crab", isScorpion = kind === "scorpion";
-  const y = isCrab ? 33 : isScorpion ? 28 : 35;
-  const rows = kind === "beetle" ? 3 : 4;
-  const width = isCrab ? 43 : isScorpion ? 28 : 37;
-  shell(group(body,0,y,0),skin.armor,
-    [[-59,0,2,2],[-52,0,12,width*.52],[-32,3,22,width*.91],[-4,4,24,width],[21,1,17,width*.84],[37,-2,11,width*.52],[44,-4,4,9]],.61);
-  const head = rig.head = group(body,isCrab ? 30 : 42,y-4,0);
-  ball(head,skin.shade,2,0,0,16,9,isCrab ? 17 : 15);
-  for (const side of [-1,1]) {
-    for (let row=0;row<rows;row++) {
-      rig.legs.push(arthropodLeg(body,skin.base,15-row*14,y-12,width*.61,side,18-row*12,isCrab ? 48 : 38,kind === "beetle" ? 8 : 6));
-    }
-    if (isCrab) {
-      limb(head,skin.shade,[[5,0,side*12],[9,13,side*17],[9,17,side*17]],[3.5,2.8,2]);
-      eye(head,10,17,side*17,3.9,amber,true);
-    } else eye(head,10,4,side*12,isScorpion ? 3 : 3.9);
-    for (let i=0;i<5;i++) {
-      plate(body,skin.pale,23-i*13,y+12,side*(width*(.76+.15*Math.sin(i))),12,9,6,.28);
-    }
-    if (kind === "beetle") {
-      const shield = shell(group(body,-18,y+4,side*16),skin.armor,
-        [[-43,-1,.5,1],[-33,2,12,16],[-14,3,18,19],[9,3,18,20],[23,1,13,14],[29,-2,2,5]],.75);
-      shield.rotation.y = side*.09;
-      for (let i=0;i<5;i++) plate(body,skin.pale,2-i*9,y+19,side*(27-i),13,3,2,-.08);
-      limb(head,skin.armor,[[6,7,side*13],[21,4,side*18],[27,10,side*13]],[6,4,.1]);
+  const scorpion = kind==="scorpion", crab = kind==="crab";
+  const beetle = kind==="beetle";
+  const y = crab ? 32 : scorpion ? 27 : 34;
+  const width = crab ? 43 : scorpion ? 28 : 34;
+  form(group(body,0,y,0),skin.surface,
+    [[-62,-1,.5,.7],[-54,-1,12,width*.59],[-36,1,20,width*.89],[-13,4,22,width],
+     [7,2,19,width*.96],[25,0,15,width*.82],[40,-3,8,width*.51],[45,-4,.5,4]],
+    { paint:skin.paint,sides:25,samples:4,squareness:crab ? .69 : .84 });
+  const head = rig.head = group(body,crab ? 28 : 38,y-3,0);
+  form(head,skin.shade,[[-12,0,5,9],[-5,0,9,16],[6,0,7.5,16],[14,-2,5,10],[18,-2,.3,3]],
+    { sides:14,samples:2,squareness:.75 });
+  for(const side of sides) {
+    for(let row=0;row<(beetle ? 3 : 4);row++) insectLeg(rig,skin,side,row,kind,width);
+    if (crab) {
+      const stalk = group(head,4,1,side*12.2);
+      tendon(stalk,skin.armor,[[0,0,0,4.6],[6,7,side*5.9,3.15],[9,14,side*6.7,2.5]],{ sides:8 });
+      ellipsoid(stalk,skin.shade,9,14.4,side*7.5,4.2,4.4,4.7,lens);
+      eye(stalk,11.4,15.0,side*8.7,side,2.2,{forward:1.8,slit:.45});
+      rig.turrets.push(stalk);
+      tendon(head,skin.pale,[[1,-8,side*7,3.0],[12,-5,side*10,2.55],[16,-2,side*6,.18]],narrow);
+      for(let i=0;i<6;i++) {
+        plate(body,i%3 ? skin.armor : skin.pale,20-i*10,y+14+(i%2)*2.7,side*(width*.8 + Math.sin(i*.6)*6),
+          8.4,3.7,6,-.16,side*.64);
+      }
+    } else if (scorpion) {
+      ellipsoid(head,pupil,1,8.4,side*3.9,2.85,2.1,2.6,lens);
+      for(let i=0;i<3;i++) ellipsoid(head,pupil,9-i*2.8,5-i*.75,side*(10.5+i*1.5),1.5-i*.14,1.5-i*.1,1.32,lens);
+      tendon(head,skin.base,[[4,-4,side*7,3.8],[19,-3,side*7,3.2],[20,-4,side*3,.19]],narrow);
+    } else {
+      ellipsoid(head,pupil,9,3,side*13.5,5.1,4.4,4.0,lens);
+      tendon(head,skin.base,[[5,-1,side*9,4.0],[17,-4,side*13,3.9],[22,-6,side*5,.2]],narrow);
+      const carapace = group(body,-20,y+4,side*16.9);
+      carapace.rotation.y = side*.052;
+      form(carapace,skin.surface,[[-43,-1,.2,1],[-37,1,10,12],[-24,4,17,16],[-5,4,20,17.9],
+        [12,4,19,17.5],[21,1,12,14],[28,0,.9,6]],{ sides:20,squareness:.84,paint:skin.paint });
+      for(let i=0;i<6;i++) {
+        plate(carapace,i%2 ? skin.base : skin.armor,13-i*7,15.0-i*.47,side*(12.3+i*.2),7.2,1.8,2.5,.11,side*.5);
+      }
+      tendon(head,skin.pale,[[6,4,side*11,1.4],[14,6,side*19,1.15],[15,7,side*25,2.0]],narrow);
     }
   }
-  if (kind === "beetle") {
-    limb(head,skin.armor,[[3,3,0],[23,0,0],[42,4,0],[53,15,0],[58,22,0]],[13,10,7,4,1.2]);
-    limb(head,fire,[[32,2,0],[46,5,0],[53,14,0],[58,23,0]],[3,4,3,.08]);
-    limb(head,skin.shade,[[1,9,0],[10,20,0],[25,25,0]],[8,5,.2]);
+  if (beetle) {
+    form(group(body,19,y+4,0),skin.armor,[[-16,0,8,26],[-8,0,17,34],[7,2,18,30],
+      [22,-1,11,19],[28,-3,4,10]],{ sides:20,squareness:.66 });
+    tendon(head,skin.armor,[[-4,6,0,14,13],[11,7,0,13,11],[28,8,0,9.1,8.4],
+      [42,13,0,6.4,6.9],[55,23,0,4.7,5.6]],{ sides:14,samples:4 });
+    const husk = new THREE.Color(0x6f4130), glow = new THREE.Color(0xffb961), tint = new THREE.Color();
+    for(const side of sides) {
+      tendon(head,hornHeat,[[38,11,0,3.6,3.1],[50,17,side*3.3,4.8,4.3],
+        [60,27,side*7.9,3,2.6],[64,30,side*10.8,.18]],{ sides:10, samples:3,
+        paint:t=>tint.copy(husk).lerp(glow,t) });
+    }
     return;
   }
-  pincers(rig,skin,kind);
-  if (!isScorpion) return;
-  let section = group(body,-42,34,0);
-  for (let i=0;i<6;i++) {
-    const a = i*.49;
-    const x = -19*Math.cos(a), climb = 18*Math.sin(a)+9;
-    const r = 13-i*1.3;
-    limb(section,skin.armor,[[2,-1,0],[x*.48,climb*.42,0],[x,climb,0]], [r*.9,r,r*.68]);
-    rig.spine.push(section);
-    section = group(section,x,climb,0);
+  for(const side of sides) pincer(rig,skin,side,kind);
+  if (!scorpion) return;
+  for(let i=0;i<6;i++) {
+    const x=20-i*13;
+    const fullness=Math.sin((i*.125+.24)*Math.PI);
+    band(body,i%3 ? skin.armor : skin.base,x,31,17+fullness*7,17+fullness*12,7.9);
   }
-  ball(section,skin.shade,5,-1,0,11,8,8);
-  limb(section,skin.pale,[[0,2,0],[16,1,0],[29,-9,0],[30,-23,0]],[6,5,3,.07]);
+  let pivot = group(body,-48,30,0);
+  const tail = [[-20,8,12.1],[-15,20,10.5],[-2,22,9.3],[11,18,8.3],[16,11,7.3]];
+  for(const [dx,dy,r] of tail) {
+    tendon(pivot,skin.armor,[[3,-1,0,r*.66],[dx*.17,dy*.21,0,r],[dx*.64,dy*.65,0,r*.88],[dx,dy,0,r*.62]],
+      { sides:12,samples:3 });
+    ellipsoid(pivot,skin.shade,dx,dy,0,r*.66,r*.61,r*.76,lens);
+    rig.spine.push(pivot);
+    pivot=group(pivot,dx,dy,0);
+  }
+  const sting = rig.sting = pivot;
+  tendon(sting,poison,[[0,0,0,6.1],[8,5,0,9.2],[16,1,0,6.7],[24,-9,0,3.8],[25,-21,0,.21]],
+    { sides:12,samples:4 });
+  for(const side of sides) plate(sting,skin.pale,8,6,side*5.9,6,2.2,3.1,-.21,side*.52);
 }
 
-const featherMesh = loft([[-1,0,.04,.21],[-.72,.09,.25,.41],[-.12,0,.45,.99],[.56,-.09,.36,.61],[1,-.21,.04,.03]], 8, .8);
-function feather(parent, material, start, end, width) {
-  const a = new THREE.Vector3(...start);
-  const b = new THREE.Vector3(...end);
-  const center = a.clone().lerp(b,.5);
-  const mesh = part(parent,featherMesh,material,center.x,center.y,center.z,a.distanceTo(b)*.5,width*.24,width);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),b.sub(a).normalize());
+const plume = sculpt([[-1,0,.02,.12],[-.78,.02,.19,.52],[-.24,.10,.22,.98],[.26,.07,.19,.93],[.67,-.11,.14,.67],[1,-.23,.03,.10]],
+  { sides:6,samples:1,squareness:.86,relief:.016 });
+const featherDown = new THREE.Vector3(0,1,0);
+function feather(parent, material, start, end, width, bank = 0) {
+  const from = new THREE.Vector3(...start), to = new THREE.Vector3(...end);
+  const direction = to.clone().sub(from);
+  const center=from.lerp(to,.5);
+  const mesh=part(parent,plume,material,center.x,center.y,center.z,direction.length()*.5,width*.36,width);
+  direction.normalize();
+  const across = new THREE.Vector3().crossVectors(direction,featherDown).normalize();
+  const down = new THREE.Vector3().crossVectors(across,direction).normalize();
+  mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(direction,down,across));
+  mesh.rotateX(bank);
   return mesh;
 }
 
+function owlWing(rig, skin, side) {
+  const wing = group(rig.body,13,61,side*21);
+  const elbow = group(wing,0,4,side*52);
+  const wrist = group(elbow,12,-2,side*45);
+  tendon(wing,skin.surface,[[0,0,0,15.7,13],[0,3,side*21,14,11],[0,4,side*53,8.8,8.5]],
+    { sides:12,paint:t=>skin.paint(5-t*34,22,0,.57) });
+  ellipsoid(elbow,skin.base,0,0,0,9.5,8.5,10.2,lens);
+  ellipsoid(wrist,skin.base,0,-.3,0,5.8,5.5,6.3,detail);
+  tendon(elbow,skin.base,[[0,0,-side*2,9.3,10],[4,0,side*22,8.1,8],[12,-2,side*46,5.25,5.65]],{ sides:10 });
+  tendon(wrist,skin.base,[[0,0,0,5.4],[1,-3,side*19,4.6],[-5,-6,side*31,2.6],[-13,-8,side*41,.18]],{ sides:9 });
+  for(let i=0;i<7;i++) {
+    const s=i/6;
+    feather(wing,i%3===0 ? skin.armor : skin.base,[-2,2,side*(4+s*45)],[-54+s*8,-4-s*3,side*(13+s*47)],9.1);
+    feather(elbow,i%3===2 ? skin.pale : skin.armor,[s*10,1,side*(2+s*40)],[-50+s*6,-14,side*(13+s*39)],8.9);
+    feather(wrist,i%4===0 ? skin.armor : skin.shade,[4-s*9,-1-s*4,side*(1+s*33)],
+      [-64+s*29,-12-s*3,side*(12+s*61)],8.7-s*1.5,-side*.048);
+    if(i%2===0) {
+      feather(wing,skin.pale,[1,4,side*(3+s*40)],[-30+s*8,2,side*(13+s*40)],6.9);
+      feather(elbow,skin.base,[3+s*8,3,side*(1+s*30)],[-24+s*6,-2,side*(12+s*32)],7.1);
+      feather(wrist,skin.base,[2-s*7,0,side*(s*25)],[-32+s*9,-6,side*(10+s*41)],6.0);
+    }
+    if(i<5) {
+      feather(wing,skin.base,[10,4,side*(i*9)],[-19,6,side*(10+i*9)],8.3);
+      feather(elbow,skin.armor,[9+i*1.4,4,side*(i*8.9)],[-12+i*2.6,3,side*(10+i*8.7)],7.1);
+    }
+  }
+  rig.wings.push({wing,elbow,wrist,side});
+}
+
 function owl(rig, skin) {
-  const { body } = rig;
-  shell(group(body,0,49,0),skin.base,[[-63,-6,2,3],[-43,-4,16,22],[-18,0,29,29],[13,6,37,32],[35,12,27,25],[49,13,13,13]]);
-  const head = rig.head = group(body,37,82,0);
-  ball(head,skin.base,1,2,0,24,26,28);
-  ball(head,skin.pale,14,-1,0,9,22,23);
-  limb(head,ivory,[[17,0,0],[24,-2,0],[29,-6,0],[26,-14,0]],[7,6,4,.15]);
-  const tail = rig.tail = group(body,-46,43,0);
-  for (const side of [-1,1]) {
-    ball(head,skin.shade,19,3,side*12,4.7,11,10);
-    ball(head,amber,23,6,side*12,1.7,4.7,4.7);
-    ball(head,dark,24.4,6,side*12,.7,3.2,2.9);
-    plate(head,skin.armor,21,11,side*13,4,4.5,9,-.12).rotation.x = side*.23;
-    for (let k=0;k<6;k++) {
-      const phase = (k/5)*Math.PI;
-      feather(head,k%2 ? skin.armor : skin.pale,[14,1+(k-2)*2,side*15],[6,Math.sin(phase)*25-7,side*(Math.cos(phase)*6+23)],4.4);
-    }
-    feather(head,skin.shade,[0,19,side*12],[-9,33,side*23],7);
-    rig.legs.push(groundLeg(body,skin.armor,-4,27,side*16,9,false));
-    for(let i=0;i<4;i++) feather(tail,i%2 ? skin.base : skin.shade,[0,0,side*(3+i*3)],[-52+i*4,-4-i,side*(6+i*6)],8);
-    const wing = group(body,11,59,side*20);
-    const elbow = group(wing,-14,-3,side*58);
-    const wrist = group(elbow,8,1,side*47);
-    limb(wing,skin.base,[[0,0,0],[-11,8,side*35],[-14,-3,side*61]],[16,13,9]);
-    limb(elbow,skin.base,[[0,0,0],[9,2,side*26],[8,1,side*49]],[11,9,4.1]);
-    limb(wrist,skin.shade,[[0,0,0],[-3,-4,side*32],[-15,-9,side*58]],[6,4,.9]);
+  const {body} = rig;
+  form(group(body,0,50,0),skin.surface,[[-61,-7,.6,1],[-45,-5,13,18],[-25,0,23,24],
+    [-5,2,31,31],[15,6,31,31],[31,10,25,25],[47,12,15,17]],{ paint:skin.paint });
+  const head=rig.head=group(body,36,80,0), tail=rig.tail=group(body,-44,44,0);
+  form(head,skin.surface,[[-21,0,5,9],[-13,3,19,22],[0,3,25,28],[12,2,24,26],[21,0,13,18],[23,0,.5,1]],
+    { paint:skin.paint,squareness:.85,samples:4 });
+  tendon(head,keratin,[[18,-1,0,6.5,7.5],[25,-2,0,6.0,6.0],[29,-6,0,3.7,3.8],[25,-14,0,.2,.18]],
+    { sides:10,samples:3 });
+  for(const side of sides) {
+    const shield = ellipsoid(head,skin.armor,14.5,1.7,side*10.9,8.6,20.6,16.4);
+    shield.rotation.x = side*.15;
+    ellipsoid(head,skin.pale,17,2.1,side*10.4,6.4,18.6,14.6).rotation.y = -side*.18;
+    eye(head,21.2,6.3,side*12.3,side,6.45,{forward:2.4,lid:skin.armor,slit:.44});
     for(let i=0;i<7;i++) {
-      const t = i/6;
-      feather(wing,i%3 ? skin.base : skin.armor,[-4-9*t,4,side*(5+53*t)],[-51-13*t,-9,side*(18+56*t)],12);
-      feather(elbow,i%2 ? skin.armor : skin.base,[9*t,1,side*(4+43*t)],[-47-15*t,-13,side*(11+52*t)],10);
-      feather(wrist,i%3 ? skin.shade : skin.armor,[-12*t,-3*t,side*(4+42*t)],[-64-14*t,-15,side*(15+66*t)],8.5);
-      if (i%2 === 0) feather(wrist,skin.pale,[-18-13*t,-7,side*(9+44*t)],[-47-9*t,-13,side*(16+51*t)],4);
+      const a=i/6*Math.PI*1.04-.14;
+      feather(head,i%3 ? skin.base : skin.armor,[17,5+Math.cos(a)*12.6,side*(8+Math.sin(a)*11)],
+        [14.6,3.7+Math.cos(a)*20.2,side*(10+Math.sin(a)*16.7)],3.3,side*.78);
     }
-    rig.wings.push({ wing,elbow,wrist,side });
+    feather(head,skin.shade,[3,19,side*15],[-10,26.4,side*25.0],5.6,.4*side);
+    feather(head,skin.base,[5,18,side*15],[-4,26.7,side*25],3.6,.30*side);
+    for(let i=0;i<4;i++) feather(tail,i%2 ? skin.base : skin.armor,[5,.3,side*(2+i*1.9)],
+      [-58+i*4.6,-5-i*.7,side*(5+i*8.1)],8.5);
+    for(let i=0;i<5;i++) {
+      const x=21-i*6.9;
+      feather(body,i%2 ? skin.base : skin.pale,[x,59,side*22],[x-24,44+i*2,side*24],5.7,-side*1.3);
+    }
+    const leg=buildLeg(rig,skin.armor,[3,34,side*15],[-7,16,side*16],[1,4.5,side*18],8.6,6.8,side,0,"talon");
+    tendon(leg.paw,keratin,[[0,-.5,side*2,2.6],[-7,-2,side*4,1.9],[-10,-4,side*4.2,.13]],narrow);
+    owlWing(rig,skin,side);
   }
 }
 
-// Keep each joint independent while reducing draw calls for its rigid detail.
-function batchRigidDetails(root, movingMeshes) {
-  const normalMatrix = new THREE.Matrix3();
-  const vector = new THREE.Vector3();
-  root.traverse(node => {
-    if (!node.isGroup) return;
-    const byMaterial = new Map();
-    for (const mesh of node.children) {
-      if (!mesh.isMesh || movingMeshes.has(mesh)) continue;
-      if (!byMaterial.has(mesh.material)) byMaterial.set(mesh.material, []);
-      byMaterial.get(mesh.material).push(mesh);
-    }
-    for (const [material, meshes] of byMaterial) {
-      if (meshes.length < 2) continue;
-      const positions = [], normals = [], uvs = [], indices = [];
-      for (const mesh of meshes) {
-        mesh.updateMatrix();
-        normalMatrix.getNormalMatrix(mesh.matrix);
-        const { position, normal, uv } = mesh.geometry.attributes;
-        const first = positions.length/3;
-        for (let i=0; i<position.count; i++) {
-          vector.fromBufferAttribute(position,i).applyMatrix4(mesh.matrix);
-          positions.push(vector.x,vector.y,vector.z);
-          vector.fromBufferAttribute(normal,i).applyNormalMatrix(normalMatrix);
-          normals.push(vector.x,vector.y,vector.z);
-          uvs.push(uv.getX(i),uv.getY(i));
-        }
-        for (const index of mesh.geometry.index.array) indices.push(first+index);
-        node.remove(mesh);
-      }
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-      geometry.setAttribute("normal",new THREE.Float32BufferAttribute(normals,3));
-      geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
-      geometry.setIndex(indices);
-      part(node,geometry,material,0,0,0,1,1,1);
-    }
-  });
+const templates = new Map();
+
+function instantiate(template,parent) {
+  const root = template.rig.root.clone();
+  const counterparts = new Map();
+  const bind = (source, clone) => {
+    counterparts.set(source,clone);
+    source.children.forEach((child,i)=>bind(child,clone.children[i]));
+  };
+  bind(template.rig.root,root);
+  const remap = value => {
+    if (value?.isObject3D) return counterparts.get(value);
+    if (Array.isArray(value)) return value.map(remap);
+    if (value?.constructor === Object) return Object.fromEntries(Object.entries(value).map(([key,item])=>[key,remap(item)]));
+    return value;
+  };
+  parent.add(root);
+  return remap(template.rig);
 }
 
-const surfaces = new WeakMap();
-const snapAttacks = new Set(["bite","snap","drag","swallow","lunge","erupt","tongue","jet","ember"]);
-export function buildFauna(parent, kind, details) {
-  let cache = surfaces.get(details);
-  if (!cache) surfaces.set(details,cache = new Map());
-  if (!cache.has(kind)) cache.set(kind,finishes(kind,details));
-  const materials = cache.get(kind);
-  const skin = kind === "chameleon" ? { ...materials, base: materials.base.clone(), shade: materials.shade.clone() } : materials;
-  const root = group(parent);
-  const rig = { root, body: group(root), legs: [], pincers: [], spine: [], wings: [], turrets: [] };
-  if (mammals[kind]) mammal(rig,skin,kind);
-  else if (reptiles[kind]) reptile(rig,skin,kind);
-  else if (kind === "owl") owl(rig,skin);
-  else arthropod(rig,skin,kind);
-  batchRigidDetails(root,new Set([rig.sac,rig.tongue]));
-
-  rig.pose = (actor, time) => {
-    const motion = actor.faunaState;
-    const { action, progress: p, altitude, buried, camouflage } = motion;
-    const phase = actor.phase;
-    const charging = phase === "windup";
-    const active = phase === "active";
-    const resting = phase === "recover";
-    const down = phase === "down";
-    const walking = actor.wild ? actor.walking : phase === "approach";
-    const gait = walking || (active && !["tongue","jet","gust","ember","swallow","sting"].includes(action));
-    const stride = gait ? (mammals[kind]?.stride ?? .42) : 0;
-    const preparing = charging ? Math.sin(p*Math.PI*.5) : active ? 1-p : 0;
-    const impact = active ? Math.sin(Math.PI*p) : 0;
-    const wind = Math.sin(time*(8+altitude*.022));
-    const step = actor.pace;
-    const snap = snapAttacks.has(action);
-    const firing = active ? Math.sin(Math.PI*p) : 0;
-    const focus = action === "jet" || action === "swallow" || action === "ember" || action === "tongue";
-    const spin = action === "roll" && (active || charging && p > .66);
-    const rearBend = action === "slam" || action === "log" || action === "swipe" && kind === "bear";
-    const surfacing = action === "erupt" && charging && p > .78;
-    const submerge = kind === "shark" ? buried ? -68 : surfacing ? -68*(1-(p-.78)/.22) : 0 :
-      kind === "croc" && actor.inWater ? -18 : 0;
-    root.position.set(actor.x,0,actor.y);
-    rig.body.position.y = down ? Math.max(-25,-actor.quest.radius*.58) :
-      submerge + altitude + (gait && !buried ? Math.sin(step*2)*1.65 : Math.sin(time*2)*.75);
-    rig.body.rotation.x = down ? Math.PI*.34 : gait ? Math.sin(step)*.035 : 0;
-    rig.body.rotation.y = 0;
-    rig.body.rotation.z = rearBend ? (charging ? .63*preparing : active ? .63*(1-p)-.36*impact : resting ? -.28*(1-p) : 0) :
-      action === "uppercut" ? (charging ? -.17*preparing : active ? .44*impact : 0) :
-      action === "swoop" && active ? -.33*impact : action === "rush" ? -.15*preparing : 0;
-    if (phase === "feeding") rig.body.rotation.z = -.10;
-    if (rig.head) {
-      rig.head.rotation.z = phase === "feeding" ? -.26 + Math.sin(time*6)*.05 : focus && charging ? .12*preparing :
-        snap && active ? -.14*firing : phase === "roost" ? -.18 : down ? -.15 : Math.sin(time*2.2)*.03;
-      rig.head.rotation.y = action === "swipe" || action === "claws" ? actor.turn*.41*impact : 0;
-    }
-    if (rig.jaw) rig.jaw.rotation.z = down ? -.14 : phase === "feeding" ? -.16 - .19 * Math.abs(Math.sin(time*6)) :
-      snap && charging ? -.20*preparing : snap && active ? (action === "swallow" || action === "erupt" ? -.7 : -.51)*firing :
-      resting ? -.10*(1-p) : -.038 + Math.sin(time*2)*.024;
-    if (rig.tail) {
-      rig.tail.rotation.y = Math.sin(gait ? step*.67 : time*1.4)* (kind === "shark" ? .38 : kind === "croc" ? .24 : .18);
-      rig.tail.rotation.z = action === "roll" ? .45*preparing : kind === "sabertooth" && active ? -.28*impact : 0;
-    }
-    if (rig.tailTip) rig.tailTip.rotation.y = Math.sin((gait ? step*.67 : time*1.4)-.58)*.31;
-    rig.legs.forEach(({root: leg,knee},i) => {
-      const split = i >= rig.legs.length/2;
-      const row = i % (rig.legs.length/2);
-      const gate = step+(row+(split ? 1 : 0))*Math.PI;
-      const pump = Math.sin(gate);
-      const raise = Math.max(0,Math.cos(gate));
-      const swipe = (action === "swipe" || action === "claws" || action === "log" || action === "talons") && active && row === 0;
-      leg.rotation.z = down ? (split ? .36 : -.32) : pump*stride + (swipe ? .83*impact : 0) +
-        (rearBend && row === 0 ? .42*preparing : 0) + (altitude > 12 ? .32*impact : 0);
-      knee.rotation.z = down ? -.7 : -raise*stride*.58 - .49*impact*(altitude > 12 || swipe ? 1 : 0);
-      if (["crab","beetle","scorpion"].includes(kind)) {
-        leg.rotation.y = pump*stride*.7;
-        leg.rotation.x = raise*stride*.42*(split ? 1 : -1);
-      }
+export function buildFauna(parent, kind) {
+  if (!templates.has(kind)) {
+    const root = new THREE.Group(), skin = faunaSkin(kind);
+    const rig = { root, body:group(root), legs:[], pincers:[], turrets:[], spine:[], wings:[], ears:[] };
+    if (forms[kind]) mammal(rig,skin,kind);
+    else if (reptileForms[kind]) reptile(rig,skin,kind);
+    else if (kind==="owl") owl(rig,skin);
+    else arthropod(rig,skin,kind);
+    mergeFaunaParts(root,new Set([rig.sac]));
+    templates.set(kind,{rig,skin});
+  }
+  const template=templates.get(kind), rig=instantiate(template,parent);
+  const skin=kind==="chameleon" ? faunaSkin(kind) : template.skin;
+  if (kind==="chameleon") {
+    const materials=new Map(Object.keys(skin).map(key=>[template.skin[key],skin[key]]));
+    rig.root.traverse(node=>{
+      if(materials.has(node.material)) node.material=materials.get(node.material);
     });
-    if (rig.branch) rig.branch.visible = !down && action === "log" && (active || charging && p > .43);
-    rig.pincers.forEach(({arm,pinch,side}) => {
-      arm.rotation.y = side*(.09 - .43*impact*(action === "pincer" ? 1 : 0));
-      arm.rotation.z = (kind === "crab" && side === -1 ? .30 : .03) + .39*preparing - .21*impact;
-      pinch.rotation.y = side*(.15 + (charging ? .53*preparing : 0) - .24*impact);
-    });
-    rig.spine.forEach((bone,index) => {
-      bone.rotation.z = action === "sting" ? -.31*preparing - .27*impact*Math.min(1,(index+1)/3) : Math.sin(time*2-index*.51)*.04;
-      bone.rotation.y = actor.turn*impact*.09;
-    });
-    rig.turrets.forEach((turret,index) => { turret.rotation.y = Math.sin(time*1.8+index*2)*.29; });
-    if (rig.tongue) {
-      rig.tongue.visible = action === "tongue" && active && !down;
-      rig.tongue.scale.x = .13 + 1.83*firing;
-      skin.base.color.setHex(palette.chameleon[0]).lerp(moss,camouflage*.78);
-      skin.shade.color.setHex(palette.chameleon[1]).lerp(mossShadow,camouflage*.69);
-    }
-    if (rig.sac) {
-      const swell = 1 + .62*preparing*(focus ? 1 : 0);
-      rig.sac.scale.set((kind === "frog" ? 28 : 12)*swell,10*swell,(kind === "frog" ? 31 : 11)*swell);
-    }
-    if (rig.roll) {
-      rig.body.visible = !spin || down;
-      rig.roll.visible = spin && !down;
-      rig.roll.rotation.z = -step*.37;
-    }
-    const wingsOut = action === "swoop" ? (charging ? Math.min(1,p*2.4) : active ? 1 : resting ? 1-p : 0) :
-      action === "gust" ? Math.min(1,preparing+impact) : gait ? .24 : .11;
-    for (const {wing,elbow,wrist,side} of rig.wings) {
-      wing.rotation.x = side*(down ? -.38 : -.48*(1-wingsOut)+wind*.36*wingsOut);
-      wing.rotation.y = side*(-.98*(1-wingsOut)-.22*impact);
-      elbow.rotation.x = -side*wind*.26*wingsOut;
-      elbow.rotation.y = side*(-.72*(1-wingsOut));
-      wrist.rotation.x = side*(wind*.19*wingsOut+.16*(1-wingsOut));
-      wrist.rotation.y = -side*.59*(1-wingsOut);
-    }
-    root.scale.setScalar(actor.leader ? 1.085 : 1);
-  };
+  }
+  rig.pose = faunaPose(rig,skin,kind);
   return rig;
 }

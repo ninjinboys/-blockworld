@@ -2,7 +2,7 @@ import * as THREE from "./vendor/three.module.min.js";
 import { buildWilds } from "./wilds.js?v=performance1";
 import { buildBeast, buildHunter, group, loadBeastTextures, part } from "./models.js?v=armory1";
 import { hunterArmory, poseHunterWeapon } from "./hunter-weapons-3d.js?v=weapon-moves1";
-import { buildFauna } from "./fauna-models.js?v=wildlife-walk1";
+import { buildFauna } from "./fauna-models.js?v=wildlife-detail1";
 import { buildEmberjaw, poseEmberjaw } from "./emberjaw.js?v=wildlife-walk1";
 import { buildScarlet } from "./scarlet-wyvern.js?v=scarlet-hunt1";
 
@@ -618,7 +618,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
   function addModel(kind, fauna = false) {
     const layer = group(scene);
     layer.visible = false;
-    const rig = fauna ? buildFauna(layer, kind, details) : builders[kind](layer);
+    const rig = fauna ? buildFauna(layer, kind) : builders[kind](layer);
     rig.root.visible = true;
     const entry = {
       kind, layer, rig, shadow: shade.beast(layer),
