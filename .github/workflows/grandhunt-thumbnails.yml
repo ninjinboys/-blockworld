@@ -1,0 +1,48 @@
+name: GRAND HUNTER model thumbnails
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/grandhunt-thumbnails.yml'
+      - 'grandhunt/bestiary/model-renderer.js'
+      - 'grandhunt/bestiary/render-thumbnails.mjs'
+      - 'grandhunt/models.js'
+      - 'grandhunt/fauna-*.js'
+      - 'grandhunt/emberjaw.js'
+      - 'grandhunt/scarlet-wyvern.js'
+      - 'grandhunt/ironjaw/*.glb'
+      - 'grandhunt/magragan/*.glb'
+      - 'grandhunt/zegrado/*.glb'
+permissions:
+  contents: write
+concurrency:
+  group: grandhunt-thumbnails
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser renderer
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+      - name: Render actual game models
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 > /tmp/bestiary-http.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/grandhunt/bestiary/render-thumbnails.html >/dev/null && break; sleep 1; done
+          node grandhunt/bestiary/render-thumbnails.mjs
+      - name: Save WebP images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add grandhunt/bestiary/thumbs/*.webp
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Pre-render bestiary thumbnails from existing game models"
+          git pull --rebase origin main
+          git push origin HEAD:main
