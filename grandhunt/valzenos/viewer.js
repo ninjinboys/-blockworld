@@ -8,11 +8,12 @@ const poseButtons = [...document.querySelectorAll("[data-pose]")];
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 const views = {
   quarter: [.78, .32, 1.25],
-  front: [0, .045, 1],
-  side: [1, .075, 0],
-  back: [0, .11, -1],
-  top: [0, 1, .001],
+  front: [0, 0, 1],
+  side: [1, 0, 0],
+  back: [0, 0, -1],
+  top: [0, 1, .00001],
   head: [.76, .13, 1],
+  "head-front": [0, .035, 1],
 };
 const params = new URLSearchParams(location.search);
 
@@ -35,6 +36,7 @@ async function showModel() {
   scene.add(new THREE.HemisphereLight(0xfff3ec, 0xaeb5c2, 2.17));
   for (const [color, intensity, x, y, z] of [
     [0xffebdb, 3.7, -1.6, 2.5, 3],
+    [0xf3edf0, .65, 0, .7, 3.4],
     [0xe1e8ff, 2.5, 2.7, 1.7, -.7],
     [0xffd5c8, 2.9, -.5, 3, -2.5],
   ]) {
@@ -43,7 +45,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=straight1", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -66,13 +68,17 @@ async function showModel() {
   }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = -.004;
-  const contacts = mesh.userData.groundContacts.map(([x, z]) => {
+  const makeContactShadows = locations => locations.map(([x, z]) => {
     const pad = new THREE.Mesh(new THREE.PlaneGeometry(.175, .168), shadow.material);
     pad.rotation.x = shadow.rotation.x;
     pad.position.set(x * metersToViewerUnits, -.002, z * metersToViewerUnits);
     scene.add(pad);
     return pad;
   });
+  const contacts = {
+    ground: makeContactShadows(mesh.userData.groundContacts),
+    spread: makeContactShadows(mesh.userData.spreadContacts),
+  };
   scene.add(shadow);
 
   const poses = [0, 1].map(weight => {
@@ -100,10 +106,14 @@ async function showModel() {
     const { points, bounds } = poses[pose === "spread" ? 1 : 0];
     const direction = new THREE.Vector3(...views[view]).normalize();
     const center = bounds.getCenter(new THREE.Vector3());
+    center.x = 0;
+    const closeup = view === "head" || view === "head-front";
+    camera.fov = view === "quarter" || closeup ? 34 : 18;
+    camera.updateProjectionMatrix();
     const size = bounds.getSize(new THREE.Vector3());
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let distance;
-    if (view === "head") {
+    if (closeup) {
       center.set(0, size.y * (pose === "spread" ? .52 : .64), bounds.max.z - .045);
       distance = Math.max(.35, .30 / camera.aspect);
     } else {
@@ -128,7 +138,9 @@ async function showModel() {
   function selectPose() {
     mesh.morphTargetInfluences[0] = pose === "spread" ? 1 : 0;
     shadow.position.z = pose === "spread" ? -.034 : -.085;
-    for (const pad of contacts) pad.visible = pose === "ground";
+    for (const [name, pads] of Object.entries(contacts)) {
+      for (const pad of pads) pad.visible = pose === name;
+    }
     for (const button of poseButtons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
     frame();
   }
