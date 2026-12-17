@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#17181c">
+  <title>殲覇竜 ヴァルゼノス | GRAND HUNT</title>
+  <meta name="description" content="殲覇竜 ヴァルゼノスの3Dモデル。四足姿勢と翼を広げた姿勢を様々な角度から見られます。">
+  <link rel="stylesheet" href="../ironjaw/viewer.css?v=motion1">
+  <link rel="stylesheet" href="./viewer.css">
+  <script type="importmap">
+    {"imports":{"three":"../vendor/three.module.min.js"}}
+  </script>
+  <script type="module" src="./viewer.js"></script>
+</head>
+<body class="ironjaw valzenos">
+  <main>
+    <header>
+      <div>
+        <a href="../">GRAND HUNT</a>
+        <h1>殲覇竜 ヴァルゼノス</h1>
+      </div>
+      <p>無属性 <span>危険度 10 / 10</span></p>
+    </header>
+    <section id="stage" aria-label="殲覇竜 ヴァルゼノスの3Dモデル">
+      <p id="status" role="status">3Dモデルを読み込み中…</p>
+    </section>
+    <footer>
+      <nav aria-label="姿勢">
+        <button type="button" data-pose="ground" aria-pressed="true" disabled>四足姿勢</button>
+        <button type="button" data-pose="spread" aria-pressed="false" disabled>翼を広げた姿勢</button>
+      </nav>
+      <nav aria-label="カメラの角度">
+        <button type="button" data-view="quarter" aria-pressed="true" disabled>斜め前</button>
+        <button type="button" data-view="front" aria-pressed="false" disabled>正面</button>
+        <button type="button" data-view="side" aria-pressed="false" disabled>横</button>
+        <button type="button" data-view="back" aria-pressed="false" disabled>背面</button>
+        <button type="button" data-view="top" aria-pressed="false" disabled>真上</button>
+        <button type="button" data-view="head" aria-pressed="false" disabled>頭部</button>
+      </nav>
+      <a class="download" href="./valzenos.glb" download>GLBをダウンロード</a>
+    </footer>
+  </main>
+</body>
+</html>
