@@ -15,14 +15,14 @@ const skull = [.844, .790];
 const hinge = [.770, .755];
 const upperTeeth = [.725, 1.10];
 const lowerTeeth = [.650, 1.10];
-const mouthHeight = (upperTeeth[0] + lowerTeeth[0]) / 2;
+export const mouthHeight = (upperTeeth[0] + lowerTeeth[0]) / 2;
 
 function rotate(y, z, pitch) {
   const sine = Math.sin(pitch), cosine = Math.cos(pitch);
   return [y * cosine - z * sine, y * sine + z * cosine];
 }
 
-function placeMouth(rig, height, forward, pitch, gape, balance) {
+export function placeMouth(rig, height, forward, pitch, gape, balance = 0) {
   const [upperY, upperZ] = rotate(upperTeeth[0] - skull[0], upperTeeth[1] - skull[1], pitch);
   const [hingeY, hingeZ] = rotate(hinge[0] - skull[0], hinge[1] - skull[1], pitch);
   const [lowerY, lowerZ] = rotate(lowerTeeth[0] - hinge[0], lowerTeeth[1] - hinge[1], pitch + gape);

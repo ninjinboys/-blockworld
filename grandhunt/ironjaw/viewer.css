@@ -63,3 +63,14 @@ footer p { margin: 0; color: #bfb9a8; font-size: 13px; }
   button { padding-inline: 9px; }
   .download { margin-left: 0; }
 }
+.dark-attacks button:enabled { border-color: #897697; color: #e5cfef; background: #302638; }
+.dark-attacks button[aria-pressed="true"] { background: #d3b5e2; color: #25192c; }
+@media (max-height: 540px) and (orientation: landscape) {
+  .ironjaw main { grid-template-rows: auto minmax(200px, 1fr) auto; }
+  .ironjaw header { padding-block: 7px; }
+  .ironjaw h1 { display: inline; margin-inline-start: 10px; font-size: 24px; }
+  .ironjaw header a { font-size: 11px; }
+  .ironjaw footer { gap: 4px 8px; padding-block: 5px; }
+  .ironjaw footer nav { gap: 4px; }
+  .ironjaw footer button, .ironjaw .download { min-height: 34px; padding: 3px 7px; font-size: 12px; }
+}

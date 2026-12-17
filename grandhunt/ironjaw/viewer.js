@@ -48,7 +48,7 @@ async function showModel() {
     return { light, x };
   });
 
-  const source = new URL(alsgar ? "../alsgar/alsgar.glb?v=1" : "./ironjaw-motion.glb?v=ostelgar-details1", import.meta.url);
+  const source = new URL(alsgar ? "../alsgar/alsgar.glb?v=1" : "./ironjaw-special.glb?v=1", import.meta.url);
   const { scene: model, animations } = await new GLTFLoader().loadAsync(source.href);
   const mixer = new THREE.AnimationMixer(model);
   let motions = animations;
@@ -71,7 +71,9 @@ async function showModel() {
     }
   });
   scene.add(model);
-  const effects = alsgar ? (await import("../alsgar/light.js?v=1")).createRadiantEffects(scene, model) : null;
+  const effects = alsgar ?
+    (await import("../alsgar/light.js?v=1")).createRadiantEffects(scene, model) :
+    (await import("./dark-effects.js?v=1")).createDarkEffects(scene, model);
   const box = new THREE.Box3().setFromObject(model);
   const center = box.getCenter(new THREE.Vector3());
 
@@ -170,7 +172,7 @@ async function showModel() {
   let manual = false;
   function draw() {
     updateContact();
-    effects?.update(motion, activeAction?.time ?? 0);
+    effects.update(motion, activeAction?.time ?? 0);
     renderer.render(scene, camera);
   }
 

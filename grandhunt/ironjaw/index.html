@@ -6,13 +6,13 @@
   <meta name="theme-color" content="#141715">
   <title>砕骨竜 オステルガル | GRAND HUNT</title>
   <meta name="description" content="黒い装甲が胸から背中、尻尾まで続き、継ぎ目から紫の光を漏らす砕骨竜 オステルガルの3Dモデル。">
-  <link rel="stylesheet" href="./viewer.css?v=motion1">
+  <link rel="stylesheet" href="./viewer.css?v=special1">
   <script type="importmap">
     {"imports":{"three":"../vendor/three.module.min.js"}}
   </script>
-  <script type="module" src="./viewer.js?v=ostelgar-bite-grab1"></script>
+  <script type="module" src="./viewer.js?v=ostelgar-special1"></script>
 </head>
-<body>
+<body class="ironjaw">
   <main>
     <header>
       <a href="../">GRAND HUNT</a>
@@ -36,6 +36,11 @@
         <button type="button" data-motion="KickL" aria-pressed="false" disabled>左脚の蹴り払い</button>
         <button type="button" data-motion="KickR" aria-pressed="false" disabled>右脚の蹴り払い</button>
       </nav>
+      <nav class="motions dark-attacks" aria-label="闇属性モーション">
+        <button type="button" data-motion="DarkRelease" aria-pressed="false" disabled>冥脈解放</button>
+        <button type="button" data-motion="DarkFangChain" aria-pressed="false" disabled>冥牙連襲</button>
+        <button type="button" data-motion="BoneCrusher" aria-pressed="false" disabled>砕獄崩撃</button>
+      </nav>
       <nav aria-label="カメラの角度">
         <button type="button" data-view="quarter" aria-pressed="true" disabled>斜め前</button>
         <button type="button" data-view="front" aria-pressed="false" disabled>正面</button>
@@ -47,7 +52,7 @@
         <button type="button" data-view="head" aria-pressed="false" disabled>頭部</button>
       </nav>
       <p>ドラッグで回転、ホイール・ピンチで拡大</p>
-      <a class="download" href="./ironjaw-motion.glb?v=ostelgar-details1" download>GLBをダウンロード</a>
+      <a class="download" href="./ironjaw-special.glb?v=1" download>GLBをダウンロード</a>
     </footer>
   </main>
 </body>
