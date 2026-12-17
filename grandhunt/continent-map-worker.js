@@ -1,6 +1,6 @@
 "use strict";
 
-importScripts("./continent.js?v=forge1", "./continent-map.js?v=forge1");
+importScripts("./continent.js?v=jaw-hunts1", "./continent-map.js?v=jaw-hunts1");
 
 self.onmessage = ({ data: { id, bounds, wide, tall, detail } }) => {
   try {

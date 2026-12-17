@@ -105,7 +105,7 @@ function mapSurfaces(land) {
     if (!initialized) {
       initialized = true;
       try {
-        worker = new Worker(new URL("continent-map-worker.js?v=forge1", document.baseURI));
+        worker = new Worker(new URL("continent-map-worker.js?v=jaw-hunts1", document.baseURI));
         worker.onmessage = ({ data }) => {
           const job = pending.get(data.id);
           if (!job) return;

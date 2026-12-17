@@ -357,7 +357,7 @@ function updateBeastShadow(shadow, beast) {
   }
   const isEmber = beast.kind === "ember";
   const isScarlet = beast.kind === "scarlet";
-  const isIronjaw = beast.kind === "ironjaw";
+  const isIronjaw = beast.quest.jaw;
   const size = beast.quest.size ?? 1;
   if (beast.kind === "zegrado") {
     shadow.visible = !beast.swimming;
@@ -490,7 +490,7 @@ function updateMagraganImpact(effect, flash, fieldTime) {
   effect.rim.opacity = .95 * (1 - progress);
 }
 
-const isGiant = actor => actor?.kind === "ironjaw" || actor?.kind === "magragan" || actor?.kind === "zegrado";
+const isGiant = actor => actor?.quest.jaw || actor?.kind === "magragan" || actor?.kind === "zegrado";
 
 function updateGround(marks, player, beast, fieldTime, tracks, particles, object, tint, terrainAt) {
   const slash = marks.slash;
@@ -923,10 +923,10 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
     prepareScarlet() {
       if (!modelPool.some(entry => entry.kind === "scarlet")) addModel("scarlet");
     },
-    async prepareIronjaw(size) {
-      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=ostelgar-bite-grab1");
-      const asset = await loadIronjaw(size);
-      builders.ironjaw = asset.build;
+    async prepareIronjaw(kind, size) {
+      const { loadIronjaw } = await import("./ironjaw/field-model.js?v=jaw-hunts1");
+      const asset = await loadIronjaw(kind, size);
+      builders[kind] = asset.build;
       return asset;
     },
     async prepareMagragan(size) {
@@ -1009,6 +1009,7 @@ export async function createHuntScene({ canvas, effects, land, tileTrees, isWate
         else poseBranchBeast(entry.rig, actor, fieldTime);
         if (actor.kind === "zegrado") entry.rig.effects(actor, fieldTime, cam, waterLevel);
         else if (!actor.quest.fauna) groundActor(entry.rig.root,actor,footprint,tilt);
+        entry.rig.lightArc?.(actor, fieldTime, terrainAt);
         updateBeastShadow(entry.shadow, actor);
         drape(entry.shadow);
         if (entry.impact) {

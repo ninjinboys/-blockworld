@@ -6,6 +6,21 @@ import { legChains, roarClip, roarTimeScale, roarAimUntil, roarLeftPlant, roarIm
 import { biteHeadChain, downBiteClip, downBitePlants, downBiteTargets } from "./down-bite.js?v=ostelgar-bite-grab1";
 import { closeAttackClips, closeAttackWindows } from "./close-attacks.js?v=ostelgar-close1";
 
+import { crusherImpact, fangImpacts, releaseImpact } from "./special-motions.js?v=1";
+
+const attacksByKind = {
+  ironjaw: {
+    release: { clip: "DarkRelease", pulseAt: releaseImpact, introEnd: 2.38 },
+    fang: { clip: "DarkFangChain", impacts: fangImpacts },
+    crusher: { clip: "BoneCrusher", impacts: [crusherImpact] },
+  },
+  alsgar: {
+    release: { clip: "RadiantRelease", pulseAt: 1.60, introEnd: 2.35 },
+    fang: { clip: "LightFang", impacts: [.74], waveRange: 88 },
+    crusher: { clip: "RadiantCollapse", impacts: [1.99], waveRange: 142 },
+  },
+};
+
 const baseScale = 175;
 const sampleRate = 30;
 const coordinates = 3;
@@ -40,7 +55,7 @@ function bellySections(pose) {
   });
 }
 
-function fightClips(model, clips) {
+function fightClips(model, clips, special) {
   const author = fieldPoseAuthor(model, clips, legChains, biteHeadChain);
   const added = [];
   for (const [side, sign] of [["L", -1], ["R", 1]]) {
@@ -93,6 +108,7 @@ function fightClips(model, clips) {
   }));
   const revised = clips.map(clip => {
     const { name, duration } = clip;
+    if (special.has(name)) return clip;
     if (name === "Roar") return roarClip(author);
     if (name === "DownBite" || name === "DownBiteReach") return downBiteClip(author, clip);
     const adjusted = author.clip(name, duration, (rig, t) => {
@@ -130,7 +146,7 @@ function fightClips(model, clips) {
   return [...revised, ...added, ...closeAttackClips(author)];
 }
 
-function sampleSections(model, clips, size) {
+function sampleSections(model, clips, size, light) {
   const scale = baseScale * size;
   const mixer = new THREE.AnimationMixer(model);
   model.updateMatrixWorld(true);
@@ -170,14 +186,14 @@ function sampleSections(model, clips, size) {
     const frame = THREE.MathUtils.clamp(seconds / duration, 0, 1) * steps;
     const first = Math.min(steps - 1, Math.floor(frame));
     const mix = frame - first;
-    return anchors.map(([, , , , radius, part], index) => {
+    return anchors.map(([bone, , , , radius, part], index) => {
       const slot = (first * anchors.length + index) * coordinates;
       const next = slot + anchors.length * coordinates;
       return [
         THREE.MathUtils.lerp(frames[slot], frames[next], mix),
         radius * size,
         THREE.MathUtils.lerp(frames[slot + 1], frames[next + 1], mix),
-        part,
+        light && bone === "chest" ? "chest" : part,
         THREE.MathUtils.lerp(frames[slot + 2], frames[next + 2], mix),
       ];
     });
@@ -185,7 +201,36 @@ function sampleSections(model, clips, size) {
   return { sample, reach };
 }
 
-function buildRig(parent, source, clips, size) {
+function makeLightArc(parent) {
+  const group = new THREE.Group();
+  group.visible = false;
+  const arcs = [];
+  for (const [depth, color] of [[0, 0xfff2c5], [-12, 0xffae4a]]) {
+    const arc = new THREE.Mesh(new THREE.RingGeometry(.71, 1, 36, 3, .16, Math.PI * 1.69),
+      new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending }));
+    arc.position.z = depth;
+    arc.rotation.z = depth * .04;
+    group.add(arc);
+    arcs.push(arc);
+  }
+  parent.add(group);
+  return (actor, time, groundAt) => {
+    const wave = actor.jawWave;
+    group.visible = Boolean(wave);
+    if (!wave) return;
+    const life = THREE.MathUtils.clamp((time - wave.at) / .46, 0, 1);
+    const x = wave.x + Math.cos(wave.angle) * wave.reach * life;
+    const y = wave.y + Math.sin(wave.angle) * wave.reach * life;
+    group.position.set(x, groundAt(x, y) + 42, y);
+    group.rotation.y = Math.PI / 2 - wave.angle;
+    const spread = 26 + wave.reach * .42 * life;
+    group.scale.set(spread, spread * .69, 1);
+    for (const [index, arc] of arcs.entries()) arc.material.opacity = .70 * (1 - life) ** 1.5 / (index + 1);
+  };
+}
+
+function buildRig(parent, source, clips, size, light) {
   const root = new THREE.Group();
   const facing = new THREE.Group();
   facing.rotation.y = Math.PI / 2;
@@ -194,7 +239,7 @@ function buildRig(parent, source, clips, size) {
   const seams = [];
   model.traverse(mesh => {
     if (!mesh.isMesh) return;
-    if (mesh.material.name === "Ironjaw | energy in armor seams") {
+    if (/(?:energy|light) in armor seams$/.test(mesh.material.name)) {
       mesh.material = mesh.material.clone();
       mesh.castShadow = false;
       seams.push({ material: mesh.material, idle: mesh.material.emissiveIntensity });
@@ -214,6 +259,7 @@ function buildRig(parent, source, clips, size) {
   let fall = 0;
   return {
     root,
+    lightArc: light ? makeLightArc(parent) : null,
     pose(actor, fieldTime, frameTime) {
       root.position.set(actor.x, 0, actor.y);
       const reassigned = actor !== owner;
@@ -247,19 +293,27 @@ function buildRig(parent, source, clips, size) {
       model.rotation.z = weight * 1.48;
       model.position.y = weight * .275;
       for (const { material, idle } of seams) {
-        material.emissiveIntensity = idle * (actor.enraged ? 1.45 + .23 * Math.sin(fieldTime * 5) : 1) * (1 - weight * .8);
+        const light = actor.kind === "alsgar";
+        const pulse = actor.jawPulse ?? 0;
+        const release = actor.jawPower?.remaining > 0;
+        const rage = actor.enraged ? 1.38 + .16 * Math.sin(fieldTime * 4) : 1;
+        material.emissiveIntensity = (idle * (light ? 1 : rage) + (light ? 1.8 : 1.35) * Number(release) +
+          pulse * (light ? 4.3 : 3.1)) * (1 - weight * .8);
       }
     },
   };
 }
 
-export async function loadIronjaw(size) {
-  const { scene, animations: source } = await new GLTFLoader().loadAsync(
-    new URL("./ironjaw-motion.glb?v=ostelgar-details1", import.meta.url).href);
-  const animations = fightClips(scene, source);
+export async function loadIronjaw(kind, size) {
+  const light = kind === "alsgar";
+  const attacks = attacksByKind[kind];
+  const uri = light ? "../alsgar/alsgar.glb?v=1" : "./ironjaw-special.glb?v=1";
+  const { scene, animations: source } = await new GLTFLoader().loadAsync(new URL(uri, import.meta.url).href);
+  const special = new Set(Object.values(attacks).map(({ clip }) => clip));
+  const animations = fightClips(scene, source, special);
   const durations = Object.fromEntries(animations.map(clip => [clip.name, clip.duration]));
   for (const name of ["Idle", "Walk", "Run", "Search", "Roar", "Bite", "TailSweep", "DownBite", "DownBiteReach",
-    "BellyCrush", "KickL", "KickR"]) {
+    "BellyCrush", "KickL", "KickR", ...special]) {
     if (!durations[name]) throw new Error("Ironjaw clip missing: " + name);
   }
   const closeBite = animations.find(clip => clip.name === "DownBite");
@@ -270,11 +324,11 @@ export async function loadIronjaw(size) {
     throw new Error("Ironjaw downward bite is missing its impact time");
   }
   return {
-    durations, downBiteImpact, downBitePlants, closeAttackWindows, bellySections,
+    durations, attacks, downBiteImpact, downBitePlants, closeAttackWindows, bellySections,
     downBiteTargets: Object.fromEntries(Object.entries(downBiteTargets).map(([clip, z]) => [clip, z * baseScale * size])),
     roarTimeScale, roarAimUntil, roarLeftPlant, roarImpact,
     gait: { Walk: .308 * baseScale * size / (.662 * 1.68), Run: .330 * baseScale * size / (.446 * .92) },
-    ...sampleSections(scene, animations, size),
-    build: parent => buildRig(parent, scene, animations, size),
+    ...sampleSections(scene, animations, size, light),
+    build: parent => buildRig(parent, scene, animations, size, light),
   };
 }

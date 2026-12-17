@@ -618,6 +618,7 @@ const continent = (() => {
   const hunts = {
     branch: [1440, 520, 2.25], ember: [-8150, 730, 0], scarlet: [19030, 2510, Math.PI],
     ironjaw: [15120, -4170, Math.PI], magragan: [27320, 4740, Math.PI], zegrado: [12370, 1580, -Math.PI / 2],
+    alsgar: [-4390, -14430, .11],
     boar: [2030, 1230, Math.PI], wolf: [-3520, -1960, 0], bear: [4530, 4420, Math.PI],
     chameleon: [5620, 5410, Math.PI], scorpion: [-23170, 1770, 0], shark: [-24770, 7370, 0],
     armadillo: [16720, -6210, Math.PI], hyena: [-9400, 4120, 0],

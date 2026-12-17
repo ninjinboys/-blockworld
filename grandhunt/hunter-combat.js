@@ -4,7 +4,7 @@ const hunterProjectiles = [];
 const guardHeld = () => touch.guard || keys.has("KeyK");
 
 function equipHunter(weapon, crystal = "fire") {
-  crystal = weapon.crafted?.series.core ?? crystal;
+  crystal = weapon.forgeCore ?? crystal;
   Object.assign(player, {
     weapon, crystal, core: weapon.id === "cannon" ? crystalCores[crystal] : null,
     swing: weapon.normal, attack: 0, attackId: 0, nextStrike: 0, charge: null,
@@ -302,12 +302,15 @@ function weaponDamage(actor, section, move, base, origin) {
       burst(section.x, section.y, 10, "#b8a590", 110, player.swimming ? section.elevation : undefined);
     }
   }
-  const armored = (actor.kind === "ironjaw" || actor.kind === "magragan" || actor.kind === "zegrado") && base === 15;
+  const armored = (actor.quest.jaw || actor.kind === "magragan" || actor.kind === "zegrado") && base === 15;
   const multiplier = 1 + (broken ? .23 : 0) + (armored ? (move.pierceArmor ?? 0) * .45 : 0);
   const reaping = move.reaping && section.gap < 37 ? .64 : optimal && broadside ? 1.29 : 1;
   const elements = move.forged?.recipe.series.elements;
   const affinity = forgeSeries[actor.kind]?.elements ?? [];
-  const elemental = elements?.length ? (elements.every(key => affinity.includes(key)) ? 1.025 : 1.105) : 1;
+  const opposing = elements?.includes("dark") && actor.kind === "alsgar" || elements?.includes("light") && actor.kind === "ironjaw";
+  const same = elements?.length && elements.every(key => affinity.includes(key));
+  const elemental = (opposing ? 1.26 : same ? 1.025 : elements?.length ? 1.105 : 1) +
+    (move.forged?.radiant ? .30 * (opposing ? .26 : same ? .025 : .105) : 0);
   const discharge = move.forged?.discharge && !move.forged.contacted ? (move.forged.recipe.kind === "magragan" ? .72 : .40) : 0;
   const damage = Math.round(base * (move.damageScale * multiplier * reaping * elemental + discharge));
   const guarded = actor.quest.fauna ? faunaGuardDamage(actor, section, damage, origin) : damage;
@@ -361,9 +364,10 @@ function forgedAttack(move) {
   const heat = kind === "ember" ? 1 + player.forgedCharge * .041 : 1;
   const awakened = kind === "ironjaw" && fieldTime < player.forgedAwakeUntil ? 1.21 : 1;
   const elements = series.elements ?? [];
+  const radiant = kind === "alsgar" && fieldTime < player.forgedAwakeUntil;
   return {
-    recipe, power: series.power * heat * awakened * (postEvade ? 1.22 : 1) * (energized ? 1.08 : 1),
-    tempo: (series.tempo ?? 1) * (energized ? .84 : 1),
+    recipe, radiant, power: series.power * heat * awakened * (postEvade ? 1.22 : 1) * (energized ? 1.08 : 1) * (radiant ? 1.10 : 1),
+    tempo: (series.tempo ?? 1) * (energized ? .84 : 1) / (radiant ? 1.10 : 1),
     reach: (postEvade ? 1.16 : 1) * (elements.includes("water") && player.swimming ? 1.14 : 1) * (kind === "owl" ? 1.1 : 1),
     color: forgeAffinity[elements[0]]?.color ?? (kind === "magragan" ? "#ffae58" : null),
     discharge: charged && move.special && (kind === "magragan" || kind === "zegrado"),
@@ -393,6 +397,16 @@ function onForgedContact(actor, section, move) {
   }
   if (forged.contacted) return;
   forged.contacted = true;
+  if (kind === "alsgar" && fieldTime >= player.forgedCoolUntil) {
+    const strong = move.special || move.chargeLevel >= 3 || move.requires || (player.weapon.counter && move.name === player.weapon.counter.name);
+    if (strong && player.forgedCharge >= 5) {
+      player.forgedCharge = 0;
+      player.forgedAwakeUntil = fieldTime + 8;
+      player.forgedCoolUntil = player.forgedAwakeUntil + 35;
+      burst(section.x, section.y, 15, forged.color, 165, section.hitZ);
+      floating("煌脈活性", section.x, section.y - 13, forged.color, section.hitZ);
+    } else player.forgedCharge = Math.min(5, player.forgedCharge + 1);
+  }
   if (forged.discharge) {
     player.forgedCharge = 0;
     if (kind === "magragan") player.forgedCoolUntil = fieldTime + 4.5;
@@ -426,9 +440,9 @@ function updatePoison(actor) {
 
 function forgedWeaponResource() {
   const kind = player.weapon.crafted?.kind;
-  if (kind === "ironjaw" && fieldTime < player.forgedAwakeUntil) return player.weapon.crafted.ability;
+  if ((kind === "ironjaw" || kind === "alsgar") && fieldTime < player.forgedAwakeUntil) return player.weapon.crafted.ability;
   if (kind === "magragan" && fieldTime < player.forgedCoolUntil) return "排熱中";
-  const label = kind === "zegrado" ? "蓄電" : kind === "magragan" || kind === "ember" ? "蓄熱" : kind === "ironjaw" ? "闇脈" : "";
+  const label = kind === "zegrado" ? "蓄電" : kind === "magragan" || kind === "ember" ? "蓄熱" : kind === "ironjaw" ? "闇脈" : kind === "alsgar" ? "煌脈" : "";
   return label && player.forgedCharge > 0 ? `${label} ${Math.ceil(player.forgedCharge)}/5` : "";
 }
 

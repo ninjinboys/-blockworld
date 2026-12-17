@@ -22,6 +22,7 @@ const forgeAffinity = {
   fire: { name: "火", color: "#ff9461" }, water: { name: "水", color: "#78cde8" },
   earth: { name: "地", color: "#d9a772" }, wind: { name: "風", color: "#9dd6b7" },
   ice: { name: "氷", color: "#bbebff" }, thunder: { name: "雷", color: "#86cdff" },
+  light: { name: "光", color: "#ffe6a2" },
   dark: { name: "闇", color: "#bb84e4" },
 };
 
@@ -49,6 +50,8 @@ const forgeSeries = {
     ability: "烈風加速", detail: "回避直後の攻撃に風圧が加わる。" },
   ironjaw: { palette: [0xccc0ac, 0x202024, 0x9c73c0], shape: "shell", power: 1.26, tempo: 1.06, elements: ["dark"],
     ability: "闇脈解放", featuredAbility: "闇脈活性", towns: ["fold", "elgard"], detail: "攻撃で闇脈を蓄積し、満ちると一時的に物理攻撃が強くなる。" },
+  alsgar: { palette: [0xe3d6ba, 0x8a919b, 0xffdf91], shape: "shell", power: 1.18, elements: ["light"],
+    ability: "煌脈活性", towns: ["nordia", "elgard"], detail: "攻撃で蓄積し、強攻撃を当てると8秒間、威力と攻撃速度が上がる。" },
   magragan: { palette: [0x8b7770, 0x302a25, 0xe98d36], shape: "shell", power: 1.21, tempo: 1.10, partDamage: 16,
     ability: "爆熱機構", featuredAbility: "熔震蓄積", towns: ["ravon", "elgard"], detail: "蓄熱が満ちた状態で必殺技を当てると爆発。発動後は冷却が必要。" },
   zegrado: { palette: [0xa6b2bc, 0x172a40, 0x8bd6ff], shape: "scale", power: 1.14, tempo: .95, elements: ["thunder"], core: "thunder",
@@ -78,7 +81,20 @@ function forgeRecipe(kind, type, name, component) {
   };
 }
 
+function alsgarRecipe(type, name, parts) {
+  const series = forgeSeries.alsgar;
+  const items = huntMaterials.alsgar.items;
+  const requirements = new Map();
+  for (const [index, count] of [[1, 3], [2, 2], [9, 1], ...parts]) {
+    const { id } = items[index - 1];
+    requirements.set(id, (requirements.get(id) ?? 0) + count);
+  }
+  return { id: "alsgar-" + type, kind: "alsgar", type, name, series, grade: "V", rarity: 8,
+    requirements: [...requirements], ability: series.ability };
+}
+
 const recipeBook = new Map([
+  ...alsgarWeapons.map(([type, name, parts]) => alsgarRecipe(type, name, parts)),
   ...featuredWeapons.map(([kind, type, name]) => forgeRecipe(kind, type, name)),
   ...Object.entries(seriesWeapons).flatMap(([kind, weapons]) => weapons.map(([type, name, component]) => forgeRecipe(kind, type, name, component))),
 ].map(recipe => [recipe.id, recipe]));
@@ -93,6 +109,7 @@ function equipFromArmory(type, id) {
   if (!recipe || recipe.type !== weapon.id || !forgeProgress.stock.weapons.includes(id)) return weapon;
   const { guard } = weapon;
   return { ...weapon, name: recipe.name, crafted: recipe,
+    forgeCore: recipe.kind === "alsgar" && weapon.id === "cannon" ? "light" : recipe.series.core,
     guard: guard && recipe.series.guard ? { ...guard, cost: Math.ceil(guard.cost * recipe.series.guard) } : guard };
 }
 
