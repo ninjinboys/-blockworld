@@ -8,6 +8,7 @@ import { closeAttackClips } from "./close-attacks.js?v=ostelgar-close1";
 
 const stage = document.querySelector("#stage");
 const status = document.querySelector("#status");
+const alsgar = stage.dataset.model === "alsgar";
 const viewButtons = Array.from(document.querySelectorAll("[data-view]"));
 const motionButtons = Array.from(document.querySelectorAll("[data-motion]"));
 const loopingMotions = new Set(["Idle", "Walk", "Run", "Search"]);
@@ -23,8 +24,8 @@ async function showModel() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.19;
-  renderer.domElement.setAttribute("aria-label", "回転・拡大できる砕骨竜 オステルガル");
+  renderer.toneMappingExposure = alsgar ? 1.01 : 1.19;
+  renderer.domElement.setAttribute("aria-label", stage.getAttribute("aria-label"));
   stage.append(renderer.domElement);
 
   const scene = new THREE.Scene();
@@ -47,15 +48,19 @@ async function showModel() {
     return { light, x };
   });
 
-  const { scene: model, animations } = await new GLTFLoader().loadAsync("./ironjaw-motion.glb?v=ostelgar-details1");
+  const source = new URL(alsgar ? "../alsgar/alsgar.glb?v=1" : "./ironjaw-motion.glb?v=ostelgar-details1", import.meta.url);
+  const { scene: model, animations } = await new GLTFLoader().loadAsync(source.href);
   const mixer = new THREE.AnimationMixer(model);
-  const author = fieldPoseAuthor(model, animations, legChains, biteHeadChain);
-  const motions = animations.map(clip => {
-    if (clip.name === "Roar") return roarClip(author);
-    if (clip.name === "DownBite" || clip.name === "DownBiteReach") return downBiteClip(author, clip);
-    return clip;
-  });
-  motions.push(...closeAttackClips(author));
+  let motions = animations;
+  if (!alsgar) {
+    const author = fieldPoseAuthor(model, animations, legChains, biteHeadChain);
+    motions = animations.map(clip => {
+      if (clip.name === "Roar") return roarClip(author);
+      if (clip.name === "DownBite" || clip.name === "DownBiteReach") return downBiteClip(author, clip);
+      return clip;
+    });
+    motions.push(...closeAttackClips(author));
+  }
   const actions = new Map(motions.map(clip => [clip.name, mixer.clipAction(clip)]));
   model.traverse(node => {
     if (node.isMesh) {
@@ -66,6 +71,7 @@ async function showModel() {
     }
   });
   scene.add(model);
+  const effects = alsgar ? (await import("../alsgar/light.js?v=1")).createRadiantEffects(scene, model) : null;
   const box = new THREE.Box3().setFromObject(model);
   const center = box.getCenter(new THREE.Vector3());
 
@@ -148,9 +154,10 @@ async function showModel() {
   }
 
   const views = {
-    quarter: { direction: [4, 1.12, 1.82], distance: 4.38, target: center },
+    quarter: { direction: [4, 1.12, 1.82], distance: alsgar ? 3.63 : 4.38,
+      target: alsgar ? center.clone().add(new THREE.Vector3(0, 0, .19)) : center },
     front: { direction: [0, 0, 1], distance: 3.12, target: new THREE.Vector3(0, .60, .31) },
-    profile: { direction: [-4, .62, .15], distance: 3.88, target: center },
+    profile: { direction: [-4, .62, .15], distance: alsgar ? 3.50 : 3.88, target: center },
     back: { direction: [1.64, 1.2, -3.45], distance: 4.05, target: center },
     top: { direction: [0, 1, -.001], distance: 5.38, target: new THREE.Vector3(0, center.y, center.z) },
     chest: { direction: [1.41, .31, .91], distance: 1.76, target: new THREE.Vector3(0, .842, .312) },
@@ -163,6 +170,7 @@ async function showModel() {
   let manual = false;
   function draw() {
     updateContact();
+    effects?.update(motion, activeAction?.time ?? 0);
     renderer.render(scene, camera);
   }
 
@@ -181,10 +189,6 @@ async function showModel() {
     draw();
   }
 
-  for (const button of viewButtons) {
-    button.disabled = false;
-    button.addEventListener("click", () => frame(button.dataset.view));
-  }
   const head = model.getObjectByName("head");
   const restHead = head?.getWorldPosition(new THREE.Vector3());
   const movedHead = new THREE.Vector3();
@@ -195,6 +199,11 @@ async function showModel() {
   let activeAction;
   let outgoingAction;
   let blendEnd = 0;
+
+  for (const button of viewButtons) {
+    button.disabled = false;
+    button.addEventListener("click", () => frame(button.dataset.view));
+  }
 
   function trackHead() {
     if (!head || current !== "head" || manual) return;

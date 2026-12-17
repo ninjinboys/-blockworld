@@ -1,0 +1,17 @@
+:root { background: #161a20; color: #f1eadb; }
+header { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; column-gap: 18px; }
+header p { color: #ead39c; margin: 0 0 3px; font-size: 13px; }
+header p span { margin-inline-start: 7px; color: #ddd8cc; }
+#stage { background: radial-gradient(ellipse at 50% 45%, #434b55, #2a3139 50%, #181e25 96%); }
+button, .download { background: #272c35; }
+.radiance button:enabled { border-color: #ab8950; color: #f7deb0; }
+.radiance button[aria-pressed="true"] { color: #201710; background: #efd399; }
+@media (max-height: 530px) and (orientation: landscape) {
+  main { grid-template-rows: auto minmax(210px, 1fr) auto; }
+  header { padding-block: 7px; align-items: center; }
+  h1 { font-size: 24px; display: inline; margin-inline-start: 10px; }
+  header a { font-size: 11px; }
+  footer { gap: 4px 8px; padding-block: 5px; }
+  footer nav { gap: 4px; }
+  footer button, .download { min-height: 34px; padding: 3px 7px; font-size: 12px; }
+}

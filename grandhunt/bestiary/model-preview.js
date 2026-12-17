@@ -9,7 +9,7 @@ function show(el){
  el.dataset.previewReady='1';
  const id=el.dataset.modelId;
  const img=new Image();
- img.alt='ゲーム内3Dモデル';
+ img.alt=id==='022'?'煌骨竜 アルスガルの3Dモデル':'ゲーム内3Dモデル';
  img.decoding='async';
  img.loading=el.classList.contains('detail-model')?'eager':'lazy';
  img.width=640;img.height=400;
