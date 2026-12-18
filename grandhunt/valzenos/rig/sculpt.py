@@ -6,6 +6,8 @@ from mathutils.bvhtree import BVHTree
 from scipy.interpolate import PchipInterpolator
 from scipy.sparse import csr_matrix
 
+from sculpt_face import lifted_head, sculpt_face
+
 
 SHELL_SIDES = 30
 
@@ -98,6 +100,8 @@ def add_sculpt(poses, faces, color, donor, membrane):
               * (1 - smooth(.0017, .004, np.abs(scar_line))) * membrane)
     color += np.array([.100, .066, .065]) * healed[:, None]
 
+    old_face = ((f > .100) & (l < .109) & (u > -.093))
+    faces = faces[~old_face[faces].any(axis=1)]
     ground_tree = BVHTree.FromPolygons(ground.tolist(), faces.tolist(), all_triangles=True)
     result = [[ground], [spread], [color], [faces]]
     vertex_count = len(ground)
@@ -250,10 +254,7 @@ def add_sculpt(poses, faces, color, donor, membrane):
             tones[-count:] = tones[-count:] * .75 + np.array([.08, .063, .049])
         colors = np.vstack((tones, np.array([.305, .278, .247]) if fractured else tones[-1], tones[0] * .7))
         # The paired horns follow the same skull movement as the retained face.
-        spread_horn = bone.copy()
-        spread_horn[:, 0] -= .009 + .20 * (bone[:, 0] - .129)
-        spread_horn[:, 2] += .038 + .055 * (bone[:, 0] - .129)
-        append(bone, spread_horn, colors, indices)
+        append(bone, lifted_head(bone), colors, indices)
 
     def pelvic_shell():
         # Cover the lumbar seam where the straightened tail meets the pelvis.
@@ -276,13 +277,13 @@ def add_sculpt(poses, faces, color, donor, membrane):
         append(*samples, colors, indices)
 
     pelvic_shell()
+    sculpt_face(append)
     horn(-1, True)
     horn(1, False)
     # Overlapping chest plates protect the deep core. Only one side grew a
     # second set of plates after the old break.
     slate = [.222, .245, .272]
     old_bone = [.268, .257, .244]
-    plate((.142, .002, -.011), (0, 0, 1), (1, 0, .05), .018, .029, .006, slate, 27)
     for idx, (x, y, z, w, h) in enumerate([
         (.104, .005, -.109, .025, .016),
         (.112, .004, -.092, .037, .020),

@@ -13,7 +13,7 @@ const views = {
   back: [0, 0, -1],
   top: [0, 1, .00001],
   head: [.76, .13, 1],
-  "head-front": [0, .035, 1],
+  "head-front": [0, .065, 1],
   armor: [.31, 1.40, -.54],
 };
 const params = new URLSearchParams(location.search);
@@ -38,6 +38,7 @@ async function showModel() {
   for (const [color, intensity, x, y, z] of [
     [0xffebdb, 3.7, -1.6, 2.5, 3],
     [0xf3edf0, .65, 0, .7, 3.4],
+    [0xd9e2f1, .48, 0, -1.2, 3.4],
     [0xe1e8ff, 2.5, 2.7, 1.7, -.7],
     [0xffd5c8, 2.9, -.5, 3, -2.5],
   ]) {
@@ -46,7 +47,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=bone1", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=face1", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -115,7 +116,7 @@ async function showModel() {
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let distance;
     if (closeup) {
-      center.set(0, size.y * (pose === "spread" ? .52 : .64), bounds.max.z - .045);
+      center.set(0, pose === "spread" ? .234 : .198, bounds.max.z - .061);
       distance = Math.max(.35, .30 / camera.aspect);
     } else if (view === "armor") {
       center.set(0, size.y * (pose === "spread" ? .49 : .54), -.056);

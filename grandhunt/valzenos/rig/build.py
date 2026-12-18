@@ -502,6 +502,12 @@ def mirror_contacts(contacts):
 ground, spread_pose, color, triangles = add_sculpt(
     (ground, spread_pose), triangles, color, guides[:, 3:6], guides[:, 8],
 )
+# Drop the replaced facial vertices from both poses and the framing bounds.
+used = np.unique(triangles)
+remap = np.empty(len(ground), dtype="<u4")
+remap[used] = np.arange(len(used), dtype="<u4")
+triangles = remap[triangles]
+ground, spread_pose, color = ground[used], spread_pose[used], color[used]
 
 ground_contacts = mirror_contacts(ground_contacts)
 spread_contacts = mirror_contacts(spread_contacts)

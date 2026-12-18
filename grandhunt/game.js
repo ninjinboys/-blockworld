@@ -55,7 +55,7 @@ const quests = {
     size: 1.85,
   },
   alsgar: {
-    name: "煌骨竜 アルスガル", title: "白銀の捕食者", danger: 7, jaw: "light", ...ironjawStats,
+    name: "煌骨竜 アルスガル", requestTitle: "白銀の捕食者", danger: 7, jaw: "light", ...ironjawStats,
     damage: { ...ironjawStats.damage, downBite: [50, 62], stomp: [43, 53], sideBite: [58, 70],
       bellyCrush: [48, 60], kick: [39, 50] },
     size: 1.85, habitats: ["crystal"], timeLimit: 50 * 60,
@@ -457,8 +457,10 @@ function selectQuestWeapon(kind) {
   if (state !== "board" || accepting || activeQuest()) return;
   const quest = quests[kind];
   pendingQuest = kind;
-  byId("selected-quest").textContent = quest.title ?? quest.name + "の討伐";
-  byId("selected-danger").textContent = "危険度 " + quest.danger;
+  byId("selected-quest").textContent = quest.name + "の討伐";
+  byId("selected-danger").textContent = quest.requestTitle
+    ? `危険度 ${quest.danger}　「${quest.requestTitle}」`
+    : "危険度 " + quest.danger;
   const checked = weaponOptions.querySelector(`[value="${player.weapon.id}"]`);
   checked.checked = true;
   crystalSelect.value = player.crystal;
@@ -2957,7 +2959,7 @@ for (const [kind, quest] of Object.entries(quests).sort(([, a], [, b]) => a.dang
   button.dataset.quest = kind;
   button.dataset.danger = quest.danger;
   button.setAttribute("aria-label", quest.name + "の討伐を選ぶ");
-  name.textContent = quest.title ?? quest.name + "の討伐";
+  name.textContent = quest.name + "の討伐";
   details.textContent = "危険度 " + quest.danger;
   button.append(name, details);
   button.addEventListener("click", () => selectQuestWeapon(kind));
