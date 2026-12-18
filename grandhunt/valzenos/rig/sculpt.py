@@ -214,10 +214,10 @@ def add_sculpt(poses, faces, color, donor, membrane):
         # Two low, forward bone wedges. The chipped one ends at a bevel.
         t = np.linspace(0, .76 if fractured else 1, 23)
         knots = [0, .20, .47, .74, 1]
-        center = PchipInterpolator(knots, [[.118, .026, -.015], [.144, .035, .002], [.171, .041, .005],
-                                          [.192, .047, .002], [.211, .051, -.011]], axis=0)(t)
-        width = PchipInterpolator(knots, [.017, .016, .011, .0065, .0005])(t)
-        thickness = PchipInterpolator(knots, [.011, .013, .009, .0045, .0005])(t)
+        center = PchipInterpolator(knots, [[.116, .036, .003], [.134, .047, .019], [.156, .062, .022],
+                                          [.181, .069, .015], [.209, .072, .001]], axis=0)(t)
+        width = PchipInterpolator(knots, [.019, .017, .012, .0075, .0005])(t)
+        thickness = PchipInterpolator(knots, [.013, .013, .010, .005, .0005])(t)
         count = 24
         angle = np.arange(count) * (2 * np.pi / count)
         section = np.sin(angle) * (1 - .22 * np.abs(np.cos(angle)))
