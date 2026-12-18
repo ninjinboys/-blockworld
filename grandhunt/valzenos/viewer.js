@@ -47,7 +47,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=face1", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=face2", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -116,7 +116,7 @@ async function showModel() {
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let distance;
     if (closeup) {
-      center.set(0, pose === "spread" ? .234 : .198, bounds.max.z - .061);
+      center.set(0, pose === "spread" ? .245 : .198, bounds.max.z - .061);
       distance = Math.max(.35, .30 / camera.aspect);
     } else if (view === "armor") {
       center.set(0, size.y * (pose === "spread" ? .49 : .54), -.056);

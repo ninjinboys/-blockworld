@@ -55,7 +55,7 @@ const quests = {
     size: 1.85,
   },
   alsgar: {
-    name: "煌骨竜 アルスガル", requestTitle: "白銀の捕食者", danger: 7, jaw: "light", ...ironjawStats,
+    name: "煌骨竜 アルスガル", danger: 7, jaw: "light", ...ironjawStats,
     damage: { ...ironjawStats.damage, downBite: [50, 62], stomp: [43, 53], sideBite: [58, 70],
       bellyCrush: [48, 60], kick: [39, 50] },
     size: 1.85, habitats: ["crystal"], timeLimit: 50 * 60,
@@ -458,9 +458,7 @@ function selectQuestWeapon(kind) {
   const quest = quests[kind];
   pendingQuest = kind;
   byId("selected-quest").textContent = quest.name + "の討伐";
-  byId("selected-danger").textContent = quest.requestTitle
-    ? `危険度 ${quest.danger}　「${quest.requestTitle}」`
-    : "危険度 " + quest.danger;
+  byId("selected-danger").textContent = "危険度 " + quest.danger;
   const checked = weaponOptions.querySelector(`[value="${player.weapon.id}"]`);
   checked.checked = true;
   crystalSelect.value = player.crystal;

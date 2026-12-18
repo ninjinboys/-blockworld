@@ -1,36 +1,25 @@
-"""The continuous skull, mandible and facial details for both Valzenos poses."""
+"""A continuous armored skull and its closed bite in both Valzenos poses."""
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
 
-UPPER = [
-    # Forward, half-width, crown, and underside in the four-foot stance.
-    (.080, .028, -.012, -.061),
-    (.101, .038, -.001, -.055),
-    (.122, .047, .005, -.053),
-    (.136, .050, .003, -.049),
-    (.151, .049, .000, -.047),
-    (.163, .046, -.006, -.045),
-    (.174, .036, -.014, -.044),
-    (.191, .026, -.019, -.045),
-    (.205, .023, -.023, -.046),
-    (.214, .019, -.026, -.047),
-    (.221, .010, -.030, -.047),
-    (.223, .002, -.035, -.044),
-]
-
-LOWER = [
-    (.094, .021, -.055, -.073),
-    (.115, .037, -.050, -.080),
-    (.134, .042, -.049, -.082),
-    (.151, .034, -.048, -.071),
-    (.169, .027, -.047, -.063),
-    (.186, .022, -.048, -.060),
-    (.199, .018, -.049, -.057),
-    (.209, .014, -.050, -.056),
-    (.213, .007, -.051, -.054),
-    (.216, .002, -.052, -.0535),
+PROFILE = [
+    # Forward, half-width, crown, and lower jaw in the four-foot stance.
+    (.080, .030, -.011, -.066),
+    (.103, .041, .000, -.070),
+    (.123, .052, .007, -.074),
+    (.139, .056, .001, -.070),
+    (.151, .053, -.001, -.066),
+    (.162, .049, -.006, -.062),
+    (.171, .042, -.009, -.059),
+    (.181, .032, -.014, -.056),
+    (.193, .027, -.019, -.055),
+    (.201, .025, -.022, -.055),
+    (.206, .022, -.025, -.054),
+    (.210, .017, -.028, -.052),
+    (.213, .010, -.033, -.049),
+    (.215, .0020, -.039, -.046),
 ]
 
 
@@ -43,12 +32,12 @@ def mix(a, b, weight):
     return a + (b - a) * weight[:, None]
 
 
-def lifted_head(points, jaw=False):
-    """Turn skull and mandible around the same hinge in the spread pose."""
+def lifted_head(points):
+    """Keep the closed mouth and horns in their skull frame in the spread pose."""
     out = points.copy()
     f, _, u = points.T
     hinge_f, hinge_up = .116, -.049
-    twist = np.radians(11 if not jaw else 10)
+    twist = np.radians(6.5)
     out[:, 0] = hinge_f + (f - hinge_f) * np.cos(twist) - (u - hinge_up) * np.sin(twist) - .006
     out[:, 2] = hinge_up + (u - hinge_up) * np.cos(twist) + (f - hinge_f) * np.sin(twist) + .032
     return out
@@ -70,132 +59,110 @@ def ring_faces(rows, sides):
     ]).astype("<u4")
 
 
-def skin_loft(profile, upper, resolution=None):
-    """Loft cut cross-sections and fit the eye sockets and facial scales."""
-    data = np.array(profile)
-    rows, sides = resolution or ((118, 144) if upper else (74, 100))
-    stations = np.linspace(data[0, 0], data[-1, 0], rows)
-    width, top, lower = PchipInterpolator(data[:, 0], data[:, 1:], axis=0)(stations).T
-    angle = np.tile(np.arange(sides) * (2 * np.pi / sides), rows)
-    f = np.repeat(stations, sides)
-    w = np.repeat(width, sides)
-    hi = np.repeat(top, sides)
-    lo = np.repeat(lower, sides)
-    height = (hi - lo) * .5
-    vertical = np.sin(angle)
-    horizontal = np.cos(angle)
-    upper_side = (vertical + 1) * .5
-    # The flatter palate meets a beveled cheek. Preserve a broad skull behind the eyes.
-    crown = np.sign(vertical) * abs(vertical) ** (.86 if upper else .84)
-    breadth = np.sign(horizontal) * abs(horizontal) ** .85
-    l = w * breadth * (1 - (.085 if upper else .12) * upper_side)
-    u = (hi + lo) * .5 + height * crown
-    points = np.column_stack((f, l, u))
-    across = np.arcsin(np.clip(vertical, -1, 1))
-    surface = np.column_stack((np.zeros(len(f)), horizontal, vertical))
-    # Close-set polygonal scale borders, stretched along the jaw.
-    lattice_f = f * 250 + .16 * np.sin(across * 23)
-    lattice_l = angle * 11 + .28 * np.sin(f * 97)
-    cells = np.sin(np.pi * lattice_f) ** 2 + np.sin(np.pi * lattice_l) ** 2
-    scales = fade(.68, 1.93, cells)
-    striation = np.sin(f * 810 + angle * 26) * np.sin(f * 340 - angle * 57)
-    volume = .00088 * scales + .00025 * striation
-    skin = np.array([.151, .166, .188]) if upper else np.array([.154, .162, .175])
-    variations = .90 + .21 * scales + .054 * np.sin(f * 83 + angle * 3.2) + .045 * striation
-    color = skin * variations[:, None]
-    gum = 1 - fade(.07, .35, (vertical + 1) * .5 if upper else (1 - vertical) * .5)
-    color = mix(color, np.array([.064, .054, .055]), gum * (.63 if upper else .43))
-    lip = (1 - fade(.026, .140, np.abs(vertical - (-.57 if upper else .61)))) * fade(.103, .140, f)
-    color = mix(color, np.array([.068, .070, .077]), lip * .83)
-
-    if upper:
-        # Small eyes recessed under solid brows. The front edges of the sockets
-        # are wider than the muzzle so the gaze reads from directly ahead.
-        x = (f - .168) / .0135
-        y = (across - .50 + .12 * x) / .149
-        socket = np.hypot(x, y)
-        inset = 1 - fade(.70, 1.32, socket)
-        brow = (1 - fade(.18, .70, np.abs(y - .99))) * (1 - fade(.73, 1.23, np.abs(x)))
-        lid = (1 - fade(.73, .97, np.hypot(x * 1.03, y * 1.22)))
-        iris = 1 - fade(.54, .82, np.hypot(x * 1.65, y * 1.15))
-        pupil = 1 - fade(.075, .19, np.abs(x + .065 * y))
-        volume += .0030 * brow - .00210 * inset + .00076 * iris
-        # A forward cheek break angles the eye socket toward the hunter.
-        cheek = fade(.142, .164, f) * (1 - fade(.174, .190, f))
-        cheek *= fade(.10, .32, across) * (1 - fade(.65, .88, across))
-        points[:, 1] += np.sign(l) * .0032 * cheek
-        points[:, 0] += .0032 * cheek * fade(.25, .75, across)
-        color = mix(color, np.array([.051, .054, .059]), inset * .97)
-        color = mix(color, np.array([.104, .096, .081]), lid)
-        color = mix(color, np.array([.63, .388, .136]), iris)
-        color = mix(color, np.array([.044, .036, .029]), iris * pupil)
-        # Angled nostrils are shallow slits in the wedge, above the lip seam.
-        nx = (f - .211) / .0066
-        ny = (across - .58 + nx * .22) / .135
-        nostril = 1 - fade(.43, 1.12, np.hypot(nx, ny))
-        volume -= .00155 * nostril
-        color = mix(color, np.array([.045, .046, .051]), nostril * .91)
-        # Iron-gray plates blend into the pebbled muzzle instead of sitting over the eyes.
-        ridge = fade(.80, .98, vertical) * fade(.101, .125, f) * (1 - fade(.179, .210, f))
-        crown_marks = 1 - fade(.075, .22, abs(np.sin((f + .09 * abs(l)) * 240)))
-        color += np.array([.044, .047, .052]) * (ridge * (1 - crown_marks * .60))[:, None]
-        volume += .0029 * ridge * (1 - .48 * crown_marks)
-        # An angled bony ridge runs from either brow into the nostril line.
-        line = abs(across - (.84 + (f - .152) * 5.5))
-        bones = (1 - fade(.025, .14, line)) * fade(.127, .148, f) * (1 - fade(.191, .207, f))
-        volume += .0025 * bones
-        color += np.array([.048, .047, .049]) * bones[:, None]
-        cut = (1 - fade(.00056, .0021, abs(f - (.133 + .018 * (across - .41)))))
-        cut *= (l < 0) * fade(.57, .71, across) * (1 - fade(1.03, 1.21, across))
-        volume -= cut * .0018
-        color = mix(color, np.array([.26, .222, .207]), cut * .76)
-
-    if not upper:
-        volume *= .57
-        color += np.array([.027, .029, .030]) * (fade(.142, .201, f) * (1 - gum))[:, None]
-    points += surface * volume[:, None]
-    caps = np.array([[stations[0] - .001, 0, (top[0] + lower[0]) * .5],
-                     [stations[-1] + .001, 0, (top[-1] + lower[-1]) * .5]])
-    return (np.vstack((points, caps)), np.vstack((color, skin, skin * .93)),
-            ring_faces(rows, sides))
-
-
-def teeth(append):
-    # A few short teeth catch the light along the mouth seam. The bite reads
-    # through the broad jaws, with the roots seated inside the upper palate.
-    for sign in (-1, 1):
-        for i, (f, l) in enumerate([(.148, .029), (.162, .0275), (.175, .024), (.185, .022),
-                                    (.192, .017), (.202, .0155), (.209, .0125)]):
-            length = (.0052, .0075, .0034, .0043, .0036, .0020, .0019)[i]
-            points = []
-            rows, sides = 5, 10
-            for t in np.linspace(0, 1, rows):
-                radius = (.0026 if i == 1 else .0021) * (1 - t ** 1.35) + .00010
-                angle = np.arange(sides) * 2 * np.pi / sides
-                points.extend(zip(f - .002 * t * t + np.sin(angle) * radius,
-                                  sign * (l - .00065 * t) + np.cos(angle) * radius,
-                                  np.full(sides, -.0397 - .0044 * i / 6 - length * t)))
-            points.extend([(f, sign * l, -.0382 - .0044 * i / 6),
-                           (f - .002, sign * (l - .00065), -.0397 - .0044 * i / 6 - length - .0003)])
-            points = np.asarray(points)
-            tone = np.array([.51, .470, .386])
-            color = np.tile(tone, (len(points), 1))
-            append(points, lifted_head(points), color, ring_faces(rows, sides))
+def scale_relief(f, angle):
+    """Give the facial skin small, irregular scales with shallow borders."""
+    jx = f * 239 + .20 * np.sin(angle * 11)
+    jy = angle / (2 * np.pi) * 61
+    floor_x, floor_y = np.floor(jx), np.floor(jy)
+    nearest, second = np.full(len(f), np.inf), np.full(len(f), np.inf)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            x, y = floor_x + dx, floor_y + dy
+            phase = (y % 61) * 71.17 + x * 39.79
+            h1 = np.sin(phase) * 3185.797
+            h2 = np.sin(phase * 1.71 + 1.83) * 2539.185
+            dist = (jx - x - .2 - .6 * (h1 % 1)) ** 2 + (jy - y - .2 - .6 * (h2 % 1)) ** 2
+            second = np.minimum(second, np.maximum(nearest, dist))
+            nearest = np.minimum(nearest, dist)
+    return fade(.013, .285, second - nearest) * (1 - .22 * fade(.13, .58, nearest))
 
 
 def sculpt_face(append):
-    for upper, sections in ((True, UPPER), (False, LOWER)):
-        points, color, faces = skin_loft(sections, upper)
-        if not upper:
-            points[:, 2] += .0045 * fade(.126, .204, points[:, 0])
-        append(points, lifted_head(points, jaw=not upper), color, faces)
-    # Recessed connective tissue closes the back of the mouth across the hinge.
-    gum_profile = [(.098, .013, -.047, -.064), (.117, .028, -.046, -.065),
-                   (.150, .032, -.045, -.061), (.181, .024, -.045, -.057),
-                   (.202, .016, -.047, -.055), (.213, .003, -.048, -.054)]
-    gums, _, faces = skin_loft(gum_profile, False, (38, 48))
-    angle_mix = fade(-.060, -.046, gums[:, 2])
-    spread = mix(lifted_head(gums, jaw=True), lifted_head(gums), angle_mix)
-    gums_color = np.tile([.073, .048, .048], (len(gums), 1))
-    append(gums, spread, gums_color, faces)
-    teeth(append)
+    data = np.array(PROFILE)
+    sides = 160
+    # Give the blunt bevel a higher sample density than the long neck sections.
+    stations = np.r_[np.linspace(data[0, 0], .202, 102, endpoint=False),
+                     np.linspace(.202, data[-1, 0], 24)]
+    width, top, base = PchipInterpolator(data[:, 0], data[:, 1:], axis=0)(stations).T
+    theta = np.tile(np.arange(sides) * (2 * np.pi / sides), len(stations))
+    f = np.repeat(stations, sides)
+    w = np.repeat(width, sides)
+    hi, lo = np.repeat(top, sides), np.repeat(base, sides)
+    vertical, horizontal = np.sin(theta), np.cos(theta)
+    across = np.arcsin(np.clip(vertical, -1, 1))
+    # Flat cheek panels and a shallow nasal bridge rather than a rounded pad.
+    crown = np.sign(vertical) * abs(vertical) ** .71
+    breadth = np.sign(horizontal) * abs(horizontal) ** .66
+    chin_taper = fade(.18, .97, -vertical) * fade(.141, .209, f)
+    jaw_taper = 1 - .102 * fade(.14, .97, -vertical) - .16 * chin_taper
+    l = w * breadth * jaw_taper
+    u = (hi + lo) * .5 + (hi - lo) * .5 * crown + .0055 * chin_taper
+    muzzle = fade(.172, .210, f)
+    u += .0036 * muzzle * fade(.49, .84, vertical) * (abs(horizontal) - .54)
+    points = np.column_stack((f, l, u))
+
+    depth = scale_relief(f, theta)
+    variation = .94 + depth * .15 + np.sin(f * 84 - theta * 3) * .07
+    color = np.array([.166, .176, .193]) * variation[:, None]
+    surface = np.column_stack((np.zeros(len(f)), horizontal, vertical))
+    # Surface offsets on the bevel turn with the muzzle's front plane.
+    bluntness = fade(.202, .215, f)
+    surface *= (1 - .70 * bluntness)[:, None]
+    surface[:, 0] = bluntness * .92
+    offset = depth * .0010 * (1 - .87 * bluntness)
+
+    # A single dry seam follows the jaw. The cheek and mandible meet under it.
+    seam_height = -.046 - .0036 * fade(.146, .202, f) + .0032 * fade(.201, .215, f)
+    seam_height += .0010 * np.sin(np.clip((f - .132) / .083, 0, 1) * np.pi)
+    ending = fade(.118, .139, f)
+    seam = (1 - fade(.00055, .0021, abs(u - seam_height))) * ending
+    lip = (1 - fade(.001, .003, abs(u - seam_height - .0032))) * ending
+    chin = fade(.44, .93, -vertical) * fade(.121, .197, f)
+    color = mix(color, np.array([.132, .143, .166]), chin * .23)
+    color = mix(color, np.array([.069, .067, .067]), seam * .86)
+    offset += lip * .00068 - seam * .00172
+
+    # Eye sockets face forward over the outside of the raised cheek.
+    x = (f - .168) / .0125
+    y = (across - .400 + .18 * x) / .139
+    socket = 1 - fade(.77, 1.32, np.hypot(x, y))
+    brow = (1 - fade(.22, .76, abs(y - 1))) * (1 - fade(.68, 1.24, abs(x)))
+    pupil = 1 - fade(.081, .20, abs(x + .065 * y))
+    iris = 1 - fade(.63, .91, np.hypot(x * 1.56, y * 1.10))
+    cheek = fade(.130, .157, f) * (1 - fade(.168, .186, f))
+    cheek *= fade(-.34, -.11, across) * (1 - fade(.35, .64, across))
+    points[:, 1] += np.sign(l) * .0044 * cheek
+    points[:, 0] += .0028 * cheek * fade(-.21, .42, across)
+    offset += .0038 * brow - .0028 * socket + .00082 * iris
+    color = mix(color, np.array([.058, .061, .067]), socket * .98)
+    color = mix(color, np.array([.55, .34, .116]), iris)
+    color = mix(color, np.array([.038, .032, .027]), iris * pupil)
+
+    # Shallow diagonal nares sit on the two planar sides of the muzzle.
+    nx = (f - .2035) / .007
+    ny = (across - .51 + nx * .30) / .139
+    nare_distance = np.hypot(nx, ny)
+    nostril = 1 - fade(.43, 1.08, nare_distance)
+    rim = fade(.75, 1.03, nare_distance) * (1 - fade(1.07, 1.41, nare_distance))
+    offset += .00042 * rim - nostril * .00178
+    color = mix(color, np.array([.055, .055, .062]), nostril * .93)
+
+    nose_ridge = (1 - fade(.032, .18, abs(across - (.63 + (f - .160) * 5.6))))
+    nose_ridge *= fade(.142, .165, f) * (1 - fade(.202, .216, f))
+    forehead = fade(.80, .97, vertical) * fade(.110, .126, f) * (1 - fade(.161, .186, f))
+    fracture = 1 - fade(.00055, .00175, np.abs(f - (.143 - .22 * abs(l))))
+    crest = forehead * (1 - .75 * fracture)
+    offset += .0019 * nose_ridge + .0031 * crest
+    color += (crest * .89 + nose_ridge * .54)[:, None] * np.array([.045, .049, .056])
+
+    scar = 1 - fade(.0005, .0019, abs(f - (.139 + .020 * (across - .31))))
+    scar *= (l < 0) * fade(.27, .44, across) * (1 - fade(.94, 1.14, across))
+    color = mix(color, np.array([.254, .218, .208]), scar * .64)
+    offset -= .00125 * scar
+
+    points += surface * offset[:, None]
+    caps = np.array([[stations[0] - .001, 0, (top[0] + base[0]) * .5],
+                     [stations[-1] + .0003, 0, (top[-1] + base[-1]) * .5]])
+    points = np.vstack((points, caps))
+    color = np.vstack((color, [.160, .169, .184], [.164, .173, .188]))
+    append(points, lifted_head(points), color, ring_faces(len(stations), sides))
