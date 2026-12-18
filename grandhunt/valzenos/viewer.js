@@ -14,6 +14,7 @@ const views = {
   top: [0, 1, .00001],
   head: [.76, .13, 1],
   "head-front": [0, .035, 1],
+  armor: [.31, 1.40, -.54],
 };
 const params = new URLSearchParams(location.search);
 
@@ -45,7 +46,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=straight1", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=bone1", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -108,7 +109,7 @@ async function showModel() {
     const center = bounds.getCenter(new THREE.Vector3());
     center.x = 0;
     const closeup = view === "head" || view === "head-front";
-    camera.fov = view === "quarter" || closeup ? 34 : 18;
+    camera.fov = view === "quarter" || view === "armor" || closeup ? 34 : 18;
     camera.updateProjectionMatrix();
     const size = bounds.getSize(new THREE.Vector3());
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -116,6 +117,9 @@ async function showModel() {
     if (closeup) {
       center.set(0, size.y * (pose === "spread" ? .52 : .64), bounds.max.z - .045);
       distance = Math.max(.35, .30 / camera.aspect);
+    } else if (view === "armor") {
+      center.set(0, size.y * (pose === "spread" ? .49 : .54), -.056);
+      distance = Math.max(.50, .45 / camera.aspect);
     } else {
       const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
       const up = new THREE.Vector3().crossVectors(direction, right);

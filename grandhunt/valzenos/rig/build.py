@@ -18,6 +18,10 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
 
+sys.path.insert(0, str(Path(__file__).parent))
+from sculpt import add_sculpt
+
+
 source, destination = map(Path, sys.argv[sys.argv.index("--") + 1:])
 raw = np.fromfile(source / "positions.f32", dtype="<f4").reshape(-1, 3)
 triangles = np.fromfile(source / "triangles.u32", dtype="<u4").reshape(-1, 3)
@@ -450,7 +454,7 @@ def mirror_stance(poses, guides):
     return [mirror_pose(points) for points in poses], np.vstack((features, features[~from_seam])), faces
 
 
-guides = np.column_stack((color, original, scar, scar_edge))
+guides = np.column_stack((color, original, scar, scar_edge, membrane))
 (ground, spread_pose), guides, triangles = mirror_stance((ground, spread_pose), guides)
 color = guides[:, :3].copy()
 donor_f, donor_l, donor_u = guides[:, 3:6].T
@@ -458,15 +462,7 @@ donor_f, donor_l, donor_u = guides[:, 3:6].T
 right_shoulder = smooth(.018, .060, ground[:, 1])
 color = mix(color, np.array([.38, .33, .302]), guides[:, 7] * right_shoulder * .85)
 color = mix(color, np.array([.084, .058, .061]), guides[:, 6] * right_shoulder * .93)
-# Draw out the horn tips without moving the eyes or flattening the horn bases.
-horn_taper = (smooth(.058, .086, donor_f) * smooth(.037, .088, donor_u)
-              * smooth(.032, .052, donor_l) * (1 - smooth(.075, .102, donor_l)))
-broken = (ground[:, 1] < 0) * horn_taper
-chip = np.maximum(0, donor_u - .075 + .20 * (donor_l - .064)) * broken
 for points in (ground, spread_pose):
-    points[:, 0] += .016 * horn_taper - chip * .85
-    points[:, 2] += .009 * horn_taper - chip * 1.24
-    points[:, 1] *= 1 - .075 * horn_taper
     tail_base = (smooth(.155, .206, -points[:, 0]) * (1 - smooth(.206, .262, -points[:, 0]))
                  * smooth(.047, .104, donor_l) * (1 - smooth(-.113, -.089, donor_u)))
     points[:, 1] *= 1 - .25 * tail_base
@@ -481,7 +477,6 @@ for points in (ground, spread_pose):
     points[:, 2] += .028 * folded_skin
     points[:, 0] -= .010 * folded_skin
 
-color = mix(color, np.array([.30, .269, .243]), smooth(.0004, .008, chip) * .80)
 
 # Relax the weld locally across its connected triangles. The scales, teeth and
 # wing edges outside the weld retain their original surface detail.
@@ -503,6 +498,10 @@ def mirror_contacts(contacts):
     other[:, 1] *= -1
     return np.vstack((half, other))
 
+
+ground, spread_pose, color, triangles = add_sculpt(
+    (ground, spread_pose), triangles, color, guides[:, 3:6], guides[:, 8],
+)
 
 ground_contacts = mirror_contacts(ground_contacts)
 spread_contacts = mirror_contacts(spread_contacts)
