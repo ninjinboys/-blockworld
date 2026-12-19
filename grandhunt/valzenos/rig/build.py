@@ -155,7 +155,7 @@ color = mix(color, np.array([.084, .058, .061]), scar * .93)
 eye_charts = []
 
 
-def map_eye(center, outward, lean):
+def map_eye(center, outward, lean, backing_radius=1.53):
     """Project only the existing surface around each recessed orbit."""
     normal = np.asarray(outward, dtype=float)
     normal /= np.linalg.norm(normal)
@@ -173,15 +173,13 @@ def map_eye(center, outward, lean):
     socket = (distance < 1.85) & (depth < .0037)
     faces = np.any(socket[triangles], axis=1)
     eye_charts.append((plane / 5 + .5, faces))
-    coverage = (1 - smooth(.80, 1.53, distance)) * (1 - smooth(.0015, .0037, depth))
+    coverage = (1 - smooth(.80, backing_radius, distance)) * (1 - smooth(.0015, .0037, depth))
     color[:] = mix(color, np.array([.80, .76, .70]), coverage)
 
 
-# Landmarks on the orbital surfaces directly below each brow. Match their
-# height and depth on the posed head rather than mirroring source coordinates.
-map_eye(np.array([.16885, -.01336, .00597]), (.70, -.42, -.58), .16)
-# Seat the screen-right iris on the outer socket wall, clear of the muzzle.
-map_eye(np.array([.15185, .02413, .01133]), (.48, .88, -.04), .16)
+# Anatomical right: the inward face of the socket, with the brow kept dark.
+map_eye(np.array([.17106, -.00939, .00652]), (.80, -.33, -.49), .16, backing_radius=1.22)
+map_eye(np.array([.15634, .01856, .01053]), (.78, .56, -.26), .16)
 
 
 def bake_eye_texture():
