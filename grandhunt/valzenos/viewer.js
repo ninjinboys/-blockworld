@@ -8,12 +8,12 @@ const poseButtons = [...document.querySelectorAll("[data-pose]")];
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 const views = {
   quarter: [.78, .32, 1.25],
-  front: [0, .045, 1],
+  front: [0, 0, 1],
   side: [1, .075, 0],
   back: [0, .11, -1],
   top: [0, 1, .001],
   head: [.76, .13, 1],
-  "head-front": [0, .035, 1],
+  "head-front": [0, 0, 1],
 };
 const params = new URLSearchParams(location.search);
 
@@ -44,7 +44,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=straight-eye1", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=centered-eyes2", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -89,7 +89,7 @@ async function showModel() {
     }
     return { points, bounds };
   });
-  let view = Object.hasOwn(views, params.get("view")) ? params.get("view") : "quarter";
+  let view = Object.hasOwn(views, params.get("view")) ? params.get("view") : "front";
   let pose = params.get("pose") === "spread" ? "spread" : "ground";
   let manual = false;
 
@@ -98,16 +98,18 @@ async function showModel() {
   }
 
   function frame() {
-    const { points, bounds } = poses[pose === "spread" ? 1 : 0];
+    const poseIndex = pose === "spread" ? 1 : 0;
+    const { points, bounds } = poses[poseIndex];
     const direction = new THREE.Vector3(...views[view]).normalize();
     const center = bounds.getCenter(new THREE.Vector3());
-    const size = bounds.getSize(new THREE.Vector3());
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let distance;
     if (view === "head" || view === "head-front") {
-      center.set(0, size.y * (pose === "spread" ? .52 : .64), bounds.max.z - .045);
-      distance = Math.max(.35, .30 / camera.aspect);
+      center.fromArray(mesh.userData.headTargets[poseIndex]).multiplyScalar(metersToViewerUnits);
+      center.y += .024;
+      distance = Math.max(.30, .27 / camera.aspect);
     } else {
+      if (view === "front" || view === "back" || view === "top") center.x = 0;
       const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
       const up = new THREE.Vector3().crossVectors(direction, right);
       const offset = new THREE.Vector3();

@@ -8,11 +8,13 @@ The arrays contain little-endian XYZ float32 vertices and uint32 indices.
 import json
 import struct
 import sys
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+from PIL import Image
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
@@ -150,8 +152,11 @@ color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
 
-def paint_eye(center, outward, lean):
-    """Fit the iris and pupil to the existing socket surface."""
+eye_charts = []
+
+
+def map_eye(center, outward, lean):
+    """Project only the existing surface around each recessed orbit."""
     normal = np.asarray(outward, dtype=float)
     normal /= np.linalg.norm(normal)
     across = np.array([abs(normal[1]), -np.sign(normal[1]) * normal[0], 0])
@@ -162,24 +167,39 @@ def paint_eye(center, outward, lean):
     dp = original - center
     x = dp @ across
     y = dp @ up_axis + x * lean
-    # Limit paint to the front layer of the socket so creases and nearby
-    # teeth do not pick up a second iris.
-    surface = ((1 - smooth(.0017, .0059, np.abs(dp @ normal)))
-               * (1 - smooth(.0039, .0083, np.linalg.norm(dp, axis=1))))
-    distance = np.hypot(x / .0047, y / .0024)
-    socket = (1 - smooth(.87, 1.68, distance)) * surface
-    iris = (1 - smooth(.61, 1.02, distance)) * surface
-    pupil = 1 - smooth(.00043, .00106, np.abs(x + .13 * y))
-    amber = np.array([.61, .369, .131])
-    amber_rim = np.array([.34, .214, .102])
-    iris_color = mix(amber, amber_rim, smooth(.29, .97, distance))
-    color[:] = mix(color, np.array([.070, .061, .055]), socket * .86)
-    color[:] = mix(color, iris_color, iris)
-    color[:] = mix(color, np.array([.042, .034, .028]), iris * pupil)
+    plane = np.column_stack((x / .0046, y / .0025))
+    distance = np.linalg.norm(plane, axis=1)
+    depth = np.abs(dp @ normal)
+    socket = (distance < 1.85) & (depth < .0037)
+    faces = np.any(socket[triangles], axis=1)
+    eye_charts.append((plane / 5 + .5, faces))
+    coverage = (1 - smooth(.80, 1.53, distance)) * (1 - smooth(.0015, .0037, depth))
+    color[:] = mix(color, np.array([.80, .76, .70]), coverage)
 
 
-paint_eye(np.array([.1522, -.0243, .0028]), (.66, -.73, -.21), .24)
-paint_eye(np.array([.1567, .0200, .0107]), (.73, .68, -.03), .24)
+map_eye(np.array([.1522, -.0243, .0028]), (.66, -.73, -.21), .16)
+map_eye(np.array([.1567, .0200, .0107]), (.73, .68, -.03), .16)
+
+
+def bake_eye_texture():
+    # A shared high-resolution iris keeps the slit and rim legible even where
+    # the original triangulation has only a handful of vertices per eye.
+    samples = (np.arange(256) + .5) / 256 * 5 - 2.5
+    x, y = np.meshgrid(samples, samples)
+    distance = np.hypot(x, y)
+    edge = smooth(.73, 1.01, distance)
+    striation = np.sin(29 * np.arctan2(y, x) + 8 * distance) * .05
+    amber = np.array([.72, .46, .213]) * (1 + striation - .24 * y)[..., None]
+    iris = mix(amber, np.array([.27, .195, .135]), edge)
+    pupil = 1 - smooth(.10, .20, np.abs(x - .08 * y) + .06 * y ** 2)
+    iris = mix(iris, np.array([.055, .046, .037]), pupil)
+    glint = (1 - smooth(.03, .115, np.hypot(x + .26, y - .36))) * .65
+    iris = mix(iris, np.array([.92, .82, .67]), glint)
+    lids = mix(np.array([.245, .207, .178]), np.ones(3), smooth(1.10, 1.70, distance))
+    pixels = mix(iris, lids, smooth(.91, 1.10, distance))
+    output = BytesIO()
+    Image.fromarray(np.uint8(np.clip(pixels, 0, 1) * 255 + .5)).save(output, format="PNG")
+    return output.getvalue()
 
 mouth_floor = (.014 - .53 * (forward - .135))
 gape = (smooth(.088, .119, forward) * (1 - smooth(.145, .177, forward))
@@ -310,6 +330,13 @@ for hand in (-1, 1):
         under_paw = (contact > .9) & (ground[:, 2] < floor + .008)
         ground_contacts.append(ground[under_paw].mean(axis=0))
 
+# Set the body heading from the two pairs of grounded paws. Compensate for the
+# change at the neck, wings and tail with separate turns at their attachments.
+paws = np.asarray(ground_contacts)
+paw_line = (paws[2:] - paws[:2]).mean(axis=0)
+heading = np.degrees(np.arctan2(paw_line[0], paw_line[1]))
+body_center = paws.mean(axis=0)
+
 # Turn the existing skull as one piece. Only the neck transition blends into
 # the rest of the pose; snout, jaw and horns retain their original proportions.
 head_weight = (smooth(.065, .108, forward) * smooth(-.126, -.082, up)
@@ -322,31 +349,37 @@ head_weight = np.maximum(head_weight, horn_weight)
 nose_sample = np.argmin(np.linalg.norm(original - (.174, .004, .003), axis=1))
 
 
-def face_forward(points, neck, yaw):
-    facing = rotate(points, neck, 0, 1, yaw)
-    facing = rotate(facing, neck, 1, 2, -7)
-    facing[:, 1] -= facing[nose_sample, 1]
-    return mix(points, facing, head_weight)
+def align_stance(points, neck, pitch, head_yaw, tail_yaw, wing_yaw, wing_roll, shoulder_height):
+    posed = rotate(points, body_center, 0, 1, heading)
+    posed[:, 1] -= body_center[1]
 
+    # Use the same head pitch in both poses so the paired horns do not appear
+    # tipped to one side when the chest lifts out of the extended pose.
+    face = rotate(points, neck, 0, 2, pitch)
+    face = rotate(face, neck, 0, 1, head_yaw)
+    face = rotate(face, neck, 1, 2, -7)
+    face[:, 1] -= face[nose_sample, 1]
+    posed = mix(posed, face, head_weight)
 
-ground = face_forward(ground, (.104, -.012, -.046), -27)
-base = face_forward(base, (.101, -.012, -.008), -29)
-
-# Level the wing bows by turning at the shoulder. The blend stops at the
-# attachment, leaving the existing membranes rigid past each shoulder.
-def level_wings(points, degrees, height):
     for hand in (-1, 1):
-        pivot = (0, hand * .072, height)
+        pivot = (0, hand * .072, shoulder_height)
+        wing_points = rotate(points, pivot, 0, 1, wing_yaw)
+        wing_points = rotate(wing_points, pivot, 1, 2, wing_roll)
         wing_weight = ((lateral * hand > 0) * smooth(.078, .148, side)
-                       * smooth(-.082, -.008, up) * (1 - smooth(.082, .122, forward)))
-        points = mix(points, rotate(points, pivot, 1, 2, degrees), wing_weight)
-    return points
+                       * smooth(-.082, -.008, up) * (1 - smooth(.082, .122, forward))
+                       * (1 - head_weight))
+        posed = mix(posed, wing_points, wing_weight)
+
+    tail = rotate(points, (-.100, .038, -.131), 0, 1, tail_yaw)
+    return mix(posed, tail, tail_region)
 
 
-ground = level_wings(ground, 1.7, -.034)
-base = level_wings(base, 2.8, -.030)
-# Swing the extended pose's tail behind the hips at its base.
-base = mix(base, rotate(base, (-.100, .038, -.131), 0, 1, 75), tail_region)
+ground = align_stance(ground, (.104, -.012, -.046), pitch=-20, head_yaw=-24, tail_yaw=34,
+                      wing_yaw=-5, wing_roll=4.1, shoulder_height=-.034)
+base = align_stance(base, (.101, -.012, -.008), pitch=0, head_yaw=-24, tail_yaw=104,
+                    wing_yaw=-5, wing_roll=4.5, shoulder_height=-.030)
+ground_contacts = rotate(paws, body_center, 0, 1, heading)
+ground_contacts[:, 1] -= body_center[1]
 
 # Save both poses in the same, grounded, meter-scale asset.
 scale = 43.8 / np.ptp(lateral)
@@ -370,6 +403,22 @@ linear = np.clip(color, 0, 1) ** 2.2
 rgba = np.column_stack((linear, np.ones(len(linear))))
 rgba = np.rint(rgba * 65535).astype("<u2")
 
+# Duplicate only shared UV seam vertices. Their positions and normals are
+# copied directly, including the second pose. No triangles are added.
+export_triangles = triangles.copy()
+export_vertices = np.arange(len(original))
+uv = np.zeros((len(original), 2))
+for chart, faces in eye_charts:
+    chart_vertices = np.unique(triangles[faces])
+    seam = np.intersect1d(chart_vertices, triangles[~faces])
+    interior = np.setdiff1d(chart_vertices, seam)
+    uv[interior] = chart[interior]
+    remap = np.arange(len(original))
+    remap[seam] = len(export_vertices) + np.arange(len(seam))
+    export_triangles[faces] = remap[triangles[faces]]
+    export_vertices = np.concatenate((export_vertices, seam))
+    uv = np.concatenate((uv, chart[seam]))
+
 buffer = bytearray()
 views, accessors = [], []
 
@@ -390,23 +439,35 @@ def accessor(data, dtype, component, kind, target, bounds=False, normalized=Fals
     return len(accessors) - 1
 
 
-position = accessor(ground_position, "<f4", 5126, "VEC3", 34962, True)
-normal = accessor(ground_normal, "<f4", 5126, "VEC3", 34962)
-colors = accessor(rgba, "<u2", 5123, "VEC4", 34962, normalized=True)
-indices = accessor(triangles.ravel(), "<u4", 5125, "SCALAR", 34963)
-position_delta = accessor(spread_position - ground_position, "<f4", 5126, "VEC3", 34962, True)
-normal_delta = accessor(spread_normal - ground_normal, "<f4", 5126, "VEC3", 34962)
+position = accessor(ground_position[export_vertices], "<f4", 5126, "VEC3", 34962, True)
+normal = accessor(ground_normal[export_vertices], "<f4", 5126, "VEC3", 34962)
+colors = accessor(rgba[export_vertices], "<u2", 5123, "VEC4", 34962, normalized=True)
+indices = accessor(export_triangles.ravel(), "<u4", 5125, "SCALAR", 34963)
+position_delta = accessor((spread_position - ground_position)[export_vertices],
+                          "<f4", 5126, "VEC3", 34962, True)
+normal_delta = accessor((spread_normal - ground_normal)[export_vertices], "<f4", 5126, "VEC3", 34962)
+texcoords = accessor(np.rint(np.clip(uv, 0, 1) * 65535),
+                     "<u2", 5123, "VEC2", 34962, normalized=True)
+eye_image = len(views)
+image_bytes = bake_eye_texture()
+views.append(dict(buffer=0, byteOffset=len(buffer), byteLength=len(image_bytes)))
+buffer.extend(image_bytes)
+buffer.extend(bytes(-len(buffer) % 4))
 gltf = {
     "asset": {"version": "2.0", "generator": "GRAND HUNT Valzenos"},
     "scene": 0,
     "scenes": [{"nodes": [0]}],
     "nodes": [{
         "mesh": 0, "name": "Valzenos",
-        "extras": {"groundContacts": (np.array(ground_contacts)[:, [1, 0]] * scale).tolist()},
+        "extras": {
+            "groundContacts": (ground_contacts[:, [1, 0]] * scale).tolist(),
+            "headTargets": [ground_position[nose_sample].tolist(), spread_position[nose_sample].tolist()],
+        },
     }],
     "meshes": [{
         "primitives": [{
-            "attributes": {"POSITION": position, "NORMAL": normal, "COLOR_0": colors},
+            "attributes": {"POSITION": position, "NORMAL": normal, "COLOR_0": colors,
+                           "TEXCOORD_0": texcoords},
             "indices": indices, "material": 0,
             "targets": [{"POSITION": position_delta, "NORMAL": normal_delta}],
         }],
@@ -414,8 +475,12 @@ gltf = {
     }],
     "materials": [{
         "name": "Iron scales and dark red wing membranes",
-        "pbrMetallicRoughness": {"metallicFactor": .045, "roughnessFactor": .82},
+        "pbrMetallicRoughness": {"baseColorTexture": {"index": 0},
+                                 "metallicFactor": .045, "roughnessFactor": .82},
     }],
+    "textures": [{"source": 0, "sampler": 0}],
+    "images": [{"bufferView": eye_image, "mimeType": "image/png"}],
+    "samplers": [{"wrapS": 33071, "wrapT": 33071, "minFilter": 9987, "magFilter": 9729}],
     "buffers": [{"byteLength": len(buffer)}],
     "bufferViews": views, "accessors": accessors,
 }
