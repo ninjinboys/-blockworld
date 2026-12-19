@@ -180,7 +180,8 @@ def map_eye(center, outward, lean):
 # Landmarks on the orbital surfaces directly below each brow. Match their
 # height and depth on the posed head rather than mirroring source coordinates.
 map_eye(np.array([.16885, -.01336, .00597]), (.70, -.42, -.58), .16)
-map_eye(np.array([.15634, .01856, .01053]), (.78, .56, -.26), .16)
+# Seat the screen-right iris on the outer socket wall, clear of the muzzle.
+map_eye(np.array([.15185, .02413, .01133]), (.48, .88, -.04), .16)
 
 
 def bake_eye_texture():
