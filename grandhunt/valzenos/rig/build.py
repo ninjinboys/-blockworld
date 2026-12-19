@@ -150,25 +150,36 @@ color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
 
-def eye(point, outward):
-    eye_center, _, _, _ = tree.ray_cast(Vector(point), Vector(outward) * -1, .10)
-    if eye_center is None:
-        return
-    dp = original - np.asarray(eye_center)
-    u = dp[:, 0] - outward[0] * dp[:, 1] / outward[1]
-    v = dp[:, 2] + u * .22
-    pupil = (1 - smooth(.00046, .00095, np.abs(u + v * .13)))
-    elliptic = np.hypot(u / .00345, v / .00195)
-    surface = (1 - smooth(.0026, .0068, np.linalg.norm(dp, axis=1)))
-    iris = (1 - smooth(.67, 1.09, elliptic)) * surface
-    socket = (1 - smooth(.89, 1.76, elliptic)) * surface
-    color[:] = mix(color, np.array([.061, .055, .055]), socket * .92)
-    color[:] = mix(color, np.array([.78, .469, .165]), iris)
-    color[:] = mix(color, np.array([.073, .044, .027]), iris * pupil)
+def paint_eye(center, outward, lean):
+    """Fit the iris and pupil to the existing socket surface."""
+    normal = np.asarray(outward, dtype=float)
+    normal /= np.linalg.norm(normal)
+    across = np.array([abs(normal[1]), -np.sign(normal[1]) * normal[0], 0])
+    across /= np.linalg.norm(across)
+    up_axis = np.cross(normal, across)
+    if up_axis[2] < 0:
+        up_axis = -up_axis
+    dp = original - center
+    x = dp @ across
+    y = dp @ up_axis + x * lean
+    # Limit paint to the front layer of the socket so creases and nearby
+    # teeth do not pick up a second iris.
+    surface = ((1 - smooth(.0017, .0059, np.abs(dp @ normal)))
+               * (1 - smooth(.0039, .0083, np.linalg.norm(dp, axis=1))))
+    distance = np.hypot(x / .0047, y / .0024)
+    socket = (1 - smooth(.87, 1.68, distance)) * surface
+    iris = (1 - smooth(.61, 1.02, distance)) * surface
+    pupil = 1 - smooth(.00043, .00106, np.abs(x + .13 * y))
+    amber = np.array([.61, .369, .131])
+    amber_rim = np.array([.34, .214, .102])
+    iris_color = mix(amber, amber_rim, smooth(.29, .97, distance))
+    color[:] = mix(color, np.array([.070, .061, .055]), socket * .86)
+    color[:] = mix(color, iris_color, iris)
+    color[:] = mix(color, np.array([.042, .034, .028]), iris * pupil)
 
 
-eye((.169, .063, .017), (.41, .91, 0))
-eye((.172, -.063, .013), (.41, -.91, 0))
+paint_eye(np.array([.1522, -.0243, .0028]), (.66, -.73, -.21), .24)
+paint_eye(np.array([.1567, .0200, .0107]), (.73, .68, -.03), .24)
 
 mouth_floor = (.014 - .53 * (forward - .135))
 gape = (smooth(.088, .119, forward) * (1 - smooth(.145, .177, forward))
@@ -298,6 +309,44 @@ for hand in (-1, 1):
         ground[:, 2] -= max(0, sole - floor) * strength
         under_paw = (contact > .9) & (ground[:, 2] < floor + .008)
         ground_contacts.append(ground[under_paw].mean(axis=0))
+
+# Turn the existing skull as one piece. Only the neck transition blends into
+# the rest of the pose; snout, jaw and horns retain their original proportions.
+head_weight = (smooth(.065, .108, forward) * smooth(-.126, -.082, up)
+               * (1 - smooth(.089, .123, side)))
+horn_weight = (smooth(.060, .077, forward) * smooth(.041, .055, up)
+               * (1 - smooth(.086, .105, side)))
+head_weight = np.maximum(head_weight, horn_weight)
+
+
+nose_sample = np.argmin(np.linalg.norm(original - (.174, .004, .003), axis=1))
+
+
+def face_forward(points, neck, yaw):
+    facing = rotate(points, neck, 0, 1, yaw)
+    facing = rotate(facing, neck, 1, 2, -7)
+    facing[:, 1] -= facing[nose_sample, 1]
+    return mix(points, facing, head_weight)
+
+
+ground = face_forward(ground, (.104, -.012, -.046), -27)
+base = face_forward(base, (.101, -.012, -.008), -29)
+
+# Level the wing bows by turning at the shoulder. The blend stops at the
+# attachment, leaving the existing membranes rigid past each shoulder.
+def level_wings(points, degrees, height):
+    for hand in (-1, 1):
+        pivot = (0, hand * .072, height)
+        wing_weight = ((lateral * hand > 0) * smooth(.078, .148, side)
+                       * smooth(-.082, -.008, up) * (1 - smooth(.082, .122, forward)))
+        points = mix(points, rotate(points, pivot, 1, 2, degrees), wing_weight)
+    return points
+
+
+ground = level_wings(ground, 1.7, -.034)
+base = level_wings(base, 2.8, -.030)
+# Swing the extended pose's tail behind the hips at its base.
+base = mix(base, rotate(base, (-.100, .038, -.131), 0, 1, 75), tail_region)
 
 # Save both poses in the same, grounded, meter-scale asset.
 scale = 43.8 / np.ptp(lateral)

@@ -13,6 +13,7 @@ const views = {
   back: [0, .11, -1],
   top: [0, 1, .001],
   head: [.76, .13, 1],
+  "head-front": [0, .035, 1],
 };
 const params = new URLSearchParams(location.search);
 
@@ -43,7 +44,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=first-release", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=straight-eye1", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -103,7 +104,7 @@ async function showModel() {
     const size = bounds.getSize(new THREE.Vector3());
     const verticalExtent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     let distance;
-    if (view === "head") {
+    if (view === "head" || view === "head-front") {
       center.set(0, size.y * (pose === "spread" ? .52 : .64), bounds.max.z - .045);
       distance = Math.max(.35, .30 / camera.aspect);
     } else {
