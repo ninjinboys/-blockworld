@@ -177,8 +177,10 @@ def map_eye(center, outward, lean):
     color[:] = mix(color, np.array([.80, .76, .70]), coverage)
 
 
-map_eye(np.array([.1522, -.0243, .0028]), (.66, -.73, -.21), .16)
-map_eye(np.array([.1567, .0200, .0107]), (.73, .68, -.03), .16)
+# Landmarks on the orbital surfaces directly below each brow. Match their
+# height and depth on the posed head rather than mirroring source coordinates.
+map_eye(np.array([.16885, -.01336, .00597]), (.70, -.42, -.58), .16)
+map_eye(np.array([.15634, .01856, .01053]), (.78, .56, -.26), .16)
 
 
 def bake_eye_texture():
