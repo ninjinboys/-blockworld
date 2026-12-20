@@ -7,7 +7,7 @@ const status = document.querySelector("#status");
 const poseButtons = [...document.querySelectorAll("[data-pose]")];
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 const views = {
-  quarter: [.78, .32, 1.25],
+  quarter: [.94, .14, 1.21],
   front: [0, 0, 1],
   side: [1, .075, 0],
   back: [0, .11, -1],
@@ -33,18 +33,18 @@ async function showModel() {
   controls.maxDistance = 8;
   controls.maxPolarAngle = Math.PI * .57;
 
-  scene.add(new THREE.HemisphereLight(0xfff3ec, 0xaeb5c2, 2.17));
+  scene.add(new THREE.HemisphereLight(0xe6eeff, 0xd7c7bc, 2.10));
   for (const [color, intensity, x, y, z] of [
-    [0xffebdb, 2.1, -1.6, 2.5, 3],
-    [0xffebdb, 2.1, 1.6, 2.5, 3],
-    [0xffd5c8, 2.9, 0, 3, -2.5],
+    [0xffede0, 2.35, -1.6, 2.5, 3],
+    [0xffede0, 2.35, 1.6, 2.5, 3],
+    [0xcde0ff, 4.3, 0, 2, -3.5],
   ]) {
     const light = new THREE.DirectionalLight(color, intensity);
     light.position.set(x, y, z);
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=joints8", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=mass9", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -70,7 +70,7 @@ async function showModel() {
   const contactMaterial = shadow.material.clone();
   contactMaterial.color.setHex(0x24242b);
   contactMaterial.opacity = .78;
-  const contactGeometry = new THREE.PlaneGeometry(.128, .143);
+  const contactGeometry = new THREE.PlaneGeometry(.16, .18);
   const contacts = mesh.userData.groundContacts.map(() => {
     const pad = new THREE.Mesh(contactGeometry, contactMaterial);
     pad.rotation.x = shadow.rotation.x;

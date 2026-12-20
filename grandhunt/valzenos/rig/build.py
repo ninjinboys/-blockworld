@@ -139,7 +139,7 @@ color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
 
-def bake_eye_texture():
+def bake_texture():
     # A shared high-resolution iris keeps the slit and rim legible even where
     # the original triangulation has only a handful of vertices per eye.
     samples = (np.arange(256) + .5) / 256 * 5 - 2.5
@@ -155,9 +155,38 @@ def bake_eye_texture():
     iris = mix(iris, np.array([.92, .82, .67]), glint)
     lids = mix(np.array([.245, .207, .178]), np.ones(3), smooth(1.10, 1.70, distance))
     pixels = mix(iris, lids, smooth(.91, 1.10, distance))
+    # Reserve the upper-left tile for the iris. A seamless chipped scale
+    # pattern fills the rest of the atlas without another material or draw.
+    rng = np.random.default_rng(243)
+    v, u = np.mgrid[:256, :256]
+    grid = np.indices((24, 24)).reshape(2, -1).T
+    sites = (grid + rng.uniform(.12, .88, grid.shape)) * (256 / 24)
+    sample = np.stack((u + .6 * np.sin(.42 * v), v + .8 * np.sin(.27 * u)), axis=-1)
+    dist, ids = cKDTree(sites, boxsize=256).query(sample, k=2)
+    edge = dist[:, :, 1] - dist[:, :, 0]
+    grain = rng.normal(0, 5, edge.shape)
+    mineral = rng.uniform(-12, 12, len(sites))[ids[:, :, 0]]
+    tile = 219 + grain + mineral + 20 * np.exp(-((edge - 2.25) ** 2))
+    tile -= 37 * (1 - smooth(.05, 1.6, edge))
+    atlas = np.tile(np.uint8(np.clip(tile, 0, 255)), (6, 6))
+    atlas = np.repeat(atlas[:, :, None], 3, axis=2)
+    atlas[:256, :256] = np.uint8(np.clip(pixels, 0, 1) * 255 + .5)
+    atlas[:256, 256:273] = 255
+    atlas[256:273, :273] = 255
     output = BytesIO()
-    Image.fromarray(np.uint8(np.clip(pixels, 0, 1) * 255 + .5)).save(output, format="PNG")
+    Image.fromarray(atlas).save(output, format="PNG")
     return output.getvalue()
+
+
+def armor_uv(points):
+    # Use the same chart for both sides and both stances. Oblique projection
+    # lets the pattern wrap across the breast, flanks and upper wing surface.
+    x, y, z = points.T
+    side = np.abs(x)
+    uv = np.column_stack((side - .95 * z, y + .38 * side + .27 * z))
+    uv = (uv - uv.min(axis=0)) / np.ptp(uv, axis=0)
+    return (np.array([288, 16]) + uv * [1232, 1504]) / 1536
+
 
 mouth_floor = (.014 - .53 * (forward - .135))
 gape = (smooth(.088, .119, forward) * (1 - smooth(.145, .177, forward))
@@ -371,16 +400,11 @@ for points in (ground, spread):
     points[:, 1] += seam_fade * (shared_width - points[:, 1])
 
 
-# Level soles after skinning. Derive shadows from the actual posed toes.
-ground_contacts = []
+# Level soles after skinning.
 floor = -.23431
 for weight in (front, rear):
     sole = ground[weight > .95, 2].min()
     ground[:, 2] += (floor - sole) * weight * (1 - smooth(sole + .010, sole + .063, ground[:, 2]))
-    ground_contacts.append(ground[(weight > .95) & (ground[:, 2] < floor + .006)].mean(axis=0))
-ground_contacts = np.array(ground_contacts)
-spread_contacts = spread[(rear > .95) & (spread[:, 2] < spread[rear > .95, 2].min() + .006)]
-spread_contact = spread_contacts.mean(axis=0)[[1, 0]] * scale
 
 
 def align(points):
@@ -389,7 +413,7 @@ def align(points):
     return result * scale
 
 
-def reflect_mesh(poses, colors, faces):
+def reflect_mesh(poses, attributes, faces):
     """Clip one half once and weld its reflection in both poses."""
     cutting_plane = (poses[0][:, 0] + poses[1][:, 0]) * .5
     on_seam = np.abs(cutting_plane) < 1e-7
@@ -442,7 +466,7 @@ def reflect_mesh(poses, colors, faces):
         other_points[:, 0] *= -1
         return np.vstack((half_points, other_points))
 
-    half_colors = cut(colors)
+    half_attributes = cut(attributes)
     # Clipping across small dorsal spines can leave detached slices.
     a, b, c = reflected_faces.T
     adjacency = csr_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, c])),
@@ -450,8 +474,8 @@ def reflect_mesh(poses, colors, faces):
     _, labels = connected_components(adjacency, directed=False)
     main = labels == np.argmax(np.bincount(labels))
     faces = (np.cumsum(main) - 1)[reflected_faces[main[a]]]
-    colors = np.vstack((half_colors, half_colors[~seam]))
-    return [reflect(pose)[main] for pose in poses], colors[main], faces.astype("<u4")
+    attributes = np.vstack((half_attributes, half_attributes[~seam]))
+    return [reflect(pose)[main] for pose in poses], attributes[main], faces.astype("<u4")
 
 
 def relax_folds(points):
@@ -486,15 +510,17 @@ spread_position = align(spread)
 head_targets = [points[nose_sample].copy() for points in (ground_position, spread_position)]
 for target in head_targets:
     target[0] = 0
-(ground_position, spread_position), color, triangles = reflect_mesh(
-    (ground_position, spread_position), color, triangles)
+attributes = np.column_stack((color, front, rear, wing_weight, head_weight))
+(ground_position, spread_position), attributes, triangles = reflect_mesh(
+    (ground_position, spread_position), attributes, triangles)
 # Weld coincident vertices left by degenerate faces in the source.
 _, first, inverse = np.unique(np.column_stack((ground_position, spread_position)).astype("<f4"),
                               axis=0, return_index=True, return_inverse=True)
 order = np.argsort(first)
 keep = first[order]
 triangles = np.argsort(order)[inverse.ravel()[triangles]].astype("<u4")
-ground_position, spread_position, color = ground_position[keep], spread_position[keep], color[keep]
+ground_position, spread_position = ground_position[keep], spread_position[keep]
+color, weights = attributes[keep, :3], attributes[keep, 3:]
 # Keep the spacing of the raised neck plates when the head drops. Bend
 # their shared base along the spine instead of compressing adjacent tips.
 x, y, z = spread_position.T
@@ -504,14 +530,121 @@ neck = spread_position.copy()
 neck[:, 1] += .60 - 2.357 * smooth(-.9, 3.7, z)
 neck[:, 2] += 1.117 + .27 * (1 - smooth(-1, 3.7, z))
 ground_position = mix(ground_position, neck, crest)
+
+
+def reinforce_build(rest, raised, weights):
+    """Shape the two stances from common anatomical regions in the grounded pose.
+
+    All distances here are metres. Keep the skull rigid and fade the shoulders
+    out along the wing spars so neither nose-to-tail length nor span changes.
+    """
+    arm, leg, wing, skull = weights.T
+    x, y, z = rest.T
+    side = np.abs(x)
+    trunk = (1 - smooth(.50, .90, skull)) * (1 - smooth(5.5, 17, side))
+    shoulder = smooth(-5.8, 1.6, z)
+    limb = np.maximum(arm, leg)
+    # Broad shoulder girdle, narrower flanks, then a heavy taper down the tail.
+    breadth = (.37 + .15 * shoulder - .17 * (1 - smooth(-21, -10, z)))
+    width = breadth * trunk
+    # Place each foot beneath its shoulder. Add muscle around the wrist and
+    # hock axes independently so the hands don't simply drift apart.
+    wrist = arm * smooth(.55, 1.9, y) * (1 - smooth(2.8, 5.5, y))
+    hock = leg * (1 - smooth(2.6, 5.5, y))
+    width -= (.15 * arm + .06 * leg) * (1 - smooth(2.5, 6.6, y))
+    # Fill the sternum under the throat and the abdomen between the legs.
+    belly = ((1 - smooth(5.6, 9.1, y)) * (1 - smooth(2.2, 4.6, side))
+             * (1 - limb) * smooth(-9, -2, z) * (1 - smooth(.18, .86, skull)))
+    breast = smooth(-3, 2.7, z)
+    depth = belly * (1.51 + .55 * breast)
+    tail = (1 - smooth(-10, -4, z)) * (1 - smooth(.05, .9, wing))
+    taper = tail * smooth(-22, -12, z) * .34
+    grounded, reared = rest.copy(), raised.copy()
+    for points, upright in ((grounded, False), (reared, True)):
+        px, py, pz = points.T
+        sign = np.sign(px)
+        px *= 1 + width
+        px += sign * (wrist * .74 * (side - 4.54) + hock * .48 * (side - 4.23))
+        if upright:
+            py -= .53 * depth * (1 - smooth(1.8, 3.5, side))
+            pz += .74 * depth * (1 - smooth(1.8, 3.5, side))
+            # Arms hang forward with the elbows bent in the reared pose.
+            py += arm * ((py - 6.6) * .30 - .08)
+            pz += arm * (pz - 1.75) * .32
+            px += sign * arm * 1.03
+            py += taper * py
+            pz += leg * .23 * (pz + 1)
+        else:
+            py -= depth
+            back = smooth(-9, -4, z) * (1 - smooth(.5, 3, z))
+            py += .68 * smooth(5.5, 8, y) * (1 - smooth(8, 11.8, y)) * trunk * back
+            py -= .39 * arm * smooth(1.1, 3, y) * (1 - smooth(4.4, 7, y))
+            pz += .60 * depth * breast
+            py += taper * (py - 7.15)
+            # Thicken along the normal to the sloping forearm rather than
+            # scaling its length. Ease the cross section into the palm.
+            lower = 1 - smooth(2.2, 4.5, y)
+            across = .76 * (y - 1.9) + .65 * (z - 3.3)
+            py += arm * lower * (.15 + .93 * across) * smooth(0, 1.25, y)
+            pz += arm * (lower * (.56 * across + .14 - .39 * smooth(3.3, 5.6, z))
+                         + (1 - lower) * .51 * (z - 1.55))
+            # Let the broad pads carry weight behind the claw tips.
+            py *= 1 - .31 * arm * smooth(3.3, 5.5, z)
+            pz -= .91 * arm * (1 - smooth(.7, 4.2, y))
+            py += leg * .45 * smooth(0, 1.2, y) * (1 - smooth(1.3, 3.9, y))
+            pz += leg * .38 * (z + 4.05)
+            py += leg * .28 * (z + 5) * (1 - smooth(-5.6, -4, z)) * smooth(.1, 1.4, y)
+            pz += leg * .77 * (1 - smooth(-6.4, -3.7, z)) * (1 - smooth(2, 5, y))
+            ankle = leg * (1 - smooth(-5.8, -4.0, z)) * smooth(0, 1, y) * (1 - smooth(2.3, 3.8, y))
+            py += .42 * (py - 1.92) * ankle
+            py *= 1 - .53 * limb * (1 - smooth(0, .71, py))
+    return grounded, reared
+
+
+def foot_centers(points, influences):
+    centers = []
+    for weight in influences:
+        soles = (weight > .95) & (points[:, 0] > 0) & (points[:, 1] < .27)
+        centers.append(points[soles][:, [0, 2]].mean(axis=0))
+    return np.vstack((centers, np.asarray(centers) * [-1, 1]))
+
+
+ground_position, spread_position = reinforce_build(ground_position, spread_position, weights)
 relax_folds(ground_position)
 relax_folds(spread_position)
 ground_normal = normals(ground_position)
 spread_normal = normals(spread_position)
-contacts = ground_contacts[ground_contacts[:, 1] > 0]
-mirrored_contacts = contacts.copy()
-mirrored_contacts[:, 1] *= -1
-ground_contacts = np.vstack((contacts, mirrored_contacts))
+ground_contacts = foot_centers(ground_position, weights[:, :2].T)
+spread_contacts = foot_centers(spread_position, [weights[:, 1]])
+
+
+def weather_plates(points, normal, colors, weights):
+    """Darken recessed seams and pick out exposed edges of bone and iron."""
+    a, b, c = triangles.T
+    neighbors = csr_matrix((np.ones(3 * len(a)), (triangles.ravel(), np.column_stack((b, c, a)).ravel())),
+                           shape=(len(points), len(points)))
+    degree = np.asarray(neighbors.sum(axis=1))
+    smoothed = points.copy()
+    for _ in range(10):
+        smoothed = (neighbors @ smoothed) / degree
+    relief = np.sum((points - smoothed) * normal, axis=1)
+    edge = smooth(.012, .126, relief)
+    groove = smooth(.012, .10, -relief)
+    x, y, z = points.T
+    arm, leg, _, skull = weights.T
+    iron = 1 - smooth(.02, .125, colors[:, 0] - colors[:, 2])
+    # Preserve the amber eyes, teeth, scars and warm red membrane.
+    metal = colors * np.array([.82, .875, .94])
+    metal *= (1 - groove * .51)[:, None]
+    metal += edge[:, None] * np.array([.157, .157, .16])
+    colors = mix(colors, metal, iron)
+    # Paler tips on the keratin of the horns and hooked claws.
+    keratin = (smooth(3.0, 4.75, np.abs(x)) * smooth(8.5, 10, y) * smooth(.84, .99, skull))
+    claw = arm * smooth(4.85, 6.2, z) + leg * smooth(-3.18, -1.97, z) * (1 - smooth(.88, 1.58, y))
+    return mix(colors, np.array([.39, .342, .286]) + edge[:, None] * .22, .62 * np.maximum(keratin, claw))
+
+
+color = weather_plates(ground_position, ground_normal, color, weights) * 1.14
 
 # Project the same iris into both mirrored sockets. Use one ray and reflect
 # the local lateral coordinate so color, pupil, and eyelid shading all match.
@@ -542,7 +675,8 @@ rgba = np.rint(rgba * 65535).astype("<u2")
 # Duplicate only shared UV seam vertices. Their positions and normals are
 # copied directly, including the second pose. No triangles are added.
 export_triangles = triangles.copy()
-uv = np.zeros((len(ground_position), 2))
+uv = armor_uv(ground_position)
+eye_texcoords = np.clip(eye_texcoords, 0, 1) / 6
 chart_vertices = np.unique(triangles[eye_faces])
 seam = np.intersect1d(chart_vertices, triangles[~eye_faces])
 interior = np.setdiff1d(chart_vertices, seam)
@@ -582,8 +716,8 @@ position_delta = accessor((spread_position - ground_position)[export_vertices],
 normal_delta = accessor((spread_normal - ground_normal)[export_vertices], "<f4", 5126, "VEC3", 34962)
 texcoords = accessor(np.rint(np.clip(uv, 0, 1) * 65535),
                      "<u2", 5123, "VEC2", 34962, normalized=True)
-eye_image = len(views)
-image_bytes = bake_eye_texture()
+atlas_image = len(views)
+image_bytes = bake_texture()
 views.append(dict(buffer=0, byteOffset=len(buffer), byteLength=len(image_bytes)))
 buffer.extend(image_bytes)
 buffer.extend(bytes(-len(buffer) % 4))
@@ -594,8 +728,8 @@ gltf = {
     "nodes": [{
         "mesh": 0, "name": "Valzenos",
         "extras": {
-            "groundContacts": (ground_contacts[:, [1, 0]] * scale).tolist(),
-            "spreadContacts": [spread_contact.tolist(), (spread_contact * [-1, 1]).tolist()],
+            "groundContacts": ground_contacts.tolist(),
+            "spreadContacts": spread_contacts.tolist(),
             "headTargets": [target.tolist() for target in head_targets],
         },
     }],
@@ -611,10 +745,10 @@ gltf = {
     "materials": [{
         "name": "Iron scales and dark red wing membranes",
         "pbrMetallicRoughness": {"baseColorTexture": {"index": 0},
-                                 "metallicFactor": .045, "roughnessFactor": .82},
+                                 "metallicFactor": .045, "roughnessFactor": .68},
     }],
     "textures": [{"source": 0, "sampler": 0}],
-    "images": [{"bufferView": eye_image, "mimeType": "image/png"}],
+    "images": [{"bufferView": atlas_image, "mimeType": "image/png"}],
     "samplers": [{"wrapS": 33071, "wrapT": 33071, "minFilter": 9987, "magFilter": 9729}],
     "buffers": [{"byteLength": len(buffer)}],
     "bufferViews": views, "accessors": accessors,
