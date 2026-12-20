@@ -44,7 +44,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=full-symmetry7", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=joints8", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -67,10 +67,14 @@ async function showModel() {
   }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = -.004;
-  const contacts = mesh.userData.groundContacts.map(([x, z]) => {
-    const pad = new THREE.Mesh(new THREE.PlaneGeometry(.175, .168), shadow.material);
+  const contactMaterial = shadow.material.clone();
+  contactMaterial.color.setHex(0x24242b);
+  contactMaterial.opacity = .78;
+  const contactGeometry = new THREE.PlaneGeometry(.128, .143);
+  const contacts = mesh.userData.groundContacts.map(() => {
+    const pad = new THREE.Mesh(contactGeometry, contactMaterial);
     pad.rotation.x = shadow.rotation.x;
-    pad.position.set(x * metersToViewerUnits, -.002, z * metersToViewerUnits);
+    pad.renderOrder = 1;
     scene.add(pad);
     return pad;
   });
@@ -131,7 +135,14 @@ async function showModel() {
   function selectPose() {
     mesh.morphTargetInfluences[0] = pose === "spread" ? 1 : 0;
     shadow.position.z = pose === "spread" ? -.034 : -.085;
-    for (const pad of contacts) pad.visible = pose === "ground";
+    const feet = pose === "spread" ? mesh.userData.spreadContacts : mesh.userData.groundContacts;
+    contacts.forEach((pad, index) => {
+      pad.visible = index < feet.length;
+      if (pad.visible) {
+        const [x, z] = feet[index];
+        pad.position.set(x * metersToViewerUnits, -.0004, z * metersToViewerUnits);
+      }
+    });
     for (const button of poseButtons) button.setAttribute("aria-pressed", String(button.dataset.pose === pose));
     frame();
   }

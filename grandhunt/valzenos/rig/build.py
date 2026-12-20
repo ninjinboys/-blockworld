@@ -15,9 +15,11 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline
+from scipy.spatial import cKDTree
 from scipy.sparse import csr_matrix
-from scipy.sparse.csgraph import dijkstra
+from scipy.sparse.linalg import splu
+from scipy.sparse.csgraph import connected_components, dijkstra
 
 
 source, destination = map(Path, sys.argv[sys.argv.index("--") + 1:])
@@ -94,23 +96,8 @@ thin_surface = 1 - .24 * smooth(.006, .020, thickness)
 membrane = wing * rib_color * thin_surface
 base = original.copy()
 
-# Tilt the paired horns forward from their roots, then take a chip out of one tip.
-horn = (smooth(.124, .165, forward) * smooth(.012, .055, up)
-        * (1 - smooth(.137, .153, side)))
-horn_shape = rotate(base, (.158, 0, .025), 0, 2, -22)
-horn_shape[:, 2] = .025 + (horn_shape[:, 2] - .025) * .83
-horn_shape[:, 1] = np.sign(lateral) * (.029 + (side - .029) * .88)
-base = mix(base, horn_shape, horn)
-
-def flatten_horn_tip():
-    cap = .083 - .19 * (forward - .178) + .18 * (lateral + .065)
-    chip = (lateral < 0) * smooth(.066, .080, up) * horn
-    return chip * np.maximum(0, up - cap) * .92
-
-chip = flatten_horn_tip()
-base[:, 2] -= chip
-base[:, 0] += chip * .28
-
+# Keep each horn rigid through its tip.
+horn = smooth(.124, .165, forward) * smooth(.012, .055, up)
 # A deep chest and full upper forearms follow the mass already sculpted in the source.
 chest = (smooth(-.06, .049, forward) * (1 - smooth(.092, .124, forward))
          * smooth(-.145, -.108, up) * (1 - smooth(-.041, -.007, up))
@@ -122,7 +109,7 @@ base[:, 1] *= 1 + .065 * head
 shoulder = smooth(-.079, -.04, up) * (1 - smooth(-.008, .009, up)) * smooth(.038, .077, side)
 base[:, 1] += np.sign(lateral) * .004 * shoulder * (1 - smooth(.115, .17, side))
 
-# Healed cuts follow the outside of one shoulder and do not cross the opposite side.
+# Sculpt the scar on the source shoulder before reflecting it.
 scar_area = (smooth(.066, .095, lateral) * (1 - smooth(.13, .161, lateral))
              * smooth(-.071, -.046, up) * (1 - smooth(-.019, -.006, up))
              * smooth(-.026, -.003, forward) * (1 - smooth(.055, .08, forward)))
@@ -148,7 +135,6 @@ blood = (np.array([.315, .088, .099])
 blood += (.016 * smooth(.005, .014, thickness))[:, None]
 color = mix(armor, blood, membrane)
 color = mix(color, np.array([.21, .188, .176]) + broad[:, None] * .051, horn * .6)
-color = mix(color, np.array([.31, .282, .249]), smooth(.0004, .008, chip) * .84)
 color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
@@ -185,209 +171,222 @@ toe_color = ((1 - smooth(-.19, -.171, up)) * (1 - smooth(.12, .17, side))
              * (1 - smooth(-.004, .1, forward)))
 color = mix(color, np.array([.23, .222, .215]), toe_color * (.35 + ridge * .22))
 
-# Pitch the torso over the rear stance. The head is lifted independently at the neck.
-body_pivot = (0, 0, -.081)
-# Bring the lower jaw toward the upper in the resting pose.
-jaw_weight = (smooth(.098, .131, forward) * (1 - smooth(-.036, -.017, up))
-              * (1 - smooth(.025, .043, side)))
-resting = mix(base, rotate(base, (.110, 0, -.020), 0, 2, 31), jaw_weight)
-pitched = rotate(resting, body_pivot, 0, 2, -35)
-head_pivot = rotate(np.array([[.086, 0, -.020]]), body_pivot, 0, 2, -35)[0]
-ground = mix(pitched, rotate(pitched, head_pivot, 0, 2, 55),
-             smooth(.074, .116, forward) * smooth(-.105, -.068, up))
-for hand in (-1, 1):
-    wing_pivot = (0, hand * .072, -.032)
-    spread = rotate(pitched, wing_pivot, 1, 2, -hand * 19)
-    spread = rotate(spread, wing_pivot, 0, 1, hand * 47)
-    wing_pose = ((lateral * hand > 0) * smooth(.071, .15, side)
-                 * smooth(-.084, -.003, up) * (1 - smooth(.084, .122, forward)))
-    ground = mix(ground, spread, wing_pose)
-
-# Turn the tail from the model's lateral sweep into a rearward counterbalance.
-tail_region = (smooth(.058, .149, lateral) * (1 - smooth(-.109, -.077, up))
-               * (1 - smooth(-.073, -.036, forward) * (1 - smooth(.108, .144, lateral))))
-tail = rotate(pitched, (-.100, .038, -.131), 0, 1, 65)
-ground = mix(ground, tail, tail_region)
-
-
-def segment_pose(old_a, old_b, new_a, new_b):
-    """Translate, rotate and lengthen along a limb, keeping its cross-section."""
-    old_axis = old_b - old_a
-    new_axis = new_b - new_a
-    axis = old_axis / np.linalg.norm(old_axis)
-    local = base - old_a
-    along = local @ axis
-    cross_section = local - along[:, None] * axis
-    turn = Vector(old_axis).rotation_difference(Vector(new_axis))
-    rotated = cross_section @ np.asarray(turn.to_matrix()).T
-    return new_a + rotated + (along / np.linalg.norm(old_axis))[:, None] * new_axis
-
-
+# Segment on the source surface. Adjacent parts (notably the hind foot and
+# tail and the horn and wing) can overlap in projection without sharing skin.
 edges = np.concatenate((triangles[:, [0, 1]], triangles[:, [1, 2]], triangles[:, [2, 0]]))
 edges = np.unique(np.concatenate((edges, edges[:, ::-1])), axis=0)
 start, neighbor = edges.T
-edge_lengths = np.linalg.norm(original[start] - original[neighbor], axis=1)
-graph = csr_matrix((edge_lengths, (start, neighbor)), shape=(len(base), len(base)))
+length = np.linalg.norm(original[start] - original[neighbor], axis=1)
+graph = csr_matrix((length, (start, neighbor)), shape=(len(base), len(base)))
+average = csr_matrix((1 / np.bincount(start)[start], (start, neighbor)), shape=graph.shape)
 
 
-def pose_leg(hand, anchors, knee_target, ankle_target, front, paw_angle):
-    a, b, c = np.array(anchors)
-    anchor_vertices = [np.argmin(np.linalg.norm(original - joint, axis=1)) for joint in (a, b, c)]
-    root_distance, knee_distance, ankle_distance = dijkstra(graph, indices=anchor_vertices)
-    # Old positional masks crossed the floating ends of scales. Use distance along the
-    # surface to give the entire ankle and the outer scales the same motion as the limb.
-    muscle_distance = np.minimum(knee_distance + .008, ankle_distance + .012)
-    safe_distance = np.isfinite(root_distance) & np.isfinite(muscle_distance)
-    distance_from_body = np.subtract(root_distance, muscle_distance, where=safe_distance,
-                                     out=np.full(len(base), -.1))
-    orig_leg = (smooth(-.025, .026, distance_from_body) * (1 - smooth(.100, .169, muscle_distance))
-                * (lateral * hand > 0))
-    if front:
-        orig_leg *= (smooth(-.069, -.037, forward) * (1 - smooth(-.042, .008, up))
-                     * smooth(-.193, -.161, up))
-    else:
-        orig_leg *= (1 - smooth(-.109, -.077, up)) * (1 - tail_region)
-        orig_leg *= 1 - smooth(.055, .096, forward)
-
-    new_a = rotate(np.array([a]), body_pivot, 0, 2, -35)[0]
-    new_b, new_c = np.array([knee_target, ankle_target])
-    along_lower = (original - b) @ (c - b) / np.sum((c - b) ** 2)
-    at_joint = smooth(-.31, .39, along_lower)
-    lower_pose = segment_pose(b, c, new_b, new_c)
-    main_leg = mix(segment_pose(a, b, new_a, new_b), lower_pose, at_joint)
-    paw = rotate(base, c, 0, 2, paw_angle)
-    if front:
-        paw = rotate(paw, c, 0, 1, hand * 41)
-        paw = rotate(paw, c, 1, 2, -hand * 24)
-    paw += new_c - c
-    attach_paw = smooth(.48, .95, along_lower)
-    leg = mix(main_leg, paw, attach_paw)
-    return mix(ground, leg, orig_leg)
+def patch(mask, landmark):
+    """Pick just the continuous piece of a region containing the landmark."""
+    ids = np.flatnonzero(mask)
+    _, labels = connected_components(graph[ids][:, ids], directed=False)
+    seed = np.argmin(np.linalg.norm(original[ids] - landmark, axis=1))
+    result = np.zeros(len(mask), dtype=bool)
+    result[ids[labels == labels[seed]]] = True
+    return result
 
 
-ground = pose_leg(-1, [(.035, -.076, -.040), (.005, -.101, -.089), (.045, -.108, -.129)],
-                 (.023, -.092, -.135), (.075, -.100, -.195), True, -9)
-ground = pose_leg(1, [(.050, .053, -.031), (.039, .074, -.090), (.079, .070, -.108)],
-                 (.033, .090, -.137), (.083, .100, -.197), True, -4)
-ground = pose_leg(-1, [(-.086, -.060, -.108), (-.129, -.071, -.154), (-.136, -.074, -.190)],
-                 (-.124, -.085, -.146), (-.132, -.090, -.195), False, 2)
-ground = pose_leg(1, [(-.070, .058, -.109), (-.065, .070, -.150), (.002, .086, -.184)],
-                 (-.118, .088, -.146), (-.113, .096, -.190), False, -4)
-
-# Relax skin displacement across neighboring triangles at the leg transitions.
-# Smooth displacement instead of the positions so scales retain their fine relief.
-degree = np.maximum(np.bincount(start, minlength=len(base)), 1)
-limb_skin = ((1 - smooth(-.072, -.041, up)) * (1 - smooth(.12, .18, side))
-             * smooth(.027, .058, side))
-offset = ground - pitched
-for _ in range(15):
-    mean = np.zeros_like(offset)
-    np.add.at(mean, start, offset[neighbor])
-    offset = mix(offset, mean / degree[:, None], limb_skin * .55)
-ground = pitched + offset
-
-# Level each sole after its pose has been applied. Keep the small adjustment
-# below the ankles so all four contacts share a floor without moving the hips.
-ground_contacts = []
-floor = ground[:, 2].min()
-for hand in (-1, 1):
-    for front in (True, False):
-        f, l, u = ground.T
-        front_mask = smooth(.017, .037, f) if front else 1 - smooth(-.049, -.034, f)
-        contact = smooth(.025, .053, hand * l) * (1 - smooth(.149, .170, side)) * front_mask
-        contact *= 1 - smooth(-.140, -.111, up)
-        sole = np.min(u[contact > .9])
-        strength = contact * (1 - smooth(sole + .007, sole + .060, u))
-        ground[:, 2] -= max(0, sole - floor) * strength
-        under_paw = (contact > .9) & (ground[:, 2] < floor + .008)
-        ground_contacts.append(ground[under_paw].mean(axis=0))
-
-# Set the body heading from the two pairs of grounded paws. Compensate for the
-# change at the neck, wings and tail with separate turns at their attachments.
-paws = np.asarray(ground_contacts)
-paw_line = (paws[2:] - paws[:2]).mean(axis=0)
-heading = np.degrees(np.arctan2(paw_line[0], paw_line[1]))
-body_center = paws.mean(axis=0)
-
-# Turn the existing skull as one piece. Only the neck transition blends into
-# the rest of the pose; snout, jaw and horns retain their original proportions.
-head_weight = (smooth(.065, .108, forward) * smooth(-.126, -.082, up)
-               * (1 - smooth(.089, .123, side)))
-horn_weight = (smooth(.060, .077, forward) * smooth(.041, .055, up)
-               * (1 - smooth(.086, .105, side)))
-head_weight = np.maximum(head_weight, horn_weight)
+def surface_weight(inner, outer, steps=25):
+    """Fade across the joint along the mesh, keeping the attached tips rigid."""
+    near = dijkstra(graph, indices=np.flatnonzero(inner), min_only=True)
+    far = dijkstra(graph, indices=np.flatnonzero(outer), min_only=True)
+    influence = far / np.maximum(near + far, 1e-10)
+    for _ in range(steps):
+        influence = average @ influence
+        influence[inner] = 1
+        influence[outer] = 0
+    return smooth(0, 1, influence)
 
 
+# The source is in a turning pose. Align its spine before cutting the common
+# sagittal plane. Use signed distances to the curve all the way into the hip.
+spine = np.array([[.08, -.021], [0, -.003], [-.055, .011], [-.095, .026],
+                  [-.119, .049], [-.132, .078], [-.133, .115], [-.133, .153],
+                  [-.137, .197], [-.128, .238], [-.105, .271], [-.064, .309],
+                  [-.037, .344], [-.022, .374], [-.01, .410]])
+stations = np.r_[0, np.cumsum(np.linalg.norm(np.diff(spine, axis=0), axis=1))]
+path = CubicSpline(stations, spine, axis=0)
+samples = np.linspace(0, stations[-1], 1024)
+along = samples[cKDTree(path(samples)).query(original[:, :2])[1]]
+tangent = path(along, 1)
+tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+offset = original[:, :2] - path(along)
+radius = offset[:, 0] * tangent[:, 1] - offset[:, 1] * tangent[:, 0]
+run = along + np.sum(offset * tangent, axis=1) - stations[1]
+tail_tip = (lateral > .105) & (up < -.087) & ((forward < -.094) | (lateral > .150))
+tail_root = patch((forward < -.109) & (up < -.063) & (lateral > 0), (-.13, .07, -.128))
+tail_weight = surface_weight(tail_tip | tail_root, (up > -.055) | ((forward > -.039) & (lateral < .14))
+                             | ((forward > -.085) & (lateral > .048) & (lateral < .127))
+                             | (lateral < -.018))
+body = rotate(base, (0, -.003, 0), 0, 1, 14)
+body[:, 1] += .003
+tail = np.column_stack((-run, radius, up))
+body = mix(body, tail, tail_weight)
+body_pivot = (0, 0, -.081)
+ground = rotate(body, body_pivot, 0, 2, -35)
+# Flatten the tail's pitch progressively behind the pelvis.
+tail_angle = np.radians(-35 * (1 - smooth(.080, .205, run)))
+tail_ground = tail.copy()
+pitch = np.radians(-35 * (1 - smooth(.080, .205, samples)))
+rest_height = -.12
+tail_ground[:, 0] = (-np.interp(run, samples, np.cumsum(np.cos(pitch)) * samples[1])
+                     - (rest_height - body_pivot[2]) * np.sin(pitch[0])
+                     - (up - rest_height) * np.sin(tail_angle))
+tail_ground[:, 2] = (body_pivot[2] + (rest_height - body_pivot[2]) * np.cos(pitch[0])
+                     - np.interp(run, samples, np.cumsum(np.sin(pitch)) * samples[1])
+                     + (up - rest_height) * np.cos(tail_angle))
+ground = mix(ground, tail_ground, tail_weight * smooth(.070, .105, run))
+
+# Rotate the skull and horns together. Bend only at the neck, and close
+# the lower jaw around its hinge without pulling the upper fangs with it.
+horn_tips = patch((up > .026) & (forward > .065), (.11, .066, .069))
+head_weight = surface_weight(((forward > .121) & (up > -.069)) | horn_tips,
+                             (forward < .005) | (up < -.073) | (side > .100)
+                             | ((forward < .053) & (lateral > .053)))
+jaw_weight = surface_weight((up < -.030) & (forward > .122) & (side < .036) & (up > -.068),
+                            (up > -.017) | (forward < .098) | (up < -.079) | (side > .048))
 nose_sample = np.argmin(np.linalg.norm(original - (.174, .004, .003), axis=1))
-
-
-def align_stance(points, neck, pitch, head_yaw, tail_yaw, wing_yaw, wing_roll, shoulder_height):
-    posed = rotate(points, body_center, 0, 1, heading)
-    posed[:, 1] -= body_center[1]
-
-    # Use the same head pitch in both poses so the paired horns do not appear
-    # tipped to one side when the chest lifts out of the extended pose.
-    face = rotate(points, neck, 0, 2, pitch)
-    face = rotate(face, neck, 0, 1, head_yaw)
-    face = rotate(face, neck, 1, 2, -7)
-    face[:, 1] -= face[nose_sample, 1]
-    posed = mix(posed, face, head_weight)
-
-    for hand in (-1, 1):
-        pivot = (0, hand * .072, shoulder_height)
-        wing_points = rotate(points, pivot, 0, 1, wing_yaw)
-        wing_points = rotate(wing_points, pivot, 1, 2, wing_roll)
-        wing_weight = ((lateral * hand > 0) * smooth(.078, .148, side)
-                       * smooth(-.082, -.008, up) * (1 - smooth(.082, .122, forward))
-                       * (1 - head_weight))
-        posed = mix(posed, wing_points, wing_weight)
-
-    tail = rotate(points, (-.100, .038, -.131), 0, 1, tail_yaw)
-    return mix(posed, tail, tail_region)
-
-
-ground = align_stance(ground, (.104, -.012, -.046), pitch=-20, head_yaw=-24, tail_yaw=34,
-                      wing_yaw=-5, wing_roll=4.1, shoulder_height=-.034)
-base = align_stance(base, (.101, -.012, -.008), pitch=0, head_yaw=-24, tail_yaw=104,
-                    wing_yaw=-5, wing_roll=4.5, shoulder_height=-.030)
-ground_contacts = rotate(paws, body_center, 0, 1, heading)
-ground_contacts[:, 1] -= body_center[1]
-
-# Save both poses in the same, grounded, meter-scale asset.
 scale = 43.8 / np.ptp(lateral)
+muzzle = smooth(.130, .177, forward) * smooth(-.043, -.012, up)
 
 
-def to_gltf(points):
-    return points[:, [1, 2, 0]]
+def place_head(points, target, gape_angle):
+    skull = mix(base, rotate(base, (.110, 0, -.020), 0, 2, gape_angle), jaw_weight)
+    skull = rotate(skull, (0, 0, 0), 0, 1, -24)
+    skull = rotate(skull, (0, 0, 0), 1, 2, -7)
+    skull += np.array(target) - skull[nose_sample]
+    skull[:, 1] -= .48 / scale * muzzle
+    return mix(points, skull, head_weight)
+
+
+# Distribute the turn over the back of the neck. A sudden rotation at
+# the skull compresses the row of dorsal spines into each other.
+thorax = rotate(body, body_pivot, 0, 2, -12)
+ground = mix(ground, thorax, smooth(-.078, .053, forward) * (1 - tail_weight))
+ground = place_head(ground, (.212, 0, -.05665), 16)
+spread = place_head(body, (.187, 0, .002), 0)
+
+wing = patch((lateral > .055) & (up > -.073), (-.1, .19, .05))
+wing_weight = surface_weight(wing & ((side > .126) | (forward < -.091)),
+                             (lateral < .045) | (up < -.080) | (forward > .066)
+                             | ((forward > .004) & (up < -.018) & (side < .130)))
+wing_pivot = (0, .072, -.032)
+folded = rotate(base, body_pivot, 0, 2, -35)
+folded = rotate(folded, wing_pivot, 1, 2, -19)
+folded = rotate(folded, wing_pivot, 0, 1, 42)
+folded = rotate(folded, wing_pivot, 1, 2, 4.1)
+extended = rotate(base, wing_pivot, 0, 1, -5)
+extended = rotate(extended, wing_pivot, 1, 2, 4.5)
+ground = mix(ground, folded, wing_weight)
+spread = mix(spread, extended, wing_weight)
+
+# The positive half supplies both limbs after reflection. Use separate
+# shoulder, elbow, wrist and paw transforms, preserving each paw's volume.
+forearm = patch((forward > 0) & (lateral > 0) & (up < -.067), (.120, .048, -.11))
+hind_paw = patch((up < -.155) & (lateral > .028) & (lateral < .13), (.02, .08, -.205))
+front = surface_weight(forearm, (forward < -.025) | (up > -.007) | (up < -.159)
+                       | (lateral < .012) | hind_paw)
+rear = surface_weight(hind_paw, (up > -.075) | (lateral < .023) | (forward < -.093)
+                      | (lateral > .132) | forearm)
+
+
+def plant_leg(points, influence, joint, wrist, elbow, ankle, yaw, pitch, roll, lift=0, *, hind=False):
+    joint, wrist = np.array(joint), np.array(wrist)
+    elbow, ankle = np.array(elbow), np.array(ankle)
+    axis = wrist - joint
+    distance = (original - joint) @ axis / (axis @ axis)
+    turn = Vector(axis).rotation_difference(Vector(ankle - elbow))
+    lower = (base - joint) @ np.asarray(turn.to_matrix()).T + elbow
+    lower += distance[:, None] * (ankle - elbow) * (1 - np.linalg.norm(axis) / np.linalg.norm(ankle - elbow))
+    paw = rotate(base, wrist, 0, 1, yaw)
+    paw = rotate(paw, wrist, 0, 2, pitch)
+    paw = rotate(paw, wrist, 1, 2, roll)
+    paw = rotate(paw, wrist, 0, 2, lift) + ankle - wrist
+    if hind:
+        attach = 1 - smooth(-.194, -.152, up)
+    else:
+        # Roll the wrist gradually along the forearm. Blending the two
+        # positions alone would pinch the joint when the palm turns down.
+        attach = smooth(.10, 1.10, distance)
+        lower = rotate(lower, ankle, 1, 2, 82 * attach)
+        paw = rotate(paw, ankle, 1, 2, -82 * (1 - attach))
+    leg = mix(lower, paw, attach)
+    return mix(points, leg, influence)
+
+
+ground = plant_leg(ground, front, (.043, .078, -.073), (.090, .062, -.108),
+                   (.039, .100, -.141), (.085, .108, -.210), 10, 30, 104, 10)
+ground = plant_leg(ground, rear, (-.025, .071, -.128), (-.011, .085, -.181),
+                   (-.086, .077, -.132), (-.128, .089, -.201), -14, 7, 0, hind=True)
+
+
+def relax_joints(points):
+    """Redistribute stretch around the joints while keeping scales rigid.
+
+    Fit a rotation to each vertex's original edge fan, then solve for the
+    closest surface with those rotated edges. Pin the face and distal limbs.
+    """
+    free = ((lateral > -.060) & (lateral < .160) & (forward < .116)
+            & (up > -.191) & (head_weight < .999) & (wing_weight < .999)
+            & ~((front > .99) & (forward > .096)))
+    active = free | (average @ free.astype(float) > 0)
+    subset = active[start]
+    a, b = start[subset], neighbor[subset]
+    rest = original[a] - original[b]
+    weight = .003 / np.maximum(length[subset], .0008)
+    lap = csr_matrix((-weight, (a, b)), shape=graph.shape)
+    pin = .012
+    lap.setdiag(-np.asarray(lap.sum(axis=1)).ravel() + pin)
+    solve = splu(lap[free][:, free].tocsc()).solve
+    boundary = points[free] * pin - lap[free][:, ~free] @ points[~free]
+    count = len(a)
+    gather = csr_matrix((weight, (a, np.arange(count))), shape=(len(base), count))
+    result = points.copy()
+    rotation = np.broadcast_to(np.eye(3), (len(base), 3, 3)).copy()
+    for _ in range(5):
+        current = result[a] - result[b]
+        covariance = gather @ (current[:, :, None] * rest[:, None, :]).reshape(count, 9)
+        for _ in range(3):
+            covariance = .45 * covariance + .55 * (average @ covariance)
+        u, _, vt = np.linalg.svd(covariance[active].reshape(-1, 3, 3))
+        u[:, :, 2] *= np.sign(np.linalg.det(u @ vt))[:, None]
+        rotation[active] = u @ vt
+        target = np.einsum("ijk,ik->ij", (rotation[a] + rotation[b]) * .5, rest)
+        result[free] = solve(boundary + (gather @ target)[free])
+    return result
+
+
+ground = relax_joints(ground)
+spread = relax_joints(spread)
+# Use a single lateral coordinate at the midline so the second pose cannot
+# fold across the cut or create a paper-thin strip along the spine.
+shared_width = (ground[:, 1] + spread[:, 1]) * .5
+seam_fade = 1 - smooth(.005, .029, np.abs(shared_width))
+for points in (ground, spread):
+    points[:, 1] += seam_fade * (shared_width - points[:, 1])
+
+
+# Level soles after skinning. Derive shadows from the actual posed toes.
+ground_contacts = []
+floor = -.23431
+for weight in (front, rear):
+    sole = ground[weight > .95, 2].min()
+    ground[:, 2] += (floor - sole) * weight * (1 - smooth(sole + .010, sole + .063, ground[:, 2]))
+    ground_contacts.append(ground[(weight > .95) & (ground[:, 2] < floor + .006)].mean(axis=0))
+ground_contacts = np.array(ground_contacts)
+spread_contacts = spread[(rear > .95) & (spread[:, 2] < spread[rear > .95, 2].min() + .006)]
+spread_contact = spread_contacts.mean(axis=0)[[1, 0]] * scale
 
 
 def align(points):
-    result = to_gltf(points).copy()
-    result[:, 1] -= result[:, 1].min()
+    result = points[:, [1, 2, 0]].copy()
+    result[:, 1] -= result[points[:, 1] >= 0, 1].min()
     return result * scale
-
-
-# The source tail curves in the horizontal plane. Lay the same cross-sections
-# down the spine by distance along the original tail, retaining their height.
-tail_stations = np.array([.033, .075, .108, .151, .197, .238, .271, .309, .344, .374])
-tail_curve = PchipInterpolator(tail_stations, [-.112, -.132, -.133, -.132, -.138,
-                                              -.128, -.105, -.064, -.037, -.022])
-tail_slope = tail_curve.derivative()
-tail_samples = np.linspace(tail_stations[0], tail_stations[-1], 220)
-tail_lengths = np.r_[0, np.cumsum(np.hypot(np.diff(tail_samples), np.diff(tail_curve(tail_samples))))]
-tail_lateral = np.clip(lateral, tail_stations[0], tail_stations[-1])
-tangent = tail_slope(tail_lateral)
-tail_lateral = np.clip(tail_lateral + (forward - tail_curve(tail_lateral)) * tangent / (1 + tangent ** 2),
-                       tail_stations[0], tail_stations[-1])
-tail_distance = np.interp(tail_lateral, tail_samples, tail_lengths)
-tail_width = (forward - tail_curve(tail_lateral)) / np.hypot(1, tail_slope(tail_lateral))
-
-
-def center_tail(points):
-    tail = points.copy()
-    tail[:, 0] = -.108 - tail_distance
-    tail[:, 1] = tail_width
-    return mix(points, tail, tail_region)
 
 
 def reflect_mesh(poses, colors, faces):
@@ -444,19 +443,69 @@ def reflect_mesh(poses, colors, faces):
         return np.vstack((half_points, other_points))
 
     half_colors = cut(colors)
-    return [reflect(pose) for pose in poses], np.vstack((half_colors, half_colors[~seam])), reflected_faces
+    # Clipping across small dorsal spines can leave detached slices.
+    a, b, c = reflected_faces.T
+    adjacency = csr_matrix((np.ones(2 * len(a)), (np.r_[a, b], np.r_[b, c])),
+                           shape=(len(other) + (~seam).sum(),) * 2)
+    _, labels = connected_components(adjacency, directed=False)
+    main = labels == np.argmax(np.bincount(labels))
+    faces = (np.cumsum(main) - 1)[reflected_faces[main[a]]]
+    colors = np.vstack((half_colors, half_colors[~seam]))
+    return [reflect(pose)[main] for pose in poses], colors[main], faces.astype("<u4")
 
 
-ground_position = align(center_tail(ground))
-spread_position = align(center_tail(base))
-head_targets = [ground_position[nose_sample].copy(), spread_position[nose_sample].copy()]
-for points in (ground_position, spread_position):
-    # The muzzle crest sits slightly to one side of the old root axis.
-    # Center the crest before clipping so the nose remains one piece.
-    muzzle = smooth(.130, .177, forward) * smooth(-.043, -.012, up)
-    points[:, 0] -= .48 * muzzle
+def relax_folds(points):
+    """Ease only intersecting folds, keeping their mirror partners in lockstep."""
+    a, b, c = triangles.T
+    edges = csr_matrix((np.ones(3 * len(a)), (triangles.ravel(), np.column_stack((b, c, a)).ravel())),
+                       shape=(len(points), len(points)))
+    degree = np.asarray(edges.sum(axis=1))
+    # Reflection appends the opposite side in the same order after the seam.
+    right = np.flatnonzero(points[:, 0] > 0)
+    left = np.flatnonzero(points[:, 0] < 0)
+    midline = points[:, 0] == 0
+    for _ in range(4):
+        surface = BVHTree.FromPolygons(points.tolist(), triangles.tolist(), all_triangles=True)
+        pairs = np.asarray(surface.overlap(surface), dtype=int).reshape(-1, 2)
+        pairs = pairs[pairs[:, 0] < pairs[:, 1]]
+        adjacent = (triangles[pairs[:, 0], :, None] == triangles[pairs[:, 1], None, :]).any(axis=(1, 2))
+        folded = np.zeros(len(points), dtype=bool)
+        folded[triangles[pairs[~adjacent]]] = True
+        if not folded.any():
+            break
+        folded[right] |= folded[left]
+        folded[left] = folded[right]
+        mean = (edges @ points) / degree
+        points[folded] += .48 * (mean[folded] - points[folded])
+        points[left] = points[right] * [-1, 1, 1]
+        points[midline, 0] = 0
+
+
+ground_position = align(ground)
+spread_position = align(spread)
+head_targets = [points[nose_sample].copy() for points in (ground_position, spread_position)]
+for target in head_targets:
+    target[0] = 0
 (ground_position, spread_position), color, triangles = reflect_mesh(
     (ground_position, spread_position), color, triangles)
+# Weld coincident vertices left by degenerate faces in the source.
+_, first, inverse = np.unique(np.column_stack((ground_position, spread_position)).astype("<f4"),
+                              axis=0, return_index=True, return_inverse=True)
+order = np.argsort(first)
+keep = first[order]
+triangles = np.argsort(order)[inverse.ravel()[triangles]].astype("<u4")
+ground_position, spread_position, color = ground_position[keep], spread_position[keep], color[keep]
+# Keep the spacing of the raised neck plates when the head drops. Bend
+# their shared base along the spine instead of compressing adjacent tips.
+x, y, z = spread_position.T
+crest = (smooth(-.8, 1.4, z) * (1 - smooth(3.2, 4.8, z))
+         * smooth(8.3, 10.0, y) * (1 - smooth(2.2, 3.0, np.abs(x))))
+neck = spread_position.copy()
+neck[:, 1] += .60 - 2.357 * smooth(-.9, 3.7, z)
+neck[:, 2] += 1.117 + .27 * (1 - smooth(-1, 3.7, z))
+ground_position = mix(ground_position, neck, crest)
+relax_folds(ground_position)
+relax_folds(spread_position)
 ground_normal = normals(ground_position)
 spread_normal = normals(spread_position)
 contacts = ground_contacts[ground_contacts[:, 1] > 0]
@@ -468,7 +517,7 @@ ground_contacts = np.vstack((contacts, mirrored_contacts))
 # the local lateral coordinate so color, pupil, and eyelid shading all match.
 posed_surface = BVHTree.FromPolygons(ground_position.tolist(), triangles.tolist(), all_triangles=True)
 center, normal, _, _ = posed_surface.ray_cast(
-    Vector((1.16, 8.28, ground_position[:, 2].max() + 1)), Vector((0, 0, -1)))
+    Vector((1.16, head_targets[0][1] + .341, ground_position[:, 2].max() + 1)), Vector((0, 0, -1)))
 if center is None or abs(center.z - head_targets[0][2]) > 2:
     raise ValueError("Eye projection missed the orbital surface")
 relative = ground_position.copy()
@@ -546,6 +595,7 @@ gltf = {
         "mesh": 0, "name": "Valzenos",
         "extras": {
             "groundContacts": (ground_contacts[:, [1, 0]] * scale).tolist(),
+            "spreadContacts": [spread_contact.tolist(), (spread_contact * [-1, 1]).tolist()],
             "headTargets": [target.tolist() for target in head_targets],
         },
     }],
