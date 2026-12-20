@@ -15,6 +15,7 @@ import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image
+from scipy.interpolate import PchipInterpolator
 from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 
@@ -366,36 +367,124 @@ def align(points):
     return result * scale
 
 
-ground_position = align(ground)
-spread_position = align(base)
-ground_normal = to_gltf(normals(ground))
-spread_normal = to_gltf(normals(base))
+# The source tail curves in the horizontal plane. Lay the same cross-sections
+# down the spine by distance along the original tail, retaining their height.
+tail_stations = np.array([.033, .075, .108, .151, .197, .238, .271, .309, .344, .374])
+tail_curve = PchipInterpolator(tail_stations, [-.112, -.132, -.133, -.132, -.138,
+                                              -.128, -.105, -.064, -.037, -.022])
+tail_slope = tail_curve.derivative()
+tail_samples = np.linspace(tail_stations[0], tail_stations[-1], 220)
+tail_lengths = np.r_[0, np.cumsum(np.hypot(np.diff(tail_samples), np.diff(tail_curve(tail_samples))))]
+tail_lateral = np.clip(lateral, tail_stations[0], tail_stations[-1])
+tangent = tail_slope(tail_lateral)
+tail_lateral = np.clip(tail_lateral + (forward - tail_curve(tail_lateral)) * tangent / (1 + tangent ** 2),
+                       tail_stations[0], tail_stations[-1])
+tail_distance = np.interp(tail_lateral, tail_samples, tail_lengths)
+tail_width = (forward - tail_curve(tail_lateral)) / np.hypot(1, tail_slope(tail_lateral))
 
-# Place both eyes in the same frontal plane of reference on the posed head.
-# The ray hits retain each socket's depth and keep the projection on the skin.
-face_axis = .28
-eye_height = 8.28
-eye_spacing = .90
+
+def center_tail(points):
+    tail = points.copy()
+    tail[:, 0] = -.108 - tail_distance
+    tail[:, 1] = tail_width
+    return mix(points, tail, tail_region)
+
+
+def reflect_mesh(poses, colors, faces):
+    """Clip one half once and weld its reflection in both poses."""
+    cutting_plane = (poses[0][:, 0] + poses[1][:, 0]) * .5
+    on_seam = np.abs(cutting_plane) < 1e-7
+    cutting_plane[on_seam] = 0
+    inside = cutting_plane >= 0
+    kept = np.flatnonzero(inside)
+    mapping = np.full(len(inside), -1)
+    mapping[kept] = np.arange(len(kept))
+    sides = inside[faces]
+    half = list(mapping[faces[np.all(sides, axis=1) & ~np.all(on_seam[faces], axis=1)]])
+    intersections = {}
+    seam_edges = []
+    seam_weights = []
+
+    def intersect(a, b):
+        if on_seam[a] or on_seam[b]:
+            return mapping[a if on_seam[a] else b]
+        edge = (min(a, b), max(a, b))
+        if edge not in intersections:
+            intersections[edge] = len(kept) + len(seam_edges)
+            seam_edges.append((a, b))
+            seam_weights.append(cutting_plane[a] / (cutting_plane[a] - cutting_plane[b]))
+        return intersections[edge]
+
+    for face in faces[np.any(sides, axis=1) & ~np.all(sides, axis=1)]:
+        polygon = []
+        for a, b in zip(face, np.roll(face, -1)):
+            if inside[a]:
+                polygon.append(mapping[a])
+            if inside[a] != inside[b]:
+                polygon.append(intersect(a, b))
+        polygon = list(dict.fromkeys(polygon))
+        half.extend((polygon[0], polygon[i], polygon[i + 1]) for i in range(1, len(polygon) - 1))
+
+    edge_a, edge_b = np.asarray(seam_edges).T
+    seam = np.r_[on_seam[kept], np.ones(len(seam_edges), dtype=bool)]
+    other = np.arange(len(seam))
+    other[~seam] = len(seam) + np.arange(np.count_nonzero(~seam))
+    half = np.asarray(half, dtype="<u4")
+    reflected_faces = np.vstack((half, other[half[:, ::-1]])).astype("<u4")
+
+    def cut(values):
+        return np.vstack((values[kept], mix(values[edge_a], values[edge_b], seam_weights)))
+
+    def reflect(points):
+        half_points = cut(points)
+        half_points[:, 0] = np.maximum(1e-5, half_points[:, 0])
+        half_points[seam, 0] = 0
+        other_points = half_points[~seam].copy()
+        other_points[:, 0] *= -1
+        return np.vstack((half_points, other_points))
+
+    half_colors = cut(colors)
+    return [reflect(pose) for pose in poses], np.vstack((half_colors, half_colors[~seam])), reflected_faces
+
+
+ground_position = align(center_tail(ground))
+spread_position = align(center_tail(base))
+head_targets = [ground_position[nose_sample].copy(), spread_position[nose_sample].copy()]
+for points in (ground_position, spread_position):
+    # The muzzle crest sits slightly to one side of the old root axis.
+    # Center the crest before clipping so the nose remains one piece.
+    muzzle = smooth(.130, .177, forward) * smooth(-.043, -.012, up)
+    points[:, 0] -= .48 * muzzle
+(ground_position, spread_position), color, triangles = reflect_mesh(
+    (ground_position, spread_position), color, triangles)
+ground_normal = normals(ground_position)
+spread_normal = normals(spread_position)
+contacts = ground_contacts[ground_contacts[:, 1] > 0]
+mirrored_contacts = contacts.copy()
+mirrored_contacts[:, 1] *= -1
+ground_contacts = np.vstack((contacts, mirrored_contacts))
+
+# Project the same iris into both mirrored sockets. Use one ray and reflect
+# the local lateral coordinate so color, pupil, and eyelid shading all match.
 posed_surface = BVHTree.FromPolygons(ground_position.tolist(), triangles.tolist(), all_triangles=True)
-eye_charts = []
-for hand in (-1, 1):
-    eye_x = face_axis + hand * eye_spacing
-    center, normal, facet, _ = posed_surface.ray_cast(
-        Vector((eye_x, eye_height, ground_position[:, 2].max() + 1)), Vector((0, 0, -1)))
-    if center is None or not .14 < forward[triangles[facet]].mean() < .18:
-        raise ValueError("Eye projection missed the orbital surface")
-    relative = ground_position - np.asarray(center)
-    x = hand * relative[:, 0] / .164
-    y = relative[:, 1] / .087 - .20 * x
-    plane = np.column_stack((x, y))
-    distance = np.linalg.norm(plane, axis=1)
-    depth = np.abs(relative @ np.asarray(normal))
-    socket = (distance < 1.85) & (depth < .18) & (np.abs(relative[:, 2]) < .31)
-    faces = np.any(socket[triangles], axis=1)
-    eye_charts.append((plane / 5 + .5, faces))
-    coverage = ((1 - smooth(.80, 1.25, distance)) * (1 - smooth(.066, .18, depth))
-                * (1 - smooth(.19, .31, np.abs(relative[:, 2]))))
-    color[:] = mix(color, np.array([.80, .76, .70]), coverage)
+center, normal, _, _ = posed_surface.ray_cast(
+    Vector((1.16, 8.28, ground_position[:, 2].max() + 1)), Vector((0, 0, -1)))
+if center is None or abs(center.z - head_targets[0][2]) > 2:
+    raise ValueError("Eye projection missed the orbital surface")
+relative = ground_position.copy()
+relative[:, 0] = np.abs(relative[:, 0])
+relative -= np.asarray(center)
+x = relative[:, 0] / .164
+y = relative[:, 1] / .087 - .20 * x
+eye_texcoords = np.column_stack((x, y)) / 5 + .5
+distance = np.hypot(x, y)
+depth = np.abs(relative @ np.asarray(normal))
+forward_offset = np.abs(relative[:, 2])
+socket = (distance < 1.85) & (depth < .18) & (forward_offset < .31)
+eye_faces = np.any(socket[triangles], axis=1)
+coverage = ((1 - smooth(.80, 1.25, distance)) * (1 - smooth(.066, .18, depth))
+            * (1 - smooth(.19, .31, forward_offset)))
+color = mix(color, np.array([.80, .76, .70]), coverage)
 
 linear = np.clip(color, 0, 1) ** 2.2
 rgba = np.column_stack((linear, np.ones(len(linear))))
@@ -404,18 +493,16 @@ rgba = np.rint(rgba * 65535).astype("<u2")
 # Duplicate only shared UV seam vertices. Their positions and normals are
 # copied directly, including the second pose. No triangles are added.
 export_triangles = triangles.copy()
-export_vertices = np.arange(len(original))
-uv = np.zeros((len(original), 2))
-for chart, faces in eye_charts:
-    chart_vertices = np.unique(triangles[faces])
-    seam = np.intersect1d(chart_vertices, triangles[~faces])
-    interior = np.setdiff1d(chart_vertices, seam)
-    uv[interior] = chart[interior]
-    remap = np.arange(len(original))
-    remap[seam] = len(export_vertices) + np.arange(len(seam))
-    export_triangles[faces] = remap[triangles[faces]]
-    export_vertices = np.concatenate((export_vertices, seam))
-    uv = np.concatenate((uv, chart[seam]))
+uv = np.zeros((len(ground_position), 2))
+chart_vertices = np.unique(triangles[eye_faces])
+seam = np.intersect1d(chart_vertices, triangles[~eye_faces])
+interior = np.setdiff1d(chart_vertices, seam)
+uv[interior] = eye_texcoords[interior]
+remap = np.arange(len(ground_position))
+remap[seam] = len(ground_position) + np.arange(len(seam))
+export_triangles[eye_faces] = remap[triangles[eye_faces]]
+export_vertices = np.concatenate((np.arange(len(ground_position)), seam))
+uv = np.concatenate((uv, eye_texcoords[seam]))
 
 buffer = bytearray()
 views, accessors = [], []
@@ -459,7 +546,7 @@ gltf = {
         "mesh": 0, "name": "Valzenos",
         "extras": {
             "groundContacts": (ground_contacts[:, [1, 0]] * scale).tolist(),
-            "headTargets": [ground_position[nose_sample].tolist(), spread_position[nose_sample].tolist()],
+            "headTargets": [target.tolist() for target in head_targets],
         },
     }],
     "meshes": [{
@@ -490,4 +577,4 @@ with destination.open("wb") as file:
     file.write(metadata)
     file.write(struct.pack("<I4s", len(buffer), b"BIN\0"))
     file.write(buffer)
-print("Wrote", destination, len(original), "vertices", len(triangles), "triangles")
+print("Wrote", destination, len(export_vertices), "vertices", len(triangles), "triangles")

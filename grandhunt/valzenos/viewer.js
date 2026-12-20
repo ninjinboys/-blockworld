@@ -35,16 +35,16 @@ async function showModel() {
 
   scene.add(new THREE.HemisphereLight(0xfff3ec, 0xaeb5c2, 2.17));
   for (const [color, intensity, x, y, z] of [
-    [0xffebdb, 3.7, -1.6, 2.5, 3],
-    [0xe1e8ff, 2.5, 2.7, 1.7, -.7],
-    [0xffd5c8, 2.9, -.5, 3, -2.5],
+    [0xffebdb, 2.1, -1.6, 2.5, 3],
+    [0xffebdb, 2.1, 1.6, 2.5, 3],
+    [0xffd5c8, 2.9, 0, 3, -2.5],
   ]) {
     const light = new THREE.DirectionalLight(color, intensity);
     light.position.set(x, y, z);
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=symmetric-eyes6", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=full-symmetry7", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
