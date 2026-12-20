@@ -152,36 +152,6 @@ color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
 
-eye_charts = []
-
-
-def map_eye(center, outward, lean, backing_radius=1.53):
-    """Project only the existing surface around each recessed orbit."""
-    normal = np.asarray(outward, dtype=float)
-    normal /= np.linalg.norm(normal)
-    across = np.array([abs(normal[1]), -np.sign(normal[1]) * normal[0], 0])
-    across /= np.linalg.norm(across)
-    up_axis = np.cross(normal, across)
-    if up_axis[2] < 0:
-        up_axis = -up_axis
-    dp = original - center
-    x = dp @ across
-    y = dp @ up_axis + x * lean
-    plane = np.column_stack((x / .0046, y / .0025))
-    distance = np.linalg.norm(plane, axis=1)
-    depth = np.abs(dp @ normal)
-    socket = (distance < 1.85) & (depth < .0037)
-    faces = np.any(socket[triangles], axis=1)
-    eye_charts.append((plane / 5 + .5, faces))
-    coverage = (1 - smooth(.80, backing_radius, distance)) * (1 - smooth(.0015, .0037, depth))
-    color[:] = mix(color, np.array([.80, .76, .70]), coverage)
-
-
-# Anatomical right: the inward face of the socket, with the brow kept dark.
-map_eye(np.array([.17106, -.00939, .00652]), (.80, -.33, -.49), .16, backing_radius=1.22)
-map_eye(np.array([.15634, .01856, .01053]), (.78, .56, -.26), .16)
-
-
 def bake_eye_texture():
     # A shared high-resolution iris keeps the slit and rim legible even where
     # the original triangulation has only a handful of vertices per eye.
@@ -400,6 +370,33 @@ ground_position = align(ground)
 spread_position = align(base)
 ground_normal = to_gltf(normals(ground))
 spread_normal = to_gltf(normals(base))
+
+# Place both eyes in the same frontal plane of reference on the posed head.
+# The ray hits retain each socket's depth and keep the projection on the skin.
+face_axis = .28
+eye_height = 8.28
+eye_spacing = .90
+posed_surface = BVHTree.FromPolygons(ground_position.tolist(), triangles.tolist(), all_triangles=True)
+eye_charts = []
+for hand in (-1, 1):
+    eye_x = face_axis + hand * eye_spacing
+    center, normal, facet, _ = posed_surface.ray_cast(
+        Vector((eye_x, eye_height, ground_position[:, 2].max() + 1)), Vector((0, 0, -1)))
+    if center is None or not .14 < forward[triangles[facet]].mean() < .18:
+        raise ValueError("Eye projection missed the orbital surface")
+    relative = ground_position - np.asarray(center)
+    x = hand * relative[:, 0] / .164
+    y = relative[:, 1] / .087 - .20 * x
+    plane = np.column_stack((x, y))
+    distance = np.linalg.norm(plane, axis=1)
+    depth = np.abs(relative @ np.asarray(normal))
+    socket = (distance < 1.85) & (depth < .18) & (np.abs(relative[:, 2]) < .31)
+    faces = np.any(socket[triangles], axis=1)
+    eye_charts.append((plane / 5 + .5, faces))
+    coverage = ((1 - smooth(.80, 1.25, distance)) * (1 - smooth(.066, .18, depth))
+                * (1 - smooth(.19, .31, np.abs(relative[:, 2]))))
+    color[:] = mix(color, np.array([.80, .76, .70]), coverage)
+
 linear = np.clip(color, 0, 1) ** 2.2
 rgba = np.column_stack((linear, np.ones(len(linear))))
 rgba = np.rint(rgba * 65535).astype("<u2")
