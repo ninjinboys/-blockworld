@@ -687,6 +687,187 @@ def foot_centers(points, influences):
 
 
 ground_position, spread_position = reinforce_build(ground_position, spread_position, weights)
+
+
+def clean_surface(faces, count):
+    """Remove back-to-back slivers left by the scan and weld pinched edges."""
+    for _ in range(8):
+        faces = faces[(faces != np.roll(faces, 1, axis=1)).all(axis=1)]
+        keys = np.sort(faces, axis=1)
+        _, inv, multiplicity = np.unique(keys, axis=0, return_inverse=True, return_counts=True)
+        faces = faces[multiplicity[inv.ravel()] == 1]
+        edges = np.sort(faces[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), axis=1)
+        edges, uses = np.unique(edges, axis=0, return_counts=True)
+        if np.all(uses == 2):
+            break
+        a, b = edges[uses > 2].T
+        pinch = csr_matrix((np.ones(len(a)), (a, b)), shape=(count, count))
+        _, label = connected_components(pinch, directed=False)
+        representative = np.full(count, count)
+        np.minimum.at(representative, label, np.arange(count))
+        faces = representative[label[faces]]
+    else:
+        raise ValueError("Failed to close Valzenos surface")
+
+    # At a pinched vertex the incident triangles can form multiple separate
+    # fans. Connect corners across each oriented edge to separate the fans.
+    center = faces.ravel().astype(np.int64)
+    forward = np.roll(faces, -1, axis=1).ravel()
+    backward = np.roll(faces, 1, axis=1).ravel()
+    outgoing = np.argsort(center * count + forward)
+    incoming = np.argsort(center * count + backward)
+    links = csr_matrix((np.ones(len(center)), (outgoing, incoming)), shape=(len(center),) * 2)
+    n, fan = connected_components(links, directed=False)
+    vertex = np.empty(n, dtype=int)
+    vertex[fan] = center
+    # Keep both halves in the same order for subsequent symmetric sculpting.
+    order = np.argsort(vertex, kind="stable")
+    return vertex[order], np.argsort(order)[fan].reshape(-1, 3).astype("<u4")
+
+
+keep, triangles = clean_surface(triangles, len(ground_position))
+ground_position, spread_position = ground_position[keep], spread_position[keep]
+weights, color = weights[keep], color[keep]
+split = np.bincount(keep)[keep] > 1
+for pose in (ground_position, spread_position):
+    # Open the pinches into their respective fans without disturbing the rim.
+    for i in np.flatnonzero(split):
+        adjacent = triangles[(triangles == i).any(axis=1)]
+        pose[i] = .55 * pose[i] + .45 * pose[adjacent[adjacent != i]].mean(axis=0)
+
+
+def balance_stances(rest, raised, weights, colors, lift):
+    """Support the torso over the pads and articulate both sets of limbs."""
+    grounded, reared = rest.copy(), raised.copy()
+    x, y, z = rest.T
+    u, side = np.abs(x), np.sign(x)
+    arm, leg, wing, skull = weights.T
+
+    # Give the forearm a continuous load path from elbow through carpus
+    # into the palm. Roll the long talons forward around the knuckles.
+    wrist = arm * (1 - smooth(2.3, 4.6, y)) * (1 - smooth(3.2, 4.55, z))
+    palm = arm * (1 - smooth(1.3, 2.8, y))
+    grounded[:, 2] += wrist * (.38 * (z - 2.32) + .12)
+    grounded[:, 2] += palm * smooth(3.7, 5.2, z) * (1.02 - .48 * y)
+    grounded[:, 0] -= side * palm * (.33 + .12 * (u - 6.2))
+    # Flex the raised outer digit into the line of the other toes.
+    knuckle = smooth(5.04, 6.06, z) * smooth(1.05, 1.6, y)
+    grounded[:, 2] -= palm * knuckle * .34
+    grounded[:, 1] -= palm * knuckle * .30
+    # Fill the inner curve at the wrist without broadening the toes.
+    grounded[:, 2] -= .46 * wrist * smooth(.40, 1.2, y)
+    grounded[:, 0] += .24 * side * wrist * np.tanh(u - 6.2)
+    grounded[:, 1] -= .18 * wrist * smooth(1.35, 2.7, y)
+
+    # Broaden the hock around its sloping axis. Keep the heel under the
+    # haunch and leave the distinct rows of scales along the shin intact.
+    hock = leg * (1 - smooth(-4.35, -3.1, z)) * smooth(.55, 1.62, y) * (1 - smooth(2.35, 4.4, y))
+    hind = leg * (1 - smooth(2, 5.8, y))
+    grounded[:, 2] += hock * (.67 * np.tanh((z + 5.21 - .40 * (y - 2)) * 1.45) + .16)
+    grounded[:, 0] -= side * (.71 * hind + .26 * hock)
+    grounded[:, 2] += hind * (.48 * smooth(-3.2, -1.48, z) - .32)
+
+    # Compress only the sole. A small positive slope keeps individual
+    # triangles distinct even at floor level.
+    def plant(height, pressure):
+        return .06 * height + .94 * np.maximum(0, height - pressure)
+    outer = smooth(5.4, 7.4, u) * (1 - smooth(4.3, 5.66, z))
+    pressure = arm * (.30 + .54 * outer) + leg * (.12 + .14 * smooth(-3.2, -2, z))
+    grounded[:, 1] = plant(grounded[:, 1], pressure * (1 - smooth(.84, 2.05, y)))
+
+    # The airborne hands are unloaded. Cup their fingers down and inwards
+    # while retaining the thickness of the palm in profile.
+    _, ry, rz = raised.T
+    fingers = arm * smooth(2.65, 4.65, rz)
+    hand = grounded.copy()
+    hand[:, 0] = np.abs(hand[:, 0])
+    hand[:, 1] = 1 + (y - 1) * 1.26 - .30 * palm * knuckle
+    wrist_center = np.array([6.1, 1, 3.65])
+    hand = rotate(hand, wrist_center, 0, 1, -70)
+    hand = rotate(hand, wrist_center, 1, 2, 31)
+    hand -= wrist_center
+    hand[:, 0] -= .40 * np.maximum(0, hand[:, 2])
+    hand += [6.41, 4.36, 4.04]
+    hand[:, 0] *= side
+    reared = mix(reared, hand, fingers)
+    reared[:, 0] -= side * leg * 1.08 * (1 - smooth(.60, 3.64, ry))
+    reared[:, 2] += leg * .41 * np.tanh(rz + 1.63) * smooth(.48, 1.4, ry)
+    reared[:, 1] = plant(ry, leg * .22 * (1 - smooth(.55, 1.4, ry)))
+
+    # Extend through the hips in the display stance. Carry the head as a
+    # rigid unit with the chest rather than stretching its facial features.
+    rise = smooth(-5.9, 2.1, z) * smooth(.35, 4.6, ry) * (1 - wing)
+    rise = np.maximum(rise, np.maximum(arm, skull))
+    reared[:, 1] += lift * rise
+
+
+    # Layer shallow, overlapping plates over the transition between
+    # breastbone and shoulder. Use rest-space coordinates for both poses.
+    collar = (smooth(3.7, 5.28, z) * (1 - smooth(5.91, 6.43, z))
+              * smooth(4.36, 5.16, y) * (1 - smooth(6.74, 7.82, y))
+              * smooth(.5, 1.61, u) * (1 - smooth(3.54, 4.46, u)))
+    line = y - .38 * u + .13 * np.cos(3.5 * u) + .08 * np.sin(5 * z)
+    plates = np.cos(7.2 * line) * .5 + .5
+    lip = collar * (.27 * plates ** 2 - .10)
+    for points in (grounded, reared):
+        points[:, 2] += lip
+        points[:, 1] -= .33 * lip
+    steel = np.array([.19, .207, .24]) * (.51 + .87 * plates[:, None])
+    colors = mix(colors, steel, .85 * collar)
+
+    # Round out the lower pelvis and ease the high tail root into a
+    # counterbalancing, low-slung tail. Keep its full nose-to-tip reach.
+    rump = (smooth(-13.5, -7.6, z) * (1 - smooth(-5.3, -.35, z))
+            * (1 - wing) * (1 - leg) * (1 - smooth(2.3, 5.6, u)))
+    grounded[:, 1] -= rump * (1.26 - .65 * smooth(6.5, 10.5, y))
+    grounded[:, 1] -= (1 - smooth(-17.5, -6.0, z)) * 2.0 * (1 - wing)
+    reared[:, 1] -= .45 * rump * smooth(1.3, 3.6, ry)
+    for points in (grounded, reared):
+        points[:, 0] *= 1 + .19 * rump
+
+    # Roll both folded wings out of the horn silhouette. Hinge about
+    # the root, leaving a continuous sweep from shoulder to wingtip.
+    fold = wing * smooth(2.2, 10.7, u)
+    folded = rotate(grounded, (0, 11.8, .4), 1, 2, -10 * fold)
+    folded[:, 0] -= side * fold * .94
+    folded[:, 1] += fold * (3.21 - .38 * np.maximum(0, u - 12))
+    folded[:, 2] -= fold * 1.71
+    grounded = folded
+
+    # Distinguish the bony leading edge from the dark membrane on both
+    # sides. The crest spines project above the membrane at the elbow.
+    ridge = smooth(12.86, 14.04, y) * smooth(-6.7, -1.5, z)
+    spar = wing * np.maximum(ridge, smooth(-.5, 1.5, z))
+    iron = np.array([.185, .196, .216]) * (1 + .25 * noise(rest * [0, 1, 1], 2.7))[:, None]
+    colors = mix(colors, iron, spar * smooth(.035, .12, colors[:, 0] - colors[:, 2]))
+
+    # Narrow the ends of the horns into swept points without moving the
+    # sockets, muzzle or lower jaw.
+    horn = skull * smooth(2.2, 3.52, u) * smooth(5.53, 6.51, z) * smooth(8.6, 10.4, y)
+    tip = smooth(9.25, 11.2, y) * horn
+    for points in (grounded, reared):
+        points[:, 0] -= side * tip * (.77 * (u - 4.48) + .18)
+        points[:, 1] += .44 * tip
+        points[:, 2] += tip * (1.71 - .67 * (z - 7.3))
+    # Soften the paper-thin ridges along the inside of the horn tips,
+    # the little spur on the central knuckle and the constricted wrist.
+    soften = .54 * tip + arm * (.58 * knuckle + .28 * wrist * smooth(.24, .72, y))
+    selected = np.flatnonzero(soften > .01)
+    adjacency = csr_matrix((np.ones(triangles.size),
+                            (triangles.ravel(), np.roll(triangles, -1, axis=1).ravel())),
+                           shape=(len(rest), len(rest)))[selected]
+    degree = np.asarray(adjacency.sum(axis=1))
+    for points in (grounded, reared):
+        for _ in range(6):
+            points[selected] += soften[selected, None] * ((adjacency @ points) / degree - points[selected])
+    return grounded, reared, colors
+
+
+chest_lift = 1.66
+ground_position, spread_position, color = balance_stances(
+    ground_position, spread_position, weights, color, chest_lift)
+head_targets[1][1] += chest_lift
+
 relax_folds(ground_position)
 relax_folds(spread_position)
 ground_normal = normals(ground_position)
@@ -717,7 +898,7 @@ def weather_plates(points, normal, colors, weights):
     colors = mix(colors, metal, iron)
     # Paler tips on the keratin of the horns and hooked claws.
     keratin = (smooth(3.0, 4.75, np.abs(x)) * smooth(8.5, 10, y) * smooth(.84, .99, skull))
-    claw = arm * smooth(4.85, 6.2, z) + leg * smooth(-3.18, -1.97, z) * (1 - smooth(.88, 1.58, y))
+    claw = arm * smooth(5.32, 6.34, z) + leg * smooth(-3.04, -1.86, z) * (1 - smooth(.88, 1.58, y))
     return mix(colors, np.array([.39, .342, .286]) + edge[:, None] * .22, .62 * np.maximum(keratin, claw))
 
 
