@@ -24,7 +24,7 @@ function show(el){
   el.textContent='モデル画像は準備中です';
  };
  el.replaceChildren(img);
- img.src=new URL(id+'.webp',base).href+'?v='+(id==='026'?'valzenos-mass9':revision);
+ img.src=new URL(id+'.webp',base).href+'?v='+(id==='026'?'valzenos-face10':revision);
 }
 function scan(){for(const el of document.querySelectorAll('[data-model-id]'))show(el)}
 for(const id of ['grid','dhead'])new MutationObserver(scan).observe(document.getElementById(id),{childList:true});

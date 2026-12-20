@@ -139,6 +139,65 @@ color = mix(color, np.array([.38, .33, .302]), scar_edge * .85)
 color = mix(color, np.array([.084, .058, .061]), scar * .93)
 
 
+def sculpt_face(rest, display, colors):
+    """Work in the closed stance's facial coordinates, before UV seam splits.
+    Use the same landmarks in both poses and leave the orbital rim pinned.
+    """
+    x, y, z = rest.T
+    u = np.abs(x)
+    face = smooth(7.24, 8.04, z) * (1 - smooth(1.24, 1.59, u))
+    lower = face * (1 - smooth(6.98, 7.50, y)) * (1 - smooth(8.44, 8.93, z))
+    cheek = face * smooth(.51, .93, u) * smooth(7.15, 7.78, y) * (1 - smooth(7.85, 8.08, y))
+    snout = smooth(9.19, 9.72, z) * (1 - smooth(8.33, 8.58, y))
+    crest = snout * (1 - smooth(.02, .45, u))
+    fang = smooth(.31, .42, u) * smooth(9.01, 9.5, z) * (1 - smooth(7.48, 7.95, y))
+    # Draw the broad jaw forward around the hinge. Keep the open bite deeper.
+    reach = lower * smooth(7.30, 8.48, z)
+    dx = x * (.32 * lower * smooth(7.32, 8.00, z) + .17 * cheek + .06 * snout + .19 * fang)
+    dz = .58 * reach + .18 * crest + .10 * cheek - .11 * fang
+    dy = .16 * reach - .235 * fang
+    # Taper the twin lobes of the snout into one continuous central keel.
+    tip = smooth(9.81, 10.0, z) * (1 - smooth(7.69, 7.98, y))
+    dy += tip * (7.56 + .46 * u - y) * .68
+    dy -= tip * .074 * (1 - smooth(.0, .075, u))
+    dz += .09 * snout * (1 - smooth(.0, .15, u))
+    chin = lower * (1 - smooth(6.32, 6.72, y))
+    dy += chin * (.27 * smooth(.05, .55, u) - .08)
+    dz += chin * .14 * (1 - smooth(.04, .38, u))
+    tusk = lower * smooth(8.13, 8.45, z) * smooth(6.51, 6.81, y)
+    dy += .13 * tusk
+    dx -= .57 * x * tusk
+    # Round the inside of the mouth without smoothing the tooth edges.
+    mouth = (face * (1 - smooth(.23, .60, u)) * smooth(6.35, 6.76, y)
+             * (1 - smooth(7.55, 7.95, y)) * (1 - smooth(8.02, 8.28, z)))
+    offset = np.column_stack((dx, dy, dz))
+    opened = offset.copy()
+    opened[:, 1] -= .16 * reach
+    # Iron nasal shield and cheek ridges, with ivory restricted to enamel.
+    nasal = smooth(9.19, 9.67, z) * (1 - smooth(8.36, 8.55, y))
+    enamel = smooth(.28, .43, u) * (1 - smooth(7.71, 7.90, y)) * smooth(8.83, 9.11, z)
+    jaw = np.maximum(smooth(.21, .51, u), 1 - smooth(6.38, 6.58, y)) * lower
+    lower_teeth = smooth(.14, .28, u) * smooth(8.16, 8.33, z) * smooth(6.52, 6.72, y) * lower
+    colors = mix(colors, np.array([.215, .23, .266]) + .088 * crest[:, None], nasal)
+    colors = mix(colors, np.array([.235, .248, .271]), jaw * .74)
+    colors = mix(colors, np.array([.29, .31, .34]), chin * .68)
+    ivory = np.array([.54, .487, .418]) + .09 * fang[:, None]
+    colors = mix(colors, ivory, np.maximum(enamel, lower_teeth))
+    colors = mix(colors, np.array([.071, .026, .034]), mouth)
+    posed = (rest + offset, display + opened)
+    affected = np.where((tip > 0) | (mouth > 0))[0]
+    a, b, c = triangles.T
+    adjacency = csr_matrix((np.ones(triangles.size), (triangles.ravel(), np.column_stack((b, c, a)).ravel())),
+                           shape=(len(rest), len(rest)))[affected]
+    degree = np.asarray(adjacency.sum(axis=1))
+    ease = (.54 * mouth + .53 * tip)[affected, None]
+    for points in posed:
+        for _ in range(5):
+            points[affected] += ease * ((adjacency @ points) / degree - points[affected])
+        points[x == 0, 0] = 0
+    return posed[0], posed[1], colors
+
+
 def bake_texture():
     # A shared high-resolution iris keeps the slit and rim legible even where
     # the original triangulation has only a handful of vertices per eye.
@@ -147,14 +206,16 @@ def bake_texture():
     distance = np.hypot(x, y)
     edge = smooth(.73, 1.01, distance)
     striation = np.sin(29 * np.arctan2(y, x) + 8 * distance) * .05
-    amber = np.array([.72, .46, .213]) * (1 + striation - .24 * y)[..., None]
+    amber = np.array([.98, .626, .169]) * (1 + striation - .24 * y)[..., None]
     iris = mix(amber, np.array([.27, .195, .135]), edge)
-    pupil = 1 - smooth(.10, .20, np.abs(x - .08 * y) + .06 * y ** 2)
+    pupil = 1 - smooth(.066, .155, np.abs(x - .08 * y) + .06 * y ** 2)
     iris = mix(iris, np.array([.055, .046, .037]), pupil)
     glint = (1 - smooth(.03, .115, np.hypot(x + .26, y - .36))) * .65
     iris = mix(iris, np.array([.92, .82, .67]), glint)
     lids = mix(np.array([.245, .207, .178]), np.ones(3), smooth(1.10, 1.70, distance))
-    pixels = mix(iris, lids, smooth(.91, 1.10, distance))
+    # A low inner lid gives the eyes a focused expression.
+    lid = smooth(.15, .40, y - .35 * x)
+    pixels = mix(iris, lids, np.maximum(lid, smooth(.83, 1.10, np.hypot(x * .90, y * 1.26))))
     # Reserve the upper-left tile for the iris. A seamless chipped scale
     # pattern fills the rest of the atlas without another material or draw.
     rng = np.random.default_rng(243)
@@ -173,6 +234,22 @@ def bake_texture():
     atlas[:256, :256] = np.uint8(np.clip(pixels, 0, 1) * 255 + .5)
     atlas[:256, 256:273] = 255
     atlas[256:273, :273] = 255
+    # Unused space below the eye tile. Mirror the nasal scutes and nostrils
+    # across the bridge using the same half-chart for both sides.
+    row, col = np.mgrid[300:950, :256]
+    across, height = (col - 16) / 196, (row - 600) / 300 + 8
+    rim = height - .50 * across
+    detail = rng.normal(0, 4, rim.shape)
+    tone = 204 + detail + 1.07 * (atlas[300:950, :256, 0].astype(float) - 218) + 24 * (1 - smooth(0, .09, across))
+    for level in (7.68, 8.00, 8.23, 8.42):
+        line = rim - level + .014 * np.sin(across * 29)
+        fade = 1 - smooth(.23, .53, across)
+        tone += fade * (40 * np.exp(-((line - .026) / .035) ** 2)
+                        - 85 * np.exp(-((line + .007) / .018) ** 2))
+    slit = np.hypot((across - .315) / .104, (height - 8.05 - .65 * (across - .315)) / .053)
+    tone += 43 * np.exp(-((slit - 1.23) / .25) ** 2)
+    tone *= .09 + .91 * smooth(.56, 1.17, slit)
+    atlas[300:950, :256] = np.uint8(np.clip(tone, 0, 255))[:, :, None]
     output = BytesIO()
     Image.fromarray(atlas).save(output, format="PNG")
     return output.getvalue()
@@ -668,24 +745,38 @@ coverage = ((1 - smooth(.80, 1.25, distance)) * (1 - smooth(.066, .18, depth))
             * (1 - smooth(.19, .31, forward_offset)))
 color = mix(color, np.array([.80, .76, .70]), coverage)
 
+uv = armor_uv(ground_position)
+sx, sy, sz = ground_position.T
+nose_faces = np.all((sz > 9.27)[triangles] & (sy < 8.62)[triangles], axis=1)
+nose_uv = np.column_stack((16 + 196 * np.abs(sx), 600 + 300 * (sy - 8))) / 1536
+# Pin the existing UV layout and vertex normals outside the sculpt.
+rest, opened = ground_position, spread_position
+ground_position, spread_position, color = sculpt_face(rest, opened, color)
+relax_folds(ground_position)
+relax_folds(spread_position)
+for pose, original_pose, normal_buffer in ((ground_position, rest, ground_normal),
+                                           (spread_position, opened, spread_normal)):
+    changed = np.any(pose != original_pose, axis=1)
+    normal_buffer[changed] = normals(pose)[changed]
+
 linear = np.clip(color, 0, 1) ** 2.2
 rgba = np.column_stack((linear, np.ones(len(linear))))
 rgba = np.rint(rgba * 65535).astype("<u2")
 
-# Duplicate only shared UV seam vertices. Their positions and normals are
-# copied directly, including the second pose. No triangles are added.
+# Each chart shares all vertices except its border with the body.
 export_triangles = triangles.copy()
-uv = armor_uv(ground_position)
 eye_texcoords = np.clip(eye_texcoords, 0, 1) / 6
-chart_vertices = np.unique(triangles[eye_faces])
-seam = np.intersect1d(chart_vertices, triangles[~eye_faces])
-interior = np.setdiff1d(chart_vertices, seam)
-uv[interior] = eye_texcoords[interior]
-remap = np.arange(len(ground_position))
-remap[seam] = len(ground_position) + np.arange(len(seam))
-export_triangles[eye_faces] = remap[triangles[eye_faces]]
-export_vertices = np.concatenate((np.arange(len(ground_position)), seam))
-uv = np.concatenate((uv, eye_texcoords[seam]))
+export_vertices = np.arange(len(ground_position))
+for faces, coords in ((eye_faces, eye_texcoords), (nose_faces, nose_uv)):
+    chart_vertices = np.unique(triangles[faces])
+    seam = np.intersect1d(chart_vertices, triangles[~faces])
+    interior = np.setdiff1d(chart_vertices, seam)
+    uv[interior] = coords[interior]
+    remap = np.arange(len(ground_position))
+    remap[seam] = len(export_vertices) + np.arange(len(seam))
+    export_triangles[faces] = remap[triangles[faces]]
+    export_vertices = np.concatenate((export_vertices, seam))
+    uv = np.concatenate((uv, coords[seam]))
 
 buffer = bytearray()
 views, accessors = [], []
