@@ -737,25 +737,35 @@ for pose in (ground_position, spread_position):
 
 
 def tuck_wings(points, wing):
-    """Bring the elbows in and lay the flight fingers along the flanks."""
+    """Fold each wing about the shoulder and wrist in mirrored local coordinates."""
     x, y, z = points.T
-    u = np.abs(x)
-    hinge = smooth(.002, .027, wing) * smooth(2.75, 4, u)
-    # Gather the membrane inside the joint, retaining the width of the
-    # armored wrist and the spread between the outer flight fingers.
-    elbow = np.logaddexp(0, (u - 4.75) * 2) / 2
-    wrist = np.logaddexp(0, (u - 10.4) * 2) / 2
-    across = u - .86 * elbow + .30 * wrist
-    height = y - .54 * elbow + .53 * wrist
-    # Follow the taper of the rib cage towards the tail. Let the primary
-    # tip clear the caudal spines and bring the trailing edge in behind it.
-    aft = smooth(3.6, 14.2, -z)
-    across -= aft * 3.67
-    height -= 1.56 * smooth(4.65, 10, -z) * (1 - smooth(11, 16, u))
-    height -= 2.10 * smooth(5, 11, u) * (1 - .80 * aft)
-    depth = z - smooth(6, 12, u) * (1.45 + .68 * aft)
-    tucked = np.column_stack((np.sign(x) * across, height, depth))
-    return mix(points, tucked, hinge)
+    span = np.abs(x)
+    arm = np.column_stack((span, y, z))
+    skin = smooth(.001, .09, wing)
+    hinge = skin * smooth(2.5, 10.3, span)
+
+    # Lift the wrist above the scapula and sweep the leading edge aft.
+    shoulder = (5, 13.7, 0)
+    arm = rotate(arm, shoulder, 0, 1, 55 * hinge)
+    arm = rotate(arm, shoulder, 0, 2, -12 * hinge)
+    arm = rotate(arm, shoulder, 1, 2, -24 * hinge)
+
+    # Roll the flight fingers under the wrist. Let the membrane drape down
+    # the flank before turning the tips in towards the tail.
+    curl = smooth(7, 19, -arm[:, 2]) * hinge
+    arm = rotate(arm, (4, 14.4, 0), 0, 1, -22 * curl)
+    radius = np.hypot(arm[:, 1] - 12, arm[:, 2] - 1)
+    settle = smooth(1, 6, radius) * smooth(2.5, 6.5, span) * skin
+    arm = rotate(arm, (0, 12, 7), 1, 2, -13 * settle)
+    tip = smooth(8, 15, -arm[:, 2]) * hinge
+    arm = rotate(arm, (5, 0, -3), 0, 2, -14 * tip)
+    arm[:, 0] *= np.sign(x)
+    return np.where((hinge > 0)[:, None], arm, points)
+
+
+def wing_area(points, faces):
+    a, b, c = points[faces].transpose(1, 0, 2)
+    return .5 * np.linalg.norm(np.cross(b - a, c - a), axis=1).sum()
 
 
 def balance_stances(rest, raised, weights, colors, lift):
@@ -959,6 +969,14 @@ ground_position, spread_position, color = sculpt_face(rest, opened, color)
 ground_position = tuck_wings(ground_position, weights[:, 2])
 relax_folds(ground_position)
 relax_folds(spread_position)
+
+# Compare the same triangles in both poses. The projected span should
+# decrease when folded, but the actual skin area must remain comparable.
+wing_faces = triangles[(weights[triangles, 2] > .05).all(axis=1)]
+area_ratio = wing_area(ground_position, wing_faces) / wing_area(spread_position, wing_faces)
+if not .95 <= area_ratio <= 1.05:
+    raise ValueError(f"Folded/open wing surface ratio {area_ratio:.3f} outside tolerance")
+
 for pose, original_pose, normal_buffer in ((ground_position, rest, ground_normal),
                                            (spread_position, opened, spread_normal)):
     changed = np.any(pose != original_pose, axis=1)
