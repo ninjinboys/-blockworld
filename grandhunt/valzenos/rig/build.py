@@ -904,8 +904,6 @@ relax_folds(ground_position)
 relax_folds(spread_position)
 ground_normal = normals(ground_position)
 spread_normal = normals(spread_position)
-ground_contacts = foot_centers(ground_position, weights[:, :2].T)
-spread_contacts = foot_centers(spread_position, [weights[:, 1]])
 
 
 def weather_plates(points, normal, colors, weights):
@@ -969,6 +967,17 @@ ground_position, spread_position, color = sculpt_face(rest, opened, color)
 ground_position = tuck_wings(ground_position, weights[:, 2])
 relax_folds(ground_position)
 relax_folds(spread_position)
+
+# Narrow the body after posing so the wrist pivots, wing tips and UVs stay
+# in their original locations. Blend only across the shoulder attachment.
+body_width = .90
+width = body_width + (1 - body_width) * smooth(0, .05, weights[:, 2])
+for pose in (ground_position, spread_position):
+    pose[:, 0] *= width
+    relax_folds(pose)
+
+ground_contacts = foot_centers(ground_position, weights[:, :2].T)
+spread_contacts = foot_centers(spread_position, [weights[:, 1]])
 
 # Compare the same triangles in both poses. The projected span should
 # decrease when folded, but the actual skin area must remain comparable.
