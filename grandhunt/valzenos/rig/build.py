@@ -736,6 +736,28 @@ for pose in (ground_position, spread_position):
         pose[i] = .55 * pose[i] + .45 * pose[adjacent[adjacent != i]].mean(axis=0)
 
 
+def tuck_wings(points, wing):
+    """Bring the elbows in and lay the flight fingers along the flanks."""
+    x, y, z = points.T
+    u = np.abs(x)
+    hinge = smooth(.002, .027, wing) * smooth(2.75, 4, u)
+    # Gather the membrane inside the joint, retaining the width of the
+    # armored wrist and the spread between the outer flight fingers.
+    elbow = np.logaddexp(0, (u - 4.75) * 2) / 2
+    wrist = np.logaddexp(0, (u - 10.4) * 2) / 2
+    across = u - .86 * elbow + .30 * wrist
+    height = y - .54 * elbow + .53 * wrist
+    # Follow the taper of the rib cage towards the tail. Let the primary
+    # tip clear the caudal spines and bring the trailing edge in behind it.
+    aft = smooth(3.6, 14.2, -z)
+    across -= aft * 3.67
+    height -= 1.56 * smooth(4.65, 10, -z) * (1 - smooth(11, 16, u))
+    height -= 2.10 * smooth(5, 11, u) * (1 - .80 * aft)
+    depth = z - smooth(6, 12, u) * (1.45 + .68 * aft)
+    tucked = np.column_stack((np.sign(x) * across, height, depth))
+    return mix(points, tucked, hinge)
+
+
 def balance_stances(rest, raised, weights, colors, lift):
     """Support the torso over the pads and articulate both sets of limbs."""
     grounded, reared = rest.copy(), raised.copy()
@@ -825,7 +847,7 @@ def balance_stances(rest, raised, weights, colors, lift):
     for points in (grounded, reared):
         points[:, 0] *= 1 + .19 * rump
 
-    # Roll both folded wings out of the horn silhouette. Hinge about
+    # Set the shoulder angle before folding the wings. Hinge about
     # the root, leaving a continuous sweep from shoulder to wingtip.
     fold = wing * smooth(2.2, 10.7, u)
     folded = rotate(grounded, (0, 11.8, .4), 1, 2, -10 * fold)
@@ -933,6 +955,8 @@ nose_uv = np.column_stack((16 + 196 * np.abs(sx), 600 + 300 * (sy - 8))) / 1536
 # Pin the existing UV layout and vertex normals outside the sculpt.
 rest, opened = ground_position, spread_position
 ground_position, spread_position, color = sculpt_face(rest, opened, color)
+# Fold after mapping so both poses share the same wing UVs and colors.
+ground_position = tuck_wings(ground_position, weights[:, 2])
 relax_folds(ground_position)
 relax_folds(spread_position)
 for pose, original_pose, normal_buffer in ((ground_position, rest, ground_normal),
