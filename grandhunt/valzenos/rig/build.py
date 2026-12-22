@@ -555,6 +555,17 @@ def reflect_mesh(poses, attributes, faces):
     return [reflect(pose)[main] for pose in poses], attributes[main], faces.astype("<u4")
 
 
+def intersecting_vertices(points):
+    """Mark both faces of each collision, ignoring shared vertex contacts."""
+    surface = BVHTree.FromPolygons(points.tolist(), triangles.tolist(), all_triangles=True)
+    pairs = np.asarray(surface.overlap(surface), dtype=int).reshape(-1, 2)
+    pairs = pairs[pairs[:, 0] < pairs[:, 1]]
+    adjacent = (triangles[pairs[:, 0], :, None] == triangles[pairs[:, 1], None, :]).any(axis=(1, 2))
+    folded = np.zeros(len(points), dtype=bool)
+    folded[triangles[pairs[~adjacent]]] = True
+    return folded
+
+
 def relax_folds(points):
     """Ease only intersecting folds, keeping their mirror partners in lockstep."""
     a, b, c = triangles.T
@@ -566,12 +577,7 @@ def relax_folds(points):
     left = np.flatnonzero(points[:, 0] < 0)
     midline = points[:, 0] == 0
     for _ in range(4):
-        surface = BVHTree.FromPolygons(points.tolist(), triangles.tolist(), all_triangles=True)
-        pairs = np.asarray(surface.overlap(surface), dtype=int).reshape(-1, 2)
-        pairs = pairs[pairs[:, 0] < pairs[:, 1]]
-        adjacent = (triangles[pairs[:, 0], :, None] == triangles[pairs[:, 1], None, :]).any(axis=(1, 2))
-        folded = np.zeros(len(points), dtype=bool)
-        folded[triangles[pairs[~adjacent]]] = True
+        folded = intersecting_vertices(points)
         if not folded.any():
             break
         folded[right] |= folded[left]
@@ -827,6 +833,103 @@ def regrown_armor(rest, spread, colors, weights):
     return closed, opened, colors
 
 
+def lamellar_shell(rest, spread, colors, weights):
+    """Replace individual quills with overlapping, wide, load-bearing scutes."""
+    arm, leg, wing, _ = weights.T
+    x, y, z = rest.T
+    span, height, depth = spread.T
+    span = abs(span)
+    # Use the leading edge in the open pose, clear of the thin flight skin.
+    spar = (smooth(.14, .75, wing) * smooth(11, 14, height)
+            * smooth(-1.75, -.46, depth + .30 * (span - 12))
+            * (1 - smooth(13.7, 15.8, span)))
+    back = smooth(6.25, 8.7, y) * (1 - smooth(5.5, 6.45, z))
+    tail = 1 - smooth(-10.4, -7.6, z)
+    limb = smooth(.06, .41, arm + leg) * smooth(1.78, 2.68, y)
+    body = np.maximum.reduce((limb, back, tail)) * (1 - smooth(.01, .24, wing))
+    body *= 1 - smooth(5.6, 6.46, z)
+    # Relax along the connected skin, keeping the claws, skull and wing tips fixed.
+    a, b, c = triangles.T
+    ring = csr_matrix((np.ones(triangles.size),
+                       (triangles.ravel(), np.column_stack((b, c, a)).ravel())),
+                      shape=(len(rest), len(rest)))
+    ring = ring.multiply(1 / np.asarray(ring.sum(axis=1))).tocsr()
+
+    def diffuse(values, passes):
+        for _ in range(passes):
+            values = ring @ values
+        return values
+
+    coverage = np.maximum(body, spar)
+    mask = np.minimum(coverage, diffuse(coverage, 9) * 1.1)
+
+    def sculpt():
+        # Reduce spikes into a continuous base before laying out the plates.
+        def base(pose):
+            points = pose.copy()
+            for _ in range(58):
+                points += (ring @ points - points) * mask[:, None]
+            return points
+
+        closed, opened = base(rest), base(spread)
+        sx, sy, sz = closed.T
+        width = abs(sx)
+        local = np.column_stack((width, sy, sz))
+        grain = noise(local, 2.4)
+        chip = noise(local, 10.5)
+        # Swept chevrons over the spine turn into overlapping cuffs on the legs.
+        flank = smooth(.06, .47, arm + leg)
+        dorsal = (-sz + .61 * width - .35 * sy + .47 * tail * (6 - sy)) / 2.15
+        cuff = (-sy + .30 * sz - .42 * width) / 1.68
+        rows = dorsal + flank * (cuff - dorsal)
+        rows = np.where(wing > .35, (span + .58 * depth) / 1.65, rows)
+        # Stagger the side plates at each joint and score the exposed rims.
+        cross = np.where(wing > .35, depth, width + flank * (sz - width))
+        ridge = np.cos(3.6 * cross + .55 * np.sin(2.4 * rows) + .22 * grain)
+        groove = smooth(.68, 1, ridge)
+        phase = (rows + .078 * ridge + .085 * grain + .014 * chip) % 1
+        lip = smooth(.04, .70, phase) * (1 - smooth(.74, .995, phase))
+        trim = smooth(.51, .76, phase) * (1 - smooth(.79, .95, phase))
+        seam = 1 - smooth(.015, .24, np.minimum(phase, 1 - phase))
+        emboss = (.21 + .48 * lip + .068 * grain + .024 * chip) * mask
+        emboss *= 1 - .26 * groove
+        emboss *= smooth(.4, 1.7, opened[:, 1])
+        emboss *= 1 - .77 * smooth(.6, 1., flank) * (1 - smooth(3.1, 5., width))
+        emboss *= .40 + .60 * smooth(.25, .77, mask)
+        emboss *= 1 - .78 * smooth(.05, .6, wing)
+
+        def raise_plates(pose):
+            normal = diffuse(normals(pose), 28)
+            normal[:, 0] *= smooth(.03, .78, abs(pose[:, 0]))
+            points = pose + normal * emboss[:, None]
+            points += (ring @ points - points) * (.56 * mask[:, None])
+            points[:, 0] = np.sign(x) * np.maximum(np.sign(x) * points[:, 0], np.minimum(abs(x), .0004))
+            points[x < 0] = points[x > 0] * [-1, 1, 1]
+            return points
+
+        iron = np.array([.219, .221, .24]) + (.10 * grain + .035 * chip + .093 * lip)[:, None]
+        bone = np.array([.528, .46, .385]) + (.13 * grain + .064 * chip)[:, None]
+        shell = mix(iron, bone, trim * (.74 + .25 * grain))
+        shell *= (1 - .65 * seam - .26 * groove)[:, None]
+        return raise_plates(closed), raise_plates(opened), mix(colors, shell, coverage)
+
+    # Give both poses the same clearance under the shoulders and wing roots.
+    # Where a new plate intersects skin, taper the sculpt over its neighbours
+    # and rebuild from the original mesh, never from a deformed previous pass.
+    for _ in range(6):
+        closed, opened, shell = sculpt()
+        hit = intersecting_vertices(closed) | intersecting_vertices(opened)
+        if not hit.any():
+            return closed, opened, shell
+        hit[x > 0] |= hit[x < 0]
+        hit[x < 0] = hit[x > 0]
+        reduction = hit.astype(float)
+        for _ in range(10):
+            reduction = np.maximum(reduction, np.minimum(1, 1.7 * (ring @ reduction)))
+        mask *= 1 - .80 * reduction
+    raise ValueError("Valzenos armor intersects the body")
+
+
 def wing_area(points, faces):
     a, b, c = points[faces].transpose(1, 0, 2)
     return .5 * np.linalg.norm(np.cross(b - a, c - a), axis=1).sum()
@@ -1049,6 +1152,9 @@ ground_position, spread_position, color = regrown_armor(
     ground_position, spread_position, color, weights)
 relax_folds(ground_position)
 relax_folds(spread_position)
+
+ground_position, spread_position, color = lamellar_shell(
+    ground_position, spread_position, color, weights)
 
 ground_contacts = foot_centers(ground_position, weights[:, :2].T)
 spread_contacts = foot_centers(spread_position, [weights[:, 1]])
