@@ -763,6 +763,70 @@ def tuck_wings(points, wing):
     return np.where((hinge > 0)[:, None], arm, points)
 
 
+def regrown_armor(rest, spread, colors, weights):
+    """Carve a paired crown and echo its banded regrowth on the breast and wings."""
+    x, y, z = rest.T
+    u = np.abs(x)
+    _, _, wing, skull = weights.T
+    local = np.column_stack((u, y, z))
+    weather = noise(local, 3.2)
+    fleck = noise(local, 13)
+    # Keep the eye socket and jaw outside the bend. Turn the thick transverse
+    # horns into forward-facing blades, with a staggered edge at the roots.
+    horn = (smooth(6.45, 7.16, z) * smooth(7.94, 8.38, y)
+            * smooth(.91, 1.82, u) * smooth(.42, .84, skull))
+    rise = smooth(1.38, 3.85, u)
+    tip = np.maximum(0, y - 10.24)
+    arc = y - 9.10 - .18 * (u - 2) - .22 * np.maximum(u - 2.85, 0)**2
+    upper = smooth(.25, .98, arc)
+    ridge = np.exp(-((u - 1.85) / .39)**2) + .66 * np.exp(-((u - 2.78) / .31)**2)
+    dy = 1.12 * rise + .91 * ridge * upper
+    dx = -.27 * (u - 1.1) - .51 * np.maximum(0, y + dy - 11.35)
+    dz = .75 * rise + .46 * tip + .12 * upper
+    delta = np.column_stack((np.sign(x) * dx, dy, dz)) * horn[:, None]
+    # Pitch the same relief with the skull during the reared pose.
+    closed = rest + delta
+    opened = spread + rotate(delta, (0, 0, 0), 1, 2, -20)
+    # Dark keratin with polished bone along the cutting edge and older
+    # layers visible in the recesses. Both sides use the same growth field.
+    course = arc + .08 * weather + .03 * fleck
+    seam = np.minimum(abs(course - .10), abs(course + .38))
+    keratin = np.array([.115, .103, .112]) + (.038 * weather + .016 * fleck)[:, None]
+    worn = np.array([.63, .513, .361]) + (.09 * weather + .046 * fleck)[:, None]
+    wear = np.maximum(smooth(.57, 1.02, course), smooth(.16, 1.14, tip))
+    strata = (1 - smooth(.02, .165, seam)) * (.32 + .18 * weather)
+    keratin = mix(keratin, worn, np.maximum(wear, strata))
+    colors = mix(colors, keratin, horn)
+
+    # Raised bone on the outer margins of overlapping armor plates.
+    relief = plate_relief(rest, normals(rest), 8)
+    edge = smooth(.025, .152, relief)
+    mantle = (1 - smooth(.003, .12, wing)) * (1 - smooth(.21, .72, skull)) * smooth(1.5, 3.5, y)
+    chest = smooth(.8, 4.8, z) * (1 - smooth(4.1, 6.2, u))
+    stripe = y - .52 * u + .13 * weather
+    lip = 1 - smooth(.06, .33, np.abs((stripe + .65) % 1.06 - .53))
+    dark = colors * np.array([.57, .60, .66])
+    bone = np.array([.54, .444, .333]) + (.094 * weather + .047 * fleck)[:, None]
+    polish = edge * (.60 + .28 * chest) + .26 * chest * lip
+    plates = mix(dark, bone, np.minimum(1, polish))
+    colors = mix(colors, plates, mantle)
+
+    # Finger-shaped dark bars radiate through the red membrane. Sample
+    # in open-wing space so the markings travel with the folding skin.
+    span, height, depth = spread.T
+    span = np.abs(span)
+    red = smooth(.018, .116, colors[:, 0] - colors[:, 1]) * smooth(.4, .85, wing)
+    fan = np.arctan2(18.6 - height, span - 9.4)
+    vein = np.abs(np.sin(10.3 * fan + .31 * weather + .11 * fleck))
+    rim = smooth(5.6, 7.6, -depth + .23 * weather)
+    rib = 1 - smooth(.15, .60, vein)
+    blood = colors * np.array([1.4, .92, .78])
+    ink = np.array([.064, .048, .062]) + .029 * weather[:, None]
+    pattern = mix(blood, ink, np.maximum(.94 * rim, .90 * rib))
+    colors = mix(colors, pattern, red)
+    return closed, opened, colors
+
+
 def wing_area(points, faces):
     a, b, c = points[faces].transpose(1, 0, 2)
     return .5 * np.linalg.norm(np.cross(b - a, c - a), axis=1).sum()
@@ -906,16 +970,21 @@ ground_normal = normals(ground_position)
 spread_normal = normals(spread_position)
 
 
-def weather_plates(points, normal, colors, weights):
-    """Darken recessed seams and pick out exposed edges of bone and iron."""
+def plate_relief(points, normal, steps):
+    """Signed height above the locally smoothed armor surface."""
     a, b, c = triangles.T
     neighbors = csr_matrix((np.ones(3 * len(a)), (triangles.ravel(), np.column_stack((b, c, a)).ravel())),
                            shape=(len(points), len(points)))
     degree = np.asarray(neighbors.sum(axis=1))
     smoothed = points.copy()
-    for _ in range(10):
+    for _ in range(steps):
         smoothed = (neighbors @ smoothed) / degree
-    relief = np.sum((points - smoothed) * normal, axis=1)
+    return np.sum((points - smoothed) * normal, axis=1)
+
+
+def weather_plates(points, normal, colors, weights):
+    """Darken recessed seams and pick out exposed edges of bone and iron."""
+    relief = plate_relief(points, normal, 10)
     edge = smooth(.012, .126, relief)
     groove = smooth(.012, .10, -relief)
     x, y, z = points.T
@@ -975,6 +1044,11 @@ width = body_width + (1 - body_width) * smooth(0, .05, weights[:, 2])
 for pose in (ground_position, spread_position):
     pose[:, 0] *= width
     relax_folds(pose)
+
+ground_position, spread_position, color = regrown_armor(
+    ground_position, spread_position, color, weights)
+relax_folds(ground_position)
+relax_folds(spread_position)
 
 ground_contacts = foot_centers(ground_position, weights[:, :2].T)
 spread_contacts = foot_centers(spread_position, [weights[:, 1]])

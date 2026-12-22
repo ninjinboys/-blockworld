@@ -44,7 +44,7 @@ async function showModel() {
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=body14", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=crown15", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -110,8 +110,8 @@ async function showModel() {
     let distance;
     if (view === "head" || view === "head-front") {
       center.fromArray(mesh.userData.headTargets[poseIndex]).multiplyScalar(metersToViewerUnits);
-      center.y += .024;
-      distance = Math.max(.30, .27 / camera.aspect);
+      center.y += .034;
+      distance = Math.max(.34, .29 / camera.aspect);
     } else {
       if (view === "front" || view === "back" || view === "top") center.x = 0;
       const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
