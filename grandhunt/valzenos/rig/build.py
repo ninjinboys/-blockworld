@@ -930,6 +930,77 @@ def lamellar_shell(rest, spread, colors, weights):
     raise ValueError("Valzenos armor intersects the body")
 
 
+def sovereign_stance(rest, spread, colors, weights, targets):
+    """Lift the sternum, extend the limbs and carry the wings above the crown."""
+    x, y, z = rest.T
+    u = abs(x)
+    arm, leg, wing, skull = weights.T
+    closed, opened = rest.copy(), spread.copy()
+    # Maintain rigid skull, jaw, horn and paw proportions. Grow the silhouette
+    # from the spine, leaving a lean waist between the pelvis and breastplate.
+    waist = smooth(-11, -4.5, z) * (1 - smooth(-2, 3, z)) * (1 - smooth(7.5, 9.5, y))
+    bracer = arm * smooth(1.92, 3.75, y) * (1 - smooth(5.3, 8.4, y))
+    for i, pose in enumerate((closed, opened)):
+        px, py, pz = pose.copy().T
+        side = np.sign(px)
+        lift = (2.6, 3.15)[i]
+        rise = (.69 + .31 * smooth(-.5, 5.3, pz)) * smooth(.45, 6.0, py)
+        rise *= 1 - .60 * (1 - smooth(-12, -1, pz)) * (1 - smooth(6, 11, py))
+        if not i:
+            rise = np.maximum(rise, .69 * smooth(.18, .93, wing))
+        pose[:, 1] += lift * rise
+        pose[:, 1] += 1.20 * waist * (1 - smooth(3.2, 9, y)) * smooth(.4, 3.3, y) * (1 - leg) * (1 - wing)
+        targets[i][1] += lift
+        # Taper the heavy cuff below the shoulder to show a distinct elbow.
+        pose[:, 0] -= side * bracer * .31 * (abs(px) - 5.1)
+        pose[:, 2] -= bracer * .24 * (pz - 1.6)
+        pose[:, 0] -= side * .57 * waist * smooth(1, 4.4, abs(px)) * (1 - wing)
+        # Keep the planted knuckles apart. On display, fan the unloaded
+        # forelimbs out from the chest and bring the claws forward.
+        if i:
+            # Rotate from the shoulder socket, then pronate at the wrist.
+            # A rigid paw avoids spreading the fingers through the chest.
+            sweep = smooth(.03, .94, arm)
+            wrist = sweep * smooth(1.5, 4.45, pz)
+            pose[:, 1] -= 1.62 * sweep
+            pose[:, 2] += .68 * sweep
+            pose[:] = rotate(pose, (side * 5.65, 6.0, 4.4), 0, 1, -35 * side * wrist)
+            pose[:] = rotate(pose, (side * 5.65, 6.0, 4.4), 0, 2, 32 * side * wrist)
+            pose[:] = rotate(pose, (side * 4.15, 11.25, 1.5), 0, 1, 19 * side * sweep)
+            pose[:, 1] += .395 * np.maximum(0, abs(px) - 6.55) * smooth(8, 12.5, py)
+        else:
+            pose[:, 0] += side * .58 * arm * (1 - smooth(1.7, 6.8, y))
+            pose[:, 2] += .63 * arm * (1 - smooth(1.7, 6.8, y))
+            # Sweep the folded tips away from the flanks like a hanging mantle.
+            yaw = smooth(.08, .78, wing) * smooth(1.8, 5.15, abs(px))
+            yaw *= 1 - smooth(-3.8, 1.1, pz)
+            pose[:] = rotate(pose, (4.8 * side, 0, 1), 0, 2, side * 17 * yaw)
+    # Obsidian enamel in the hollows, burnished edges and dark carmine
+    # markings on the outer shoulder. Keep the ivory and amber exposed.
+    local = np.column_stack((u, y, z))
+    grain = noise(local, 3.7)
+    fleck = noise(local, 12)
+    mantle = smooth(.7, 2.95, y) * (1 - smooth(5.7, 6.5, z))
+    mantle *= (1 - smooth(.02, .68, skull)) * (1 - smooth(.012, .27, wing))
+    mantle *= 1 - smooth(9, 11.7, y)
+    relief = plate_relief(rest, normals(rest), 9)
+    edge = smooth(.042, .145, relief)
+    metal = colors * [.48, .55, .68]
+    metal += ((.06 * grain + .04 * fleck) * smooth(.07, .28, colors[:, 0]))[:, None]
+    brass = np.array([.73, .53, .31]) + (.116 * grain + .081 * fleck)[:, None]
+    outer = smooth(3.5, 5.6, u) * smooth(-1.6, 2.1, z)
+    cut = abs(y + .23 * u - .26 * z - 5.2 + .1 * grain)
+    sash = outer * (1 - smooth(.33, .78, cut))
+    red = np.array([.49, .056, .045]) + (.075 * grain + .05 * fleck)[:, None]
+    metal = mix(metal, red, sash)
+    rim = np.maximum(edge, outer * (1 - smooth(.04, .23, abs(cut - .62))))
+    metal = mix(metal, brass, rim * .82)
+    colors = mix(colors, metal, mantle)
+    horn = smooth(6.5, 7.4, z) * smooth(8.65, 10.65, y) * smooth(.4, .85, skull)
+    colors = mix(colors, colors * [1.31, 1.16, .93], horn)
+    return closed, opened, colors
+
+
 def wing_area(points, faces):
     a, b, c = points[faces].transpose(1, 0, 2)
     return .5 * np.linalg.norm(np.cross(b - a, c - a), axis=1).sum()
@@ -1155,6 +1226,11 @@ relax_folds(spread_position)
 
 ground_position, spread_position, color = lamellar_shell(
     ground_position, spread_position, color, weights)
+
+ground_position, spread_position, color = sovereign_stance(
+    ground_position, spread_position, color, weights, head_targets)
+relax_folds(ground_position)
+relax_folds(spread_position)
 
 ground_contacts = foot_centers(ground_position, weights[:, :2].T)
 spread_contacts = foot_centers(spread_position, [weights[:, 1]])

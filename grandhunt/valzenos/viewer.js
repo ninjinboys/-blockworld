@@ -7,8 +7,8 @@ const status = document.querySelector("#status");
 const poseButtons = [...document.querySelectorAll("[data-pose]")];
 const viewButtons = [...document.querySelectorAll("[data-view]")];
 const views = {
-  quarter: [.94, .14, 1.21],
-  front: [0, 0, 1],
+  quarter: [.86, .015, 1.24],
+  front: [0, -.125, 1],
   side: [1, .075, 0],
   back: [0, .11, -1],
   top: [0, 1, .001],
@@ -37,14 +37,14 @@ async function showModel() {
   for (const [color, intensity, x, y, z] of [
     [0xffede0, 2.35, -1.6, 2.5, 3],
     [0xffede0, 2.35, 1.6, 2.5, 3],
-    [0xcde0ff, 4.3, 0, 2, -3.5],
+    [0xcde0ff, 5.2, 0, 2, -3.5],
   ]) {
     const light = new THREE.DirectionalLight(color, intensity);
     light.position.set(x, y, z);
     scene.add(light);
   }
 
-  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=shell16", import.meta.url).href);
+  const { scene: model } = await new GLTFLoader().loadAsync(new URL("./valzenos.glb?v=reign17", import.meta.url).href);
   const mesh = model.getObjectByName("Valzenos");
   const positions = mesh.geometry.attributes.position;
   const deltas = mesh.geometry.morphAttributes.position[0];
@@ -94,7 +94,7 @@ async function showModel() {
     return { points, bounds };
   });
   let view = Object.hasOwn(views, params.get("view")) ? params.get("view") : "front";
-  let pose = params.get("pose") === "spread" ? "spread" : "ground";
+  let pose = params.get("pose") === "ground" ? "ground" : "spread";
   let manual = false;
 
   function draw() {
@@ -122,7 +122,7 @@ async function showModel() {
         offset.subVectors(point, center);
         const x = Math.abs(offset.dot(right)) / camera.aspect;
         const y = Math.abs(offset.dot(up));
-        distance = Math.max(distance, offset.dot(direction) + 1.13 * Math.max(x, y) / verticalExtent);
+        distance = Math.max(distance, offset.dot(direction) + 1.085 * Math.max(x, y) / verticalExtent);
       }
     }
     manual = false;
