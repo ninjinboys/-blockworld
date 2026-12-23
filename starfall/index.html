@@ -23,7 +23,7 @@ h1,h2,p{margin:0 0 14px}h1{font:italic 1000 clamp(42px,8.2vw,134px)/1 Arial;lett
 #msg{position:absolute;bottom:6%;width:100%;text-align:center;font-weight:bold;text-shadow:0 2px 4px black;pointer-events:none}
 @media(max-height:520px){.panel{padding:14px;width:47%}.talk{padding:10px}.hero p{margin-bottom:12px}button,.hero button{padding:10px}.card{margin:4px 0}}
 @media(max-aspect-ratio:4/5){.hero{justify-content:end;background:linear-gradient(0deg,#020917,transparent 85%)}.hero h1{font-size:16vw}.panel{top:auto;bottom:3%;transform:none;max-height:70dvh;padding:16px}.talk{width:90%}#face{bottom:19%;width:60vw}#msg{bottom:26%}.corner{top:1%}}
-</style><canvas id=hud></canvas><div id=ui>　星域を展開中…</div>
+.systems{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);display:flex;gap:6px}.systems button{font-size:12px;padding:10px;min-width:70px}@media(max-width:540px){.systems{bottom:2%;flex-direction:column;left:52%}.systems button{padding:6px}.corner button{font-size:11px;padding:7px}#stick{left:3%}.action{right:3%}}#face{clip-path:inset(0 1% 0 1%)}.card.sel{border-left:3px solid var(--a)}</style><canvas id=hud></canvas><div id=ui>　星域を展開中…</div>
 <script type=module>
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'
 const $=id=>document.getElementById(id),ui=$('ui'),hud=$('hud'),ctx=hud.getContext('2d'),V=(...a)=>new T.Vector3(...a),pi=Math.PI,rand=Math.random,clamp=T.MathUtils.clamp
@@ -53,6 +53,10 @@ function makeRenderer(){
  }
  scene.traverseVisible(o=>{
  if(!o.isMesh||o===planet||o.userData.decal)return
+ if(o.geometry.attributes.position.count>1000&&o.geometry.boundingSphere){
+ let ballBounds=o.geometry.boundingSphere,center=ballBounds.center.clone().applyMatrix4(o.matrixWorld).applyMatrix4(view),radius=ballBounds.radius*o.matrixWorld.getMaxScaleOnAxis()
+ if(center.z>radius||Math.abs(center.x)>-center.z*w/(2*f)+radius*2||Math.abs(center.y)>-center.z*h/(2*f)+radius*2)return
+ }
  mat.multiplyMatrices(view,o.matrixWorld)
  let geo=o.geometry===ball?sphere:o.geometry,a=geo.attributes.position,idx=geo.index?.array
  let pts=[],cnt=idx?idx.length:a.count
@@ -424,7 +428,7 @@ function batchStatic(root){
  for(let x of gs){arr.set(x.attributes[name].array,off);off+=x.attributes[name].array.length}
  g.setAttribute(name,new T.BufferAttribute(arr,size))
  }
- let mesh=new T.Mesh(g,m);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);gs.forEach(x=>x.dispose())
+ g.computeBoundingSphere();let mesh=new T.Mesh(g,m);mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);gs.forEach(x=>x.dispose())
  }
 }
 // The pilot remains articulated, while architecture and parked hulls are baked.
@@ -480,6 +484,7 @@ function save(){
 }
 function start(data){
  s=data
+ if(s){s.chapter??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
@@ -502,18 +507,62 @@ function outfit(){
 }
 const maxHP=()=>[175,90,125][s.type]+(s.f===0?35:0),speed=()=>[25,45,34][s.type]+s.lv[1]*5,power=()=>Math.round(([23,14,18][s.type]+s.lv[2]*5)*(s.f===1?1.25:1)),range=()=>180+s.lv[0]*80+(s.f===2?90:0)
 function shop(){
- panel('workshop','機体改造　'+s.coins+' C',['レーダー','エンジン','機関砲'].map((n,i)=>btn('l'+i,n+'　Lv.'+(1+s.lv[i])+'　'+(s.lv[i]>=4?'MAX':(s.lv[i]+1)*100+' C')+'<span>'+['探知距離 '+range()+' m　＋80 m','最高速 '+speed()+'　＋5','攻撃力 '+power()+'　基礎値＋5'][i]+'</span>','card')).join('')+btn('back','格納庫へ'))
+ panel('workshop','機体改造　'+s.coins+' C',['レーダー','エンジン','機関砲'].map((n,i)=>btn('l'+i,n+'　Lv.'+(1+s.lv[i])+'　'+(s.lv[i]>=4?'MAX':(s.lv[i]+1)*100+' C')+'<span>'+['探知距離 '+range()+' m　＋80 m','最高速 '+speed()+'　＋5','攻撃力 '+power()+'　基礎値＋5'][i]+'</span>','card')).join('')+'<small>主兵装　 /　 購入・搭載</small>'+weapons.map(([name,cost,t],i)=>btn('gun'+i,name+'　'+(s.weapon===i?'搭載中':s.owned.includes(i)?'換装':cost+' C')+'<span>'+t+'</span>','card')).join('')+btn('back','格納庫へ'))
+ weapons.forEach(([,cost],i)=>{$('gun'+i).disabled=!s.owned.includes(i)&&s.coins<cost;on('gun'+i,()=>{if(!s.owned.includes(i)){s.coins-=cost;s.owned.push(i)}s.weapon=i;save();shop()})})
  s.lv.forEach((l,i)=>{let cost=100*(l+1);$('l'+i).disabled=l>=4||s.coins<cost;on('l'+i,()=>{s.coins-=cost;s.lv[i]++;save();sound(440,.3,1350);shop()})});on('back',board)
 }
-function board(){
- let opts=[0,1,2,3].filter(i=>i!==s.last);if(opts.length>3)opts.splice(s.f,1)
- panel('sortie',esc(s.name)+'　/　前線選択','<small>勝利 '+s.won+'　 •　 '+s.coins+' C</small>'+fronts.map((n,i)=>{let k=opts[(i+s.sorties)%3];return btn('a'+i,n+'　<b>'+rules[k]+'</b><span>'+goal(k)+'　 /　 '+reward(i)+' C</span>','card')}).join('')+'<div class=row>'+btn('shop','機体改造')+btn('back','降りる')+'</div>')
- fronts.forEach((n,i)=>on('a'+i,()=>{let k=opts[(i+s.sorties)%3];movie([n+'へ射出。'+goal(k)+'。左スティックで旋回、照準が緑になったら射撃を長押し。'],()=>launch(i,k),'launch')}))
- on('shop',shop);on('back',()=>deck(true))
+const scripts=[
+[
+['消えた航路',0,'救命艇の周りを無人機が飛んでいる。まず四機、引き離してくれ。','救命艇は空だった。座席に、君の名前を刻んだ小さな金属板がある。'],
+['十二年前の灯',2,'金属板の裏に三つの座標がある。順に通って記録を拾おう。','移民船ミオの航海日誌だ。最後のページだけ、日付が今日になっている。'],
+['灯台守',4,'星図を解読する調査艇が出た。赤い照準を受けた敵から落として。','調査艇が声を拾った。「こちらミオ。出港から三分。そちらは何年ですか」'],
+['止まった時計',1,'星環を開くまで三十五秒。時間の流れが違う。こちらの時計を見て。','船長から君へ通信だ。十二年前、君が救助訓練で最後まで残ったことを覚えていた。'],
+['隔離命令',3,'封鎖艦が救助を拒否した。無人の指揮機を止めて進入路を開け。','ミオを目視した。だが星環の番人が、船を過去へ押し戻そうとしている。'],
+['帰る場所',5,'番人の防壁を崩し、ミオをこちらの時間へ。全員で帰ろう。','格納庫の扉が開いた。十二年分の家族の手紙が積まれた向こうで、船長が君に敬礼した。']
+],[
+['酸素の値段',0,'故郷へ向かう酸素船が足止めされた。封鎖線を切り開くぞ。','撃墜した機体の尾翼に、俺の古い部隊章があった。'],
+['最後の貨物',4,'輸送船を守れ。積み荷は鉱山の子どもたちが今夜吸う空気だ。','酸素は届いた。船員が古い録音機を預けていった。懐かしい歌だ。'],
+['炭塵の夜',1,'敵が殺到している。住民が地下へ移るまで引きつけろ。','あいつらの操縦席は空だ。戦争が終わったと知らせる者がいなかった。'],
+['三つの音',2,'録音機の雑音に信号がある。三つの中継点で音をつなげ。','歌の旋律が停戦命令の鍵になっている。俺たちが昔、格納庫で歌った曲だ。'],
+['古い旗',3,'指揮機の妨害電波を止めろ。俺が停戦信号を放送する。','僚機が一斉に翼を振った。まだ動いているのは封鎖母艦だけだ。'],
+['空を返せ',5,'母艦の防壁を破れ。街の全員にあの歌が聞こえるように。','地上の照明が一つずつ灯る。通信機の向こうで、子どもたちが二番を歌い始めた。']
+],[
+['明日の消印',2,'未来のあなたが残した三点を巡って。順番が大事よ。','三つの座標を結ぶと、今日の私たちの航跡になった。'],
+['反転軌道',0,'鏡の向こうの飛行隊を四機止めて。残骸の時間を測るわ。','破片が新しくなっていく。星環の向こうでは時間が逆に進んでいる。'],
+['二度目の朝',1,'時計が一周するまで生き延びて。同じ朝を繰り返す理由を探す。','同じ朝はこれで七回目。記録を持ち越せたのは今回が初めてよ。'],
+['観測者',4,'記録を積んだ観測艇を守って。あれが壊れたら私たちはまた忘れる。','録音された未来の声が言った。「主任、私を推薦してください」'],
+['鏡の裏側',3,'反射を増幅している指揮機を止めて。もう一人のあなたに会いに行く。','向こうには誰もいない。未来のあなたとは、これから通信を送る今のあなたよ。'],
+['宛先は昨日',5,'星環の中心にある防壁を破って。昨日の私に推薦状を送るの。','送信完了。初めて時計が翌日を示した。あなたの推薦状の続きは、もう誰にも書かれていない。']
+]]
+const weapons=[['連装機関砲',0,'標準連射'],['レールガン',220,'低速連射・威力5倍・貫通弾'],['イオン砲',350,'命中時に自機の装甲を回復']]
+const goal=k=>['敵を8機撃墜','35秒間生存','金色の中継点を3つ通過','大型指揮機を撃破','輸送艇を30秒守る','護衛を排除し母艦を撃破'][k],reward=i=>120+i*45
+rules.push('護衛戦','星環決戦')
+let nextWave=0,warning=0,blastCenter,charge=0,evade=0,roll=0,mainOp=false,escort,guard,barrier,phase,shield,missile,aimTarget,flash,combo,chain,record,notice='',noticeUntil=0
+function announce(t){notice=t;noticeUntil=elapsed+2.4}
+function logbook(){
+ panel('archive','航海日誌',scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+btn('back','戻る'))
+ scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie([brief,after],logbook))});on('back',board)
 }
-const goal=k=>['敵を4機撃墜','35秒間生存','金色の中継点を3つ通過','大型指揮機を撃破'][k],reward=i=>120+i*45
+function board(){
+ let ch=s.chapter,op=scripts[s.f][ch],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==op?.[1])
+ let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
+ let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+goal(op[1])+'　 /　 '+(200+ch*60)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
+ panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / 6</small>'+story+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
+ if(op)on('story',()=>{mainOp=true;movie([op[2],goal(op[1])+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.floor(ch/2),op[1]),'launch')})
+ fronts.forEach((n,i)=>on('a'+i,()=>{mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
+ on('shop',shop);on('log',logbook);on('back',()=>deck(true))
+}
+function epilogue(){
+ panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f][5][0]+'</h2><p>'+scripts[s.f][5][3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+btn('continue','自由任務を続ける','primary'))
+ on('continue',board)
+}
 function controls(battle){
  view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+(battle?btn('boost','加速','action'):''))
+ if(battle){
+ ui.insertAdjacentHTML('beforeend','<div class=systems>'+btn('guide',s.assist?'追尾 ON':'追尾 OFF')+btn('rocket','誘導弾')+btn('dash','回避')+'</div>')
+ on('guide',()=>{s.assist=!s.assist;$('guide').textContent=s.assist?'追尾 ON':'追尾 OFF'})
+ on('rocket',()=>keys.KeyQ=true);on('dash',()=>keys.KeyR=true)
+ }
  on('pov',toggle);on('menu',()=>pause(false));on('map',()=>pause(true))
  let st=$('stick')
  st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);st.onpointermove=drag;drag(e)}
@@ -527,13 +576,13 @@ function controls(battle){
 function toggle(){first=!first;$('pov').textContent=first?'三人称':'一人称'}
 function deck(stay=false){
  fighter(ship,s.color,s.type)
- if(!stay){hero.position.set(0,0,20);heading=0;first=false}
+ if(!stay){hero.position.set(0,0,s.name?-6:20);heading=0;first=false}
  controls(false);near=false
 }
 function interact(){if(near)s.name?board():outfit()}
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。画面をドラッグしても旋回できます。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+'</div>')
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+'</div>')
  if(map)atlas(battle)
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync.includes('失敗')){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
@@ -541,7 +590,7 @@ function pause(map){
 onkeydown=e=>{if(!['deck','battle'].includes(mode))return;keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{if(['deck','battle'].includes(mode))pause(false)}
-hud.onpointerdown=e=>{hud.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;hud.onpointermove=a=>{if(['battle','deck'].includes(mode)){heading-=(a.clientX-x)*.007;if(mode==='battle')tilt=clamp(tilt-(a.clientY-y)*.006,-1.5,1.5)}x=a.clientX;y=a.clientY}}
+hud.onpointerdown=e=>{hud.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;hud.onpointermove=a=>{if(['battle','deck'].includes(mode)){dragUntil=time+1.5;heading-=(a.clientX-x)*.007;if(mode==='battle')tilt=clamp(tilt-(a.clientY-y)*.006,-1.5,1.5)}x=a.clientX;y=a.clientY}}
 hud.onlostpointercapture=()=>hud.onpointermove=null
 const cockpit=group()
 for(let sign of [-1,1]){
@@ -581,26 +630,59 @@ function launch(i,k){
  let a=mesh(space,rock,[0x495264,0x814a36,0x484180][i],rand()*1200-600,rand()*600-300,rand()*1200-600,1,1,1)
  a.scale.setScalar(2+rand()*9);a.rotation.set(rand()*4,rand()*4,0)
  }
- for(let n=0;n<4+i;n++)spawn(n,k===3&&!n)
+ nextWave=0;warning=0;charge=5;evade=roll=0;shield=40;missile=0;phase=0;combo=chain=record=0;flash=0;noticeUntil=0;escort=null;guard=100;barrier=false
+ for(let n=0;n<(k===5?3:3+i);n++)spawn(n,(k===3||k===5)&&!n)
+ if(k===4){
+ escort=group(space);escort.add(fleet.clone(true));escort.scale.setScalar(.34);escort.position.set(0,0,-75)
+ }
+ if(k===5){barrier=true;announce('護衛機を全滅させて防壁を解除')}
+ if(k===2)announce('金色の輪を順番に通過')
+ if(k===4)announce('輸送艇を狙う敵を優先して撃墜')
+ if(k===0)announce('緑の照準で射撃を長押し')
+ for(let n=0;n<3;n++){
+ let gate=mesh(space,cached('gate',()=>new T.TorusGeometry(90,1.5,6,60)),[0x32435a,0x856454,0x674e87][i],150-i*120,24,-450-n*24,1,1,1)
+ gate.rotation.y=.42
+ }
+ 
  if(k===2)for(let [x,y,z] of [[0,0,-75],[40,10,-160],[-12,25,-260]])beacons.push(mesh(space,ring,0xffc845,x,y,z,1,1,1,true))
  sound(95,.9,900);controls(true)
 }
 function spawn(n,boss=false){
- let o=group(space);fighter(o,red,1);o.scale.setScalar(boss?4:1.5)
+ let o=group(space)
+ if(boss){o.add(fleet.clone(true));o.scale.setScalar(rule===5?1.28:.75);for(let side of [-1,1])box(o,red,side*9,3.8,0,1,.3,40,true)}
+ else{fighter(o,red,1);o.scale.setScalar(1.5)}
  o.position.copy(pos).add(V(n?rand()*210-105:0,n?rand()*70-35:0,-100-n*15).applyQuaternion(ship.quaternion))
- let life=boss?330+front*65:55+front*12
+ let life=boss?(rule===5?3200:1400+front*100):135+front*20
  enemies.push({o,hp:life,max:life,boss,cd:1+rand()*3,phase:rand()*6})
 }
 function beam(a,b,color,d,velocity=null){
  let m=box(space,color,0,0,0,.24,.24,velocity?3:a.distanceTo(b),true)
  m.position.copy(velocity?a:a.clone().lerp(b,.5));m.lookAt(b)
- shots.push({m,d,velocity})
+ shots.push({m,d,velocity,hostile:color===red})
 }
 function finish(win){
- let pay=win?reward(front):0;s.coins+=pay;if(win)s.won++;save();sound(win?360:230,.65,win?1260:55)
- panel('report',win?'作戦成功':'機体大破','<p>'+fronts[front]+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒</p><h2>+'+pay+' C</h2>'+btn('return','帰艦','primary'))
- on('return',()=>win&&s.won<=3?movie([fac()[6+s.won]],deck):deck())
+ let ch=s.chapter,story=mainOp&&ch<6,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP())):0
+ let pay=win?(story?200+ch*60:reward(front))+bonus:0
+ let score=record+Math.floor(Math.max(0,hp)*4)+(win?1000:0)
+ s.coins+=pay;if(win){s.won++;if(story)s.chapter++}
+ s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
+ panel('report',win?'作戦成功':guard<=0?'輸送艇喪失':'機体大破','<p>'+fronts[front]+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2><div class=row>'+btn('return','帰艦','primary')+(!win?btn('again','再挑戦'):'')+'</div>')
+ if(!win)on('again',()=>launch(front,rule))
+ on('return',()=>win&&story?movie([scripts[s.f][ch][3]],ch===5?epilogue:deck):deck())
 }
+function guidance(dt,x,y){
+ let focus=rule===2?beacons[0]:null,score=Infinity
+ if(!focus)for(let e of enemies){
+ if(e.boss&&barrier)continue
+ let d=e.o.position.distanceTo(pos)+(e.boss?-200:0)+(rule===4?e.o.position.distanceTo(escort.position):0)
+ if(d<score){score=d;focus=e.o}
+ }
+ if(!focus||!s.assist||Math.abs(x)+Math.abs(y)>.12||dragUntil>time)return
+ let v=focus.position.clone().sub(pos).normalize(),a=Math.atan2(-v.x,-v.z)-heading
+ heading+=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-dt*2.3,dt*2.3)
+ tilt+=clamp(Math.asin(clamp(v.y,-1,1))-tilt,-dt*1.9,dt*1.9)
+}
+let dragUntil=0
 function explore(battle,p){
  let cells=battle?s.map:s.decks,key=battle?front+','+Math.floor(p.x/60)+','+Math.floor(p.z/60):Math.floor((p.x+10)/4)+','+Math.floor((p.z+28)/4)
  if(!cells.includes(key)){cells.push(key);dirty=true}
@@ -640,13 +722,31 @@ function walk(dt,x,y){
  $('msg').textContent=near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(p).add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
- label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11)
+ label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter===6?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]),14,69,'#d1edff',13)
  marker(V(0,2.7,-17),'HANGAR','#70ffff',7,true)
 }
 function fight(dt,x,y){
- elapsed+=dt;cool-=dt;hit-=dt
+ elapsed+=dt;cool-=dt;hit-=dt;missile=Math.max(0,missile-dt);flash-=dt
+ if(hit< -3)shield=Math.min(40,shield+dt*6)
+ if(rule!==5&&enemies.length<3+front&&elapsed>=nextWave){spawn(1);nextWave=elapsed+1.9}
+ evade-=dt;roll=Math.max(0,roll-dt)
+ if(keys.KeyR&&evade<=0){evade=4;roll=.65;sound(165,.45,920)}
+ keys.KeyR=false
+ if($('dash'))$('dash').textContent=evade>0?evade.toFixed(1)+' 秒':'回避'
+ if(roll>0)pos.addScaledVector(V(1,0,0).applyQuaternion(cam.quaternion),dt*90)
+ if(rule===3||rule===5){
+ let boss=enemies.find(e=>e.boss)
+ if(boss&&(charge-=dt)<=0){
+ if(!warning){warning=1;blastCenter=pos.clone();charge=2;announce('主砲接近！　回避ボタンで離脱')}
+ else{warning=0;charge=phase?3:5;beam(boss.o.position,blastCenter,0xff9c45,.45)
+ if(roll<=0&&pos.distanceTo(blastCenter)<42){let damage=phase?42:32;hp-=Math.max(0,damage-Math.floor(shield));shield=Math.max(0,shield-damage);hit=.33;sound(170,.3,35)}}
+ }
+ }
+ if(escort){escort.position.z-=dt*13;escort.position.x=20*Math.sin(elapsed*.22)}
+ guidance(dt,x,y)
+ if($('rocket'))$('rocket').textContent=missile>0?missile.toFixed(1)+' 秒':'誘導弾'
  heading-=x*dt*1.95;tilt=clamp(tilt-y*dt*1.55,-1.5,1.5)
- cam.rotation.set(tilt,heading,0,'YXZ');ship.rotation.set(tilt,heading,-x*.54,'YXZ')
+ cam.rotation.set(tilt,heading,0,'YXZ');ship.rotation.set(tilt,heading,-x*.54+roll/.65*pi*2,'YXZ')
  let f=dir(),fast=boost||keys.ShiftLeft
  pos.addScaledVector(f,speed()*dt*(fast?1.65:(fire||keys.Space)?.43:.68));explore(true,pos)
  ship.visible=!first
@@ -656,38 +756,52 @@ function fight(dt,x,y){
  for(let e of enemies){
  let p=e.o.position,v=pos.clone().sub(p),d=v.length()
  e.o.lookAt(pos);e.o.rotateY(pi)
- if(d>260&&!e.boss){p.copy(pos).addScaledVector(f,145).add(V(rand()*100-50,rand()*40-20,0));continue}
- p.addScaledVector(v.normalize(),dt*(e.boss?4:d>75?13:-15));p.x+=Math.sin(elapsed+e.phase)*dt*7
+ if(d>320&&!e.boss){p.copy(pos).addScaledVector(f,145).add(V(rand()*100-50,rand()*40-20,0));continue}
+ p.addScaledVector(v.normalize(),dt*(e.boss?(d<90?-19:4):d>75?13:-15));p.x+=Math.sin(elapsed+e.phase)*dt*7
  let aim=-v.dot(f)
- if(aim>.967&&d<range()&&aim+(e.boss?.08:0)>best){locked=e;best=aim+(e.boss?.08:0)}
+ if(!(e.boss&&barrier)&&aim>.967&&d<range()&&aim+(e.boss?.08:0)>best){locked=e;best=aim+(e.boss?.08:0)}
  if(d<dist){dist=d;nearest=e}
  if((e.cd-=dt)<0&&d<170){
  e.cd=(e.boss?1.1:3.3)-front*.25+rand()
- let target=pos.clone().addScaledVector(f,d*.16)
+ let attack=escort&&rand()<.36
+ let target=attack?escort.position.clone().add(V(0,0,-p.distanceTo(escort.position)*.14)):pos.clone().addScaledVector(f,d*.13)
  beam(p,target,red,3,target.clone().sub(p).normalize().multiplyScalar(94))
  }
  }
  for(let a of [...shots]){
- if(a.velocity){a.m.position.addScaledVector(a.velocity,dt);if(a.m.position.distanceTo(pos)<4){hp-=5+front;hit=.19;a.d=0;sound(120,.15,45)}}
+ if(a.velocity){let previous=a.m.position.clone();a.m.position.addScaledVector(a.velocity,dt);let path=new T.Line3(previous,a.m.position);if(a.hostile&&escort&&path.closestPointToPoint(escort.position,true,V()).distanceTo(escort.position)<7){guard-=6;a.d=0}
+ else if(a.hostile&&roll<=0&&path.closestPointToPoint(pos,true,V()).distanceTo(pos)<4){let dmg=5+front;hp-=Math.max(0,dmg-Math.floor(shield));shield=Math.max(0,shield-dmg);hit=.19;a.d=0;sound(120,.15,45)}}
  if((a.d-=dt)<=0){space.remove(a.m);shots.splice(shots.indexOf(a),1)}
  }
- if(hp<=0)return finish(false)
+ if(hp<=0||guard<=0)return finish(false)
  let target=beacons[0]
  if(target&&target.position.distanceTo(pos)<14){space.remove(beacons.shift());collected++;sound(440,.35,1100);target=beacons[0]}
- if((fire||keys.Space)&&cool<=0){
- cool=.14;sound(750,.08,100)
+ let burst=keys.KeyQ&&missile<=0&&locked
+ if(keys.KeyQ&&!locked)announce('緑の照準で誘導弾を発射')
+ keys.KeyQ=false
+ if(burst||(fire||keys.Space)&&cool<=0){
+ cool=[.14,.57,.19][s.weapon];if(burst){missile=5;sound(190,.4,1400)}else sound([750,245,940][s.weapon],cool*.6,100)
  let dest=locked?locked.o.position:pos.clone().addScaledVector(f,180)
- for(let i of [-1,1])beam(pos.clone().add(V(i*2,0,-1).applyQuaternion(ship.quaternion)),dest,cyan,.075)
- if(locked&&(locked.hp-=power())<=0){
+ for(let i of [-1,1])beam(pos.clone().add(V(i*2,0,-1).applyQuaternion(ship.quaternion)),dest,burst?0xffb13e:[cyan,0xffdb92,0x93ffb6][s.weapon],burst?.29:.08)
+ if(locked){
+ let damage=power()*(burst?8:s.weapon===1?5:1)
+ if(s.weapon===2)hp=Math.min(maxHP(),hp+1)
+ if(s.weapon===1&&!burst)for(let e of enemies)if(e!==locked&&!e.boss&&e.o.position.clone().sub(pos).normalize().dot(f)>.97)e.hp=Math.max(1,e.hp-damage)
+ locked.hp-=damage;flash=.1
+ if(locked.boss&&rule===5&&phase===0&&locked.hp<=locked.max*.5){
+ locked.hp=locked.max/2;phase=1;barrier=true;spawn(1);spawn(2);announce('第2防壁展開　護衛機を撃破せよ')
+ }
+ }
+ if(locked&&locked.hp<=0){
  let p=locked.o.position
  for(let i=0;i<14;i++)beam(p,p.clone().add(V(rand(),rand(),rand())),0xffad49,.36,V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(40))
  sound(170,.28,28);space.remove(locked.o);enemies.splice(enemies.indexOf(locked),1);kills++
  if(locked.boss)return finish(true)
- locked=null;spawn(1)
+ combo=elapsed-chain<5?combo+1:1;chain=elapsed;record+=combo*100;locked=null;if(rule!==5){nextWave=Math.max(nextWave,elapsed+1.5)}else if(enemies.every(e=>e.boss)){barrier=false;announce("防壁解除　母艦に集中攻撃")}
  }
  }
- if(rule===0&&kills>=4||rule===1&&elapsed>=35||rule===2&&collected===3)return finish(true)
- if(false){ctx.fillStyle='#102239';ctx.beginPath();ctx.moveTo(0,h);ctx.lineTo(0,h*.55);ctx.lineTo(w*.24,h*.9);ctx.lineTo(w*.76,h*.9);ctx.lineTo(w,h*.55);ctx.lineTo(w,h);ctx.fill();ctx.strokeStyle='#53a6c9';ctx.stroke()}
+ if(rule===4&&elapsed>=30||rule===0&&kills>=8||rule===1&&elapsed>=35||rule===2&&collected===3)return finish(true)
+ 
  if(hit>0){ctx.fillStyle='#ff282838';ctx.fillRect(0,0,w,h)}
  let r=Math.min(58,w*.11,h*.13),cx=w-r-15,cy=r+64
  circle(cx,cy,r,'#041520bf',true);circle(cx,cy,r,'#80e4ff');circle(cx,cy,r/2,'#38748b');circle(cx,cy,3,'white',true)
@@ -699,11 +813,16 @@ function fight(dt,x,y){
  if(target)marker(target.position,'回収 '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
  circle(w/2,h/2,19,locked?'#65ff9b':'#c9faff');circle(w/2,h/2,2,'white',true)
  label('HP '+hp+' / '+maxHP(),15,23);ctx.fillStyle='#23384a';ctx.fillRect(15,31,140,6);ctx.fillStyle=hp<35?'#ff5544':'#54efcb';ctx.fillRect(15,31,140*hp/maxHP(),6)
- label(fronts[front]+'　'+rules[rule],15,61);label([kills+' / 4 機',Math.ceil(35-elapsed)+' 秒',collected+' / 3 地点','大型指揮機を撃破'][rule],15,82,'#9bfaff')
+ label(fronts[front]+'　'+rules[rule],15,61);ctx.fillStyle='#54aeff';ctx.fillRect(15,40,140*shield/40,3)
+ if(escort)marker(escort.position,'輸送艇 '+guard+'%','#79e8ff',22,true)
+ if(warning)circle(w/2,h/2,30+charge*32,"#ff6840");if(elapsed<noticeUntil)label(notice,w/2,h*.27,'#ffe2a1',13,'center')
+ if(combo>1&&elapsed-chain<4)label('× '+combo+'  CHAIN',15,105,'#ffc06a',14)
+ if(flash>0)circle(w/2,h/2,26,'white')
+ label([kills+' / 8 機',Math.ceil(35-elapsed)+' 秒',collected+' / 3 地点','大型指揮機を撃破',Math.ceil(30-elapsed)+' 秒　輸送艇 '+guard+'%',barrier?'護衛残り '+(enemies.length-1)+' 機':'母艦を撃破'][rule],15,82,'#9bfaff')
 }
 function frame(now){
  requestAnimationFrame(frame)
- let dt=Math.min(.05,now/1000-time);time=now/1000;angle+=dt
+ let dt=Math.min(.1,now/1000-time);time=now/1000;angle+=dt
  ctx.clearRect(0,0,w,h)
  let x=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  bay.visible=mode==='deck';space.visible=mode==='battle';fleet.visible=['movie','launch'].includes(mode);ship.visible=mode!=='movie'
@@ -723,4 +842,5 @@ function frame(now){
 setInterval(()=>{if(dirty&&s&&mode!=='title'){dirty=false;save()}},5000)
 title();requestAnimationFrame(frame)
 </script></html>
+
 
