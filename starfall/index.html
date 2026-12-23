@@ -249,7 +249,7 @@ function fighter(p,color,type=0){
  for(let z of [-2.4,-2.15])tube(root,0x3b4650,[-.19,.12,z],[.19,.12,z],.008)
  bevel(root,metal,0,-.36,1.28,.38,.06,.56,.025)
  root.traverse(o=>{if(o.isMesh)o.userData.aircraft=true})
- aircraftTemplates.set(key,root)
+ batchStatic(root);aircraftTemplates.set(key,root)
  }
  p.clear();p.add(aircraftTemplates.get(key).clone(true))
 }
@@ -429,7 +429,7 @@ function batchStatic(root){
 }
 // The pilot remains articulated, while architecture and parked hulls are baked.
 bay.remove(hero);batchStatic(bay);bay.add(hero);batchStatic(fleet)
-for(let template of aircraftTemplates.values())batchStatic(template)
+// Aircraft templates are batched once when constructed, including enemy models.
 fighter(ship,0xff672c)
 
 const factions=[
