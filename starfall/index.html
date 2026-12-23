@@ -27,7 +27,59 @@ h1,h2,p{margin:0 0 14px}h1{font:italic 1000 clamp(42px,8.2vw,134px)/1 Arial;lett
 <script type=module>
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'
 const $=id=>document.getElementById(id),ui=$('ui'),hud=$('hud'),ctx=hud.getContext('2d'),V=(...a)=>new T.Vector3(...a),pi=Math.PI,rand=Math.random,clamp=T.MathUtils.clamp
-const renderer=new T.WebGLRenderer({antialias:true}),scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.06,4500)
+function makeRenderer(){
+ let canvas=document.createElement('canvas')
+ if(canvas.getContext('webgl2',{antialias:true})||canvas.getContext('webgl',{antialias:true})){
+ try{return new T.WebGLRenderer({canvas,antialias:true})}catch{}
+ }
+ canvas=document.createElement('canvas')
+ let c=canvas.getContext('2d'),sphere=new T.SphereGeometry(1,8,5)
+ return {domElement:canvas,setPixelRatio(){},setSize(x,y){canvas.width=x;canvas.height=y},render(scene,cam){
+ scene.updateMatrixWorld();cam.updateMatrixWorld()
+ let f=h*.5/Math.tan(cam.fov*pi/360),faces=[],mat=new T.Matrix4(),view=cam.matrixWorldInverse
+ c.fillStyle='#030919';c.fillRect(0,0,w,h)
+ let xy=p=>[w/2-p.x*f/p.z,h/2+p.y*f/p.z]
+ for(let stars of sky.children.filter(o=>o.isPoints)){
+ let a=stars.geometry.attributes.position
+ mat.multiplyMatrices(view,stars.matrixWorld)
+ c.fillStyle='#abcef4'
+ for(let i=0;i<a.count;i+=2){let v=V().fromBufferAttribute(a,i).applyMatrix4(mat);if(v.z<0){let [x,y]=xy(v);c.fillRect(x,y,stars.material.size*.72,stars.material.size*.72)}}
+ }
+ let pl=planet.getWorldPosition(V()).applyMatrix4(view)
+ if(pl.z< -200){
+ let [x,y]=xy(pl),r=720*f/-pl.z,g=c.createRadialGradient(x,y,0,x,y,r)
+ for(let [a,b] of [[0,'#030923'],[.77,'#102d60'],[.95,'#3774af'],[.98,'#a6eaff'],[1,'#438fff00']])g.addColorStop(a,b)
+ c.fillStyle=g;c.fillRect(0,0,w,h)
+ }
+ scene.traverseVisible(o=>{
+ if(!o.isMesh||o===planet)return
+ mat.multiplyMatrices(view,o.matrixWorld)
+ let geo=o.geometry===ball?sphere:o.geometry,a=geo.attributes.position,idx=geo.index?.array
+ let pts=[],cnt=idx?idx.length:a.count
+ for(let j=0;j<a.count;j++)pts.push(V().fromBufferAttribute(a,j).applyMatrix4(mat))
+ let base=o.material.color.clone().convertLinearToSRGB()
+ for(let j=0;j<cnt;j+=3){
+ let a=pts[idx?idx[j]:j],b=pts[idx?idx[j+1]:j+1],d=pts[idx?idx[j+2]:j+2]
+ if(Math.min(a.z,b.z,d.z)>-.1)continue
+ let n=b.clone().sub(a).cross(d.clone().sub(a)).normalize()
+ if(o.material.side!==T.DoubleSide&&n.dot(a)*Math.sign(mat.determinant())>=0)continue
+ let poly=[a,b,d]
+ if(Math.max(a.z,b.z,d.z)>-.1){
+ let cut=[]
+ for(let i=0;i<3;i++){let p=poly[i],q=poly[(i+1)%3];if(p.z<=-.1)cut.push(p);if((p.z<=-.1)!==(q.z<=-.1))cut.push(p.clone().lerp(q,(-.1-p.z)/(q.z-p.z)))}
+ poly=cut
+ }
+ let vs=poly.map(xy)
+ if(vs.every(v=>v[0]<0)||vs.every(v=>v[0]>w)||vs.every(v=>v[1]<0)||vs.every(v=>v[1]>h))continue
+ let l=o.material.isMeshBasicMaterial?1:.55+.48*Math.abs(n.y*.84+n.x*.5+n.z*.22)
+ faces.push([(a.z+b.z+d.z)/3,vs,'rgb('+[base.r,base.g,base.b].map(v=>Math.round(255*l*v)).join(',')+')'])
+ }
+ })
+ faces.sort((a,b)=>a[0]-b[0]);c.lineWidth=.55
+ for(let [,vs,color] of faces){c.fillStyle=c.strokeStyle=color;c.beginPath();c.moveTo(...vs[0]);for(let k=1;k<vs.length;k++)c.lineTo(...vs[k]);c.closePath();c.fill();c.stroke()}
+ }}
+}
+const renderer=makeRenderer(),scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.06,4500)
 document.body.prepend(renderer.domElement)
 let w,h,portrait
 function resize(){w=hud.width=innerWidth;h=hud.height=innerHeight;portrait=w/h<.8;renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
