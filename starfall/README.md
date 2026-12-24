@@ -41,3 +41,11 @@ Cloud Chrome verification on the Cloudflare public site confirmed the officer po
 Deployment: the GitHub Pages response exactly matched the updated index after commit 82bf1fc. Cloudflare still served the preceding build in the browser at verification; direct HTTP retrieval from the executor returned 403. Recheck Cloudflare propagation next run. No real Firebase account was created or used.
 
 Next: verify the new save-session build on Cloudflare, exercise hangar registration/boarding/launch and actual battle controls in the browser, inspect mobile layouts and frame rate, and validate authenticated save/restore when an authorized account is available. Completion criteria remain unmet; continue development.
+
+## Input reliability follow-up (December 24)
+
+Joystick and held action/boost buttons now retain their initiating pointer until release or cancellation. Extra fingers cannot steal control or clear another finger's input. Explicit pointer-up/cancel handling prevents held movement/fire from relying solely on capture-loss delivery. Gameplay keys prevent browser default scrolling or activation of a previously focused button.
+
+Regression suite passed all 18 chapters plus pointer ownership, cancellation, Space default prevention, walking to the hangar and naming/registering a ship. These are simulated event-handler checks, not real-device touch validation.
+
+Additional live-browser checks were blocked before execution because automatic approval review could not complete at the usage limit. No alternative browser route was used. Full browser combat/boarding, mobile performance, deployment propagation of this input fix and real Firebase restoration remain unverified; the game is not declared complete.
