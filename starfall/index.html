@@ -554,16 +554,16 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
+ if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
 }
-function movie(lines,done,m='movie'){
+function movie(lines,done,m='movie',caption=null){
  let idx=0
  function show(){
  let line=lines[idx]
- view(m,'<div id=face style="background-position:'+s.f*50+'% 50%"></div>'+btn('next','<small>'+fac()[2]+'　//　'+fac()[1]+'　 '+(idx+1)+' / '+lines.length+'</small><br>'+line+'　<b>▸</b>','talk')+'<div class=corner>'+btn('skip','スキップ')+'</div>')
+ view(m,'<div id=face style="background-position:'+s.f*50+'% 50%"></div>'+btn('next','<small>'+(caption||fac()[2]+'　//　'+fac()[1])+'　 '+(idx+1)+' / '+lines.length+'</small><br>'+line+'　<b>▸</b>','talk')+'<div class=corner>'+btn('skip','スキップ')+'</div>')
  on('next',()=>++idx<lines.length?show():done());on('skip',done)
  }show()
 }
@@ -701,10 +701,36 @@ const supportCrew=[
  ['防御管制 ミナ',2,'電力転送：シールドを全回復','敵の射線が重なる一瞬に使って。盾は逃げる時間を作るためにある。'],
  ['兵装管制 カイ',4,'即応装填：誘導弾と回避の待機を解除','一度だけ、次の一手を早められる。使う瞬間は君に任せる。']
 ]
+const crewStories=[
+ {crew:0,ch:0,title:'返却されなかった工具',lines:['リオが格納庫の工具棚に一本だけ空いた場所を示した。「前の搭乗員が借りたままなんだ。戦死扱いになったから、返却欄を閉じろと言われている」','整備記録には、その機体が救難信号へ向かって航路を外れたとある。リオは事故原因の欄を空白にしたまま、毎朝同じ棚を拭いていた。'],question:'リオに何を伝える？',options:[['帰還を待つ場所を残そう','「棚の場所くらい、誰にも迷惑はかけないか」リオは貸出票を捨てず、工具の型番を君の端末にも送った。待つことを、一人で引き受けなくてよくなった。'],['最後の整備記録を一緒に調べよう','君たちは整備記録を照合した。出撃前の異常はない。「なら、故障のせいだと決めつけずに済む」リオは初めて事故報告書に自分の言葉を書いた。']]},
+ {crew:0,ch:7,title:'救助のあとに残るもの',lines:['工廠に救助艇の傷んだ外板が届いた。リオは交換部品の数より、船体に手書きされた乗員の名前を気にしていた。','「直した艇はまた出せる。でも、乗っていた人がまた乗れるとは限らない。整備が終わったから大丈夫、とは言いたくないんだ」'],question:'次の出撃準備で優先するのは？',options:[['搭乗員と一緒に点検する','リオは点検項目を読み上げ、搭乗員にも触って確かめてもらった。時間はかかったが、最後の確認欄は二人の署名で埋まった。「これなら、置いていかれた気はしないな」'],['損傷と修理の経緯を残す','君は交換した部品を撮影し、修理理由を記録した。次の班にも同じ説明ができる。「直った、の一言で済ませていたことが多かった」リオは工具を置いて記録を読み直した。']]},
+ {crew:0,ch:19,title:'空いた棚の使い道',lines:['前の搭乗員の機体と同型の残骸から、工具が見つかった。刻印は一致したが、誰が最後に持っていたかは分からなかった。','リオは空いた棚に工具を戻しかけて、手を止めた。「返却済みにすれば終わる。でも、あの人のことまで終わったことにしたくない」'],question:'工具をどう残す？',options:[['新人が使えるように整備する','リオは錆を落とし、新しい貸出札を付けた。「借りた人は、帰ったら自分で戻すこと」棚の前で新人に説明する声は、以前より少し穏やかだった。'],['持ち主の記録と一緒に展示する','工具の横には戦果ではなく、整備員に書き残した注意事項を置いた。誰かが使うための短い文だった。リオはその字を見て、「こういう人だった」と笑った。']]},
+ {crew:1,ch:2,title:'盾の向こうの声',lines:['ミナは談話室でも通信端末を切らなかった。訓練中の隊員が助けを呼んだとき、応答が遅れるのが怖いという。','「前の艦で三秒、通信を聞き逃した。その三秒を、今も取り返そうとしているのかもしれない」端末には異常のない監視報告が積み重なっていた。'],question:'ミナに提案するのは？',options:[['当直の交代を決めよう','交代担当が端末を受け取るまで、君も席に残った。ミナは何度か振り返り、それでも談話室を出た。「任せる練習も、必要なんだね」'],['救援の優先順位を一緒に整理しよう','君たちは警報の種類と応答手順を書き分けた。すべてを同じ強さで聞かなくてよくなったと、ミナは端末の音量を一段下げた。']]},
+ {crew:1,ch:13,title:'配分表の余白',lines:['燃料配分を巡った作戦のあと、ミナは防御管制の配分表を作り直していた。「どの艇を守っても、別の艇には薄くなる。数字を揃えるだけでは決められない」','表の下には、まだ届いていない避難艇の名前が鉛筆で書かれていた。ミナはそれを消さず、現場からの情報を待っていた。'],question:'限られた防御電力をどう扱う？',options:[['現場から変更できる余力を残す','配分表に予備枠を設け、現場判断で使う条件を記した。「予定外を失敗と呼ばなくていいようにしよう」ミナは未着の艇にも予備枠の存在を伝えた。'],['配分の理由を全艇へ伝える','君たちは各艇へ配分理由を送った。反対の通信も来たが、別の艇から代替案が届いた。「黙って引き受けるより、話してもらえる方がいい」ミナは返答を一つずつ記録した。']]},
+ {crew:1,ch:25,title:'静かな当直',lines:['管制室で、ミナが初めて端末を机に置いてお茶を飲んでいた。警報はない。別の担当者が監視を続けている。','「何も起きなかった当直は報告することがないと思っていた。でも、今日はそれをちゃんと報告したい」彼女は無事に帰還した艇の名前を読み上げた。'],question:'当直記録の最後に添えるのは？',options:[['支え合った担当者全員の名前','ミナは交代要員と整備員の名前も加えた。ひとりで守った夜ではない。「次の当直にも、同じ人数で渡せるといいね」'],['次の班が安心して引き継げる手順','ミナは見落としやすい項目を追記した。最後に、休憩に入る前の引継ぎ確認も書いた。「眠っていても守れる方法って、こういうことなのかも」']]},
+ {crew:2,ch:4,title:'一発だけ余った弾',lines:['カイは帰還した機体の弾数を見て、一本の誘導弾を指した。「撃たなかった理由も聞かせてほしい。弾が残ったことを、消極的だったと決めつける人がいる」','彼の前の隊では、発射数まで評価されていたという。カイは補充表からその欄を消し、目標を止めたかどうかだけを確認していた。'],question:'撃たなかった判断をどう伝える？',options:[['味方を巻き込む射線だった','カイは味方の航跡を重ねて頷いた。「そういう判断を、発射数より先に残そう」補充表に、見送った理由を書ける欄ができた。'],['次の脅威に備えて残した','カイは後続の敵影を確認した。「今撃てることと、今撃つべきことは違うか」残弾の数に、準備という意味が加わった。']]},
+ {crew:2,ch:19,title:'消せない識別信号',lines:['回収した記録に、カイがかつて整備した機体の識別信号があった。今は敵として飛んでいる。「機体番号は覚えている。でも、操縦している人までは分からない」','兵装の弱点を報告すれば、味方を守れる。カイはそれを理解していた。それでも、整備記録を閉じるまでに時間がかかった。'],question:'カイと報告書をどう作る？',options:[['停止させる方法も併記する','君たちは破壊だけでなく、推進系を止める方法も整理した。実戦で選べるとは限らない。それでもカイは「選べる余地まで消したくない」と記した。'],['確認できた事実だけを書く','機体の性能と整備箇所だけを報告し、搭乗員については不明と明記した。カイは旧部隊の噂を書き足さなかった。「知らないことまで、撃つ理由にしたくない」']]},
+ {crew:2,ch:28,title:'帰還後の補充表',lines:['決戦前、カイは次の補充表を用意していた。日付は決戦の翌日だ。「縁起を担いでいるわけじゃない。帰ってきた機体を、また使えるようにする仕事がある」','棚には弾薬だけでなく、冷却材と予備の着陸灯も並んでいた。戦うための準備と、帰るための準備が同じ場所に置かれていた。'],question:'翌日の予定に何を加える？',options:[['全機の点検を一緒に手伝う','カイは君の名前を作業担当に加えた。「それなら、帰ってから忙しいぞ」出撃前の約束は、戦果ではなく明日の仕事になった。'],['談話室で全員と食事をする','補充表の端に食事の時間が書き込まれた。カイは変更のきく鉛筆を選んだ。「遅れて帰る人の分も残しておこう」']]}
+]
+function crewStoryOpen(i){const e=crewStories[i];return !!e&&s.chapter>=e.ch&&crewStories.every((p,j)=>p.crew!==e.crew||j>=i||s.crewLog[j]===0||s.crewLog[j]===1)}
+function crewJournal(){
+ panel('crewJournal','談話室 / 仲間の記録','<p>艦内で交わした会話を上官の記録から振り返ります。章の進行と、各仲間の前の会話を読むことで次の記録が開きます。</p>'+crewStories.map((e,i)=>{const read=s.crewLog[i]===0||s.crewLog[i]===1,open=crewStoryOpen(i);return btn('episode'+i,supportCrew[e.crew][0]+' / '+(open?e.title:'未開放')+'<span>'+(read?'読了・再生':open?'新しい会話':'第'+(e.ch+1)+'章以降・前の会話を読了')+'</span>','card')}).join('')+btn('back','支援担当へ'))
+ crewStories.forEach((e,i)=>{$('episode'+i).disabled=!crewStoryOpen(i);on('episode'+i,()=>{if(crewStoryOpen(i))crewEpisode(i)})});on('back',crewRoom)
+}
+function crewEpisode(i){
+ if(!crewStoryOpen(i))return
+ const e=crewStories[i],choice=s.crewLog[i],caption=fac()[2]+' / 談話室の記録'
+ if(choice===0||choice===1)return movie([...e.lines,e.options[choice][1]],crewJournal,'movie',caption)
+ movie(e.lines,()=>{
+  panel('crewChoice',e.title,'<p>'+e.question+'</p>'+e.options.map((o,n)=>btn('answer'+n,o[0],'card')).join('')+btn('later','今は答えず戻る'))
+  e.options.forEach((o,n)=>on('answer'+n,()=>{if(mode!=='crewChoice'||s.crewLog[i]!==undefined)return;s.crewLog[i]=n;save();movie([o[1]],crewJournal,'movie',caption)}));on('later',crewJournal)
+ },'movie',caption)
+}
+
 let supportUsed=false
 function crewRoom(){
- panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('back','艦内へ'))
- supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(s.chapter<ch)return;s.support=i;save();crewRoom()})});on('back',()=>deck(true))
+ panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('journal','仲間の記録')+btn('back','艦内へ'))
+ supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(s.chapter<ch)return;s.support=i;save();crewRoom()})});on('journal',crewJournal);on('back',()=>deck(true))
 }
 function useSupport(){
  if(mode!=='battle'||supportUsed)return
