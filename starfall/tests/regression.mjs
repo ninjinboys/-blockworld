@@ -178,6 +178,21 @@ start({...sample,chapter:0});assert(Object.keys(s.crewLog).length===0,'legacy sa
 start({...sample,chapter:29});crewJournal();click('episode1');assert(mode==='crewJournal','prior chapter of crew story bypassed');
 start({...sample,crewLog:{0:0,1:1,2:9,3:'0',99:1}});assert(JSON.stringify(s.crewLog)===JSON.stringify({0:0,1:1}),'invalid crew flags accepted');
 console.log('PASS: nine crew episodes, both outcomes across three factions, locks, defer/replay, legacy migration, save restore and economy isolation');
+
+// Loadouts are snapshots, validate ownership/power atomically, and never charge or progress story.
+start({...sample,type:0,weapon:1,owned:[0,1],parts:[0,1,4,7,10],fit:{装甲:1,推進:4,索敵:7,防壁:10}});
+assert(s.loadouts.length===0,'legacy save fabricated loadouts');const originalCoins=s.coins,originalChapter=s.chapter;
+fitting();click('loadouts');$('loadoutName0').value='<巡航&重装>';click('storeLoadout0');assert(s.loadouts[0].weapon===1&&s.loadouts[0].fit.装甲===1,'snapshot not stored');
+s.fit.装甲=0;assert(s.loadouts[0].fit.装甲===1,'saved fit aliased current fit');s.type=1;loadouts();let before=JSON.stringify([s.fit,s.weapon]);click('applyLoadout0');assert(JSON.stringify([s.fit,s.weapon])===before&&$('loadoutStatus').textContent.includes('電力'),'overloaded preset partially applied');
+s.type=0;loadouts();click('applyLoadout0');assert(s.fit.装甲===1&&s.weapon===1,'valid preset failed');s.fit.装甲=0;assert(s.loadouts[0].fit.装甲===1,'applied preset aliased snapshot');
+s.fit={装甲:0};s.weapon=0;loadouts();$('loadoutName1').value='軽量';click('storeLoadout1');s.fit={};click('applyLoadout1');assert(s.fit.装甲===0&&s.weapon===0,'second preset not applied');
+$('loadoutName2').value='予備';click('storeLoadout2');save();start(JSON.parse(localStorage.starfall));assert(s.loadouts.length===3&&s.loadouts[0].name==='<巡航&重装>','preset reload lost slots/name');loadouts();assert(ui.innerHTML.includes('&lt;巡航&amp;重装>'),'preset name was not escaped');
+for(const invalid of [{name:'bad',weapon:2,fit:{}},{name:'bad',weapon:0,fit:{装甲:17}},{name:'bad',weapon:0,fit:{装甲:999}},{name:'bad',weapon:0,fit:[]},null]){
+ s.loadouts[2]=invalid;loadouts();before=JSON.stringify([s.fit,s.weapon]);click('applyLoadout2');assert(JSON.stringify([s.fit,s.weapon])===before,'invalid/unowned preset altered fit');
+}
+assert(s.coins===originalCoins&&s.chapter===originalChapter,'preset charged or advanced story');click('back');assert(mode==='fitting','preset return failed');
+start({...sample,loadouts:'bad'});assert(Array.isArray(s.loadouts)&&s.loadouts.length===0,'malformed preset container crashed migration');
+console.log('PASS: three named loadouts, snapshot isolation, power/ownership validation, save restore, escaping and free atomic switching');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
