@@ -97,7 +97,28 @@ click('part4');click('part10');click('part13');assert(loadoutLoad(s.fit)<=capaci
 const fitBefore=JSON.stringify(s.fit);click('part16');assert(JSON.stringify(s.fit)===fitBefore,'overload accepted')
 s.sorties=20;s.nextRaid=20;s.event=null;checkRaid();assert(s.event&&s.nextRaid>=23&&s.nextRaid<=26,'raid schedule failed')
 let pending=JSON.stringify(s.event);checkRaid();assert(JSON.stringify(s.event)===pending,'pending event rerolled')
-board();click('raid');click('skip');let chapter=s.chapter;finish(true);assert(s.chapter===chapter&&s.raidWins===1&&!s.event,'raid result corrupted story')
+board();click('raid');click('skip');let chapter=s.chapter;finish(true);assert(s.chapter===chapter&&s.raidWins===0&&s.event.stage===1,'first incident stage skipped');
+board();click('raid');click('skip');finish(true);assert(s.chapter===chapter&&s.raidWins===1&&!s.event,'raid result corrupted story');
+for(let kind=0;kind<incidents.length;kind++){
+ start({...sample,event:{kind,stage:0,title:incidents[kind].title},nextRaid:0,lv:[1,1,1]});
+ for(let stage=0;stage<2;stage++){
+  board();click('raid');click('skip');assert(activeMission.title===incidents[kind].steps[stage].title,'wrong incident stage');
+  if(stage===0){finish(false);assert(s.event.stage===0&&s.chapter===0,'failed event advanced');click('again')}
+  for(let n=0;n<2500&&mode==='battle';n++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0)}
+  assert(mode==='report'&&s.records[0].win,'incident not completable '+kind+'/'+stage);
+  const earned=s.coins,won=s.won;finish(true);assert(s.coins===earned&&s.won===won,'duplicate finish paid twice');
+  assert(s.chapter===0&&s.mission===0,'event advanced main chapter');
+  save();start(JSON.parse(localStorage.starfall));
+  if(stage===0)assert(s.event.stage===1&&s.raidWins===0,'incident checkpoint lost');
+  else assert(!s.event&&s.raidWins===1&&s.nextRaid>s.sorties,'incident resolution/cooldown failed');
+ }
+}
+start({...sample,event:{title:'母艦接近警報',rule:4}});board();click('raid');click('skip');assert(rule===4,'legacy alert changed');finish(true);assert(!s.event&&s.raidWins===1,'legacy alert migration failed');
+start({...sample,playSeconds:-1,battleSeconds:null});assert(s.playSeconds===0&&s.battleSeconds===0,'time migration failed');
+mode='deck';trackPlaytime(.1);mode='battle';trackPlaytime(.1);const played=s.playSeconds;mode='pause';trackPlaytime(50);mode='battle';document.hidden=true;trackPlaytime(.1);document.hidden=false;assert(s.playSeconds===played&&s.battleSeconds===.1,'inactive time counted');save();start(JSON.parse(localStorage.starfall));assert(s.playSeconds===played,'playtime not restored');
+console.log('PASS: all three two-stage incidents, failure/retry, checkpoint reload, legacy alert, cooldown, single reward and active playtime');
+s.parts=[0];
+
 s.xp=710;assert(rankLevel()===2,'rank threshold failed');save();const restored=JSON.parse(localStorage.starfall);start(restored);assert(s.parts.includes(0)&&rankLevel()===2,'expanded save lost progress')
 start({...sample,chapter:6,mission:2});save();start(JSON.parse(localStorage.starfall));assert(s.chapter===6&&s.mission===2,'mission checkpoint not restored')
 board();click('story');if(mode==='decision')click('choice0');click('skip');finish(false);assert(s.chapter===6&&s.mission===2,'failure advanced campaign');click('again');finish(true);assert(s.chapter===6&&s.mission===3,'retry did not advance one mission');
