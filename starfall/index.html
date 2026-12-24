@@ -554,7 +554,7 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
+ if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.loadouts=Array.isArray(s.loadouts)?s.loadouts.slice(0,3):[];s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
@@ -592,10 +592,30 @@ const loadoutLoad=fit=>Object.values(fit).reduce((n,i)=>n+parts[i][3],0)
 const mass=()=>Object.values(s.fit||{}).reduce((n,i)=>n+parts[i][4],0)
 const capacity=()=>[19,15,17][s.type]
 const maxShield=()=>40+stat('shield')
+function loadoutError(p){
+ if(!p||typeof p!=='object'||!p.fit||typeof p.fit!=='object'||Array.isArray(p.fit))return '装備記録を読み取れません'
+ if(!Number.isInteger(p.weapon)||!weapons[p.weapon]||!s.owned.includes(p.weapon))return '未所持の武器が含まれています'
+ for(const [category,id] of Object.entries(p.fit))if(!Number.isInteger(id)||!parts[id]||parts[id][0]!==category||!s.parts.includes(id))return '未所持または不正な部品が含まれています'
+ if(loadoutLoad(p.fit)>capacity())return '現在の機体では電力不足です'
+ return ''
+}
+function loadouts(){
+ panel('loadouts','装備セット','<p>モジュールと武器を3組まで記録できます。機体型・塗装・改造レベルは現在のままです。呼び出しは無料で、所持品と現在の機体の電力を確認します。</p>'+[0,1,2].map(i=>{
+ const p=s.loadouts[i],error=p?loadoutError(p):'',valid=p&&!error
+ return '<h2>セット '+(i+1)+'</h2><input id=loadoutName'+i+' maxlength=16 aria-label="セット'+(i+1)+'の名前" value="'+esc(typeof p?.name==='string'?p.name:'セット '+(i+1))+'">'+(p?'<p>'+ (valid?'電力 '+loadoutLoad(p.fit)+' / '+capacity()+'　重量 '+Object.values(p.fit).reduce((n,id)=>n+parts[id][4],0)+'<br>'+esc(weapons[p.weapon][0])+' / '+Object.values(p.fit).map(id=>esc(parts[id][1])).join('・'):error)+'</p>':'<p>未登録</p>')+'<div class=row>'+btn('storeLoadout'+i,p?'現在装備で上書き':'現在装備を保存')+btn('applyLoadout'+i,'この装備に切替')+'</div>'
+ }).join('')+'<p id=loadoutStatus role=status></p>'+btn('back','艤装へ'))
+ for(let i=0;i<3;i++){
+  $('applyLoadout'+i).disabled=!s.loadouts[i]||!!loadoutError(s.loadouts[i])
+  on('storeLoadout'+i,()=>{if(mode!=='loadouts')return;const p={name:$('loadoutName'+i).value.trim().slice(0,16)||'セット '+(i+1),weapon:s.weapon,fit:{...s.fit}},error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.loadouts[i]=p;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' を保存しました'})
+  on('applyLoadout'+i,()=>{if(mode!=='loadouts')return;const p=s.loadouts[i],error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.fit={...p.fit};s.weapon=p.weapon;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' に切り替えました'})
+ }
+ on('back',fitting)
+}
+
 function fitting(){
- panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+({hp:'HP',speed:'速度',range:'索敵距離',shield:'シールド',cool:'連射間隔短縮',missile:'誘導弾威力倍率'}[p[5]])+' +'+p[6]+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('back','艦内へ'))
+ panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+({hp:'HP',speed:'速度',range:'索敵距離',shield:'シールド',cool:'連射間隔短縮',missile:'誘導弾威力倍率'}[p[5]])+' +'+p[6]+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
  parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]);on('part'+i,()=>{if(loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
- Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{delete s.fit[k];save();fitting()}));on('back',()=>deck(true))
+ Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
 }
 let nearbyFacility=null,raidOp=false
 function personnel(){panel('personnel','軍歴と階級','<h2>'+ranks[rankLevel()]+'</h2><p>功績 '+s.xp+' XP<br>次の昇格 '+(rankLimits[rankLevel()+1]||'最高階級')+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
