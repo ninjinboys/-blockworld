@@ -605,14 +605,18 @@ function controls(battle){
  on('rocket',()=>keys.KeyQ=true);on('dash',()=>keys.KeyR=true)
  }
  on('pov',toggle);on('menu',()=>pause(false));on('map',()=>pause(true))
- let st=$('stick')
- st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);st.onpointermove=drag;drag(e)}
- function drag(e){let r=st.getBoundingClientRect(),x=e.clientX-r.left-56,y=e.clientY-r.top-56,d=Math.max(40,Math.hypot(x,y));stick=[x/d,y/d];$('knob').style.transform='translate('+stick[0]*40+'px,'+stick[1]*40+'px)'}
- st.onlostpointercapture=()=>{st.onpointermove=null;stick=[0,0];$('knob').style.transform=''}
+ let st=$('stick'),stickPointer=null
+ const resetStick=e=>{if(e&&e.pointerId!==stickPointer)return;stickPointer=null;stick=[0,0];$('knob').style.transform=''}
+ st.onpointerdown=e=>{if(stickPointer!==null)return;e.preventDefault();stickPointer=e.pointerId;st.setPointerCapture(e.pointerId);drag(e)}
+ function drag(e){if(e.pointerId!==stickPointer)return;let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(40,Math.hypot(x,y));stick=[x/d,y/d];$('knob').style.transform='translate('+stick[0]*40+'px,'+stick[1]*40+'px)'}
+ st.onpointermove=drag;st.onpointerup=st.onpointercancel=st.onlostpointercapture=resetStick
  for(let id of battle?['act','boost']:['act']){
- let b=$(id);b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);if(id==='act'){if(!battle&&near)return interact();fire=true}else boost=true}
- b.onlostpointercapture=()=>{if(id==='act')fire=false;else boost=false}
+ let b=$(id),pointer=null
+ b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(pointer);if(id==='act'){if(!battle&&near)return interact();fire=true}else boost=true}
+ const release=e=>{if(e.pointerId!==pointer)return;pointer=null;if(id==='act')fire=false;else boost=false}
+ b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
  }
+
 }
 function toggle(){first=!first;$('pov').textContent=first?'三人称':'一人称'}
 function deck(stay=false){
@@ -628,7 +632,7 @@ function pause(map){
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
 }
-onkeydown=e=>{if(!['deck','battle'].includes(mode))return;keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
+onkeydown=e=>{if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
