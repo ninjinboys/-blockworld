@@ -67,3 +67,11 @@ The current missions still take seconds to a few minutes; 30 chapters DO NOT con
 Build distinct multi-stage sorties (reconnaissance, infiltration, rescue, convoy routing and retreat), faction-specific decisions with persistent consequences, companion recruitment/loyalty arcs and substantial authored carrier events. Add connected room activity, crew schedules and spatial collision/visual polish. Expand fitting with generators, hardpoints, active support systems and tradeoff-driven progression. Diversify alerts beyond the current escort-defense variant and make officer rank affect available responsibilities.
 
 Measure actual campaign/session duration, difficulty and performance in authorized real-browser playtests; revisit reward inflation (current 30-chapter payout exceeds equipment costs), mission variety, pacing and faction divergence. Validate legacy saves at chapter 6 and endings at chapter 30, all room transitions and real cloud restoration. Preserve the existing cel-style portrait presentation and limit all changes to starfall/.
+
+## Chapter structure correction
+
+A chapter is no longer a single sortie. Each chapter now contains 4–6 separately launched missions, with briefing/debriefing between sorties and a final chapter-resolution mission. Each faction route contains 135 mandatory story missions across 30 chapters (405 faction/mission combinations). Mission sequences currently combine the existing six battle rule families; this is a progression correction, not a claim of 135 uniquely authored scenarios or 50 hours of play.
+
+The sortie screen and logbook list completed/current/future missions in the chapter. The save stores `mission` alongside `chapter`. Success advances one mission; only the chapter's final success advances the chapter. Failure and free missions do not advance it. Old saves preserve completed chapters and start mission one of their current chapter. The ending is gated by the last mission of chapter 30.
+
+Regression coverage now traverses every mission for all three factions and checks the chapter/stage indices after each result, final endings, mid-chapter save restoration, failure/retry and pre-expansion save migration. Browser/deployment verification remains outstanding. Next prioritize chapter-specific objectives, unique maps and narrative consequences rather than further inflating chapter count.
