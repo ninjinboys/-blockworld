@@ -704,16 +704,34 @@ function useSupport(){
 }
 const storyPay=(ch,stage)=>Math.floor((200+ch*60)/chapterMissions(s.f,ch).length)+(stage==chapterMissions(s.f,ch).length-1?(200+ch*60)%chapterMissions(s.f,ch).length:0)
 
+
+const openingStories=[[[["沈黙した救難灯", "救難信号は届いているのに、航路標が応答しない。三つの記録点を調べ、救命艇がどちらへ流されたか確かめてほしい。救助隊を見当違いの場所へ送るわけにはいかない。", "発信機は故障していなかった。十二年前の航路番号を、今も正しく送信している。救命艇の位置が絞れた。"], ["救命艇の周り", "救命艇の周囲を無人機が旋回している。攻撃対象は船体ではなく、近づく救助隊らしい。八機を引き離して、搭乗員を確認できる空間を作ってくれ。", "操縦席は空だ。救命艇も呼びかけに答えない。それでも生命反応の表示だけは消えない。"], ["救助艇ナギの進入", "救助艇ナギが乗り移りを試みる。君は周囲の警戒を担当してくれ。砲火で艇を傷つけないよう、接近する敵を先に止めるんだ。", "ナギの隊員が船内へ入った。座席は使われた跡があるのに、食料も毛布も新品のままだという。"], ["空席の名札", "救助艇が持ち帰る物を選んでいる間に、無人機が再集結した。最後の八機を排除し、調査班を母艦へ戻してくれ。", "帰艦した隊員が小さな金属板を差し出した。乗客用の名札だ。刻まれていたのは、君の名前だった。"]], [["消される発信源", "金属板の座標を照合した途端、古い中継機が警報を出した。記録を消される前に、周囲の迎撃機を止めてほしい。", "中継機が受け取っていたのは敵の命令ではなく、移民船ミオからの定時連絡だった。"], ["三冊の航海日誌", "ミオの記録は三つの中継点へ分割されている。出港記録、乗客名簿、船長日誌の順に持ち帰ってくれ。ばらばらでは日付の意味が分からない。", "三冊は同じ日に書かれている。だが出港記録は十二年前、船長日誌の最後の一行だけは今日の日付だった。"], ["解析艇の往復", "解析装置を積んだ小型艇を中継点へ送る。母艦では消えてしまう信号を現地で測るためだ。往復路を守ってほしい。", "現地では一分進んだ時計が、帰ってきたときには数秒しか進んでいなかった。誤記ではない。場所によって時間が違う。"], ["今日の日付", "解析艇が特定した三点で、時計と航海日誌を同時に照合する。これでミオがいつの時間にいるのかを判断する。最後まで記録を取りきろう。", "今日の日付は未来の予告ではなかった。今も救助を待つ船が、こちらへ送った現在時刻だった。艦長は救助計画の書き直しを命じた。"]]], [[["酸素便の足跡", "予定時刻を過ぎても酸素船が来ない。精製所、積替所、検問線の記録をつないで、どこで止められたか調べるぞ。街の予備タンクは長くもたない。", "船は故障していなかった。検問所の通行許可が更新されず、船員は無人の窓口へ何度も申請を送っていた。"], ["息を止める検問", "交渉相手は誰もいない。八機の検問用無人機を止めて、酸素船が動き出せるようにする。輸送船へは絶対に撃つな。", "検問が解けた。船長は礼より先に、タンクの残量を報告した。急ぐ理由は、それで十分だった。"], ["補給艇を通せ", "酸素船は冷却材も足りない。先行する補給艇を守って合流させる。酸素があっても、運ぶ船が止まれば街には届かない。", "冷却装置が再始動した。補給艇の若い整備士が、故郷の弟も今夜は眠れそうだと笑った。"], ["古い部隊章", "検問機の後続がこちらへ向かっている。八機を止めて補給航路を開けたままにするぞ。隊長は敵の尾翼を見て、急に口数が減った。", "残骸に刻まれていたのは隊長の古い部隊章だった。解散したはずの部隊が、なぜ今も街の呼吸を止めているのか。"]], [["最後の配送表", "酸素船の配送表を三か所で確認する。病院、鉱区、避難所。残量だけを見て、どこか一つを切り捨てることはできない。", "三か所とも備蓄は底をつきかけていた。船長は貨物室を開け、自分たちの帰路用タンクも荷に加えた。"], ["鉱区への抜け道", "旧採掘航路なら検問を避けられる。だが無人機が出口を押さえている。八機を排除し、船長へ通れることを知らせる。", "出口が開いた。貨物船の窓から手を振る船員が見える。その手は油で真っ黒だった。"], ["荷下ろしの時間", "港の作業員がタンクを下ろしている。離陸できる状態になるまで、追ってきた敵をこちらへ引きつけるんだ。", "タンクは地上へ届いた。帰路用の酸素まで渡した船員のため、母艦から交代要員が飛び立った。"], ["録音機の持ち主", "空になった酸素船が帰還する。最後まで護衛してくれ。船長が隊長に渡したい物があるそうだ。", "古い録音機が届いた。鉱山の食堂で録った歌だ。隊長は再生ボタンを押さず、誰がこれを持っていたのかと尋ねた。"]]], [[["未来便の護衛者", "明日の日付で届いた郵便には、こちらの航跡が描かれていた。手紙の指示どおり、観測域の無人機を八機停止させて。偶然かどうかを確かめるわ。", "敵機の配置まで手紙と一致した。ただし最後の一機の旋回だけが違う。未来は完全に固定されてはいない。"], ["消印の三点", "消印に隠された三つの座標へ順に向かって。受信点、観測点、返送点。それぞれの時計を同じ瞬間に記録するの。", "三つの時計は同時刻を示さない。でもずれ方には規則がある。送り手はその規則を利用したようね。"], ["観測艇の証人", "私たちの機体だけでは測定誤差を疑われる。別の時計を載せた観測艇を通すから、敵を近づけないで。第三者の記録が必要なの。", "観測艇も同じずれを記録した。主任は初めて、手紙を冗談として片付けるのをやめた。"], ["自分の航跡", "新しい測定点を三つ巡って。手紙の航跡と重なるか比較するわ。最後の点で何が見えるかは、手紙にも書いていない。", "三つの座標を結ぶと、今日の私たちの航跡になった。手紙を書いた人物は、少なくとも今日の出撃を知っている。"]], [["鏡面境界の測量", "星環の表面で通信が反射している。境界の三点を測り、物体の反射と時間の反転を区別するわ。目で見えるものだけを信じないで。", "反射した信号には、こちらが送る前の時刻が付いていた。鏡のようで、ただの鏡ではない。"], ["向こう側の編隊", "鏡の向こうから機体が来た。識別信号は私たちと同じだけれど、射撃には反応しない。八機を止めて破片の時間を測るわ。", "破片の傷が少しずつ浅くなる。壊れた物が元へ戻る方向に、時間が進んでいる。"], ["破片回収艇", "破片を遮蔽容器に入れて持ち帰る。回収艇が狙われているから、敵を引き離して。これは兵器ではなく、現象を理解するための証拠よ。", "容器の中で破片が二つにつながった。回収員は手を出さず、記録だけを続けた。賢明な判断だわ。"], ["逆向きの帰路", "追跡してきた編隊を八機止めて、回収艇の帰路を確保して。敵が来た方向を覚えておいて。そこが次の調査地点になる。", "破片は新しくなり続けている。星環の向こうでは時間が逆に進む。主任は母艦の時計をもう一つ、個別に動かし始めた。"]]]]
+
+const surveyLabels=[
+ [['沈黙した航路標','救命艇の発信機','最後の航跡'],['出港記録','乗客名簿','船長日誌']],
+ [['精製所の送信記録','積替所の航跡','検問の許可記録'],['病院の配送表','鉱区の配送表','避難所の配送表']],
+ [['受信点の時計','観測点の時計','返送点の時計'],['境界の北端','反射信号の中心','境界の南端']]
+]
+function openingMission(f,ch,stage,base){
+ const authored=openingStories[f]?.[ch]?.[stage];if(!authored)return base
+ const mission={...base,title:authored[0],brief:authored[1],after:authored[2],escortName:[['救助艇ナギ','解析艇ユイ'],['冷却材補給艇','帰還する酸素船'],['独立観測艇','遮蔽回収艇']][f][ch]}
+ if(base.rule===2){
+  const side=f===1?-1:1,shift=ch*12+stage*3
+  mission.survey=[[side*12,4,-75],[side*(50+shift),18+f*5,-155],[side*(-20-shift),30+ch*8,-255]].map((p,i)=>({position:p,label:surveyLabels[f][ch][i]}))
+ }
+ return mission
+}
+
 function chapterMissions(f,ch){
  const chapter=scripts[f][ch];if(!chapter)return []
  const branch=crossroads[ch]?.options[s?.decisions?.[ch]],plan=[...missionPlans[chapter[1]]];if(branch)plan.splice(0,branch.rules.length,...branch.rules)
- return plan.map((rule,i,all)=>({rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===0&&branch?branch.brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]+(branch?'　'+branch.after:''):missionDebriefs[rule]}))
+ return plan.map((rule,i,all)=>openingMission(f,ch,i,{rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===0&&branch?branch.brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]+(branch?'　'+branch.after:''):missionDebriefs[rule]}))
 }
 function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+ (i<s.mission?'✓':i===s.mission?'▶':'・')+' '+(i+1)+'　'+m.title+'</p>').join('')}
 
 function logbook(back=board){
- panel('archive','航海日誌',decisionHistory()+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+rules[r.rule]+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
- scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie([brief,after],()=>logbook(back)))});on('back',back)
+ panel('archive','航海日誌',decisionHistory()+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie(chapterMissions(s.f,i).flatMap(m=>[m.title+'：'+m.brief,m.after]),()=>logbook(back)))});on('back',back)
 }
 function board(){
  checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],missions=chapterMissions(s.f,ch),mission=missions[s.mission],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==mission?.rule)
@@ -796,10 +814,11 @@ if(renderer.isWebGLRenderer){
  const key=new T.DirectionalLight(0xf2f0dd,1.2);key.position.set(1,8,13);key.target.position.set(0,0,5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-13;key.shadow.camera.right=13;key.shadow.camera.top=30;key.shadow.camera.bottom=-30;key.shadow.camera.far=65;key.shadow.normalBias=.018;key.shadow.bias=-.00008;bay.add(key,key.target)
  for(let z of [-18,-2,15]){let l=new T.PointLight(0xc1dbe7,18,17,2);l.position.set(0,6,z);bay.add(l)}
 }
-let hp,front,rule,enemies,shots,kills,elapsed,cool,hit,beacons,collected,locked,dirty=false
+let activeMission=null,hp,front,rule,enemies,shots,kills,elapsed,cool,hit,beacons,collected,locked,dirty=false
 const pos=ship.position,dir=()=>V(0,0,-1).applyQuaternion(cam.quaternion)
 const rock=new T.DodecahedronGeometry(),ring=new T.TorusGeometry(12,.55,8,48)
 function launch(i,k){
+ activeMission=mainOp?chapterMissions(s.f,s.chapter)[s.mission]:null
  planet.material.uniforms.eye.value.set(0,0,0)
  front=i;rule=k;s.last=k;s.sorties++;save();space.clear();enemies=[];shots=[];beacons=[];hp=maxHP();kills=elapsed=cool=hit=heading=tilt=collected=0
  pos.set(0,0,0);ship.rotation.set(0,0,0);first=false
@@ -821,7 +840,9 @@ function launch(i,k){
  gate.rotation.y=.42
  }
  
- if(k===2)for(let [x,y,z] of [[0,0,-75],[40,10,-160],[-12,25,-260]])beacons.push(mesh(space,ring,0xffc845,x,y,z,1,1,1,true))
+ if(k===2)for(const point of activeMission?.survey||[[0,0,-75],[40,10,-160],[-12,25,-260]].map((position,i)=>({position,label:'中継点 '+(i+1)}))){
+  const [x,y,z]=point.position,m=mesh(space,ring,0xffc845,x,y,z,1,1,1,true);m.userData.label=point.label;beacons.push(m)
+ }
  sound(95,.9,900);controls(true)
 }
 function spawn(n,boss=false){
@@ -841,9 +862,9 @@ function finish(win){
  let ch=s.chapter,stage=s.mission,missions=chapterMissions(s.f,ch),chapterDone=false,story=mainOp&&ch<scripts[s.f].length,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP())):0
  let pay=win?(story?storyPay(ch,stage):reward(front))+bonus:0
  let score=record+Math.floor(Math.max(0,hp)*4)+(win?1000:0)
- s.totalKills+=kills;s.records.unshift({at:Date.now(),front,rule,win,score,kills,seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
+ s.totalKills+=kills;s.records.unshift({at:Date.now(),front,rule,win,score,kills,title:activeMission?.title||rules[rule],seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
  s.xp+=win?120+Math.min(100,kills*4):Math.min(30,kills*2);if(win&&raidOp){s.coins+=450;s.raidWins++;s.event=null}checkRaid();s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
- panel('report',win?(chapterDone?'章クリア':'任務成功'):guard<=0?'輸送艇喪失':'機体大破','<p>'+fronts[front]+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2><p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(win&&raidOp?' / 防衛報酬 +450 C':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win?btn('again','再挑戦'):'')+'</div>')
+ panel('report',win?(chapterDone?'章クリア':'任務成功'):guard<=0?'輸送艇喪失':'機体大破','<p>'+esc(activeMission?.title||fronts[front])+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2><p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(win&&raidOp?' / 防衛報酬 +450 C':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win?btn('again','再挑戦'):'')+'</div>')
  if(!win)on('again',()=>launch(front,rule))
  on('return',()=>win&&story?movie([missions[stage].after],chapterDone&&ch===scripts[s.f].length-1?epilogue:deck):deck())
 }
@@ -973,7 +994,7 @@ function fight(dt,x,y){
  }
  if(hp<=0||guard<=0)return finish(false)
  let target=beacons[0]
- if(target&&target.position.distanceTo(pos)<14){space.remove(beacons.shift());collected++;sound(440,.35,1100);target=beacons[0]}
+ if(target&&target.position.distanceTo(pos)<14){announce((target.userData.label||'記録')+'を回収');space.remove(beacons.shift());collected++;sound(440,.35,1100);target=beacons[0]}
  let burst=keys.KeyQ&&missile<=0&&locked
  if(keys.KeyQ&&!locked)announce('緑の照準で誘導弾を発射')
  keys.KeyQ=false
@@ -1008,11 +1029,11 @@ function fight(dt,x,y){
  if(d<range())circle(cx+v.x*r/range(),cy+v.z*r/range(),e.boss?5:3,'#ff675a',true)
  if(d<range()||e.boss)marker(p,(e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':'#ff8272',e.boss?30:14,e.boss||e===nearest&&rule===0)
  }
- if(target)marker(target.position,'回収 '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
+ if(target)marker(target.position,(target.userData.label||'回収')+' '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
  circle(w/2,h/2,19,locked?'#65ff9b':'#c9faff');circle(w/2,h/2,2,'white',true)
  label('HP '+hp+' / '+maxHP(),15,23);ctx.fillStyle='#23384a';ctx.fillRect(15,31,140,6);ctx.fillStyle=hp<35?'#ff5544':'#54efcb';ctx.fillRect(15,31,140*hp/maxHP(),6)
  label(fronts[front]+'　'+rules[rule],15,61);label(weapons[s.weapon][0],15,126,'#99bfd4',12);ctx.fillStyle='#54aeff';ctx.fillRect(15,40,140*shield/maxShield(),3)
- if(escort)marker(escort.position,'輸送艇 '+guard+'%','#79e8ff',22,true)
+ if(escort)marker(escort.position,(activeMission?.escortName||'輸送艇')+' '+guard+'%','#79e8ff',22,true)
  if(warning)circle(w/2,h/2,30+charge*32,"#ff6840");if(elapsed<noticeUntil)label(notice,w/2,h*.27,'#ffe2a1',13,'center')
  if(combo>1&&elapsed-chain<4)label('× '+combo+'  CHAIN',15,105,'#ffc06a',14)
  if(flash>0)circle(w/2,h/2,26,'white')
