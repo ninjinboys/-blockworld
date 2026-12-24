@@ -18,12 +18,15 @@ ui.insertAdjacentHTML=()=>{}
 for(let i=0;i<3;i++){
 localStorage={};title();click('local');click('f'+i);click('skip');for(let j=0;j<120;j++)walk(.05,0,-1);interact();click('t'+i);$('callsign').value='TEST';click('ok')
 for(let k=0;k<scripts[i].length;k++){
+const count=chapterMissions(i,k).length;
+for(let step=0;step<count;step++){
  board();click('story');click('skip');frame(time*1000+16)
  for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;fight(.033,0,0)}
- console.log(i,k,rule,mode,hp,guard,s.chapter,kills,elapsed.toFixed(1))
- if(mode!=='report'||s.chapter!==k+1)throw Error('Chapter failed '+i+'/'+k)
+ console.log(i,k,step,rule,mode,hp,guard,s.chapter,s.mission)
+ if(mode!=='report'||s.chapter!==(step===count-1?k+1:k)||s.mission!==(step===count-1?0:step+1))throw Error('Chapter failed '+i+'/'+k)
  click('return');click('skip')
- if(k===0){shop();click('l2')}
+ if(k===0&&step===0){shop();click('l2')}
+}
 }
 if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
 }
@@ -80,6 +83,10 @@ s.sorties=20;s.nextRaid=20;s.event=null;checkRaid();assert(s.event&&s.nextRaid>=
 let pending=JSON.stringify(s.event);checkRaid();assert(JSON.stringify(s.event)===pending,'pending event rerolled')
 board();click('raid');click('skip');let chapter=s.chapter;finish(true);assert(s.chapter===chapter&&s.raidWins===1&&!s.event,'raid result corrupted story')
 s.xp=710;assert(rankLevel()===2,'rank threshold failed');save();const restored=JSON.parse(localStorage.starfall);start(restored);assert(s.parts.includes(0)&&rankLevel()===2,'expanded save lost progress')
+start({...sample,chapter:6,mission:2});save();start(JSON.parse(localStorage.starfall));assert(s.chapter===6&&s.mission===2,'mission checkpoint not restored')
+board();click('story');click('skip');finish(false);assert(s.chapter===6&&s.mission===2,'failure advanced campaign');click('again');finish(true);assert(s.chapter===6&&s.mission===3,'retry did not advance one mission');
+start({...sample,chapter:6});assert(s.chapter===6&&s.mission===0,'old completed chapters not preserved')
+console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
 console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
 console.log('PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
