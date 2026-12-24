@@ -212,6 +212,20 @@ for(const invalid of [{name:'bad',weapon:2,fit:{}},{name:'bad',weapon:0,fit:{装
 assert(s.coins===originalCoins&&s.chapter===originalChapter,'preset charged or advanced story');click('back');assert(mode==='fitting','preset return failed');
 start({...sample,loadouts:'bad'});assert(Array.isArray(s.loadouts)&&s.loadouts.length===0,'malformed preset container crashed migration');
 console.log('PASS: three named loadouts, snapshot isolation, power/ownership validation, save restore, escaping and free atomic switching');
+
+// Tactical overview uses live objectives, without exposing normal enemies beyond radar or filling fog.
+start({...sample,chapter:2,mission:0});mainOp=true;raidOp=false;launch(1,2);const fog=JSON.stringify([s.map,s.decks]);
+const originalBrief=activeMission.brief;assert(objectiveStatus().includes(activeMission.survey[0].label),'next survey target absent');assert(!objectiveStatus(true).includes(activeMission.survey[0].label),'compact HUD includes long target label');
+enemies[0].o.position.copy(pos).add(V(range()+10,0,0));enemies[1].o.position.copy(pos).add(V(0,0,-20));
+assert(!tacticalContacts().some(t=>t.position===enemies[0].o.position)&&tacticalContacts().some(t=>t.position===enemies[1].o.position),'radar filtering wrong');
+const nearPoint=tacticalPoint(pos.clone().add(V(60,0,0)),pos);assert(nearPoint.x===194&&nearPoint.y===100&&!nearPoint.edge,'map projection wrong');
+for(const offset of [V(10000,0,10000),V(-10000,0,-10000),V(0,0,-10000)]){const p=tacticalPoint(pos.clone().add(offset),pos);assert(p.edge&&p.x>=26&&p.x<=334&&p.y>=35&&p.y<=165,'offscreen target not bounded')}
+const elapsedBefore=elapsed,healthBefore=hp;pause(true);assert(mode==='pause'&&ui.innerHTML.includes(originalBrief)&&ui.innerHTML.includes(activeMission.title),'paused briefing absent');frame(time*1000+100);assert(elapsed===elapsedBefore&&hp===healthBefore,'paused map advanced battle');assert(JSON.stringify([s.map,s.decks])===fog,'map display filled exploration');click('resume');assert(mode==='battle'&&activeMission.brief===originalBrief,'resume lost sortie');
+beacons.shift();collected=1;assert(tacticalContacts().filter(t=>t.color==='#ffce54').length===2&&objectiveStatus().includes('1 / 3'),'collected target remains mapped');
+mainOp=false;launch(0,4);guard=73;elapsed=31;assert(objectiveStatus().includes('73%')&&objectiveStatus().includes('残り 0 秒')&&tacticalContacts().some(t=>t.position===escort.position),'escort status absent');
+launch(0,5);assert(objectiveStatus().includes('護衛残り 2 機'),'boss barrier count wrong');phase=1;assert(objectiveStatus().includes('第2防壁'),'boss phase wrong');barrier=false;enemies[0].hp=enemies[0].max/2;assert(objectiveStatus().includes('50%'),'boss health missing');
+launch(0,0);kills=9;assert(objectiveStatus()==='撃墜 8 / 8 機','kill progress exceeds target');launch(0,1);elapsed=100;assert(objectiveStatus().includes('残り 0 秒'),'survival time negative');
+console.log('PASS: live briefing, pause/resume, six objective statuses, map projection/radar/edge markers and fog preservation');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
