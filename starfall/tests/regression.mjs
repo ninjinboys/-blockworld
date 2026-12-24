@@ -260,6 +260,22 @@ launch(0,0);selectedTarget=enemies[0];selectedTarget.o.position.set(80,20,-100);
 launch(0,2);assert(selectedTarget===null&&$('target').disabled,'survey inherited manual target');cycleTarget();assert(selectedTarget===null,'survey target order overridden');
 console.log('PASS: target cycling, keyboard repeat/pause, radar-loss/death reset, aiming cone and manual-steering precedence');
 }
+
+// Arbitrary player colors reuse shape buffers and release only obsolete player paint.
+{
+ for(let type=0;type<3;type++)fighter(ship,'#557799',type);
+ const templateCount=aircraftTemplates.size,materialCount=surfaceCache.size,geometryCount=geoCache.size;
+ fighter(ship,'#556677',2);const oldPaint=playerPaintMaterial;let disposed=0;oldPaint.addEventListener('dispose',()=>disposed++);
+ const shapes=[];ship.traverse(o=>{if(o.isMesh)shapes.push(o.geometry.uuid)});
+ fighter(ship,'#123456',2);assert(disposed===1,'obsolete player paint not released');const nextShapes=[];ship.traverse(o=>{if(o.isMesh)nextShapes.push(o.geometry.uuid)});
+ assert(JSON.stringify(shapes)===JSON.stringify(nextShapes),'color change rebuilt geometry');assert(playerPaintMaterial.color.getHexString()==='123456','paint color not applied');
+ let painted=0;ship.traverse(o=>{if(o.material===playerPaintMaterial)painted++});assert(painted>0,'paint was not assigned to model');
+ for(let i=0;i<120;i++)fighter(ship,'#'+(0x110000+i*173).toString(16).padStart(6,'0'),i%3);
+ assert(aircraftTemplates.size===templateCount&&templateCount===3&&surfaceCache.size===materialCount&&geoCache.size===geometryCount,'paint cycling grew shared caches');
+ const enemy=new T.Group();fighter(enemy,red,1);const enemyPaint=surface(red);let enemyDisposed=false;enemyPaint.addEventListener('dispose',()=>enemyDisposed=true);
+ fighter(ship,'#aabbcc',1);assert(!enemyDisposed,'player repaint disposed shared enemy paint');let templateIntact=false;aircraftTemplates.get(1).traverse(o=>{if(o.material===surface(aircraftPaintColor))templateIntact=true});assert(templateIntact,'template paint was mutated');
+}
+console.log('PASS: 120 repaint cycles, three shared shape templates, stable caches and old-player-material disposal');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
