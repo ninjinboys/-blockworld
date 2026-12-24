@@ -184,11 +184,12 @@ function stencil(p,text,color,x,y,z,width,height,rx=0){
  }
  let m=new T.Mesh(cached('decal',()=>new T.PlaneGeometry()),stencilCache.get(key));m.position.set(x,y,z);m.scale.set(width,height,1);m.rotation.x=rx;p.add(m);m.userData.decal=true;return m
 }
-const aircraftTemplates=new Map()
+const aircraftTemplates=new Map(),aircraftPaintColor=0xcf37b1
+let playerPaintMaterial=null
 function fighter(p,color,type=0){
- const key=color+':'+type
+ const key=type
  if(!aircraftTemplates.has(key)){
- const root=new T.Group(),paint=color,ivory=0xc7d1d4,graphite=0x1b2630,metal=0x606d77
+ const root=new T.Group(),paint=aircraftPaintColor,ivory=0xc7d1d4,graphite=0x1b2630,metal=0x606d77
  let body=hull(root,ivory,[[-3.35,.035,.06,-.02],[-2.8,.24,.15,-.01],[-1.6,.48,.32,0],[-.45,.68,.38,0],[.85,.65,.32,-.03],[1.9,.45,.25,-.02],[2.48,.3,.18,0]])
  hull(root,graphite,[[-2.7,.18,.04,-.15],[-1.2,.43,.12,-.28],[1.4,.49,.13,-.3],[2.3,.29,.07,-.15]],'alloy')
  // Framed, dark reflective canopy with visible aft hatch and locking rails.
@@ -255,7 +256,12 @@ function fighter(p,color,type=0){
  root.traverse(o=>{if(o.isMesh)o.userData.aircraft=true})
  batchStatic(root);aircraftTemplates.set(key,root)
  }
- p.clear();p.add(aircraftTemplates.get(key).clone(true))
+ const model=aircraftTemplates.get(key).clone(true),templatePaint=surface(aircraftPaintColor)
+ const paint=p===ship?templatePaint.clone():surface(color)
+ if(p===ship)paint.color.set(color)
+ model.traverse(o=>{if(o.isMesh&&o.material===templatePaint)o.material=paint})
+ p.clear();p.add(model)
+ if(p===ship){playerPaintMaterial?.dispose();playerPaintMaterial=paint}
 }
 fighter(ship,0xff672c)
 function carrier(p){
