@@ -244,6 +244,22 @@ for(let f=0;f<3;f++)for(let sector=0;sector<3;sector++){
  assert(exposed&&mode==='report'&&s.records[0].win&&s.chapter===0,'generator battle not completable '+f+'/'+sector);
 }
 console.log('PASS: protected boss for all weapons, fixed/mapped generators, shield release and nine frame/sector combat completions');
+
+// Manual target selection is steering/acquisition preference, never an off-axis hit.
+{
+start({...sample,assist:false});mainOp=false;raidOp=false;launch(0,3);
+const candidates=targetCandidates();assert(candidates.length>=2&&candidates.every(e=>!e.boss),'protected boss selectable');
+for(const e of candidates){click('target');assert(selectedTarget===e,'target cycle order wrong')};click('target');assert(selectedTarget===null,'cycle did not return to automatic');
+let prevented=false;onkeydown({code:'KeyT',repeat:false,preventDefault(){prevented=true}});assert(prevented&&selectedTarget===candidates[0],'keyboard target control failed');const held=selectedTarget;onkeydown({code:'KeyT',repeat:true,preventDefault(){}});assert(selectedTarget===held,'held key cycled repeatedly');
+pause(false);const beforePaused=selectedTarget;cycleTarget();assert(selectedTarget===beforePaused,'pause changed target');click('resume');assert(selectedTarget===beforePaused,'resume discarded target');
+selectedTarget=enemies.find(e=>!e.boss&&!e.generator);selectedTarget.o.position.set(2000,0,0);validateSelectedTarget();assert(selectedTarget===null,'lost radar target retained');
+selectedTarget=enemies.find(e=>e.generator);selectedTarget.hp=0;validateSelectedTarget();assert(selectedTarget===null,'destroyed target retained');
+launch(0,0);const rear=enemies[0],frontEnemy=enemies[1];rear.o.position.set(0,0,100);frontEnemy.o.position.set(0,0,-100);enemies[2].o.position.set(100,0,0);selectedTarget=rear;const rearHP=rear.hp;fire=true;fight(.016,0,0);assert(rear.hp===rearHP&&locked!==rear,'selected rear target damaged through hull');
+launch(0,0);const chosen=enemies[1];enemies[0].o.position.set(0,0,-100);chosen.o.position.set(8,0,-100);enemies[2].o.position.set(100,0,0);selectedTarget=chosen;fire=true;fight(.016,0,0);assert(locked===chosen&&chosen.hp<chosen.max,'in-cone selected target not prioritized');
+launch(0,0);selectedTarget=enemies[0];selectedTarget.o.position.set(80,20,-100);s.assist=true;heading=tilt=0;dragUntil=0;guidance(.1,0,0);assert(heading<0&&tilt>0,'assist did not steer toward chosen target');const heldHeading=heading;guidance(.1,1,0);assert(heading===heldHeading,'manual stick did not override guidance');
+launch(0,2);assert(selectedTarget===null&&$('target').disabled,'survey inherited manual target');cycleTarget();assert(selectedTarget===null,'survey target order overridden');
+console.log('PASS: target cycling, keyboard repeat/pause, radar-loss/death reset, aiming cone and manual-steering precedence');
+}
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
