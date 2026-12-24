@@ -55,6 +55,17 @@ assert(sync.includes('保存できませんでした'),'failed local backup fals
 user=null;localStorage.starfall='{broken';title();click('local');save();assert(mode==='save-error'&&localStorage.starfall==='{broken'&&s===null,'invalid guest save overwritten')
 for(const raw of ['{}','[]',JSON.stringify({...sample,lv:[-1,0,0]})]){let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'malformed save accepted')}
 assert(parseSave(JSON.stringify(sample)).coins===123,'legacy save rejected')
+// Invalid optional progress/equipment must fail before guest/cloud recovery can autosave.
+const brokenFields=[{chapter:31},{chapter:-1},{chapter:0,mission:99},{chapter:30,mission:1},{weapon:99},{weapon:1,owned:[0]},{parts:[999]},{parts:[0],fit:{推進:0}},{parts:[],fit:{装甲:0}},{difficulty:9},{sensitivity:0},{sorties:-1},{map:[42]},{decks:['bad']},{records:[null]},{event:{title:'bad',kind:99,stage:0}},{decisions:{6:9}}];
+for(const fields of brokenFields){const raw=JSON.stringify({...sample,...fields});let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'invalid optional fields accepted '+JSON.stringify(fields));localStorage.starfall=raw;title();click('local');save();assert(s===null&&localStorage.starfall===raw,'invalid optional fields overwritten')}
+for(let f=0;f<3;f++)for(let ch=0;ch<30;ch++)for(let stage=0;stage<missionPlans[scripts[f][ch][1]].length;stage++)assert(parseSave(JSON.stringify({...sample,f,chapter:ch,mission:stage})).mission===stage,'valid checkpoint rejected');
+assert(parseSave(JSON.stringify({...sample,chapter:30,mission:0})).chapter===30,'completed campaign rejected');
+for(const raw of ['{broken',JSON.stringify({...sample,chapter:31})]){
+ user={uid:'beta'};start({...sample});storage['starfall-backup:beta']=raw;const priorWrites=writes.length;
+ recoverCloud({...sample},user);save();await queue;assert(mode==='recovery-error'&&s===null&&storage['starfall-backup:beta']===raw&&writes.length===priorWrites,'invalid pending record was replaced or activated');click('back');assert(mode==='title','recovery error has no exit');
+}
+delete storage['starfall-backup:beta'];user=null;
+console.log('PASS: all 405 checkpoint schemas, ending/legacy saves, invalid optional data and corrupt pending-record preservation');
 // Touch ownership: a second finger must not steal or release a held control.
 user=null;start({...sample});controls(false)
 let st=$('stick');st.setPointerCapture=()=>{};st.getBoundingClientRect=()=>({left:0,top:0,width:112,height:112})
