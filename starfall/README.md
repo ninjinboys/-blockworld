@@ -2,7 +2,7 @@
 
 Play at https://nexacraft.pages.dev/starfall/
 
-Three factions each have six authored chapters and an ending. Free missions remain available after completion. Prior saves retain ships, upgrades, credits and victories and start the new campaign at chapter one.
+Three factions now each have 30 chapters and an ending. The first six remain faction-specific; the following 24 share a new campaign spine with faction-specific framing and debrief dialogue. Free missions remain available after completion. A roughly 50-hour main campaign is the development target, not the currently delivered or measured playtime. Prior saves retain ships, upgrades, credits and victories and start the new campaign at chapter one.
 
 ## Controls
 
@@ -49,3 +49,21 @@ Joystick and held action/boost buttons now retain their initiating pointer until
 Regression suite passed all 18 chapters plus pointer ownership, cancellation, Space default prevention, walking to the hangar and naming/registering a ship. These are simulated event-handler checks, not real-device touch validation.
 
 Additional live-browser checks were blocked before execution because automatic approval review could not complete at the usage limit. No alternative browser route was used. Full browser combat/boarding, mobile performance, deployment propagation of this input fix and real Firebase restoration remain unverified; the game is not declared complete.
+
+## Large-scale expansion: playable foundation (December 24)
+
+- Expanded each faction from 6 to 30 chapters (90 faction/chapter combinations). Existing chapter progress is preserved. The new chapters cover erased citizens, relief convoys, war profiteering, obsolete autonomous orders and opening civilian routes. The added campaign spine is shared; genuinely divergent faction routes remain future work.
+- Added a connected inhabited deck behind the hangar, with six walk-in facilities: workshop, operations, crew lounge, archive, personnel and observatory. Approach a facility and press E or the action button. The exploration map now follows the pilot.
+- Added 18 purchasable modules across armor, propulsion, sensors, shields, cooling and missile warheads. One module per category; fitted parts consume frame-specific power capacity and add mass. Armor/shields, speed, radar range, rate of fire and missile damage affect combat. Purchased parts can be swapped without repurchasing.
+- Added persistent service XP and nine ranks. These currently record progression; rank-gated commissions and officer responsibilities are not implemented.
+- Added a persistent optional carrier-defense alert after 3–6 sorties. A pending alert survives saves and cannot stack. Defense success adds credits and service history without advancing the campaign.
+
+Expanded Node regression passed all 90 chapter combinations through endings, six facility routes, module purchase/equip limits and stat effects, rank thresholds, raid scheduling/resolution and expanded-save restoration, together with previous save/input checks. This remains mocked DOM/Firebase testing. No new visual/performance/Firebase claim is made, and this expansion's live deployment has not been verified.
+
+### 50-hour target and next development priorities
+
+The current missions still take seconds to a few minutes; 30 chapters DO NOT constitute a 50-hour campaign. Do not mark this scope complete based on chapter count. Target a measured 40–60-hour first playthrough without forced waits or mandatory repetitive grinding.
+
+Build distinct multi-stage sorties (reconnaissance, infiltration, rescue, convoy routing and retreat), faction-specific decisions with persistent consequences, companion recruitment/loyalty arcs and substantial authored carrier events. Add connected room activity, crew schedules and spatial collision/visual polish. Expand fitting with generators, hardpoints, active support systems and tradeoff-driven progression. Diversify alerts beyond the current escort-defense variant and make officer rank affect available responsibilities.
+
+Measure actual campaign/session duration, difficulty and performance in authorized real-browser playtests; revisit reward inflation (current 30-chapter payout exceeds equipment costs), mission variety, pacing and faction divergence. Validate legacy saves at chapter 6 and endings at chapter 30, all room transitions and real cloud restoration. Preserve the existing cel-style portrait presentation and limit all changes to starfall/.
