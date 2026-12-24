@@ -1188,7 +1188,7 @@ function fight(dt,x,y){
  if(locked){
  let damage=power()*(burst?8+stat('missile'):s.weapon===1?5:1)
  if(s.weapon===2)hp=Math.min(maxHP(),hp+1)
- if(s.weapon===1&&!burst)for(let e of enemies)if(e!==locked&&!e.boss&&e.o.position.clone().sub(pos).normalize().dot(f)>.97)e.hp=Math.max(1,e.hp-damage)
+ if(s.weapon===1&&!burst)for(let e of enemies)if(e!==locked&&!e.boss&&e.o.position.distanceTo(pos)<range()&&e.o.position.clone().sub(pos).normalize().dot(f)>.97)e.hp=Math.max(1,e.hp-damage)
  locked.hp-=damage;flash=.1
  if(locked.boss&&rule===5&&phase===0&&locked.hp<=locked.max*.5){
  locked.hp=locked.max/2;phase=1;barrier=true;spawn(1);spawn(2);announce('第2防壁展開　護衛機を撃破せよ')
