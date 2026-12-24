@@ -269,6 +269,20 @@ launch(0,2);assert(selectedTarget===null&&$('target').disabled,'survey inherited
 console.log('PASS: target cycling, keyboard repeat/pause, radar-loss/death reset, aiming cone and manual-steering precedence');
 }
 
+// Rail penetration must not damage known structures beyond weapon range.
+{
+ for(const distance of [100,1000]){
+  start({...sample,weapon:1,owned:[0,1],assist:false});mainOp=false;raidOp=false;launch(0,3);
+  const generators=enemies.filter(e=>e.generator),primary=generators[0],secondary=generators[1];
+  primary.o.position.set(0,0,-80);secondary.o.position.set(0,0,-distance);
+  for(const e of enemies)if(!e.generator)e.o.position.set(200,0,-100);
+  selectedTarget=primary;const life=secondary.hp;fire=true;cool=0;keys={};fight(.016,0,0);
+  assert(locked===primary,'rail test did not acquire primary target');
+  assert(distance===100?secondary.hp<life:secondary.hp===life,'rail penetration ignored range');
+ }
+}
+console.log('PASS: rail penetration affects nearby structures and excludes out-of-range structures');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
