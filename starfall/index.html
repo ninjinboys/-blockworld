@@ -488,6 +488,23 @@ function readGuest(){
 function parseSave(raw){
  let data=JSON.parse(raw)
  if(data!==null&&(!data||typeof data!=='object'||Array.isArray(data)||!Number.isInteger(data.f)||data.f<0||data.f>2||!Number.isInteger(data.type)||data.type<0||data.type>2||!Array.isArray(data.lv)||data.lv.length!==3||!data.lv.every(n=>Number.isInteger(n)&&n>=0&&n<=4)||!Array.isArray(data.map)||!Array.isArray(data.decks)||typeof data.name!=='string'||typeof data.color!=='string'||!/^#[0-9a-f]{6}$/i.test(data.color)||!Number.isFinite(data.coins)||data.coins<0))throw Error('セーブの形式を読み取れません。元の記録は変更していません。')
+ if(data!==null){
+ const bad=()=>{throw Error('セーブの進行・装備データを読み取れません。元の記録は変更していません。')},integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max,object=v=>v&&typeof v==='object'&&!Array.isArray(v)
+ const ch=data.chapter??0,mission=data.mission??0
+ if(!integer(ch,0,scripts[data.f].length)||!integer(mission,0,ch===scripts[data.f].length?0:missionPlans[scripts[data.f][ch][1]].length-1))bad()
+ for(const k of ['won','sorties','totalKills','xp','best','raidWins','nextRaid'])if(data[k]!==undefined&&!integer(data[k],0,Number.MAX_SAFE_INTEGER))bad()
+ if(data.weapon!==undefined&&!integer(data.weapon,0,weapons.length-1))bad()
+ if(data.difficulty!==undefined&&!integer(data.difficulty,0,2))bad()
+ if(data.support!==undefined&&!integer(data.support,0,supportCrew.length-1))bad()
+ if(data.sensitivity!==undefined&&(!Number.isFinite(data.sensitivity)||data.sensitivity<=0||data.sensitivity>3))bad()
+ for(const [field,limit] of [['owned',weapons.length],['parts',parts.length]])if(data[field]!==undefined&&(!Array.isArray(data[field])||!data[field].every(v=>integer(v,0,limit-1))))bad()
+ if(data.fit!==undefined&&(!object(data.fit)||!Object.entries(data.fit).every(([k,v])=>integer(v,0,parts.length-1)&&parts[v][0]===k&&(data.parts||[]).includes(v))))bad()
+ if(data.weapon!==undefined&&!(data.owned||[0]).includes(data.weapon))bad()
+ if(data.decisions!==undefined&&(!object(data.decisions)||!Object.entries(data.decisions).every(([k,v])=>crossroads[k]&&integer(v,0,crossroads[k].options.length-1))))bad()
+ if(!data.map.every(k=>typeof k==='string'&&/^[0-2],-?\d+,-?\d+$/.test(k))||!data.decks.every(k=>typeof k==='string'&&/^-?\d+,-?\d+$/.test(k)))bad()
+ if(data.records!==undefined&&(!Array.isArray(data.records)||!data.records.every(r=>object(r)&&integer(r.rule,0,5)&&typeof r.win==='boolean'&&Number.isFinite(r.score)&&Number.isFinite(r.kills))))bad()
+ if(data.event!=null&&(!object(data.event)||typeof data.event.title!=='string'||(data.event.kind===undefined?data.event.rule!==4:!integer(data.event.kind,0,incidents.length-1)||!integer(data.event.stage,0,1))))bad()
+ }
  return data
 }
 function settings(done){
@@ -543,7 +560,9 @@ function save(){
 function recoverCloud(data,profile){
  s=null;saveOwner=null;dirty=false;seq++
  let backup=null
- try{backup=JSON.parse(localStorage.getItem('starfall-backup:'+profile.uid)||'null')}catch{}
+ try{backup=parseSave(localStorage.getItem('starfall-backup:'+profile.uid)||'null')}catch{
+ panel('recovery-error','未送信記録を読み込めません','<p>退避記録が読み取れないため、復元と自動上書きを停止しました。端末の退避記録とクラウドの記録は変更していません。</p>'+btn('back','タイトルへ'));on('back',title);return
+ }
  if(!backup||JSON.stringify(backup)===JSON.stringify(data)){start(data);return}
  panel('recovery','未送信のセーブがあります','<p>この端末にクラウドへ送れていない記録があります。別の端末で遊んだ場合は、章と所持金を確認してください。</p>'+
  btn('remote','クラウドの記録<span>'+esc(data?.name||'未開始')+'　'+(data?.chapter||0)+'章　'+(data?.coins||0)+' C</span>','card')+
