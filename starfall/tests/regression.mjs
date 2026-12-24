@@ -9,23 +9,27 @@ const THREE=await import(pathToFileURL(resolve(process.argv[2])));
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const source=html.slice(html.indexOf('const $='),html.lastIndexOf('</script>'));
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-const setup=String.raw`let mock=new Proxy({},{get:()=>()=>mock}),els={}
+const setup=String.raw`
+let randomSeed=Number(process.env.STARFALL_TEST_SEED||7331)>>>0;
+const Math=Object.create(globalThis.Math);Math.random=()=>((randomSeed=(1664525*randomSeed+1013904223)>>>0)/4294967296);
+console.log('simulation seed',process.env.STARFALL_TEST_SEED||7331);
+let mock=new Proxy({},{get:()=>()=>mock}),els={}
 let T={...THREE,WebGLRenderer:class{constructor(){return mock}}},document={createElement:()=>({getContext:k=>k==="2d"?mock:null}),getElementById:k=>els[k]??={getContext:()=>mock,style:{}},body:{prepend(){},style:mock},addEventListener(){}},requestAnimationFrame=()=>{},localStorage={},onresize,onkeydown,onblur,onkeyup,innerWidth=960,innerHeight=540,devicePixelRatio=1
 `;
 const checks=String.raw`
 const click=id=>$(id).onclick()
 ui.insertAdjacentHTML=()=>{}
-for(let i=0;i<3;i++){
+if(!process.argv.includes('--branches-only'))for(let i=0;i<3;i++){
 localStorage={};title();click('local');click('f'+i);click('skip');for(let j=0;j<120;j++)walk(.05,0,-1);interact();click('t'+i);$('callsign').value='TEST';click('ok')
 for(let k=0;k<scripts[i].length;k++){
 const count=chapterMissions(i,k).length;
 for(let step=0;step<count;step++){
- board();click('story');click('skip');frame(time*1000+16)
- for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;fight(.033,0,0)}
+ board();click('story');if(mode==='decision')click('choice0');click('skip');frame(time*1000+16)
+ for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0)}
  console.log(i,k,step,rule,mode,hp,guard,s.chapter,s.mission)
  if(mode!=='report'||s.chapter!==(step===count-1?k+1:k)||s.mission!==(step===count-1?0:step+1))throw Error('Chapter failed '+i+'/'+k)
  click('return');click('skip')
- if(k===0&&step===0){shop();click('l2')}
+ if(k===0&&s.lv[2]===0&&s.coins>=100){shop();click('l2')}
 }
 }
 if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
@@ -84,12 +88,31 @@ let pending=JSON.stringify(s.event);checkRaid();assert(JSON.stringify(s.event)==
 board();click('raid');click('skip');let chapter=s.chapter;finish(true);assert(s.chapter===chapter&&s.raidWins===1&&!s.event,'raid result corrupted story')
 s.xp=710;assert(rankLevel()===2,'rank threshold failed');save();const restored=JSON.parse(localStorage.starfall);start(restored);assert(s.parts.includes(0)&&rankLevel()===2,'expanded save lost progress')
 start({...sample,chapter:6,mission:2});save();start(JSON.parse(localStorage.starfall));assert(s.chapter===6&&s.mission===2,'mission checkpoint not restored')
-board();click('story');click('skip');finish(false);assert(s.chapter===6&&s.mission===2,'failure advanced campaign');click('again');finish(true);assert(s.chapter===6&&s.mission===3,'retry did not advance one mission');
+board();click('story');if(mode==='decision')click('choice0');click('skip');finish(false);assert(s.chapter===6&&s.mission===2,'failure advanced campaign');click('again');finish(true);assert(s.chapter===6&&s.mission===3,'retry did not advance one mission');
 start({...sample,chapter:6});assert(s.chapter===6&&s.mission===0,'old completed chapters not preserved')
+// Both choices at every authored crossroads preserve mission count, vary routes and survive reload.
+for(const ch of [6,12,18])for(let choice=0;choice<2;choice++){
+ start({...sample,chapter:ch,mission:0,decisions:{},lv:[1,1,1]});board();click('story');assert(mode==='decision','decision not presented');click('choice'+choice);click('skip');
+ assert(rule===crossroads[ch].options[choice].rules[0],'chosen route not launched');save();start(JSON.parse(localStorage.starfall));assert(s.decisions[ch]===choice,'decision not saved');
+ assert(chapterMissions(0,ch).length===missionPlans[scripts[0][ch][1]].length,'choice changed checkpoint count');
+ let total=chapterMissions(0,ch).reduce((n,_,i)=>n+storyPay(ch,i),0);assert(total===200+ch*60,'chapter reward budget inflated')
+ for(let stage=0;stage<chapterMissions(0,ch).length;stage++){
+  board();click('story');click('skip');
+  for(let n=0;n<2500&&mode==='battle';n++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0)}
+  assert(mode==='report'&&(s.chapter>ch||s.mission===stage+1),'branch mission failed '+ch+'/'+choice+'/'+stage+' hp='+hp+' mode='+mode+' chapter='+s.chapter+' mission='+s.mission);click('return');click('skip')
+ }
+ assert(s.chapter===ch+1,'branch did not finish chapter')
+
+}
+start({...sample,chapter:4});crewRoom();click('crew0');mainOp=false;launch(0,0);hp=maxHP()-50;useSupport();assert(hp===maxHP()-15&&supportUsed,'repair support failed');useSupport();assert(hp===maxHP()-15,'support reused')
+s.support=1;launch(0,0);shield=0;useSupport();assert(shield===maxShield(),'shield transfer failed')
+s.support=2;launch(0,0);missile=5;evade=4;useSupport();assert(missile===0&&evade===0,'reload support failed')
+start({...sample,chapter:0});crewRoom();click('crew2');assert(s.support===0,'locked crew selected')
+console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
 console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
-console.log('PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
+console.log(process.argv.includes('--branches-only')?'PASS: focused branch/storage/input regressions (full campaign skipped)':'PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
 `;
 await new AsyncFunction("THREE",setup+source+checks)(THREE);
