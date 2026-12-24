@@ -542,7 +542,7 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.chapter??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0}
+ if(s){s.chapter??=0;s.mission??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
@@ -634,16 +634,42 @@ const goal=k=>['敵を8機撃墜',survivalSeconds()+'秒間生存','金色の中
 rules.push('護衛戦','星環決戦')
 let nextWave=0,warning=0,blastCenter,charge=0,evade=0,roll=0,mainOp=false,escort,guard,barrier,phase,shield,missile,aimTarget,flash,combo,chain,record,notice='',noticeUntil=0
 function announce(t){notice=t;noticeUntil=elapsed+2.4}
+
+// Chapters are operations containing separately launched, saved missions.
+const missionPlans=[[2,0,4,0],[2,4,0,1],[0,2,4,2],[2,0,4,1,3],[2,0,1,4],[2,0,4,3,1,5]]
+const missionNames=['迎撃線の掃討','撤収路の確保','航路と証拠の偵察','指揮網の無力化','支援船団の護衛','最終防衛線の突破']
+const missionBriefs=[
+ '主力が動く前に、航路を塞ぐ無人機を排除する。残存機を追いすぎず、味方の進入路を確保して帰艦せよ。',
+ '回収班が離脱するまで敵を引きつける。生きて帰ることも任務の一部だ。',
+ '三つの観測点を巡り、次の作戦に必要な座標と記録を回収する。',
+ '敵指揮機の中継装置を停止し、後続部隊が進める状態を作る。',
+ '支援船が記録と物資を運ぶ。輸送艇を優先して狙う敵を止める。',
+ '護衛機が張る防壁を解除し、敵母艦を止めて作戦を完了させる。'
+]
+const missionDebriefs=[
+ '進入路を確保した。整備班が帰還機を受け入れ、次の出撃に備えている。',
+ '回収班の離脱を確認。全機帰艦せよ。ここで得た時間を次の一手につなげる。',
+ '記録を持ち帰った。座標を照合し、次の作戦地点を割り出す。',
+ '指揮網が沈黙した。敵はまだ残っているが、こちらから動けるようになった。',
+ '支援船が到着した。物資と証言を引き継ぎ、主作戦へ進む。',
+ '防衛線を突破した。生存者の確認を終えてから帰艦する。'
+]
+function chapterMissions(f,ch){
+ const chapter=scripts[f][ch];if(!chapter)return []
+ return missionPlans[chapter[1]].map((rule,i,all)=>({rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]:missionDebriefs[rule]}))
+}
+function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+ (i<s.mission?'✓':i===s.mission?'▶':'・')+' '+(i+1)+'　'+m.title+'</p>').join('')}
+
 function logbook(){
- panel('archive','航海日誌',scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+rules[r.rule]+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ panel('archive','航海日誌',operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+rules[r.rule]+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
  scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie([brief,after],logbook))});on('back',board)
 }
 function board(){
- checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==op?.[1])
+ checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],missions=chapterMissions(s.f,ch),mission=missions[s.mission],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==mission?.rule)
  let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
- let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+goal(op[1])+'　 /　 '+(200+ch*60)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
- panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(s.event?btn('raid','緊急：'+s.event.title+'<span>輸送艇を防衛し接近する襲撃隊を退ける / 450 C</span>','card'):'')+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
- if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie(['接近警報。母艦周辺の救援艇を守り、襲撃隊を引き離せ。'],()=>launch(1,4),'launch')});if(op)on('story',()=>{mainOp=true;movie([op[2],goal(op[1])+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),op[1]),'launch')})
+ let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+goal(mission.rule)+'　 /　 '+(200+ch*60)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
+ panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+operationList()+(s.event?btn('raid','緊急：'+s.event.title+'<span>輸送艇を防衛し接近する襲撃隊を退ける / 450 C</span>','card'):'')+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
+ if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie(['接近警報。母艦周辺の救援艇を守り、襲撃隊を引き離せ。'],()=>launch(1,4),'launch')});if(op)on('story',()=>{mainOp=true;movie([mission.brief,goal(mission.rule)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),mission.rule),'launch')})
  fronts.forEach((n,i)=>on('a'+i,()=>{mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
  on('shop',shop);on('log',logbook);on('back',()=>deck(true))
 }
@@ -761,14 +787,14 @@ function beam(a,b,color,d,velocity=null){
  shots.push({m,d,velocity,hostile:color===red})
 }
 function finish(win){
- let ch=s.chapter,story=mainOp&&ch<scripts[s.f].length,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP())):0
+ let ch=s.chapter,stage=s.mission,missions=chapterMissions(s.f,ch),chapterDone=false,story=mainOp&&ch<scripts[s.f].length,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP())):0
  let pay=win?(story?200+ch*60:reward(front))+bonus:0
  let score=record+Math.floor(Math.max(0,hp)*4)+(win?1000:0)
- s.totalKills+=kills;s.records.unshift({at:Date.now(),front,rule,win,score,kills,seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story)s.chapter++}
+ s.totalKills+=kills;s.records.unshift({at:Date.now(),front,rule,win,score,kills,seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
  s.xp+=win?120+Math.min(100,kills*4):Math.min(30,kills*2);if(win&&raidOp){s.coins+=450;s.raidWins++;s.event=null}checkRaid();s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
- panel('report',win?'作戦成功':guard<=0?'輸送艇喪失':'機体大破','<p>'+fronts[front]+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2><p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(win&&raidOp?' / 防衛報酬 +450 C':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win?btn('again','再挑戦'):'')+'</div>')
+ panel('report',win?(chapterDone?'章クリア':'任務成功'):guard<=0?'輸送艇喪失':'機体大破','<p>'+fronts[front]+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2><p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(win&&raidOp?' / 防衛報酬 +450 C':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win?btn('again','再挑戦'):'')+'</div>')
  if(!win)on('again',()=>launch(front,rule))
- on('return',()=>win&&story?movie([scripts[s.f][ch][3]],ch===scripts[s.f].length-1?epilogue:deck):deck())
+ on('return',()=>win&&story?movie([missions[stage].after],chapterDone&&ch===scripts[s.f].length-1?epilogue:deck):deck())
 }
 function guidance(dt,x,y){
  let focus=rule===2?beacons[0]:null,score=Infinity
@@ -822,7 +848,7 @@ function walk(dt,x,y){
  $('msg').textContent=nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':p.z>26?'居住区 / 左右の部屋へ移動':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(p).add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
- label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter>=scripts[s.f].length?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]),14,69,'#d1edff',13)
+ label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter>=scripts[s.f].length?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]+' / 任務 '+(s.mission+1)+'・'+chapterMissions(s.f,s.chapter).length),14,69,'#d1edff',13)
  if(p.z>24)for(const [name,,x,z] of facilities)marker(V(x,2.7,z),name,'#91c5ce',4,false);
  marker(V(0,2.7,-17),'HANGAR','#70ffff',7,true)
 }
