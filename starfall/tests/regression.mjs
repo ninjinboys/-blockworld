@@ -48,6 +48,22 @@ assert(sync.includes('保存できませんでした'),'failed local backup fals
 user=null;localStorage.starfall='{broken';title();click('local');save();assert(mode==='save-error'&&localStorage.starfall==='{broken'&&s===null,'invalid guest save overwritten')
 for(const raw of ['{}','[]',JSON.stringify({...sample,lv:[-1,0,0]})]){let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'malformed save accepted')}
 assert(parseSave(JSON.stringify(sample)).coins===123,'legacy save rejected')
+// Touch ownership: a second finger must not steal or release a held control.
+user=null;start({...sample});controls(false)
+let st=$('stick');st.setPointerCapture=()=>{};st.getBoundingClientRect=()=>({left:0,top:0,width:112,height:112})
+const pointer=(id,x=56,y=16)=>({pointerId:id,clientX:x,clientY:y,preventDefault(){}})
+st.onpointerdown(pointer(1));assert(stick[1]===-1,'stick did not move')
+st.onpointerdown(pointer(2,96,56));st.onpointerup(pointer(2));assert(stick[1]===-1,'second finger stole stick')
+st.onpointercancel(pointer(1));assert(stick.every(n=>n===0),'cancel left movement stuck')
+let act=$('act');act.setPointerCapture=()=>{};near=false
+act.onpointerdown(pointer(3));act.onpointerup(pointer(4));assert(fire,'unrelated finger released action')
+act.onpointercancel(pointer(3));assert(!fire,'cancel left action held')
+let prevented=false;onkeydown({code:'Space',repeat:false,preventDefault(){prevented=true}});assert(prevented&&keys.Space,'space was not reserved for game');onkeyup({code:'Space'})
+// Keyboard-only travel reaches the actual hangar interaction and registration.
+for(let j=0;j<120;j++)walk(.05,0,-1)
+assert(near,'walking did not reach hangar');s.name='';interact();assert(mode==='hangar','hangar interaction failed')
+$('callsign').value='INPUT TEST';click('ok');assert(s.name==='INPUT TEST'&&mode==='deck','registration failed')
+console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
 console.log('PASS: 18 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
 `;
