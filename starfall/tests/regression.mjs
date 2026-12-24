@@ -157,6 +157,27 @@ start({...sample,chapter:4});crewRoom();click('crew0');mainOp=false;launch(0,0);
 s.support=1;launch(0,0);shield=0;useSupport();assert(shield===maxShield(),'shield transfer failed')
 s.support=2;launch(0,0);missile=5;evade=4;useSupport();assert(missile===0&&evade===0,'reload support failed')
 start({...sample,chapter:0});crewRoom();click('crew2');assert(s.support===0,'locked crew selected')
+
+// Crew conversations preserve the existing portrait renderer and never mutate campaign/economy.
+for(let f=0;f<3;f++)for(let answer=0;answer<2;answer++){
+ start({...sample,f,chapter:29,crewLog:{}});const campaign=JSON.stringify([s.chapter,s.mission,s.coins,s.xp,s.support]);
+ crewRoom();click('journal');assert(mode==='crewJournal','crew journal unreachable');
+ for(let i=0;i<crewStories.length;i++){
+  const e=crewStories[i];assert(crewStoryOpen(i),'sequential story blocked '+i);
+  click('episode'+i);assert(mode==='movie'&&ui.innerHTML.includes('id=face')&&ui.innerHTML.includes('談話室の記録'),'portrait/caption missing');
+  click('next');assert(mode==='movie','second dialogue page missing');click('next');assert(mode==='crewChoice','choice missing');
+  if(i===0){click('later');assert(s.crewLog[i]===undefined,'deferred conversation marked read');click('episode'+i);click('skip')}
+  click('answer'+answer);assert(s.crewLog[i]===answer,'answer not recorded');click('skip');
+  save();start(JSON.parse(localStorage.starfall));assert(s.crewLog[i]===answer,'answer not restored');crewJournal();click('episode'+i);
+  click('next');click('next');assert(mode==='movie'&&ui.innerHTML.includes(e.options[answer][1]),'replay used wrong outcome');click('next');assert(mode==='crewJournal','replay return lost');
+ }
+ assert(JSON.stringify([s.chapter,s.mission,s.coins,s.xp,s.support])===campaign,'crew story changed campaign/economy/support');
+ click('back');assert(mode==='crew','journal return lost');click('back');assert(mode==='deck','lounge exit lost');
+}
+start({...sample,chapter:0});assert(Object.keys(s.crewLog).length===0,'legacy save gained read flags');crewJournal();click('episode3');assert(mode==='crewJournal'&&s.crewLog[3]===undefined,'locked crew story opened');
+start({...sample,chapter:29});crewJournal();click('episode1');assert(mode==='crewJournal','prior chapter of crew story bypassed');
+start({...sample,crewLog:{0:0,1:1,2:9,3:'0',99:1}});assert(JSON.stringify(s.crewLog)===JSON.stringify({0:0,1:1}),'invalid crew flags accepted');
+console.log('PASS: nine crew episodes, both outcomes across three factions, locks, defer/replay, legacy migration, save restore and economy isolation');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
