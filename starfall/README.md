@@ -99,3 +99,13 @@ Fixed the archive replay return path: replaying a chapter from the walk-in archi
 Focused regression (`--branches-only`, seed 7331) passed all six doorway routes, closed wall approaches, console/hull collisions, camera bounds, archive replay navigation, plus branch/storage/equipment/input checks. Account contract tests also passed. The full 405-mission traversal was not repeated for this movement-only change; its prior result remains historical evidence. Portrait atlas and its display styles are unchanged.
 
 Public propagation, real-browser rendering of the furnished rooms, camera behavior on devices and real Firebase restoration remain unverified. The earlier browser approval/usage restriction was not bypassed. Continue chapter-specific mission content and authorized visual verification; do not declare the game or 50-hour target complete.
+
+## Authored opening operations (December 24)
+
+Replaced the generic briefings/debriefings in each faction's first two chapters with 24 individual mission stories (existing slots, not 24 extra missions). The defense route investigates an empty lifeboat and inconsistent dates; the frontier route follows oxygen delivery and the commander's old unit; the observer route tests a future-dated letter and reversed time. Every opening chapter still requires four missions, preserving prior checkpoints.
+
+Survey sorties now instantiate mission-specific positions and named evidence/measurement targets. Escort markers identify the relevant rescue, analysis, supply or recovery vessel. The report and recent records retain the actual mission title. Completed-chapter replay includes each mission's briefing and debrief rather than only the chapter summary. Free missions clear story context and retain generic objectives.
+
+Validation passed: seeded full traversal (7331, all 405 mission positions through three endings) and focused assertions cover checkpoint counts, all 24 unique mission titles, target coordinates/names, escort context, free-mission isolation, complete archive replay and legacy record fallback. Account isolation contracts remain unchanged. These are Node simulations, not actual browser/Firebase verification.
+
+Most later missions still reuse rule templates. Do not equate this narrative improvement with a finished 50-hour campaign. Next extend authored multi-stage objectives beyond the opening chapters and validate the target markers/dialogue layouts in an authorized browser. Public propagation, visual/performance checks and real cloud restore remain outstanding.
