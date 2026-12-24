@@ -873,9 +873,37 @@ function deck(stay=false){
  controls(false);near=false;nearbyFacility=null
 }
 function interact(){if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
+function objectiveStatus(compact=false){
+ const boss=enemies?.find(e=>e.boss),escortName=activeMission?.escortName||'輸送艇'
+ if(rule===0)return '撃墜 '+Math.min(8,kills)+' / 8 機'
+ if(rule===1)return '生存 残り '+Math.max(0,Math.ceil(survivalSeconds()-elapsed))+' 秒'
+ if(rule===2)return '調査 '+collected+' / 3 地点'+(compact?'':beacons[0]?' / 次：'+(beacons[0].userData.label||'中継点'):' / 回収完了')
+ if(rule===4)return (compact?'輸送艇':escortName)+' '+Math.max(0,guard)+'% / 護衛 残り '+Math.max(0,Math.ceil(30-elapsed))+' 秒'
+ if(rule===5&&barrier)return '第'+(phase+1)+'防壁 / 護衛残り '+enemies.filter(e=>!e.boss).length+' 機'
+ return (rule===5?'母艦':'大型指揮機')+' '+(boss?Math.max(0,Math.ceil(boss.hp/boss.max*100))+'%':'撃破')
+}
+function missionBriefing(){return '<h2>'+esc(activeMission?.title||rules[rule])+'</h2><p>'+esc(objectiveStatus())+'</p><p>'+esc(activeMission?.brief||goal(rule))+'</p><p>機体 HP '+Math.max(0,Math.ceil(hp))+' / '+maxHP()+'　シールド '+Math.max(0,Math.ceil(shield))+' / '+maxShield()+'</p>'}
+function tacticalContacts(){
+ const contacts=beacons.map((b,i)=>({position:b.position,label:(collected+i+1)+': '+(b.userData.label||'中継点'),color:'#ffce54'}))
+ if(escort)contacts.push({position:escort.position,label:activeMission?.escortName||'輸送艇',color:'#79e8ff'})
+ for(const e of enemies)if(e.boss||e.o.position.distanceTo(pos)<range())contacts.push({position:e.o.position,label:e.boss?'指揮艦':'敵機',color:'#ff8272'})
+ return contacts
+}
+function tacticalPoint(p,origin){
+ const dx=(p.x-origin.x)*14/60,dy=(p.z-origin.z)*14/60,scale=Math.min(1,154/Math.max(.001,Math.abs(dx)),65/Math.max(.001,Math.abs(dy)))
+ return {x:180+dx*scale,y:100+dy*scale,edge:scale<1}
+}
+function drawTacticalContacts(c){
+ c.save();c.font='10px sans-serif'
+ for(const target of tacticalContacts()){
+ const point=tacticalPoint(target.position,pos);c.fillStyle=target.color;c.beginPath();c.arc(point.x,point.y,point.edge?3:4,0,2*pi);c.fill();c.textAlign=point.x>250?'right':'left';c.fillText((point.edge?'外側 ':'')+target.label,point.x+(point.x>250?-6:6),point.y-6)
+ }
+ c.fillStyle='#a6c7d5';c.textAlign='left';c.fillText('黄：調査　水色：護衛　赤：敵　端：画面外',10,190);c.restore()
+}
+
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>')
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
  on('settings',()=>settings(()=>controls(battle)));if(map)atlas(battle)
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
@@ -994,6 +1022,7 @@ function atlas(b){
  for(let key of b?s.map:s.decks){let t=key.split(',').map(Number);if(b&&t.shift()!==front)continue;c.fillRect(ox+t[0]*size,oy+t[1]*size,size-1,size-1)}
  c.fillStyle='white';c.beginPath();c.arc(b?180:ox+(p.x+10)/4*size,b?100:oy+(p.z+28)/4*size,4,0,7);c.fill()
  c.fillStyle='#89efff';c.font='13px sans-serif';c.fillText(b?fronts[front]+'　探索 '+s.map.filter(k=>k.startsWith(front+',')).length+' 区画':'格納庫 →',10,b?20:47)
+ if(b)drawTacticalContacts(c)
 }
 function label(t,x,y,color='#eefaff',size=14,align='left'){
  ctx.font='bold '+size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.shadowColor='#020414';ctx.shadowBlur=5;ctx.fillText(t,x,y);ctx.shadowBlur=0
@@ -1138,7 +1167,7 @@ function fight(dt,x,y){
  if(warning)circle(w/2,h/2,30+charge*32,"#ff6840");if(elapsed<noticeUntil)label(notice,w/2,h*.27,'#ffe2a1',13,'center')
  if(combo>1&&elapsed-chain<4)label('× '+combo+'  CHAIN',15,105,'#ffc06a',14)
  if(flash>0)circle(w/2,h/2,26,'white')
- label([kills+' / 8 機',Math.ceil(survivalSeconds()-elapsed)+' 秒',collected+' / 3 地点','大型指揮機を撃破',Math.ceil(30-elapsed)+' 秒　輸送艇 '+guard+'%',barrier?'護衛残り '+(enemies.length-1)+' 機':'母艦を撃破'][rule],15,82,'#9bfaff')
+ label(objectiveStatus(true),15,82,'#9bfaff')
 }
 function frame(now){
  requestAnimationFrame(frame)
