@@ -89,3 +89,13 @@ Also included the previously prepared chapter 7/13/19 decisions (two routes each
 The seeded full regression run (7331) passed all 405 mission positions to the three endings, both routes at each crossroads, crew support, checkpoint migration, fitting, raids and storage/input checks. Pilots use affordable upgrades and can request repair support; focused crossroads fixtures use level-one upgrades. Initial-equipment survival is not guaranteed—an earlier random withdrawal test failed and another passed. Late-story pilots with no gun upgrade now see fitting/support guidance.
 
 Current public deployment, expanded 3D rooms/mobile performance, and real-account signup/save/restore remain unverified. Do not declare completion or 50-hour playtime. Keep the independent account requirement in subsequent work.
+
+## Carrier movement and facility return fixes (December 24)
+
+Added actual inner walls and framed door openings to the six facilities, with simple workshop/archive cabinets, lounge benches and an operations table. Walking now follows connected floor regions with player clearance, furniture collision and substepped movement to prevent tunneling. Third-person camera distance shortens when the desired position crosses the room/hull bounds; this analytic check has not been visually validated.
+
+Fixed the archive replay return path: replaying a chapter from the walk-in archive and closing the logbook now returns to the same physical room, while a logbook opened from the cockpit still returns to sortie selection.
+
+Focused regression (`--branches-only`, seed 7331) passed all six doorway routes, closed wall approaches, console/hull collisions, camera bounds, archive replay navigation, plus branch/storage/equipment/input checks. Account contract tests also passed. The full 405-mission traversal was not repeated for this movement-only change; its prior result remains historical evidence. Portrait atlas and its display styles are unchanged.
+
+Public propagation, real-browser rendering of the furnished rooms, camera behavior on devices and real Firebase restoration remain unverified. The earlier browser approval/usage restriction was not bypassed. Continue chapter-specific mission content and authorized visual verification; do not declare the game or 50-hour target complete.
