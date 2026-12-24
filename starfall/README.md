@@ -22,7 +22,7 @@ Complete the highlighted story mission to unlock the next chapter. Free missions
 
 Node-based simulations exercised all eighteen chapters through their endings with active firing, guided missiles and timed evasion. Regression checks covered old-save migration, weapon purchase and re-equipping, free-mission progression, failure, retry, pause and local-save restoration.
 
-These simulations do not validate iPad frame rate or real-account cloud synchronization. Those remain unverified. The game uses the existing NexaCraft Firebase account adapter and an isolated STARFALL save document.
+These simulations do not validate iPad frame rate or real-account cloud synchronization. Those remain unverified. The game now uses a STARFALL-only account adapter and named Firebase app, with a distinct internal login-address namespace and isolated user IDs. Firebase infrastructure/configuration is reused, but NexaCraft login sessions and account identities are not.
 
 ## December 24 update
 
@@ -75,3 +75,17 @@ A chapter is no longer a single sortie. Each chapter now contains 4–6 separate
 The sortie screen and logbook list completed/current/future missions in the chapter. The save stores `mission` alongside `chapter`. Success advances one mission; only the chapter's final success advances the chapter. Failure and free missions do not advance it. Old saves preserve completed chapters and start mission one of their current chapter. The ending is gated by the last mission of chapter 30.
 
 Regression coverage now traverses every mission for all three factions and checks the chapter/stage indices after each result, final endings, mid-chapter save restoration, failure/retry and pre-expansion save migration. Browser/deployment verification remains outstanding. Next prioritize chapter-specific objectives, unique maps and narrative consequences rather than further inflating chapter count.
+
+## Independent accounts and branch/support release (December 24)
+
+STARFALL imports `starfall/cloud-account.js`, not the NexaCraft account adapter. It uses the named Firebase app `starfall`, the internal address domain `accounts.starfall.invalid`, and Firestore obtained from that same app instance. Registration, login and sign-out therefore operate on STARFALL's account identity and persisted session. A reused username does not reuse the NexaCraft user ID. No Firebase project, real user or credential was created during development. Server-side owner-only rules were read, not changed.
+
+Old NexaCraft-linked STARFALL cloud records and account-scoped pending snapshots are left untouched. They are not automatically copied into a newly registered STARFALL account. The login screen explicitly explains this. A user-authorized migration flow for those legacy cloud records remains to be implemented; local guest progress remains compatible. Passwords still cannot be recovered by email because login addresses are internal identifiers.
+
+`node starfall/tests/accounts.mjs` passed offline contracts for distinct address/UID/session, matching Firestore instance, NexaCraft sign-out isolation, canonical usernames, duplicate names, wrong passwords, signup profile-write recovery, concurrent initialization and refusal to restore a foreign session. These mocks are not Firebase integration verification.
+
+Also included the previously prepared chapter 7/13/19 decisions (two routes each), persistent decision history and lounge support specialists: armor repair, shield restoration, or missile/evasion cooldown reset once per sortie. They are radio support, not independently simulated wingmen. Story base credits now divide a chapter's budget among its missions; existing balances are not reduced.
+
+The seeded full regression run (7331) passed all 405 mission positions to the three endings, both routes at each crossroads, crew support, checkpoint migration, fitting, raids and storage/input checks. Pilots use affordable upgrades and can request repair support; focused crossroads fixtures use level-one upgrades. Initial-equipment survival is not guaranteed—an earlier random withdrawal test failed and another passed. Late-story pilots with no gun upgrade now see fitting/support guidance.
+
+Current public deployment, expanded 3D rooms/mobile performance, and real-account signup/save/restore remain unverified. Do not declare completion or 50-hour playtime. Keep the independent account requirement in subsequent work.
