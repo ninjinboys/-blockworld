@@ -1,0 +1,55 @@
+// Run: node starfall/tests/regression.mjs /absolute/path/to/three.module.mjs
+// Three.js r160 module is supplied by the caller. DOM and renderer are mocked;
+// this suite does not establish real-browser rendering or Firebase correctness.
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+if(!process.argv[2])throw Error('Supply a local Three.js r160 module path');
+const THREE=await import(pathToFileURL(resolve(process.argv[2])));
+const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+const source=html.slice(html.indexOf('const $='),html.lastIndexOf('</script>'));
+const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
+const setup=String.raw`let mock=new Proxy({},{get:()=>()=>mock}),els={}
+let T={...THREE,WebGLRenderer:class{constructor(){return mock}}},document={createElement:()=>({getContext:k=>k==="2d"?mock:null}),getElementById:k=>els[k]??={getContext:()=>mock,style:{}},body:{prepend(){},style:mock},addEventListener(){}},requestAnimationFrame=()=>{},localStorage={},onresize,onkeydown,onblur,onkeyup,innerWidth=960,innerHeight=540,devicePixelRatio=1
+`;
+const checks=String.raw`
+const click=id=>$(id).onclick()
+ui.insertAdjacentHTML=()=>{}
+for(let i=0;i<3;i++){
+localStorage={};title();click('local');click('f'+i);click('skip');for(let j=0;j<120;j++)walk(.05,0,-1);interact();click('t'+i);$('callsign').value='TEST';click('ok')
+for(let k=0;k<6;k++){
+ board();click('story');click('skip');frame(time*1000+16)
+ for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;fight(.033,0,0)}
+ console.log(i,k,rule,mode,hp,guard,s.chapter,kills,elapsed.toFixed(1))
+ if(mode!=='report'||s.chapter!==k+1)throw Error('Chapter failed '+i+'/'+k)
+ click('return');click('skip')
+ if(k===0){shop();click('l2')}
+}
+console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
+}
+const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
+const sample={f:0,type:2,color:'#66aaff',name:'TEST',coins:123,lv:[0,0,0],map:[],decks:[],won:0,last:-1,sorties:0}
+let storage={};localStorage={getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=v,removeItem:k=>delete storage[k]}
+user=null;start({...sample});save();const guest=localStorage.starfall
+// A closed session must never write its cloud progress into the guest slot.
+user={uid:'alpha'};start({...sample,coins:999});title();user=null;save();assert(localStorage.starfall===guest,'title leaked cloud progress into guest slot')
+// Login and recovery selection must not save a previous pilot into a new account.
+let writes=[];fs={setDoc:async(ref,payload)=>writes.push([ref,payload])};docRef='beta';user={uid:'beta'}
+storage['starfall-backup:beta']=JSON.stringify({...sample,coins:456})
+recoverCloud({...sample},user);save();await queue;assert(writes.length===0,'recovery wrote before selection')
+click('backup');await queue;assert(JSON.parse(writes[0][1].data).coins===456,'wrong backup restored');assert(!storage['starfall-backup:beta'],'successful backup was not cleared')
+// A failed cloud write retains its exact snapshot; retry clears it.
+fs={setDoc:async()=>{throw Error('offline')}};s.coins=789;save();await queue
+assert(JSON.parse(storage['starfall-backup:beta']).coins===789,'pending data lost')
+fs={setDoc:async()=>{}};save();await queue;assert(!storage['starfall-backup:beta'],'retry did not clear pending data')
+localStorage.setItem=()=>{throw Error('full')};fs={setDoc:async()=>{throw Error('offline')}};save();await queue
+assert(sync.includes('保存できませんでした'),'failed local backup falsely reported as saved')
+// Invalid guest data must remain intact with no active save session.
+user=null;localStorage.starfall='{broken';title();click('local');save();assert(mode==='save-error'&&localStorage.starfall==='{broken'&&s===null,'invalid guest save overwritten')
+for(const raw of ['{}','[]',JSON.stringify({...sample,lv:[-1,0,0]})]){let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'malformed save accepted')}
+assert(parseSave(JSON.stringify(sample)).coins===123,'legacy save rejected')
+console.log('PASS: 18 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
+
+`;
+await new AsyncFunction("THREE",setup+source+checks)(THREE);
+process.exit(0);
