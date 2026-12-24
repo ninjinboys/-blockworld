@@ -109,3 +109,15 @@ Survey sorties now instantiate mission-specific positions and named evidence/mea
 Validation passed: seeded full traversal (7331, all 405 mission positions through three endings) and focused assertions cover checkpoint counts, all 24 unique mission titles, target coordinates/names, escort context, free-mission isolation, complete archive replay and legacy record fallback. Account isolation contracts remain unchanged. These are Node simulations, not actual browser/Firebase verification.
 
 Most later missions still reuse rule templates. Do not equate this narrative improvement with a finished 50-hour campaign. Next extend authored multi-stage objectives beyond the opening chapters and validate the target markers/dialogue layouts in an authorized browser. Public propagation, visual/performance checks and real cloud restore remain outstanding.
+
+## Two-stage emergency operations and active-time record (December 24)
+
+Three optional emergencies now have authored briefings, debriefings and two persistent stages: locate a drifting convoy then protect its rescue boat; intercept a vanguard then escort evacuated maintenance workers; reconnect named observation relays then eliminate the jamming squadron. Their objectives reuse the existing survey/interception/escort mechanics; this is not six new combat systems. Main chapters still require 4–6 missions independently of emergency progress.
+
+Stage-one success saves a checkpoint. Failure and retreat preserve it. The additional 450 C and emergency completion count are awarded only after stage two; a report cannot settle a sortie twice. The next alert is scheduled 3–6 sorties after resolution, preventing an immediate alert following a long-pending operation. Legacy single-stage alerts remain completable without silently replacing them.
+
+Personnel displays persistent approximate active time and combat time, excluding menus, pause and hidden-tab periods. It counts capped simulation deltas (maximum 0.1 seconds/frame), so severe frame stalls undercount; it is not a wall-clock playtest or proof of the 50-hour goal. Old saves start these counters at zero.
+
+Public propagation, expanded-game browser visuals/performance and real Firebase save/restore remain unverified. Browser work remains blocked by the previously reported automatic approval-review usage limit; no alternative browser route was used. Dedicated account code and existing cloud records were not modified. The campaign is still unfinished: later chapters need substantially more authored objectives, character development and measured playtesting.
+
+Validation: full seeded Node regression (7331) passed all 405 campaign mission positions and three endings, all three emergency chains through real simulated objective completion, failure/retry, checkpoint reload, legacy alert completion, no story advancement, duplicate-settlement rejection, post-resolution cooldown and active-time save/exclusion checks. Dedicated-account mock contracts also passed. These tests use mocked DOM/renderer/storage and do not establish actual browser or Firebase correctness.
