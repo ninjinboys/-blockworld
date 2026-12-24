@@ -78,6 +78,18 @@ for(let i=0;i<facilities.length;i++){
  for(let n=0;n<29;n++)walk(.05,0,-1)
  assert(nearbyFacility===i,'unreachable room '+i)
 }
+// Doorway walls, furniture, swept motion and archive back-navigation.
+for(const [, ,x,z] of facilities){
+ const sign=Math.sign(x),probe=V(0,0,z+3)
+ moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<3.6,'crossed room wall outside doorway')
+ probe.set(0,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x-x)<.01,'doorway blocked')
+ moveOnDeck(probe,0,6);assert(probe.z<z+2.2,'walked through console')
+ probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<15.6,'escaped outer hull')
+ const camera=deckCamera(probe,probe.clone().add(V(sign*4,2.8,0)));assert(deckWalkable(camera.x,camera.z,false),'camera clipped hull')
+}
+hero.position.set(10,0,52);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===10&&hero.position.z===52,'archive teleported pilot into cockpit')
+board();click('log');click('rec0');click('skip');click('back');assert(mode==='sortie','cockpit logbook return changed')
+console.log('PASS: all carrier doorways, wall/console/hull collision, camera bounds, archive return context')
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
