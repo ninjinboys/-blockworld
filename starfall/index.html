@@ -693,7 +693,7 @@ const perspectives=["市民の救助と命令の責任を優先する。","辺�
 for(let f=0;f<3;f++)for(const [title,rule,brief,after] of extendedChapters)scripts[f].push([title,rule,perspectives[f]+brief,after+"　"+["艦長：命令の正しさは、帰ってきた人の顔で確かめる。","隊長：誰かの空気を人質にするやつには、もう従わない。","主任：記録は結論ではないわ。次の問いを残しておこう。"][f]])
 
 const weapons=[['連装機関砲',0,'標準連射'],['レールガン',220,'低速連射・威力5倍・貫通弾'],['イオン砲',350,'命中時に自機の装甲を回復']]
-const goal=k=>['敵を8機撃墜',survivalSeconds()+'秒間生存','金色の中継点を3つ通過','大型指揮機を撃破','輸送艇を30秒守る','護衛を排除し母艦を撃破'][k],reward=i=>120+i*45
+const goal=k=>['敵を8機撃墜',survivalSeconds()+'秒間生存','金色の中継点を3つ通過','防壁装置を2基破壊して大型指揮機を撃破','輸送艇を30秒守る','護衛を排除し母艦を撃破'][k],reward=i=>120+i*45
 rules.push('護衛戦','星環決戦')
 let nextWave=0,warning=0,blastCenter,charge=0,evade=0,roll=0,mainOp=false,escort,guard,barrier,phase,shield,missile,aimTarget,flash,combo,chain,record,notice='',noticeUntil=0
 function announce(t){notice=t;noticeUntil=elapsed+2.4}
@@ -879,6 +879,7 @@ function objectiveStatus(compact=false){
  if(rule===1)return '生存 残り '+Math.max(0,Math.ceil(survivalSeconds()-elapsed))+' 秒'
  if(rule===2)return '調査 '+collected+' / 3 地点'+(compact?'':beacons[0]?' / 次：'+(beacons[0].userData.label||'中継点'):' / 回収完了')
  if(rule===4)return (compact?'輸送艇':escortName)+' '+Math.max(0,guard)+'% / 護衛 残り '+Math.max(0,Math.ceil(30-elapsed))+' 秒'
+ if(rule===3&&barrier)return '防壁装置 残り '+enemies.filter(e=>e.generator).length+' 基 / 本体は無敵'
  if(rule===5&&barrier)return '第'+(phase+1)+'防壁 / 護衛残り '+enemies.filter(e=>!e.boss).length+' 機'
  return (rule===5?'母艦':'大型指揮機')+' '+(boss?Math.max(0,Math.ceil(boss.hp/boss.max*100))+'%':'撃破')
 }
@@ -886,7 +887,7 @@ function missionBriefing(){return '<h2>'+esc(activeMission?.title||rules[rule])+
 function tacticalContacts(){
  const contacts=beacons.map((b,i)=>({position:b.position,label:(collected+i+1)+': '+(b.userData.label||'中継点'),color:'#ffce54'}))
  if(escort)contacts.push({position:escort.position,label:activeMission?.escortName||'輸送艇',color:'#79e8ff'})
- for(const e of enemies)if(e.boss||e.o.position.distanceTo(pos)<range())contacts.push({position:e.o.position,label:e.boss?'指揮艦':'敵機',color:'#ff8272'})
+ for(const e of enemies)if(e.boss||e.generator||e.o.position.distanceTo(pos)<range())contacts.push({position:e.o.position,label:e.generator?'防壁装置':e.boss?'指揮艦':'敵機',color:'#ff8272'})
  return contacts
 }
 function tacticalPoint(p,origin){
@@ -958,6 +959,7 @@ function launch(i,k){
  if(k===4){
  escort=group(space);escort.add(fleet.clone(true));escort.scale.setScalar(.34);escort.position.set(0,0,-75)
  }
+ if(k===3){barrier=true;spawnGenerator(-1);spawnGenerator(1);announce('防壁装置を2基破壊して本体を露出') }
  if(k===5){barrier=true;announce('護衛機を全滅させて防壁を解除')}
  if(k===2)announce('金色の輪を順番に通過')
  if(k===4)announce('輸送艇を狙う敵を優先して撃墜')
@@ -972,13 +974,22 @@ function launch(i,k){
  }
  sound(95,.9,900);controls(true)
 }
+function spawnGenerator(side){
+ const o=group(space),life=100+front*15
+ box(o,steel,0,0,0,5,9,5);box(o,dark,0,0,0,7,2,7)
+ for(const y of [-3,0,3])box(o,cyan,0,y,0,5.4,.5,5.4,true)
+ mesh(o,ring,cyan,0,0,0,.45,.45,.45,true).rotation.x=pi/2
+ o.position.set(side*42,side>0?18:-8,-110)
+ enemies.push({o,hp:life,max:life,boss:false,generator:true,cd:Infinity,phase:0})
+}
 function spawn(n,boss=false){
  let o=group(space)
  if(boss){o.add(fleet.clone(true));o.scale.setScalar(rule===5?1.28:.75);for(let side of [-1,1])box(o,red,side*9,3.8,0,1,.3,40,true)}
  else{fighter(o,red,1);o.scale.setScalar(1.5)}
  o.position.copy(pos).add(V(n?rand()*210-105:0,n?rand()*70-35:0,-100-n*15).applyQuaternion(ship.quaternion))
  let life=boss?(rule===5?3200:1400+front*100):135+front*20
- enemies.push({o,hp:life,max:life,boss,cd:1+rand()*3,phase:rand()*6})
+ const shieldVisual=boss&&rule===3?mesh(o,ring,cyan,0,0,0,1.5,1.5,1.5,true):null
+ enemies.push({o,hp:life,max:life,boss,shieldVisual,cd:1+rand()*3,phase:rand()*6})
 }
 function beam(a,b,color,d,velocity=null){
  let m=box(space,color,0,0,0,.24,.24,velocity?3:a.distanceTo(b),true)
@@ -1001,7 +1012,7 @@ function guidance(dt,x,y){
  let focus=rule===2?beacons[0]:null,score=Infinity
  if(!focus)for(let e of enemies){
  if(e.boss&&barrier)continue
- let d=e.o.position.distanceTo(pos)+(e.boss?-200:0)+(rule===4?e.o.position.distanceTo(escort.position):0)
+ let d=e.o.position.distanceTo(pos)+(e.generator?-300:e.boss?-200:0)+(rule===4?e.o.position.distanceTo(escort.position):0)
  if(d<score){score=d;focus=e.o}
  }
  if(!focus||!s.assist||Math.abs(x)+Math.abs(y)>.12||dragUntil>time)return
@@ -1105,8 +1116,10 @@ function fight(dt,x,y){
  for(let e of enemies){
  let p=e.o.position,v=pos.clone().sub(p),d=v.length()
  e.o.lookAt(pos);e.o.rotateY(pi)
- if(d>320&&!e.boss){p.copy(pos).addScaledVector(f,145).add(V(rand()*100-50,rand()*40-20,0));continue}
- p.addScaledVector(v.normalize(),dt*(e.boss?(d<90?-19:4):d>75?13:-15));p.x+=Math.sin(elapsed+e.phase)*dt*7
+ if(e.shieldVisual)e.shieldVisual.visible=barrier
+ if(d>320&&!e.boss&&!e.generator){p.copy(pos).addScaledVector(f,145).add(V(rand()*100-50,rand()*40-20,0));continue}
+ v.normalize()
+ if(!e.generator){p.addScaledVector(v,dt*(e.boss?(d<90?-19:4):d>75?13:-15));p.x+=Math.sin(elapsed+e.phase)*dt*7}
  let aim=-v.dot(f)
  if(!(e.boss&&barrier)&&aim>.967&&d<range()&&aim+(e.boss?.08:0)>best){locked=e;best=aim+(e.boss?.08:0)}
  if(d<dist){dist=d;nearest=e}
@@ -1145,6 +1158,7 @@ function fight(dt,x,y){
  let p=locked.o.position
  for(let i=0;i<14;i++)beam(p,p.clone().add(V(rand(),rand(),rand())),0xffad49,.36,V(rand()-.5,rand()-.5,rand()-.5).multiplyScalar(40))
  sound(170,.28,28);space.remove(locked.o);enemies.splice(enemies.indexOf(locked),1);kills++
+ if(rule===3&&barrier&&enemies.every(e=>!e.generator)){barrier=false;for(const e of enemies)if(e.shieldVisual)e.shieldVisual.visible=false;announce('防壁停止！ 大型指揮機を撃破せよ')}
  if(locked.boss)return finish(true)
  combo=elapsed-chain<5?combo+1:1;chain=elapsed;record+=combo*100;locked=null;if(rule!==5){nextWave=Math.max(nextWave,elapsed+1.5)}else if(enemies.every(e=>e.boss)){barrier=false;announce("防壁解除　母艦に集中攻撃")}
  }
@@ -1157,7 +1171,7 @@ function fight(dt,x,y){
  for(let e of enemies){
  let p=e.o.position,v=p.clone().sub(pos).applyAxisAngle(V(0,1,0),-heading),d=v.length()
  if(d<range())circle(cx+v.x*r/range(),cy+v.z*r/range(),e.boss?5:3,'#ff675a',true)
- if(d<range()||e.boss)marker(p,(e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':'#ff8272',e.boss?30:14,e.boss||e===nearest&&rule===0)
+ if(d<range()||e.boss||e.generator)marker(p,(e.generator?'防壁装置 ':e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':'#ff8272',e.boss?30:14,e.boss||e.generator||e===nearest&&rule===0)
  }
  if(target)marker(target.position,(target.userData.label||'回収')+' '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
  circle(w/2,h/2,19,locked?'#65ff9b':'#c9faff');circle(w/2,h/2,2,'white',true)
