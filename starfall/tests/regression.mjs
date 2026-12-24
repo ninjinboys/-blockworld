@@ -226,6 +226,24 @@ mainOp=false;launch(0,4);guard=73;elapsed=31;assert(objectiveStatus().includes('
 launch(0,5);assert(objectiveStatus().includes('護衛残り 2 機'),'boss barrier count wrong');phase=1;assert(objectiveStatus().includes('第2防壁'),'boss phase wrong');barrier=false;enemies[0].hp=enemies[0].max/2;assert(objectiveStatus().includes('50%'),'boss health missing');
 launch(0,0);kills=9;assert(objectiveStatus()==='撃墜 8 / 8 機','kill progress exceeds target');launch(0,1);elapsed=100;assert(objectiveStatus().includes('残り 0 秒'),'survival time negative');
 console.log('PASS: live briefing, pause/resume, six objective statuses, map projection/radar/edge markers and fog preservation');
+
+// Command ships require two fixed shield generators; protection applies to every weapon.
+for(let weapon=0;weapon<3;weapon++){
+ start({...sample,weapon,owned:[0,1,2],assist:false});mainOp=false;raidOp=false;launch(0,3);
+ const boss=enemies.find(e=>e.boss);enemies=enemies.filter(e=>e.boss||e.generator);const life=boss.hp;
+ fire=true;keys.KeyQ=true;fight(.016,0,0);assert(boss.hp===life&&barrier&&locked!==boss,'protected boss damaged/locked');
+ const node=enemies.find(e=>e.generator),fixed=node.o.position.clone();pos.set(2000,0,0);fire=false;fight(.016,0,0);assert(node.o.position.equals(fixed),'fixed generator teleported');
+ assert(tacticalContacts().filter(t=>t.label==='防壁装置').length===2,'distant generator missing from map');
+}
+for(let f=0;f<3;f++)for(let sector=0;sector<3;sector++){
+ start({...sample,f,type:f,lv:[1,1,1]});mainOp=false;raidOp=false;launch(sector,3);let exposed=false;
+ for(let n=0;n<2500&&mode==='battle';n++){
+  const boss=enemies.find(e=>e.boss);if(enemies.some(e=>e.generator))assert(barrier&&boss.hp===boss.max,'shield phase bypassed');else{exposed=true;assert(!barrier&&!boss.shieldVisual.visible,'shield remained after generators')}
+  fire=true;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0);
+ }
+ assert(exposed&&mode==='report'&&s.records[0].win&&s.chapter===0,'generator battle not completable '+f+'/'+sector);
+}
+console.log('PASS: protected boss for all weapons, fixed/mapped generators, shield release and nine frame/sector combat completions');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
