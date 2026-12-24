@@ -29,3 +29,15 @@ These simulations do not validate iPad frame rate or real-account cloud synchron
 Flight settings now include sensitivity, vertical inversion, target assistance and three difficulty levels. Ships can be renamed, repainted and reconfigured from the upgrade shop. The logbook retains the most recent twelve mission results.
 
 Cloud writes keep an account-scoped local pending snapshot until a successful upload. If a different pending snapshot remains on the next login, the player explicitly chooses cloud or pending local progress. Simulated failed writes, chosen restoration and successful retry were tested. This does not constitute real-account Firebase synchronization validation.
+
+## Save-session isolation and browser verification (December 24)
+
+Fixed stale progress being eligible for autosave during title/account/recovery screens. Saves are bound to the active guest or account session; choosing a pending cloud record clears the previous active pilot first. Failed local backup creation no longer claims progress was safely retained. Unreadable or structurally invalid guest saves stop at a recovery message without overwriting the original; legacy saves without the newer optional fields are still accepted.
+
+Reproducible regression suite: `node starfall/tests/regression.mjs /absolute/path/to/three.module.mjs` with Three.js r160. It exercises all 18 chapters/endings and tests guest/cloud isolation, pending-record selection, failed writes, retries, local storage failure, invalid-save preservation and legacy parsing. DOM/renderer and Firebase calls are mocked.
+
+Cloud Chrome verification on the Cloudflare public site confirmed the officer portrait, conversation box, carrier/interior/pilot rendering, conversation skip, pause/settings controls, and vertical-inversion setting surviving a real page reload. Walking input changed the hangar-distance display. This is a limited smoke test, not full movement, combat, mobile layout or performance validation.
+
+Deployment: the GitHub Pages response exactly matched the updated index after commit 82bf1fc. Cloudflare still served the preceding build in the browser at verification; direct HTTP retrieval from the executor returned 403. Recheck Cloudflare propagation next run. No real Firebase account was created or used.
+
+Next: verify the new save-session build on Cloudflare, exercise hangar registration/boarding/launch and actual battle controls in the browser, inspect mobile layouts and frame rate, and validate authenticated save/restore when an authorized account is available. Completion criteria remain unmet; continue development.
