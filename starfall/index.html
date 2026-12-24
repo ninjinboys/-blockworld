@@ -496,7 +496,7 @@ function title(){
  on('local',()=>{user=null;sync='端末保存';try{start(readGuest())}catch{panel('save-error','端末セーブを読み込めません','<p>元の記録を保護するため、新しいゲームでの上書きを停止しました。保存データはこの端末に残っています。</p>'+btn('back','タイトルへ'));on('back',title)}});on('login',login)
 }
 function login(){
- panel('account','パイロット認証','<p>NexaCraft 共通アカウント<br>名前とパスワードは大切に保管してください。メールでの再発行はできません。</p><input id=name placeholder="ユーザー名（2〜20文字）" autocomplete=username><div class=row><input id=pw placeholder="パスワード（6文字以上）" type=password autocomplete=current-password></div><div class=row>'+btn('in','ログイン','primary')+btn('new','新規作成')+'</div>'+btn('back','戻る')+'<p id=err></p>')
+ panel('account','パイロット認証','<p>STARFALL 専用アカウント（NexaCraftとは別登録）<br>名前とパスワードは大切に保管してください。メールでの再発行はできません。</p><p>旧共通アカウントの記録は保管されます。新規登録は別の記録となり、自動移行されません。</p><input id=name placeholder="ユーザー名（2〜20文字）" autocomplete=username><div class=row><input id=pw placeholder="パスワード（6文字以上）" type=password autocomplete=current-password></div><div class=row>'+btn('in','ログイン','primary')+btn('new','新規作成')+'</div>'+btn('back','戻る')+'<p id=err></p>')
  on('back',title);on('in',()=>connect(false));on('new',()=>connect(true))
 }
 async function connect(create){
@@ -504,12 +504,12 @@ async function connect(create){
  if(!name.trim()||pw.length<6){err.textContent='名前と6文字以上のパスワードを入力してください';return}
  ui.querySelectorAll('button').forEach(b=>b.disabled=true);err.textContent='接続中…'
  try{
- cloud=await import('../nexacraft-cloud.js?v=20261014cloudActivated01')
+ cloud=await import('./cloud-account.js?v=20261224independent01')
  if(!cloud.cloudEnabled)throw Error('クラウド未設定')
  await queue.catch(()=>{})
  let profile=await (create?cloud.cloudRegister:cloud.cloudLogin)(name,pw)
  fs=await import('https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js')
- docRef=fs.doc(fs.getFirestore(),'users',profile.uid,'worlds','starfall','chunks','pilot')
+ docRef=fs.doc(await cloud.cloudDatabase(),'users',profile.uid,'worlds','starfall','chunks','pilot')
  let snap=await fs.getDocFromServer(docRef)
  let data=snap.exists()?parseSave(snap.data().data):null
  user=profile;sync='クラウド接続';recoverCloud(data,profile)
@@ -542,7 +542,7 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.chapter??=0;s.mission??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0}
+ if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
@@ -588,7 +588,7 @@ function fitting(){
 let nearbyFacility=null,raidOp=false
 function personnel(){panel('personnel','軍歴と階級','<h2>'+ranks[rankLevel()]+'</h2><p>功績 '+s.xp+' XP<br>次の昇格 '+(rankLimits[rankLevel()+1]||'最高階級')+'<br>撃墜 '+s.totalKills+'　防衛成功 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
 function facilityMenu(i){
- if(i===0)return fitting();if(i===3){logbook();on('back',()=>deck(true));return}if(i===4)return personnel()
+ if(i===2)return crewRoom();if(i===0)return fitting();if(i===3){logbook();on('back',()=>deck(true));return}if(i===4)return personnel()
  const talks=[[''],['艦長：星環の向こうにも人が暮らしている。救助の成功は戦争の終わりではなかった。','参謀：六つの作戦群を順に進める。記録室でこれまでの経緯を確認してくれ。'],['整備士：強い機体にも不得意はある。装甲を積みすぎれば輸送艇に追いつけない。','僚機乗り：階級が上がっても帰る場所はこの談話室だ。次の出撃も一緒に帰ろう。'],[],[],['観測士：星図の空白は、何もない場所という意味ではありません。','観測士：救難信号、輸送路、居住区。一つの座標にもいくつもの暮らしがあります。']]
  movie(talks[i],()=>deck(true))
 }
@@ -654,35 +654,74 @@ const missionDebriefs=[
  '支援船が到着した。物資と証言を引き継ぎ、主作戦へ進む。',
  '防衛線を突破した。生存者の確認を終えてから帰艦する。'
 ]
+
+const crossroads={
+ 6:{title:'台帳より先に救うもの',intro:'消された居住区の救難信号と、削除命令を持つ輸送艦が同時に見つかった。飛行隊を二つには分けられない。',options:[
+ {label:'住民の退避を優先する',rules:[4,0,1],brief:'救命艇の退避経路を守る。証拠の回収は住民を安全圏へ送ってからだ。',after:'住民は全員避難できた。輸送艦は逃げたが、救助した台帳係が証言を申し出た。'},
+ {label:'削除命令の原本を確保する',rules:[0,3,1],brief:'証拠を積んだ輸送艦への進路を開き、その指揮網を止める。救助船には独自の退避を要請した。',after:'命令原本を確保した。救助船は負傷者を出したが帰還した。真実を得た代償も報告書に残した。'}]},
+ 12:{title:'燃料の行き先',intro:'冬の居住区への燃料は一船分だけだ。中立診療所は即時搬入を、輸送組合は恒久航路の安全確保を求めている。',options:[
+ {label:'診療所へ緊急輸送する',rules:[4,1,0],brief:'診療所の暖房が止まる前に燃料船を通す。到着後、追撃部隊を引き離す。',after:'診療所の保育器に電源が戻った。組合との航路交渉は残るが、今夜を越せる命がある。'},
+ {label:'封鎖解除を先行させる',rules:[2,3,4],brief:'封鎖の指揮網を探り、燃料船が継続して通れる航路を作る。',after:'輸送組合が定期便を再開した。搬入を待った医師から、次は現場の声も先に聞いてほしいと通信が入った。'}]},
+ 18:{title:'帰らない斥候の通信',intro:'斥候は敵の救命艇を曳航している。本人の救助を優先するか、救命艇が持つ中央命令網の鍵を安全に運ぶか、判断が必要だ。',options:[
+ {label:'斥候と生存者を直接護衛する',rules:[4,0,1],brief:'救命艇の回収地点へ直行する。追撃機を引きつけ、味方も敵の生存者も帰還させる。',after:'斥候は生還した。敵の通信士も自ら鍵を渡した。部隊の外にも、借りを返そうとする人がいる。'},
+ {label:'通信記録と認証鍵を先に回収する',rules:[2,1,3],brief:'斥候の送信を追跡し、認証鍵を複製するまで敵の中継を止める。',after:'認証鍵の保全に成功した。斥候は救命艇とともに遅れて帰還した。「次は先に一言くれ」とだけ言った。'}]}
+}
+function chooseOperation(ch,done){
+ const c=crossroads[ch];if(!c||s.mission!==0||s.decisions[ch]!==undefined)return done()
+ panel('decision',c.title,'<p>'+c.intro+'</p><p>選択は記録され、章前半の任務と後日談が変わります。</p>'+c.options.map((o,i)=>btn('choice'+i,o.label+'<span>'+o.brief+'</span>','card')).join('')+btn('cancel','まだ決めずに戻る'))
+ c.options.forEach((o,i)=>on('choice'+i,()=>{if(s.decisions[ch]!==undefined)return;s.decisions[ch]=i;save();done()}));on('cancel',board)
+}
+function decisionHistory(){return Object.entries(s.decisions).map(([ch,i])=>{const c=crossroads[ch],o=c?.options[i];return o?'<p>第'+(+ch+1)+'章：'+o.label+(s.chapter>+ch?'<br>'+o.after:'')+'</p>':''}).join('')}
+const supportCrew=[
+ ['整備主任 リオ',0,'応急補修：装甲を35回復','無理に装甲を厚くするより、帰ってから直せる損傷かを考えよう。'],
+ ['防御管制 ミナ',2,'電力転送：シールドを全回復','敵の射線が重なる一瞬に使って。盾は逃げる時間を作るためにある。'],
+ ['兵装管制 カイ',4,'即応装填：誘導弾と回避の待機を解除','一度だけ、次の一手を早められる。使う瞬間は君に任せる。']
+]
+let supportUsed=false
+function crewRoom(){
+ panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('back','艦内へ'))
+ supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(s.chapter<ch)return;s.support=i;save();crewRoom()})});on('back',()=>deck(true))
+}
+function useSupport(){
+ if(mode!=='battle'||supportUsed)return
+ const role=s.support,crew=supportCrew[role];if(!crew||s.chapter<crew[1])return
+ if(role===0){if(hp>=maxHP())return;hp=Math.min(maxHP(),hp+35)}
+ if(role===1){if(shield>=maxShield())return;shield=maxShield()}
+ if(role===2){if(missile<=0&&evade<=0)return;missile=0;evade=0}
+ supportUsed=true;announce(crew[0]+'：'+crew[2])
+}
+const storyPay=(ch,stage)=>Math.floor((200+ch*60)/chapterMissions(s.f,ch).length)+(stage==chapterMissions(s.f,ch).length-1?(200+ch*60)%chapterMissions(s.f,ch).length:0)
+
 function chapterMissions(f,ch){
  const chapter=scripts[f][ch];if(!chapter)return []
- return missionPlans[chapter[1]].map((rule,i,all)=>({rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]:missionDebriefs[rule]}))
+ const branch=crossroads[ch]?.options[s?.decisions?.[ch]],plan=[...missionPlans[chapter[1]]];if(branch)plan.splice(0,branch.rules.length,...branch.rules)
+ return plan.map((rule,i,all)=>({rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===0&&branch?branch.brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]+(branch?'　'+branch.after:''):missionDebriefs[rule]}))
 }
 function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+ (i<s.mission?'✓':i===s.mission?'▶':'・')+' '+(i+1)+'　'+m.title+'</p>').join('')}
 
 function logbook(){
- panel('archive','航海日誌',operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+rules[r.rule]+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ panel('archive','航海日誌',decisionHistory()+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+rules[r.rule]+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
  scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie([brief,after],logbook))});on('back',board)
 }
 function board(){
  checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],missions=chapterMissions(s.f,ch),mission=missions[s.mission],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==mission?.rule)
  let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
- let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+goal(mission.rule)+'　 /　 '+(200+ch*60)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
- panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+operationList()+(s.event?btn('raid','緊急：'+s.event.title+'<span>輸送艇を防衛し接近する襲撃隊を退ける / 450 C</span>','card'):'')+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
- if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie(['接近警報。母艦周辺の救援艇を守り、襲撃隊を引き離せ。'],()=>launch(1,4),'launch')});if(op)on('story',()=>{mainOp=true;movie([mission.brief,goal(mission.rule)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),mission.rule),'launch')})
+ let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+goal(mission.rule)+'　 /　 '+storyPay(ch,s.mission)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
+ panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(ch>=6&&s.lv[2]<1?'<p>強行突破が難しいときは機関砲を改造し、談話室で出撃支援を確認してください。</p>':'')+operationList()+(s.event?btn('raid','緊急：'+s.event.title+'<span>輸送艇を防衛し接近する襲撃隊を退ける / 450 C</span>','card'):'')+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
+ if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie(['接近警報。母艦周辺の救援艇を守り、襲撃隊を引き離せ。'],()=>launch(1,4),'launch')});if(op)on('story',()=>chooseOperation(ch,()=>{const selected=chapterMissions(s.f,ch)[s.mission];mainOp=true;movie([selected.brief,goal(selected.rule)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),selected.rule),'launch')}))
  fronts.forEach((n,i)=>on('a'+i,()=>{mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
  on('shop',shop);on('log',logbook);on('back',()=>deck(true))
 }
 function epilogue(){
- panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f].at(-1)[0]+'</h2><p>'+scripts[s.f].at(-1)[3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+btn('continue','自由任務を続ける','primary'))
+ panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f].at(-1)[0]+'</h2><p>'+scripts[s.f].at(-1)[3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+decisionHistory()+btn('continue','自由任務を続ける','primary'))
  on('continue',board)
 }
 function controls(battle){
  view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+(battle?btn('boost','加速','action'):''))
  if(battle){
- ui.insertAdjacentHTML('beforeend','<div class=systems>'+btn('guide',s.assist?'追尾 ON':'追尾 OFF')+btn('rocket','誘導弾')+btn('dash','回避')+'</div>')
+ ui.insertAdjacentHTML('beforeend','<div class=systems>'+btn('guide',s.assist?'追尾 ON':'追尾 OFF')+btn('rocket','誘導弾')+btn('dash','回避')+btn('support','支援')+'</div>')
  on('guide',()=>{s.assist=!s.assist;$('guide').textContent=s.assist?'追尾 ON':'追尾 OFF';save()})
- on('rocket',()=>keys.KeyQ=true);on('dash',()=>keys.KeyR=true)
+ on('support',useSupport);on('rocket',()=>keys.KeyQ=true);on('dash',()=>keys.KeyR=true)
  }
  on('pov',toggle);on('menu',()=>pause(false));on('map',()=>pause(true))
  let st=$('stick'),stickPointer=null
@@ -707,12 +746,12 @@ function deck(stay=false){
 function interact(){if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>')
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>')
  on('settings',()=>settings(()=>controls(battle)));if(map)atlas(battle)
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
 }
-onkeydown=e=>{if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
+onkeydown=e=>{if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
@@ -756,7 +795,7 @@ function launch(i,k){
  let a=mesh(space,rock,[0x495264,0x814a36,0x484180][i],rand()*1200-600,rand()*600-300,rand()*1200-600,1,1,1)
  a.scale.setScalar(2+rand()*9);a.rotation.set(rand()*4,rand()*4,0)
  }
- nextWave=0;warning=0;charge=5;evade=roll=0;shield=maxShield();missile=0;phase=0;combo=chain=record=0;flash=0;noticeUntil=0;escort=null;guard=100;barrier=false
+ supportUsed=false;nextWave=0;warning=0;charge=5;evade=roll=0;shield=maxShield();missile=0;phase=0;combo=chain=record=0;flash=0;noticeUntil=0;escort=null;guard=100;barrier=false
  for(let n=0;n<(k===5?3:3+i);n++)spawn(n,(k===3||k===5)&&!n)
  if(k===4){
  escort=group(space);escort.add(fleet.clone(true));escort.scale.setScalar(.34);escort.position.set(0,0,-75)
@@ -788,7 +827,7 @@ function beam(a,b,color,d,velocity=null){
 }
 function finish(win){
  let ch=s.chapter,stage=s.mission,missions=chapterMissions(s.f,ch),chapterDone=false,story=mainOp&&ch<scripts[s.f].length,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP())):0
- let pay=win?(story?200+ch*60:reward(front))+bonus:0
+ let pay=win?(story?storyPay(ch,stage):reward(front))+bonus:0
  let score=record+Math.floor(Math.max(0,hp)*4)+(win?1000:0)
  s.totalKills+=kills;s.records.unshift({at:Date.now(),front,rule,win,score,kills,seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
  s.xp+=win?120+Math.min(100,kills*4):Math.min(30,kills*2);if(win&&raidOp){s.coins+=450;s.raidWins++;s.event=null}checkRaid();s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
@@ -853,6 +892,7 @@ function walk(dt,x,y){
  marker(V(0,2.7,-17),'HANGAR','#70ffff',7,true)
 }
 function fight(dt,x,y){
+ if(keys.KeyF){useSupport();keys.KeyF=false}if($('support')){$('support').disabled=supportUsed;$('support').textContent=supportUsed?'支援済':'支援'}
  elapsed+=dt;cool-=dt;hit-=dt;missile=Math.max(0,missile-dt);flash-=dt
  if(hit< -3)shield=Math.min(maxShield(),shield+dt*6)
  if(rule!==5&&enemies.length<3+front&&elapsed>=nextWave){spawn(1);nextWave=elapsed+1.9}
