@@ -136,7 +136,7 @@ board();click('story');if(mode==='decision')click('choice0');click('skip');finis
 start({...sample,chapter:6});assert(s.chapter===6&&s.mission===0,'old completed chapters not preserved')
 // Authored opening routes retain checkpoint lengths and supply actual world targets.
 const openingTitles=new Set();
-for(let f=0;f<3;f++)for(let ch=0;ch<3;ch++){
+for(let f=0;f<3;f++)for(let ch=0;ch<4;ch++){
  start({...sample,f,chapter:ch,mission:0});const missions=chapterMissions(f,ch);
  assert(missions.length===4,'opening chapter length changed');
  for(let stage=0;stage<missions.length;stage++){
@@ -146,7 +146,7 @@ for(let f=0;f<3;f++)for(let ch=0;ch<3;ch++){
   if(m.rule===4)assert(activeMission.escortName&&escort,'named escort missing');
  }
 }
-assert(openingTitles.size===36,'opening mission titles duplicated');
+assert(openingTitles.size===48,'opening mission titles duplicated');
 mainOp=false;launch(0,2);assert(activeMission===null&&beacons[0].userData.label==='中継点 1','story context leaked into free mission');
 start({...sample,f:0,chapter:1});logbook();click('rec0');for(let page=0;page<7;page++){assert(mode==='movie','replay ended too early');click('next')}assert(mode==='movie','last authored page missing');click('next');assert(mode==='archive','replay failed to return');
 
@@ -157,7 +157,15 @@ for(let f=0;f<3;f++){
  for(let n=0;n<8;n++){assert(mode==='movie'&&ui.innerHTML.includes(n%2?missions[Math.floor(n/2)].after:missions[Math.floor(n/2)].title),'third chapter replay page mismatch '+f+'/'+n);click('next')}
  assert(mode==='archive','third chapter replay did not return');
 }
-console.log('PASS: 36 authored openings, named survey/escort targets, free-mission isolation and complete replay')
+for(let f=0;f<3;f++){
+ start({...sample,f,chapter:3,mission:1});save();start(parseSave(localStorage.starfall));
+ assert(s.chapter===3&&s.mission===1,'fourth chapter checkpoint changed');
+ const missions=chapterMissions(f,3);assert(missions.map(m=>m.rule).join(',')===missionPlans[scripts[f][3][1]].join(','),'fourth chapter rule order changed');
+ s.chapter=4;s.mission=0;logbook();click('rec3');
+ for(let n=0;n<8;n++){assert(mode==='movie'&&ui.innerHTML.includes(n%2?missions[Math.floor(n/2)].after:missions[Math.floor(n/2)].title),'fourth chapter replay missing');click('next')}
+ assert(mode==='archive','fourth chapter replay return failed');
+}
+console.log('PASS: 48 authored openings, named survey/escort targets, free-mission isolation and complete replay')
 // Both choices at every authored crossroads preserve mission count, vary routes and survive reload.
 for(const ch of [6,12,18])for(let choice=0;choice<2;choice++){
  start({...sample,chapter:ch,mission:0,decisions:{},lv:[1,1,1]});board();click('story');assert(mode==='decision','decision not presented');click('choice'+choice);click('skip');
