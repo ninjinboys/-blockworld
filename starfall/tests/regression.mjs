@@ -102,6 +102,22 @@ s.xp=710;assert(rankLevel()===2,'rank threshold failed');save();const restored=J
 start({...sample,chapter:6,mission:2});save();start(JSON.parse(localStorage.starfall));assert(s.chapter===6&&s.mission===2,'mission checkpoint not restored')
 board();click('story');if(mode==='decision')click('choice0');click('skip');finish(false);assert(s.chapter===6&&s.mission===2,'failure advanced campaign');click('again');finish(true);assert(s.chapter===6&&s.mission===3,'retry did not advance one mission');
 start({...sample,chapter:6});assert(s.chapter===6&&s.mission===0,'old completed chapters not preserved')
+// Authored opening routes retain checkpoint lengths and supply actual world targets.
+const openingTitles=new Set();
+for(let f=0;f<3;f++)for(let ch=0;ch<2;ch++){
+ start({...sample,f,chapter:ch,mission:0});const missions=chapterMissions(f,ch);
+ assert(missions.length===4,'opening chapter length changed');
+ for(let stage=0;stage<missions.length;stage++){
+  const m=missions[stage];openingTitles.add(m.title);assert(m.brief.length>35&&m.after.length>30,'opening narrative missing');
+  s.mission=stage;mainOp=true;launch(0,m.rule);assert(activeMission.title===m.title,'wrong briefing context captured');
+  if(m.rule===2){assert(beacons.length===3,'survey targets missing');beacons.forEach((b,i)=>assert(b.userData.label===m.survey[i].label&&b.position.distanceTo(V(...m.survey[i].position))<.001,'survey target mismatch'))}
+  if(m.rule===4)assert(activeMission.escortName&&escort,'named escort missing');
+ }
+}
+assert(openingTitles.size===24,'opening mission titles duplicated');
+mainOp=false;launch(0,2);assert(activeMission===null&&beacons[0].userData.label==='中継点 1','story context leaked into free mission');
+start({...sample,f:0,chapter:1});logbook();click('rec0');for(let page=0;page<7;page++){assert(mode==='movie','replay ended too early');click('next')}assert(mode==='movie','last authored page missing');click('next');assert(mode==='archive','replay failed to return');
+console.log('PASS: 24 authored openings, named survey/escort targets, free-mission isolation and complete replay')
 // Both choices at every authored crossroads preserve mission count, vary routes and survive reload.
 for(const ch of [6,12,18])for(let choice=0;choice<2;choice++){
  start({...sample,chapter:ch,mission:0,decisions:{},lv:[1,1,1]});board();click('story');assert(mode==='decision','decision not presented');click('choice'+choice);click('skip');
