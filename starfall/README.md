@@ -23,3 +23,9 @@ Complete the highlighted story mission to unlock the next chapter. Free missions
 Node-based simulations exercised all eighteen chapters through their endings with active firing, guided missiles and timed evasion. Regression checks covered old-save migration, weapon purchase and re-equipping, free-mission progression, failure, retry, pause and local-save restoration.
 
 These simulations do not validate iPad frame rate or real-account cloud synchronization. Those remain unverified. The game uses the existing NexaCraft Firebase account adapter and an isolated STARFALL save document.
+
+## December 24 update
+
+Flight settings now include sensitivity, vertical inversion, target assistance and three difficulty levels. Ships can be renamed, repainted and reconfigured from the upgrade shop. The logbook retains the most recent twelve mission results.
+
+Cloud writes keep an account-scoped local pending snapshot until a successful upload. If a different pending snapshot remains on the next login, the player explicitly chooses cloud or pending local progress. Simulated failed writes, chosen restoration and successful retry were tested. This does not constitute real-account Firebase synchronization validation.
