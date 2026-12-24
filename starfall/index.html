@@ -444,7 +444,7 @@ const factions=[
  ['深宙観測団','イリス','ミラ主任','#c69aff','探知距離 +90','星環の向こうの記憶を探る。',
  '明日のあなたから推薦状が届いた。追伸には「星環を閉じるな」とだけ。','敵の航跡が私たちの昨日の航路と一致した。向こうも私たちを見ている。','星環は鏡。撃っていたのは未来の残像よ。送信機を同期させれば抜けられる。','送信成功。昨日の私に推薦状が届くわ。ここから先は誰も知らない明日ね。']]
 const frames=['重装型','高速型','万能型'],rules=['撃墜戦','生存戦','中継点回収','旗艦攻撃'],fronts=['薄明回廊','白夜鉱区','星環ゲート']
-let mode='',s,user=null,cloud,docRef,fs,queue=Promise.resolve(),sync='',seq=0,angle=0,first=false,heading=0,tilt=0,time=0,keys={},stick=[0,0],fire=false,boost=false,near=false
+let saveOwner=null,mode='',s,user=null,cloud,docRef,fs,queue=Promise.resolve(),sync='',seq=0,angle=0,first=false,heading=0,tilt=0,time=0,keys={},stick=[0,0],fire=false,boost=false,near=false
 const fac=()=>factions[s.f],esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
 let audio
 function sound(freq,d=.09,end=freq){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,audio.currentTime+d);g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)}
@@ -453,7 +453,12 @@ document.addEventListener('pointerdown',e=>{if(!audio&&window.AudioContext)audio
 function view(m,html){mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
 function panel(m,t,html){view(m,'<section class=panel><small>STARFALL　 /　 '+m.toUpperCase()+'</small><h2>'+t+'</h2>'+html+'</section>')}
 function readGuest(){
- try{return JSON.parse(localStorage.starfall||'null')}catch{sync='保存データを読み取れませんでした';return null}
+ return parseSave(localStorage.starfall||'null')
+}
+function parseSave(raw){
+ let data=JSON.parse(raw)
+ if(data!==null&&(!data||typeof data!=='object'||Array.isArray(data)||!Number.isInteger(data.f)||data.f<0||data.f>2||!Number.isInteger(data.type)||data.type<0||data.type>2||!Array.isArray(data.lv)||data.lv.length!==3||!data.lv.every(n=>Number.isInteger(n)&&n>=0&&n<=4)||!Array.isArray(data.map)||!Array.isArray(data.decks)||typeof data.name!=='string'||typeof data.color!=='string'||!/^#[0-9a-f]{6}$/i.test(data.color)||!Number.isFinite(data.coins)||data.coins<0))throw Error('セーブの形式を読み取れません。元の記録は変更していません。')
+ return data
 }
 function settings(done){
  panel('settings','操縦設定','<p>操作感と難易度を変更できます。</p><label>旋回感度 <input id=sense type=range min=0.5 max=1.8 step=0.1 value="'+s.sensitivity+'"></label><div class=row>'+
@@ -468,9 +473,9 @@ function settings(done){
 const survivalSeconds=()=>[30,35,50][s.difficulty]
 const damageScale=()=>[.6,1,1.35][s.difficulty]
 function title(){
- dirty=false;fighter(ship,0xff672c)
+ dirty=false;s=null;saveOwner=null;seq++;fighter(ship,0xff672c)
  view('title','<div class=hero><div class=tag>◈　ORBITAL FLIGHT COMMAND　/　01</div><h1>STARFALL</h1><p>星環の残響</p>'+btn('login','クラウドで始める　　 ›','primary')+btn('local',localStorage.starfall?'端末セーブから続ける':'ゲストで遊ぶ')+'<small>3D SPACE COMBAT　 •　 SOLO</small></div>')
- on('local',()=>{user=null;sync='端末保存';start(readGuest())});on('login',login)
+ on('local',()=>{user=null;sync='端末保存';try{start(readGuest())}catch{panel('save-error','端末セーブを読み込めません','<p>元の記録を保護するため、新しいゲームでの上書きを停止しました。保存データはこの端末に残っています。</p>'+btn('back','タイトルへ'));on('back',title)}});on('login',login)
 }
 function login(){
  panel('account','パイロット認証','<p>NexaCraft 共通アカウント<br>名前とパスワードは大切に保管してください。メールでの再発行はできません。</p><input id=name placeholder="ユーザー名（2〜20文字）" autocomplete=username><div class=row><input id=pw placeholder="パスワード（6文字以上）" type=password autocomplete=current-password></div><div class=row>'+btn('in','ログイン','primary')+btn('new','新規作成')+'</div>'+btn('back','戻る')+'<p id=err></p>')
@@ -488,23 +493,25 @@ async function connect(create){
  fs=await import('https://www.gstatic.com/firebasejs/12.4.0/firebase-firestore.js')
  docRef=fs.doc(fs.getFirestore(),'users',profile.uid,'worlds','starfall','chunks','pilot')
  let snap=await fs.getDocFromServer(docRef)
- let data=snap.exists()?JSON.parse(snap.data().data):null
+ let data=snap.exists()?parseSave(snap.data().data):null
  user=profile;sync='クラウド接続';recoverCloud(data,profile)
  }catch(e){err.textContent=e.message;ui.querySelectorAll('button').forEach(b=>b.disabled=false)}
 }
 function save(){
- if(!s)return
+ if(!s||saveOwner!==(user?user.uid:'guest'))return
  s.savedAt=Date.now()
  let data=JSON.stringify(s)
  if(!user){try{localStorage.starfall=data;sync='端末保存済'}catch{sync='端末の保存容量が不足しています'}return}
- let ref=docRef,id=++seq,key='starfall-backup:'+user.uid
- try{localStorage.setItem(key,data)}catch{}
+ let ref=docRef,writer=fs,id=++seq,key='starfall-backup:'+user.uid,backedUp=false
+ try{localStorage.setItem(key,data);backedUp=true}catch{}
  sync='保存中…'
- queue=queue.catch(()=>{}).then(()=>fs.setDoc(ref,{data})).then(()=>{
- if(id===seq){sync='クラウド保存済';try{if(localStorage.getItem(key)===data)localStorage.removeItem(key)}catch{}}
- }).catch(()=>{if(id===seq)sync='クラウド未保存・端末に退避'})
+ queue=queue.catch(()=>{}).then(()=>writer.setDoc(ref,{data})).then(()=>{
+ try{if(localStorage.getItem(key)===data)localStorage.removeItem(key)}catch{}
+ if(id===seq)sync='クラウド保存済'
+ }).catch(()=>{if(id===seq)sync=backedUp?'クラウド未保存・端末に退避':'保存できませんでした・画面を閉じずに再試行してください'})
 }
 function recoverCloud(data,profile){
+ s=null;saveOwner=null;dirty=false;seq++
  let backup=null
  try{backup=JSON.parse(localStorage.getItem('starfall-backup:'+profile.uid)||'null')}catch{}
  if(!backup||JSON.stringify(backup)===JSON.stringify(data)){start(data);return}
@@ -515,6 +522,7 @@ function recoverCloud(data,profile){
  on('backup',()=>{start(backup);save()})
 }
 function start(data){
+ saveOwner=user?user.uid:'guest'
  s=data
  if(s){s.chapter??=0;s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck();else intro();return}
