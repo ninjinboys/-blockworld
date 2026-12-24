@@ -17,7 +17,7 @@ const click=id=>$(id).onclick()
 ui.insertAdjacentHTML=()=>{}
 for(let i=0;i<3;i++){
 localStorage={};title();click('local');click('f'+i);click('skip');for(let j=0;j<120;j++)walk(.05,0,-1);interact();click('t'+i);$('callsign').value='TEST';click('ok')
-for(let k=0;k<6;k++){
+for(let k=0;k<scripts[i].length;k++){
  board();click('story');click('skip');frame(time*1000+16)
  for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;fight(.033,0,0)}
  console.log(i,k,rule,mode,hp,guard,s.chapter,kills,elapsed.toFixed(1))
@@ -25,7 +25,7 @@ for(let k=0;k<6;k++){
  click('return');click('skip')
  if(k===0){shop();click('l2')}
 }
-console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
+if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
 }
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
 const sample={f:0,type:2,color:'#66aaff',name:'TEST',coins:123,lv:[0,0,0],map:[],decks:[],won:0,last:-1,sorties:0}
@@ -63,8 +63,26 @@ let prevented=false;onkeydown({code:'Space',repeat:false,preventDefault(){preven
 for(let j=0;j<120;j++)walk(.05,0,-1)
 assert(near,'walking did not reach hangar');s.name='';interact();assert(mode==='hangar','hangar interaction failed')
 $('callsign').value='INPUT TEST';click('ok');assert(s.name==='INPUT TEST'&&mode==='deck','registration failed')
+// Expanded carrier: every room is reachable from the central corridor.
+for(let i=0;i<facilities.length;i++){
+ deck();const [, ,x,z]=facilities[i];hero.position.set(0,0,20);heading=0
+ for(let n=0;n<Math.round((z-20)/.35);n++)walk(.05,0,1)
+ heading=x<0?Math.PI/2:-Math.PI/2
+ for(let n=0;n<29;n++)walk(.05,0,-1)
+ assert(nearbyFacility===i,'unreachable room '+i)
+}
+// Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
+s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
+let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
+click('part4');click('part10');click('part13');assert(loadoutLoad(s.fit)<=capacity(),'power budget exceeded')
+const fitBefore=JSON.stringify(s.fit);click('part16');assert(JSON.stringify(s.fit)===fitBefore,'overload accepted')
+s.sorties=20;s.nextRaid=20;s.event=null;checkRaid();assert(s.event&&s.nextRaid>=23&&s.nextRaid<=26,'raid schedule failed')
+let pending=JSON.stringify(s.event);checkRaid();assert(JSON.stringify(s.event)===pending,'pending event rerolled')
+board();click('raid');click('skip');let chapter=s.chapter;finish(true);assert(s.chapter===chapter&&s.raidWins===1&&!s.event,'raid result corrupted story')
+s.xp=710;assert(rankLevel()===2,'rank threshold failed');save();const restored=JSON.parse(localStorage.starfall);start(restored);assert(s.parts.includes(0)&&rankLevel()===2,'expanded save lost progress')
+console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
 console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
-console.log('PASS: 18 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
+console.log('PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
 `;
 await new AsyncFunction("THREE",setup+source+checks)(THREE);
