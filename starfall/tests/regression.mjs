@@ -348,6 +348,17 @@ console.log('PASS: complete carrier map bounds, six facility labels and unchange
 }
 console.log('PASS: full residential side-wall coverage with six open doorways');
 
+{
+ start({...sample});deck();hero.position.set(0,0,60);heading=0;walk(.1,0,-1);const walking=60-hero.position.z;
+ hero.position.set(0,0,60);keys.ShiftLeft=true;walk(.1,0,-1);assert(Math.abs(60-hero.position.z-walking*12/7)<.001,'sprint speed wrong');
+ keys={};hero.position.set(0,0,60);const button=$('boost');button.setPointerCapture=()=>{};
+ button.onpointerdown({pointerId:99,preventDefault(){}});walk(.1,0,0);assert(hero.position.z<59,'touch run did not move');
+ button.onpointercancel({pointerId:99});assert(!boost,'cancel retained running');
+ hero.position.set(0,0,103);heading=Math.PI;keys.ShiftRight=true;walk(.1,0,-1);assert(hero.position.z<=103.4,'sprint escaped aft wall');
+ pause(false);click('resume');assert(!boost&&!keys.ShiftRight,'pause retained sprint');
+}
+console.log('PASS: carrier keyboard/touch sprint, cancellation, hull collision and pause reset');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
