@@ -332,15 +332,15 @@ console.log('PASS: shop balance/cap checks, stale upgrade suppression, current p
  const mapContext=new Proxy({fillText:t=>labels.push(t)},{get:(o,k)=>k in o?o[k]:()=>{}});
  drawCarrierMap(mapContext);assert(JSON.stringify(s.decks)===before,'carrier guide revealed exploration');
  for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z);assert(p.x>0&&p.x<360&&p.y>20&&p.y<180,'facility outside carrier map');assert(labels.includes(name),'facility label missing')}
- for(const z of [-12,103.4]){const p=carrierMapPoint(0,z);assert(p.y>20&&p.y<180,'carrier extremity clipped')}
+ for(const z of [-12,175.4]){const p=carrierMapPoint(0,z);assert(p.y>20&&p.y<180,'carrier extremity clipped')}
  assert(labels.includes('格納庫'),'hangar absent from carrier map');
 }
-console.log('PASS: complete carrier map bounds, six facility labels and unchanged exploration');
+console.log('PASS: complete carrier map bounds, twelve facility labels and unchanged exploration');
 
 // Residential side walls must cover every non-door section after room expansion.
 {
  const centers=[...new Set(facilities.map(f=>f[3]))];
- for(let z=28;z<104;z+=.25){
+ for(let z=28;z<176;z+=.25){
   const doorway=centers.some(center=>Math.abs(z-center)<2);
   const roomWall=centers.some(center=>Math.abs(z-center)>=2&&Math.abs(z-center)<=10);
   const connectingWall=corridorWallSpans.some(([a,b])=>z>=a&&z<=b);
@@ -349,7 +349,7 @@ console.log('PASS: complete carrier map bounds, six facility labels and unchange
  }
  for(const [a,b] of corridorWallSpans)for(const side of [-1,1])assert(!deckWalkable(side*4,(a+b)/2),'connecting wall lacks collision boundary');
 }
-console.log('PASS: full residential side-wall coverage with six open doorways');
+console.log('PASS: full residential side-wall coverage with twelve open doorways');
 
 {
  start({...sample});deck();hero.position.set(0,0,60);heading=0;walk(.1,0,-1);const walking=60-hero.position.z;
@@ -357,11 +357,14 @@ console.log('PASS: full residential side-wall coverage with six open doorways');
  keys={};hero.position.set(0,0,60);const button=$('boost');button.setPointerCapture=()=>{};
  button.onpointerdown({pointerId:99,preventDefault(){}});walk(.1,0,0);assert(hero.position.z<59,'touch run did not move');
  button.onpointercancel({pointerId:99});assert(!boost,'cancel retained running');
- hero.position.set(0,0,103);heading=Math.PI;keys.ShiftRight=true;walk(.1,0,-1);assert(hero.position.z<=103.4,'sprint escaped aft wall');
+ hero.position.set(0,0,175);heading=Math.PI;keys.ShiftRight=true;walk(.1,0,-1);assert(hero.position.z<=175.4,'sprint escaped aft wall');
  pause(false);click('resume');assert(!boost&&!keys.ShiftRight,'pause retained sprint');
 }
 console.log('PASS: carrier keyboard/touch sprint, cancellation, hull collision and pause reset');
 
+assert(facilities.length===12,'carrier room count not expanded');
+for(let i=6;i<12;i++){deck();hero.position.set(facilities[i][2],0,facilities[i][3]);walk(0,0,0);interact();assert(mode==='facility'&&ui.innerHTML.includes(facilities[i][0]),'new room unavailable');click('back');assert(mode==='deck'&&hero.position.z===facilities[i][3],'new room return teleported');}
+console.log('PASS: twelve physical rooms and six new facility interactions');
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
@@ -379,7 +382,7 @@ console.log('PASS: carrier keyboard/touch sprint, cancellation, hull collision a
 console.log('PASS: 120 repaint cycles, three shared shape templates, stable caches and old-player-material disposal');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
-console.log('PASS: six reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
+console.log('PASS: twelve reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
 console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
 console.log(process.argv.includes('--branches-only')?'PASS: focused branch/storage/input regressions (full campaign skipped)':'PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
