@@ -119,6 +119,20 @@ console.log('PASS: 36 rooms, three crossing routes, public concourse/gallery/mai
 hero.position.set(facilities[3][2],0,facilities[3][3]);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===facilities[3][2]&&hero.position.z===facilities[3][3],'archive teleported pilot into cockpit')
 board();click('log');click('rec0');click('skip');click('back');assert(mode==='sortie','cockpit logbook return changed')
 console.log('PASS: all carrier doorways, wall/console/hull collision, camera bounds, archive return context')
+// Third-person camera must not enter tall equipment, but should pass above low seats.
+{
+ assert(deckObstacles.every(o=>Number.isFinite(o.top)&&o.top>0),'obstacle missing camera height');
+ const pilot=V(43.5,0,-11),desired=pilot.clone().add(V(3.8,2.8,0));
+ const camera=deckCamera(pilot,desired);assert(camera.x<44,'camera entered parked aircraft');
+ const engine=facilities[9],p=V(engine[2]-8,0,engine[3]-4),view=p.clone().add(V(3.8,2.8,0));
+ assert(deckCamera(p,view).x<engine[2]-7.2,'camera entered engine machinery');
+ const low=V(-80,0,-9.2),over=low.clone().add(V(0,2.8,3.8));
+ assert(deckCamera(low,over).distanceTo(over)<.001,'low bench unnecessarily shortened camera');
+ const eye=pilot.clone().add(V(0,1.74,0));assert(deckCamera(pilot,eye).distanceTo(eye)<.001,'first-person eye displaced');
+ assert(pilot.x===43.5&&desired.x===47.3,'camera changed its inputs');
+}
+console.log('PASS: height-aware camera clearance around aircraft/machinery and above benches');
+
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
