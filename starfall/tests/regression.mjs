@@ -88,6 +88,9 @@ for(let i=0;i<facilities.length;i++){
  heading=x<0?Math.PI/2:-Math.PI/2
  for(let n=0;n<40;n++)walk(.05,0,-1)
  assert(nearbyFacility===i,'unreachable room '+i)
+ heading=x<0?-Math.PI/2:Math.PI/2;for(let n=0;n<40;n++)walk(.05,0,-1);
+ heading=0;keys.ShiftLeft=true;for(let n=0;n<Math.ceil((z+10)/.6);n++)walk(.05,0,-1);keys={};
+ assert(near&&mode==='deck','facility return route failed '+i);interact();assert(mode==='sortie','returned pilot cannot board '+i);
 }
 assert(facilities.every(([, ,x,z])=>Math.abs(x)===14&&z>=40),'expanded facility layout missing');
 for(const [, ,x,z] of facilities)assert(deckWalkable(x+Math.sign(x)*8,z-7),'expanded room floor unreachable');
@@ -100,7 +103,7 @@ for(const [, ,x,z] of facilities){
  probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<23.6,'escaped outer hull')
  const camera=deckCamera(probe,probe.clone().add(V(sign*4,2.8,0)));assert(deckWalkable(camera.x,camera.z,false),'camera clipped hull')
 }
-hero.position.set(10,0,52);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===10&&hero.position.z===52,'archive teleported pilot into cockpit')
+hero.position.set(facilities[3][2],0,facilities[3][3]);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===facilities[3][2]&&hero.position.z===facilities[3][3],'archive teleported pilot into cockpit')
 board();click('log');click('rec0');click('skip');click('back');assert(mode==='sortie','cockpit logbook return changed')
 console.log('PASS: all carrier doorways, wall/console/hull collision, camera bounds, archive return context')
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
