@@ -875,7 +875,7 @@ function epilogue(){
  on('continue',board)
 }
 function controls(battle){
- view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+(battle?btn('boost','加速','action'):''))
+ view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+btn('boost',battle?'加速':'走る','action'))
  if(battle){
  ui.insertAdjacentHTML('beforeend','<div class=systems>'+btn('guide',s.assist?'追尾 ON':'追尾 OFF')+btn('rocket','誘導弾')+btn('dash','回避')+btn('support','支援')+btn('target','目標切替')+'</div>')
  on('guide',()=>{s.assist=!s.assist;$('guide').textContent=s.assist?'追尾 ON':'追尾 OFF';save()})
@@ -887,7 +887,7 @@ function controls(battle){
  st.onpointerdown=e=>{if(stickPointer!==null)return;e.preventDefault();stickPointer=e.pointerId;st.setPointerCapture(e.pointerId);drag(e)}
  function drag(e){if(e.pointerId!==stickPointer)return;let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(40,Math.hypot(x,y));stick=[x/d,y/d];$('knob').style.transform='translate('+stick[0]*40+'px,'+stick[1]*40+'px)'}
  st.onpointermove=drag;st.onpointerup=st.onpointercancel=st.onlostpointercapture=resetStick
- for(let id of battle?['act','boost']:['act']){
+ for(let id of ['act','boost']){
  let b=$(id),pointer=null
  b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(pointer);if(id==='act'){if(!battle&&(near||nearbyFacility!==null))return interact();fire=true}else boost=true}
  const release=e=>{if(e.pointerId!==pointer)return;pointer=null;if(id==='act')fire=false;else boost=false}
@@ -933,7 +933,7 @@ function drawTacticalContacts(c){
 
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
  on('settings',()=>settings(()=>controls(battle)));if(map)atlas(battle)
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
@@ -1132,9 +1132,10 @@ function deckCamera(p,desired){
 
 function walk(dt,x,y){
  let p=hero.position;heading-=x*dt*2.5;hero.rotation.y=heading
- let v=fire?1:-y
- moveOnDeck(p,-Math.sin(heading)*dt*7*v,-Math.cos(heading)*dt*7*v)
- legs.forEach((l,i)=>{let a=time*10+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
+ const running=boost||keys.ShiftLeft||keys.ShiftRight,pace=running?12:7
+ let v=fire||boost?1:-y
+ moveOnDeck(p,-Math.sin(heading)*dt*pace*v,-Math.cos(heading)*dt*pace*v)
+ legs.forEach((l,i)=>{let a=time*(running?15:10)+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
  explore(false,p);near=p.z<-9;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
  $('act').textContent=nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
  $('msg').textContent=nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':p.z>26?'居住区 / 左右の部屋へ移動':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
