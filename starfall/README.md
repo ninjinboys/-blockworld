@@ -6,12 +6,12 @@ Three factions now each have 30 chapters and an ending. The first six remain fac
 
 ## Controls
 
-- Walk or steer with WASD, arrow keys, or the on-screen stick.
+- WASD, arrow keys and the on-screen stick move without rotating the view. On deck, left/right strafes and up/down walks forward/backward relative to the view. In flight, the stick translates left/right/up/down while forward flight continues. Drag the scene to look/aim.
 - Hold the fire button or Space to shoot.
 - Q launches a guided missile while an enemy is locked.
 - R performs an evasive roll. Boss attacks are telegraphed before impact.
 - Shift boosts. V changes perspective. E boards the fighter near the hangar.
-- Target assistance can be toggled. Manual steering temporarily overrides it.
+- Target assistance can be toggled. Movement input and scene dragging temporarily override it.
 - M opens the exploration map; Escape pauses. The pause menu also contains the map and save retry control.
 - On deck, Shift runs; E interacts with nearby rooms, public-space guides or the boarding cradle. The carrier map includes a numbered room directory.
 
@@ -285,3 +285,10 @@ Added a per-pilot deck checkpoint with position, heading and first/third-person 
 Legacy saves without a checkpoint and malformed/non-finite positions safely start at the original hangar spawn. Positions inside furniture or outside the current walkable layout also fall back there, preserving campaign and equipment data. This keeps later layout changes from trapping a returning pilot. Save ownership checks run before any live position capture.
 
 The new reload regression failed on the prior code and passes after the change. Seeded Node simulation (7331) passed all 405 mission checkpoints, 90 chapter progressions and three endings with the position checkpoint, plus reloads at all 36 facilities. After adding the explicit-boolean return guard, focused regressions passed again, including click-event return behavior, position/view recovery, facility return, legacy/invalid-position fallback, sortie reset and separate pilot starts. Dedicated-account mocks passed. Browser reload/touch behavior, deployed-page propagation and authenticated Firebase save/restore remain unverified under the previously documented restriction; no bypass was attempted. The optional checkpoint travels in the existing cloud payload, but this is not evidence of a successful real Firebase round trip. The larger campaign and measured 50-hour goal remain incomplete.
+
+
+## Separate movement from view rotation (December 25, 2026)
+
+Removed camera heading/pitch changes from the movement stick and movement keys, as requested. Carrier movement now uses view-relative forward/backward and left/right translation, normalized so diagonals are not faster. Flight movement translates laterally/vertically without changing heading or pitch; existing forward flight, boost and separately enabled target assistance remain. Scene dragging remains the manual view control. Updated in-game control instructions and training text.
+
+Focused Node regressions passed unchanged camera orientation in first/third person, view-relative strafing at two headings, diagonal speed, unchanged flight heading/pitch under movement, and independent scene dragging, plus existing carrier/combat/save checks. Dedicated-account mocks passed. The full campaign simulation was not repeated for this input change. Real-browser touch feel, rendering and public propagation remain unverified under the recorded restriction; no bypass was used. Firebase round-trip and the larger completion/50-hour target remain outstanding.
