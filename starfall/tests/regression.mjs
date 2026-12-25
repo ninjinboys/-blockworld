@@ -334,6 +334,20 @@ console.log('PASS: shop balance/cap checks, stale upgrade suppression, current p
 }
 console.log('PASS: complete carrier map bounds, six facility labels and unchanged exploration');
 
+// Residential side walls must cover every non-door section after room expansion.
+{
+ const centers=[...new Set(facilities.map(f=>f[3]))];
+ for(let z=28;z<104;z+=.25){
+  const doorway=centers.some(center=>Math.abs(z-center)<2);
+  const roomWall=centers.some(center=>Math.abs(z-center)>=2&&Math.abs(z-center)<=10);
+  const connectingWall=corridorWallSpans.some(([a,b])=>z>=a&&z<=b);
+  assert(doorway||roomWall||connectingWall,'visible corridor wall gap at '+z);
+  if(doorway)assert(!connectingWall,'connecting wall blocked doorway');
+ }
+ for(const [a,b] of corridorWallSpans)for(const side of [-1,1])assert(!deckWalkable(side*4,(a+b)/2),'connecting wall lacks collision boundary');
+}
+console.log('PASS: full residential side-wall coverage with six open doorways');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
