@@ -1064,7 +1064,27 @@ function explore(battle,p){
  let cells=battle?s.map:s.decks,key=battle?front+','+Math.floor(p.x/60)+','+Math.floor(p.z/60):Math.floor((p.x+10)/4)+','+Math.floor((p.z+28)/4)
  if(!cells.includes(key)){cells.push(key);dirty=true}
 }
+function carrierMapPoint(x,z){return {x:180+x*1.15,y:32+(z+12)*1.15}}
+function drawCarrierMap(c){
+ c.save();c.fillStyle='#020912';c.fillRect(0,0,360,200)
+ c.strokeStyle='#426575';c.lineWidth=1
+ const rect=(x,z,w,d)=>{const p=carrierMapPoint(x,z);c.strokeRect(p.x,p.y,w*1.15,d*1.15)}
+ rect(-4,-12,8,116)
+ for(const [, ,x,z] of facilities)rect(x-10,z-10,20,20)
+ c.fillStyle='#246485'
+ for(const key of s.decks){const [x,z]=key.split(',').map(Number),p=carrierMapPoint(x*4-10,z*4-28);c.fillRect(p.x,p.y,3.6,3.6)}
+ c.font='12px sans-serif';c.fillStyle='#a6d8e4'
+ for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z),side=Math.sign(x);c.textAlign=side<0?'right':'left';c.fillText(name,180+side*36,p.y+4)}
+ c.textAlign='left';c.fillText('母艦案内 / 青：探索済み',10,17)
+ const hangar=carrierMapPoint(0,-10);c.fillText('格納庫',hangar.x+12,hangar.y+3)
+ const p=carrierMapPoint(hero.position.x,hero.position.z)
+ c.fillStyle='#ffffff';c.beginPath();c.arc(p.x,p.y,3.5,0,2*pi);c.fill()
+ c.strokeStyle='#ffffff';c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x-Math.sin(heading)*9,p.y-Math.cos(heading)*9);c.stroke()
+ c.fillStyle='#a6d8e4';c.fillText('白：現在地・向き / 線：施設案内',10,192);c.restore()
+}
 function atlas(b){
+ if(!b){drawCarrierMap($('atlas').getContext('2d'));return}
+
  let c=$('atlas').getContext('2d'),p=b?pos:hero.position
  c.fillStyle='#020912';c.fillRect(0,0,360,200)
  let size=b?14:8,ox=b?180-p.x/60*size:180-(p.x+10)/4*size,oy=b?100-p.z/60*size:100-(p.z+28)/4*size
