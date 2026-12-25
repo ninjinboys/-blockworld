@@ -229,3 +229,9 @@ Focused Node regressions passed walking to all six facilities, access to newly a
 The carrier map now fits the enlarged interior into one overview, with facility outlines, all six room names, hangar location and a player heading indicator. Existing explored cells retain their original world-coordinate encoding and appear separately in blue. The facility schematic is navigational information, not automatic exploration; opening it never adds visited cells. Combat tactical maps are unchanged.
 
 Focused Node tests passed complete map bounds, all facility labels, hangar presence and preservation of exploration state, along with the existing focused regressions. Real-browser label readability, visual quality, deployment propagation and Firebase round-trip remain unverified under the previously recorded restrictions, without bypass. The full campaign was not repeated for this map-only update. The broader expansion and 50-hour playtime target remain unfinished.
+
+## Carrier connecting-wall correction (December 25)
+
+Corrected an omission in the interior expansion: connecting side-wall pieces still had their old two-unit length, leaving visual gaps between expanded rooms and near the aft corridor end despite blocked walking boundaries. Wall spans now explicitly cover z=28–30, 50–54, 74–78 and 98–104 on both sides. Room entrances retain their existing openings.
+
+Focused Node regression passed sampled full side-wall coverage along the residential corridor, unobstructed door intervals, matching blocked connector boundaries and all existing focused regressions. This validates geometry layout data and movement logic, not rendered appearance. Browser/public propagation and Firebase round-trip remain unverified under the existing restrictions; no bypass was attempted. The full campaign was not repeated for this static-geometry correction. The larger campaign remains incomplete.
