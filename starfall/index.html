@@ -795,7 +795,7 @@ function newFacility(i){
  const content={
  6:['食堂当番の伝言','帰還した隊員の席は空けてあります。次の出撃前に、仲間の話を聞いていってください。','仲間と話す',crewRoom],
  7:['医務室の診療記録','救護班：機体の修復と操縦者の休息は別です。無理を続けず、支援担当を確認してください。出撃時の機体HPは整備班が回復させます。','支援担当を確認',crewRoom],
- 8:['操縦訓練端末','旋回はWASD、射撃はSpace。Tで目標を選び、Qで誘導弾、Rで回避。自動追尾に頼らない練習は設定で追尾をOFFにできます。訓練室では報酬や章進行は発生しません。','操縦設定',()=>settings(()=>newFacility(8))],
+ 8:['操縦訓練端末','平行移動はWASD、視点操作は画面ドラッグ、射撃はSpace。Tで目標を選び、Qで誘導弾、Rで回避。自動追尾に頼らない練習は設定で追尾をOFFにできます。訓練室では報酬や章進行は発生しません。','操縦設定',()=>settings(()=>newFacility(8))],
  9:['機関稼働状況','現在の機体：電力 '+loadoutLoad(s.fit)+' / '+capacity()+'、重量 '+mass()+'。機関士：重装備にすると機動力が落ちます。任務に合わせて配分してください。','艤装を確認',fitting],
  10:['保管品台帳','所持モジュール '+s.parts.length+' 種 / 主兵装 '+s.owned.length+' 種。'+(s.parts.length?s.parts.map(id=>parts[id][1]).join('・'):'まだ追加モジュールはありません。工廠で購入できます。'),'装備セットを確認',loadouts],
  11:['艦橋の戦況報告',s.chapter<scripts[s.f].length?'現在の作戦：'+scripts[s.f][s.chapter][0]+'。格納庫で搭乗してから出撃してください。'+(s.event?'緊急信号：'+s.event.title:'現在、未対応の緊急信号はありません。'):'全作戦の記録が届いています。自由任務への出撃は格納庫から行えます。','軍歴を確認',personnel]
@@ -1098,7 +1098,7 @@ function drawTacticalContacts(c){
 
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動、画面ドラッグで視点操作、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
  on('settings',()=>settings(()=>controls(battle)));if(map){atlas(battle);if(!battle)ui.insertAdjacentHTML('beforeend','<p>左舷：居住区 ／ 中央：指揮支援区 ／ 右舷：技術区<br>後方：中央大広場 ／ 左舷前方：展望回廊 ／ 右舷前方：整備甲板<br>3本の横通路と中央大広場で各区画を往来できます。出撃は中央前方の格納庫へ。</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px">'+facilities.map(([name,,x],i)=>'<div>'+String(i+1).padStart(2,'0')+'　'+name+'<br><small>'+districtName(x)+'</small></div>').join('')+'</div>')}
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
@@ -1309,10 +1309,11 @@ function deckCamera(p,desired){
 }
 
 function walk(dt,x,y){
- let p=hero.position;heading-=x*dt*2.5;hero.rotation.y=heading
+ let p=hero.position;hero.rotation.y=heading
  const running=boost||keys.ShiftLeft||keys.ShiftRight,pace=running?12:7
- let v=fire||boost?1:-y
- moveOnDeck(p,-Math.sin(heading)*dt*pace*v,-Math.cos(heading)*dt*pace*v)
+ let forward=fire||boost?1:-y,length=Math.max(1,Math.hypot(x,forward)),side=x/length,ahead=forward/length
+ let v=Math.hypot(side,ahead)*(forward<0?-1:1)
+ moveOnDeck(p,(Math.cos(heading)*side-Math.sin(heading)*ahead)*dt*pace,(-Math.sin(heading)*side-Math.cos(heading)*ahead)*dt*pace)
  legs.forEach((l,i)=>{let a=time*(running?15:10)+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
  rememberDeck();explore(false,p);near=p.z<-9&&Math.abs(p.x)<3.55;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
  nearbyPublic=publicDecks.findIndex(r=>Math.hypot(p.x-r.x,p.z-r.z)<4.5);if(nearbyPublic<0)nearbyPublic=null;
@@ -1346,10 +1347,10 @@ function fight(dt,x,y){
  if(escort){escort.position.z-=dt*13;escort.position.x=20*Math.sin(elapsed*.22)}
  guidance(dt,x,y)
  if($('rocket')){$('rocket').textContent=missile>0?missile.toFixed(1)+' 秒':'誘導弾';$('rocket').disabled=missile>0}
- heading-=x*dt*1.95*s.sensitivity;tilt=clamp(tilt-y*dt*1.55*s.sensitivity*(s.invert?-1:1),-1.5,1.5)
  cam.rotation.set(tilt,heading,0,'YXZ');ship.rotation.set(tilt,heading,-x*.54+roll/.65*pi*2,'YXZ')
  let f=dir(),fast=boost||keys.ShiftLeft||keys.ShiftRight
- pos.addScaledVector(f,speed()*dt*(fast?1.65:(fire||keys.Space)?.43:.68));explore(true,pos)
+ pos.addScaledVector(f,speed()*dt*(fast?1.65:(fire||keys.Space)?.43:.68));
+ const lateral=V(x,-y,0);if(lateral.lengthSq()>1)lateral.normalize();pos.addScaledVector(lateral.applyQuaternion(cam.quaternion),speed()*dt*(fast?1.1:.68));explore(true,pos)
  ship.visible=!first
  cam.position.copy(pos).add(V(0,first?.95:2.6,first?-.92:portrait?12:8).applyQuaternion(cam.quaternion))
  cam.updateMatrixWorld()
