@@ -609,7 +609,7 @@ let audio
 function sound(freq,d=.09,end=freq){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,audio.currentTime+d);g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)}
 const btn=(id,t,cls='')=>'<button id="'+id+'" class="'+cls+'">'+t+'</button>',on=(id,fn)=>$(id).onclick=fn
 document.addEventListener('pointerdown',e=>{if(!audio&&window.AudioContext)audio=new AudioContext();if(e.target.closest('button'))sound(650,.05,950)})
-function view(m,html){mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
+function view(m,html){resetLook();mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
 function panel(m,t,html){view(m,'<section class=panel><small>STARFALL　 /　 '+m.toUpperCase()+'</small><h2>'+t+'</h2>'+html+'</section>')}
 function readGuest(){
  return parseSave(localStorage.starfall||'null')
@@ -1042,7 +1042,7 @@ function controls(battle){
  st.onpointermove=drag;st.onpointerup=st.onpointercancel=st.onlostpointercapture=resetStick
  for(let id of ['act','boost']){
  let b=$(id),pointer=null
- b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(pointer);if(id==='act'){if(!battle&&(near||nearbyFacility!==null))return interact();fire=true}else boost=true}
+ b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(pointer);if(id==='act'){if(!battle&&(near||nearbyFacility!==null||nearbyPublic!==null))return interact();fire=true}else boost=true}
  const release=e=>{if(e.pointerId!==pointer)return;pointer=null;if(id==='act')fire=false;else boost=false}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
  }
@@ -1107,8 +1107,23 @@ onkeydown=e=>{if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.rep
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
-hud.onpointerdown=e=>{hud.setPointerCapture(e.pointerId);let x=e.clientX,y=e.clientY;hud.onpointermove=a=>{if(['battle','deck'].includes(mode)){dragUntil=time+1.5;heading-=(a.clientX-x)*.007*(s?.sensitivity||1);if(mode==='battle')tilt=clamp(tilt-(a.clientY-y)*.006*s.sensitivity*(s.invert?-1:1),-1.5,1.5)}x=a.clientX;y=a.clientY}}
-hud.onlostpointercapture=()=>hud.onpointermove=null
+let lookPointer=null,lookX=0,lookY=0
+function resetLook(e){
+ if(e&&e.pointerId!==lookPointer)return
+ const id=lookPointer;lookPointer=null
+ if(id!==null&&hud.hasPointerCapture?.(id))hud.releasePointerCapture(id)
+}
+hud.onpointerdown=e=>{
+ if(lookPointer!==null||!['battle','deck'].includes(mode)||(e.pointerType==='mouse'&&e.button!==0))return
+ e.preventDefault?.();lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY;hud.setPointerCapture(e.pointerId)
+}
+hud.onpointermove=e=>{
+ if(e.pointerId!==lookPointer||!['battle','deck'].includes(mode))return
+ dragUntil=time+1.5;heading-=(e.clientX-lookX)*.007*(s?.sensitivity||1)
+ if(mode==='battle')tilt=clamp(tilt-(e.clientY-lookY)*.006*s.sensitivity*(s.invert?-1:1),-1.5,1.5)
+ lookX=e.clientX;lookY=e.clientY
+}
+hud.onpointerup=hud.onpointercancel=hud.onlostpointercapture=resetLook
 const cockpit=group()
 for(let sign of [-1,1]){
  tube(cockpit,0x1b2833,[sign*.82,-.9,-.55],[sign*.58,.08,-1.9],.045)
@@ -1449,5 +1464,6 @@ function frame(now){
 setInterval(()=>{if(dirty&&s&&mode!=='title'){dirty=false;save()}},5000)
 title();requestAnimationFrame(frame)
 </script></html>
+
 
 
