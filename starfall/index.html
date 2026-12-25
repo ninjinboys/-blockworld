@@ -372,18 +372,59 @@ stencil(bay,'CATAPULT 01','#d4caa9',0,.095,-12.5,2.8,.4,-pi/2)
 for(let z=-11;z<23;z+=4)for(let i of [-1,1]){let a=box(bay,0x7aa7ae,i*.18,.025,z,.035,.02,.5,true);a.rotation.y=i*.65}
 
 const facilities=[['工廠','WORKSHOP',-14,40],['作戦室','OPERATIONS',14,40],['談話室','CREW',-14,64],['記録室','ARCHIVE',14,64],['士官室','PERSONNEL',-14,88],['観測室','OBSERVATORY',14,88],['食堂','MESS',-14,112],['医務室','MEDICAL',14,112],['訓練室','TRAINING',-14,136],['機関室','ENGINE',14,136],['物資倉庫','CARGO',-14,160],['艦橋','BRIDGE',14,160]]
-bevel(bay,0x26343e,0,-.22,102,8,.44,148,.06)
-bevel(bay,0x1a2731,0,5.8,102,8,.3,148,.06)
-for(let z=30;z<176;z+=4){box(bay,0x7eafb7,0,.02,z,.09,.02,1.2,true);box(bay,0xc5d4ce,0,5.6,z,2,.03,.22,true)}
+// Three connected districts: existing service rooms retain their IDs and save coordinates.
+const carrierSpines=[-64,0,64],carrierCrossings=[52,100,148]
+const wingRooms=[
+ ['第一居住室','QUARTERS A','berth','帰還の遅い隊員のため、寝台の照明は個別に消せる。壁には次の当直表と、帰ってきた仲間の名前が並ぶ。'],
+ ['第二居住室','QUARTERS B','berth','家族から届いた便りが机に置かれている。航路が開くたび、郵便袋を運ぶ輸送艇も母艦へやってくる。'],
+ ['炊事場','GALLEY','mess','食堂の向こう側で交代勤務の食事を仕込んでいる。襲撃警報が出ても、帰還した救難艇の乗員の分は残しておく。'],
+ ['水耕栽培室','HYDROPONICS','garden','循環水で育つ葉菜と小さな苗床。地上を知らない乗員が、ここで初めて土の匂いについて聞いた。'],
+ ['休憩ラウンジ','LOUNGE','crew','整備明けの乗員と飛行班が同じ卓を囲む。作戦室では言えなかった話も、ここなら聞ける。'],
+ ['保養室','RECOVERY','medical','医務室を出た人が静かに休む部屋。避難民が書いた星の絵が、窓のない壁を埋めている。'],
+ ['乗員浴室','WASHROOM','utility','水は艦内で回収して再処理される。出撃班と整備班の利用時間を分け、作業服の粉塵を生活区へ持ち込まない。'],
+ ['洗濯室','LAUNDRY','utility','乾燥庫には番号を付けた飛行服が掛かる。名前の消えた服を、補給員は捨てずに返却棚へしまっている。'],
+ ['面会室','VISITORS','crew','救助された人の話を聞くための部屋。戦果の数字には残らない航路の名前が、ここで記録される。'],
+ ['追悼室','MEMORIAL','archive','帰還しなかった乗員の記録を保管する。勝利だけを残すのではなく、何を失ったかを忘れないための場所。'],
+ ['士官食堂','WARDROOM','mess','部署の違う士官が食事を取りながら引き継ぎをする。艦橋から遠いこの席では、階級章より疲れた顔が先に目に入る。'],
+ ['展望ラウンジ','STAR LOUNGE','garden','消灯した観測窓の前に椅子が並ぶ。星の位置が変わるたび、母艦が今日も航路を進んでいるとわかる。'],
+ ['兵装整備室','ARMORY','workshop','取り外した主兵装を点検する。機関砲と誘導弾は同じ任務でも役割が違う。機体全体の電力配分まで確認しよう。'],
+ ['推進器整備室','PROPULSION','engine','交換用の噴射器と配管を整備している。速力だけでなく、装備重量が旋回と追従に与える影響も確認できる。'],
+ ['電子工作室','AVIONICS','workshop','レーダーの受信器と支援回路を調整する。長距離の探知は輸送艇や救難信号を見失わないためにも役立つ。'],
+ ['通信室','COMMS','archive','断片的な通信を時刻順に整理している。過去の作戦記録を読み返すと、同じ信号が別の意味に見えることもある。'],
+ ['補給受付','SUPPLY','cargo','前線へ運ぶ装備と、母艦へ戻った部品を照合する。購入済みの装備は失われず、任務ごとに組み替えられる。'],
+ ['資材庫','MATERIALS','cargo','補修材を種類別に保管する。床の中央は搬送路として空け、重量物は壁側の固定ラックに収めている。'],
+ ['生命維持室','LIFE SUPPORT','utility','生活区へ送る空気と水を監視している。戦闘中も停止できない設備だから、機関部とは別の系統で支えている。'],
+ ['冷却設備室','COOLANT','engine','熱交換器の点検路。兵装の出力を上げるほど、熱を逃がす側の仕事も増える。無理な艤装はここでも歓迎されない。'],
+ ['救難準備室','RESCUE','medical','救難班の担架と保温具が揃う。漂流船団の信号が入れば、出撃隊が航路を開く間に収容の準備を始める。'],
+ ['航法室','NAVIGATION','operations','輸送路と危険宙域を重ね合わせて次の針路を調べる。戦況の確認と実際の搭乗・出撃は別の手順だ。'],
+ ['警備詰所','SECURITY','operations','艦内の当直班が交代する場所。母艦接近警報が出たときは、艦橋からの連絡を各区画へ伝える。'],
+ ['飛行班控室','READY ROOM','crew','ヘルメットを抱えた隊員が呼び出しを待つ。出撃の前に支援担当や仲間の話を確認できる。']
+]
+wingRooms.forEach(([name,label,role,text],i)=>{const spine=i<12?-64:64,j=i%12;facilities.push([name,label,spine+(j%2?14:-14),40+Math.floor(j/2)*24,spine,role,text])})
+const districtName=x=>x< -32?'左舷・居住区':x>32?'右舷・技術区':'中央・指揮支援区'
+for(const spine of carrierSpines){
+ bevel(bay,0x26343e,spine,-.22,102,8,.44,148,.06)
+ bevel(bay,0x1a2731,spine,5.8,102,8,.3,148,.06)
+ for(let z=30;z<176;z+=4){box(bay,spine<0?0xb69d71:spine>0?0x7cae9a:0x7eafb7,spine,.02,z,.09,.02,1.2,true);box(bay,0xc5d4ce,spine,5.6,z,2,.03,.22,true)}
+
+}
+for(const z of carrierCrossings){
+ bevel(bay,0x2e3c46,0,-.22,z,128,.44,4,.05)
+ bevel(bay,0x1a2731,0,5.8,z,128,.3,4,.05)
+ for(const x of [-32,32])for(const side of [-1,1])bevel(bay,0x263945,x,2.8,z+side*2,16,5.6,.25,.04)
+ for(let x=-60;x<=60;x+=8){box(bay,0xb6af83,x,.025,z,1.3,.02,.09,true);box(bay,0xc5d4ce,x,5.6,z,.24,.03,1.2,true)}
+ for(const spine of carrierSpines){stencil(bay,spine<0?'RESIDENTIAL':spine>0?'TECHNICAL':'COMMAND','#d5d0b5',spine,4.7,z+1.8,3.5,.45);stencil(bay,'PORT  <    >  STARBOARD','#abc7cb',spine,4.1,z+1.8,3.6,.28)}
+}
 const deckObstacles=[]
-for(const [name,label,x,z] of facilities){
+for(const [name,label,x,z,spine=0,role] of facilities){
+ const sideOfRoom=Math.sign(x-spine),doorX=spine+sideOfRoom*4
  bevel(bay,0x34434d,x,-.22,z,20,.44,20,.08)
  bevel(bay,0x182630,x,5.8,z,20,.3,20,.08)
- bevel(bay,0x263945,x+Math.sign(x)*10,2.8,z,.3,5.6,20,.05)
+ bevel(bay,0x263945,x+sideOfRoom*10,2.8,z,.3,5.6,20,.05)
  for(let side of [-1,1])bevel(bay,0x263945,x,2.8,z+side*10,20,5.6,.25,.05)
- for(let side of [-1,1])bevel(bay,0x263945,Math.sign(x)*4,2.8,z+side*6,.25,5.6,8,.05)
- for(let side of [-1,1])box(bay,0x83adb5,Math.sign(x)*3.83,2.3,z+side*1.8,.04,3.6,.06,true)
- stencil(bay,label,'#a4cbd1',Math.sign(x)*3.8,4.8,z,2.8,.4).rotation.y=-Math.sign(x)*Math.PI/2
+ for(let side of [-1,1])bevel(bay,0x263945,doorX,2.8,z+side*6,.25,5.6,8,.05)
+ for(let side of [-1,1])box(bay,0x83adb5,doorX-sideOfRoom*.17,2.3,z+side*1.8,.04,3.6,.06,true)
+ stencil(bay,label,'#a4cbd1',doorX-sideOfRoom*.2,4.8,z,2.8,.4).rotation.y=-sideOfRoom*Math.PI/2
  bevel(bay,0x192a36,x,1,z+3,4,2,1,.1)
  deckObstacles.push({x,z:z+3,hx:2,hz:.5})
  box(bay,0x4c8290,x,2.25,z+3,3,.6,.08,true)
@@ -399,6 +440,16 @@ for(const [name,label,x,z] of facilities){
    if(label==='TRAINING'||label==='BRIDGE')box(bay,0x6097ac,px,1.7,pz,2,.8,.12,true);
   }
  }
+ if(role){
+  for(const side of [-1,1]){
+   const px=x+side*6,pz=z-4;let h=role==='berth'||role==='medical'?.65:role==='cargo'?2.6:role==='engine'?3.5:1.1;
+   bevel(bay,role==='garden'?0x455a45:role==='mess'?0x76614c:0x516571,px,h/2,pz,2.4,h,3.4,.09);deckObstacles.push({x:px,z:pz,hx:1.2,hz:1.7});
+   if(role==='berth'||role==='medical')bevel(bay,0xc0c9c5,px,h+.12,pz-1,1.8,.24,.7,.05);
+   if(role==='garden')for(let k=0;k<4;k++)bevel(bay,0x6d8c62,px+(k%2-.5)*.8,1.4,pz+Math.floor(k/2)-.5,.5,.6,.5,.12);
+   if(['workshop','operations','archive','utility'].includes(role))box(bay,0x6c9ca9,px,1.7,pz,2,.8,.1,true);
+   if(role==='engine')for(let y=1;y<3.5;y+=.7)box(bay,0x79a99c,px,y,pz-1.72,1.8,.06,.03,true);
+  }
+ }
  if(label==='CREW'){
   for(let side of [-1,1]){bevel(bay,0x536579,x+side*3,.55,z-2.7,1.2,1.1,3,.12);deckObstacles.push({x:x+side*3,z:z-2.7,hx:.6,hz:1.5})}
  }else if(label==='ARCHIVE'||label==='WORKSHOP'){
@@ -408,8 +459,68 @@ for(const [name,label,x,z] of facilities){
  }
 }
 const corridorWallSpans=[[28,30],[50,54],[74,78],[98,102],[122,126],[146,150],[170,176]]
-for(let side of [-1,1])for(const [start,end] of corridorWallSpans)bevel(bay,0x263945,side*4,2.8,(start+end)/2,.25,5.6,end-start,.05)
-bevel(bay,0x243742,0,2.8,176,8,5.6,.3,.04)
+for(const spine of carrierSpines){
+ for(let side of [-1,1])for(const [start,end] of corridorWallSpans){
+  const x=spine+side*4,cross=carrierCrossings.includes((start+end)/2);
+  if(cross&&Math.abs(x)<68)continue;
+  bevel(bay,0x263945,x,2.8,(start+end)/2,.25,5.6,end-start,.05)
+ }
+
+}
+
+// Walkable public volumes: an open assembly concourse, maintenance deck and viewing gallery.
+const publicDecks=[
+ {name:'中央大広場',label:'ASSEMBLY CONCOURSE',x:0,z:204,w:176,d:40,h:11,doors:[-64,0,64]},
+ {name:'整備甲板',label:'MAINTENANCE DECK',x:64,z:0,w:48,d:48,h:12,doors:[64]},
+ {name:'展望回廊',label:'OBSERVATION GALLERY',x:-64,z:4,w:48,d:40,h:8,doors:[-64]}
+]
+const publicLinks=[...carrierSpines.map(x=>({x,z:180,w:8,d:8})),{x:-64,z:26,w:8,d:4},{x:64,z:26,w:8,d:4}]
+for(const r of publicLinks){
+ bevel(bay,0x293b46,r.x,-.22,r.z,r.w,.44,r.d,.04);bevel(bay,0x1a2731,r.x,5.8,r.z,r.w,.3,r.d,.04);
+ for(const side of [-1,1])bevel(bay,0x263945,r.x+side*4,2.8,r.z,.25,5.6,r.d,.04);
+}
+for(const r of publicDecks){
+ bevel(bay,0x34444d,r.x,-.22,r.z,r.w,.44,r.d,.06);
+ bevel(bay,0x162731,r.x,r.h,r.z,r.w,.4,r.d,.06);
+ for(const side of [-1,1])bevel(bay,0x293b48,r.x+side*r.w/2,r.h/2,r.z,.4,r.h,r.d,.06);
+ const entry=r.z>180?-1:1,doorZ=r.z+entry*r.d/2,backZ=r.z-entry*r.d/2;
+ if(r.label!=='OBSERVATION GALLERY')bevel(bay,0x293b48,r.x,r.h/2,backZ,r.w,r.h,.35,.06);
+ else{bevel(bay,0x293b48,r.x,.5,backZ,r.w,1,.35,.04);bevel(bay,0x293b48,r.x,6.5,backZ,r.w,3,.35,.04);for(let x=-84;x<=-44;x+=8)bevel(bay,0x546a76,x,3,backZ,2,4,.4,.04);for(const x of [-86.5,-41.5])bevel(bay,0x293b48,x,3,backZ,3,4,.4,.04)}
+ let cursor=r.x-r.w/2;
+ for(const x of [...r.doors].sort((a,b)=>a-b)){
+  if(x-4>cursor)bevel(bay,0x293b48,(cursor+x-4)/2,r.h/2,doorZ,x-4-cursor,r.h,.35,.04);
+  bevel(bay,0x293b48,x,(r.h+5.6)/2,doorZ,8,r.h-5.6,.35,.04);cursor=x+4;
+ }
+ if(cursor<r.x+r.w/2)bevel(bay,0x293b48,(cursor+r.x+r.w/2)/2,r.h/2,doorZ,r.x+r.w/2-cursor,r.h,.35,.04);
+ for(let x=r.x-r.w/2+8;x<r.x+r.w/2;x+=16){bevel(bay,0x52636c,x,r.h-.5,r.z,.5,.7,r.d,.06);box(bay,0xc8d3ce,x,r.h-.9,r.z,.3,.04,r.d-4,true)}
+ stencil(bay,r.label,'#c3d1d3',r.x,5,backZ+entry*.25,Math.min(16,r.w-4),1.2);
+}
+// Central plaza has open circulation, gathering islands and a long sightline across districts.
+for(const x of [-48,-16,16,48]){
+ for(const side of [-1,1]){bevel(bay,0x6c7779,x,.45,204+side*7,7,.9,1.5,.12);deckObstacles.push({x,z:204+side*7,hx:3.5,hz:.75})}
+ bevel(bay,0x394d4b,x,.65,219,6,1.3,3,.1);deckObstacles.push({x,z:219,hx:3,hz:1.5});
+ for(let k=-2;k<=2;k++)bevel(bay,0x678063,x+k,1.7,219,.8,1,.8,.15);
+}
+for(const spine of carrierSpines){
+ stencil(bay,spine<0?'RESIDENTIAL':spine>0?'TECHNICAL':'FLIGHT DECK','#ced0ba',spine,4.4,184.3,6,.6);
+ for(let z=178;z<220;z+=4)box(bay,0x9eb2b2,spine,.025,z,.1,.02,1.3,true);
+}
+// Parked hulls, gantry cranes and work platforms share the open maintenance floor.
+for(const z of [-11,11])for(const x of [50,78]){
+ const parked=group(bay);fighter(parked,x<64?'#697b88':'#94806a',z<0?0:2);parked.position.set(x,1.6,z);
+ bevel(bay,0x172630,x,.08,z,10,.16,12,.08);deckObstacles.push({x,z,hx:6,hz:6});
+ for(const side of [-1,1])bevel(bay,0x8e815b,x+side*5.5,1,z,1,2,8,.06);
+}
+for(const z of [-18,18]){
+ for(const x of [42,86]){bevel(bay,0x7d775d,x,5,z,.7,10,.7,.05);deckObstacles.push({x,z,hx:.35,hz:.35})}
+ bevel(bay,0x93865d,64,10,z,44,1,.7,.08);bevel(bay,0x425665,64,9,z,3,1,2,.1);
+}
+// Window bays look onto the existing starfield. Keep a protected central walking lane.
+for(const x of [-80,-72,-64,-56,-48]){
+ const glass=new T.Mesh(cube,new T.MeshBasicMaterial({color:0x6b92aa,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));glass.position.set(x,3,-16);glass.scale.set(6,4,.04);bay.add(glass);
+ bevel(bay,0x657d8c,x,1,-14.8,6,.08,.08,.02);
+ bevel(bay,0x536573,x,.45,-8,4,.9,1.3,.1);deckObstacles.push({x,z:-8,hx:2,hz:.65});
+}
 
 // Rounded suit anatomy with actual hip, knee, shoulder and elbow pivots.
 const arms=[],legs=[],knees=[],elbows=[]
@@ -479,6 +590,7 @@ function batchStatic(root){
  }
 }
 // The pilot remains articulated, while architecture and parked hulls are baked.
+for(const [x,z,angle] of [[-47,202,.5],[-45,202,-.5],[17,207,2],[19,208,-1],[-70,8,0],[-56,-5,.4],[58,18,1],[70,-19,-1]]){const crew=hero.clone(true);crew.position.set(x,0,z);crew.rotation.y=angle;bay.add(crew);deckObstacles.push({x,z,hx:.35,hz:.35})}
 bay.remove(hero);batchStatic(bay);bay.add(hero);batchStatic(fleet)
 // Aircraft templates are batched once when constructed, including enemy models.
 fighter(ship,0xff672c)
@@ -653,7 +765,7 @@ function fitting(){
  parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]);on('part'+i,()=>{if(loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
  Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
 }
-let nearbyFacility=null,raidOp=false
+let nearbyFacility=null,nearbyPublic=null,raidOp=false
 function personnel(){panel('personnel','軍歴と階級','<h2>'+ranks[rankLevel()]+'</h2><p>功績 '+s.xp+' XP<br>次の昇格 '+(rankLimits[rankLevel()+1]||'最高階級')+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
 function facilityMenu(i){
  if(i>=6)return newFacility(i)
@@ -662,7 +774,23 @@ function facilityMenu(i){
  const talks=[[''],['艦長：星環の向こうにも人が暮らしている。救助の成功は戦争の終わりではなかった。','参謀：六つの作戦群を順に進める。記録室でこれまでの経緯を確認してくれ。'],['整備士：強い機体にも不得意はある。装甲を積みすぎれば輸送艇に追いつけない。','僚機乗り：階級が上がっても帰る場所はこの談話室だ。次の出撃も一緒に帰ろう。'],[],[],['観測士：星図の空白は、何もない場所という意味ではありません。','観測士：救難信号、輸送路、居住区。一つの座標にもいくつもの暮らしがあります。']]
  movie(talks[i],()=>deck(true))
 }
+function publicDeckMenu(i){
+ const r=publicDecks[i],texts=[
+ '中央大広場は三つの区画が合流する集合場所です。左舷側は居住区と展望回廊、中央は指揮支援区と出撃格納庫、右舷側は技術区と整備甲板へ続きます。通路を回って別の区画から戻ることもできます。',
+ '四つの整備ベイを備える開放甲板です。中央と前後の作業通路を歩いて機体を見て回れます。出撃用の搭乗機は中央区画の格納庫にあります。',
+ '生活区前方の展望回廊です。窓沿いのベンチと広い歩廊が続き、居住区の通路を抜けると中央大広場へ戻れます。'
+ ];
+ panel('facility',r.name,'<h2>'+r.name+'</h2><p>'+texts[i]+'</p>'+btn('back','散策に戻る'));on('back',()=>deck(true));
+}
 function newFacility(i){
+ if(i>=12){
+  const [name,,x,z,,role,text]=facilities[i];
+  const actions={workshop:['艤装を確認',fitting],engine:['艤装を確認',fitting],cargo:['装備セット',loadouts],crew:['仲間と話す',crewRoom],medical:['支援担当',crewRoom],archive:['作戦記録',()=>logbook(()=>deck(true))],operations:['軍歴・戦況',personnel]};
+  const action=actions[role];
+  panel('facility',name,'<small>'+districtName(x)+' / '+(i+1)+'</small><h2>'+name+'</h2><p>'+esc(text)+'</p>'+(action?btn('facilityAction',action[0]):'')+btn('back','部屋へ戻る'));
+  if(action)on('facilityAction',action[1]);on('back',()=>deck(true));return;
+ }
+
  const content={
  6:['食堂当番の伝言','帰還した隊員の席は空けてあります。次の出撃前に、仲間の話を聞いていってください。','仲間と話す',crewRoom],
  7:['医務室の診療記録','救護班：機体の修復と操縦者の休息は別です。無理を続けず、支援担当を確認してください。出撃時の機体HPは整備班が回復させます。','支援担当を確認',crewRoom],
@@ -923,9 +1051,9 @@ function toggle(){first=!first;$('pov').textContent=first?'三人称':'一人称
 function deck(stay=false){
  fighter(ship,s.color,s.type)
  if(!stay){hero.position.set(0,0,s.name?-6:20);heading=0;first=false}
- controls(false);near=false;nearbyFacility=null
+ controls(false);near=false;nearbyFacility=null;nearbyPublic=null
 }
-function interact(){if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
+function interact(){if(nearbyPublic!==null)return publicDeckMenu(nearbyPublic);if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
 function objectiveStatus(compact=false){
  const boss=enemies?.find(e=>e.boss),escortName=activeMission?.escortName||'輸送艇'
  if(rule===0)return '撃墜 '+Math.min(8,kills)+' / 8 機'
@@ -958,11 +1086,11 @@ function drawTacticalContacts(c){
 function pause(map){
  let battle=mode==='battle'
  panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動／旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
- on('settings',()=>settings(()=>controls(battle)));if(map)atlas(battle)
+ on('settings',()=>settings(()=>controls(battle)));if(map){atlas(battle);if(!battle)ui.insertAdjacentHTML('beforeend','<p>左舷：居住区 ／ 中央：指揮支援区 ／ 右舷：技術区<br>後方：中央大広場 ／ 左舷前方：展望回廊 ／ 右舷前方：整備甲板<br>3本の横通路と中央大広場で各区画を往来できます。出撃は中央前方の格納庫へ。</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px">'+facilities.map(([name,,x],i)=>'<div>'+String(i+1).padStart(2,'0')+'　'+name+'<br><small>'+districtName(x)+'</small></div>').join('')+'</div>')}
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
 }
-onkeydown=e=>{if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.repeat)$('resume').onclick();return}if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
+onkeydown=e=>{if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.repeat)$('resume').onclick();return}if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyE','KeyV','KeyM','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='KeyM')pause(true);if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
@@ -1089,17 +1217,21 @@ function explore(battle,p){
  let cells=battle?s.map:s.decks,key=battle?front+','+Math.floor(p.x/60)+','+Math.floor(p.z/60):Math.floor((p.x+10)/4)+','+Math.floor((p.z+28)/4)
  if(!cells.includes(key)){cells.push(key);dirty=true}
 }
-function carrierMapPoint(x,z){return {x:180+x*1.15,y:28+(z+12)*.78}}
+function carrierMapPoint(x,z){return {x:180+x*1.7,y:27+(z+24)*.59}}
 function drawCarrierMap(c){
  c.save();c.fillStyle='#020912';c.fillRect(0,0,360,200)
  c.strokeStyle='#426575';c.lineWidth=1
- const rect=(x,z,w,d)=>{const p=carrierMapPoint(x,z);c.strokeRect(p.x,p.y,w*1.15,d*.78)}
- rect(-4,-12,8,188)
+ const rect=(x,z,w,d)=>{const p=carrierMapPoint(x,z);c.strokeRect(p.x,p.y,w*1.7,d*.59)}
+ rect(-4,-12,8,40)
+ for(const x of carrierSpines)rect(x-4,28,8,148)
+ for(const z of carrierCrossings)rect(-64,z-2,128,4)
+ for(const r of [...publicDecks,...publicLinks])rect(r.x-r.w/2,r.z-r.d/2,r.w,r.d)
  for(const [, ,x,z] of facilities)rect(x-10,z-10,20,20)
  c.fillStyle='#246485'
- for(const key of s.decks){const [x,z]=key.split(',').map(Number),p=carrierMapPoint(x*4-10,z*4-28);c.fillRect(p.x,p.y,3.6,3.6)}
- c.font='12px sans-serif';c.fillStyle='#a6d8e4'
- for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z),side=Math.sign(x);c.textAlign=side<0?'right':'left';c.fillText(name,180+side*36,p.y+4)}
+ for(const key of s.decks){const [x,z]=key.split(',').map(Number),p=carrierMapPoint(x*4-10,z*4-28);c.fillRect(p.x,p.y,6.4,2.1)}
+ c.font='10px sans-serif';c.fillStyle='#a6d8e4';c.textAlign='center'
+ facilities.forEach(([, ,x,z],i)=>{const p=carrierMapPoint(x,z);c.fillText(String(i+1),p.x,p.y+3)})
+ c.font='9px sans-serif';for(const r of publicDecks){const p=carrierMapPoint(r.x,r.z);c.fillText(r.name,p.x,p.y+3)}
  c.textAlign='left';c.fillText('母艦案内 / 青：探索済み',10,17)
  const hangar=carrierMapPoint(0,-10);c.fillText('格納庫',hangar.x+12,hangar.y+3)
  const p=carrierMapPoint(hero.position.x,hero.position.z)
@@ -1139,9 +1271,12 @@ function marker(p,t,c,r,guide){
 function deckWalkable(x,z,furniture=true){
  const inside=(z>=-12&&z<=26.5&&Math.abs(x)<3.55)
   ||(z>=26.5&&z<=29.5&&Math.abs(x)<1.2)
-  ||(z>=29.5&&z<=175.4&&Math.abs(x)<3.55)
-  ||facilities.some(([, ,cx,cz])=>(Math.abs(x-cx)<9.5&&Math.abs(z-cz)<9.5)
-    ||(Math.sign(x)===Math.sign(cx)&&Math.abs(x)>=3.5&&Math.abs(x)<=4.6&&Math.abs(z-cz)<1.3))
+  ||carrierSpines.some(spine=>z>=(spine?28:29.5)&&z<=175.4&&Math.abs(x-spine)<3.55)
+  ||publicDecks.some(r=>Math.abs(x-r.x)<r.w/2-.5&&Math.abs(z-r.z)<r.d/2-.5)
+  ||publicLinks.some(r=>Math.abs(x-r.x)<3.55&&Math.abs(z-r.z)<=r.d/2+.6)
+  ||carrierCrossings.some(cz=>Math.abs(z-cz)<1.55&&Math.abs(x)<=64)
+  ||facilities.some(([, ,cx,cz,spine=0])=>(Math.abs(x-cx)<9.5&&Math.abs(z-cz)<9.5)
+    ||(Math.sign(x-spine)===Math.sign(cx-spine)&&Math.abs(x-spine)>=3.5&&Math.abs(x-spine)<=4.6&&Math.abs(z-cz)<1.3))
  return inside&&(!furniture||!deckObstacles.some(o=>Math.abs(x-o.x)<o.hx+.35&&Math.abs(z-o.z)<o.hz+.35))
 }
 function moveOnDeck(p,dx,dz){
@@ -1160,13 +1295,15 @@ function walk(dt,x,y){
  let v=fire||boost?1:-y
  moveOnDeck(p,-Math.sin(heading)*dt*pace*v,-Math.cos(heading)*dt*pace*v)
  legs.forEach((l,i)=>{let a=time*(running?15:10)+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
- explore(false,p);near=p.z<-9;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
- $('act').textContent=nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
- $('msg').textContent=nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':p.z>26?'居住区 / 左右の部屋へ移動':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
+ explore(false,p);near=p.z<-9&&Math.abs(p.x)<3.55;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
+ nearbyPublic=publicDecks.findIndex(r=>Math.hypot(p.x-r.x,p.z-r.z)<4.5);if(nearbyPublic<0)nearbyPublic=null;
+ $('act').textContent=nearbyPublic!==null?'案内':nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
+ $('msg').textContent=nearbyPublic!==null?publicDecks[nearbyPublic].name+' / E：案内':nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':Math.abs(p.x)>32?districtName(p.x)+' / M：艦内図':p.z>26?districtName(p.x)+' / M：艦内図・部屋一覧':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(deckCamera(p,p.clone().add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion))));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
  label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter>=scripts[s.f].length?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]+' / 任務 '+(s.mission+1)+'・'+chapterMissions(s.f,s.chapter).length),14,69,'#d1edff',13)
- if(p.z>24)for(const [name,,x,z] of facilities)marker(V(x,2.7,z),name,'#91c5ce',4,false);
+ if(p.z>24)for(const [name,,x,z] of facilities)if(Math.hypot(p.x-x,p.z-z)<30)marker(V(x,2.7,z),name,'#91c5ce',4,false);
+ for(const r of publicDecks)if(Math.hypot(p.x-r.x,p.z-r.z)<50)marker(V(r.x,2.7,r.z),r.name,'#cabfa0',5,false);
  marker(V(0,2.7,-17),'HANGAR','#70ffff',7,true)
 }
 function fight(dt,x,y){
