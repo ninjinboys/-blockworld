@@ -292,3 +292,12 @@ The new reload regression failed on the prior code and passes after the change. 
 Removed camera heading/pitch changes from the movement stick and movement keys, as requested. Carrier movement now uses view-relative forward/backward and left/right translation, normalized so diagonals are not faster. Flight movement translates laterally/vertically without changing heading or pitch; existing forward flight, boost and separately enabled target assistance remain. Scene dragging remains the manual view control. Updated in-game control instructions and training text.
 
 Focused Node regressions passed unchanged camera orientation in first/third person, view-relative strafing at two headings, diagonal speed, unchanged flight heading/pitch under movement, and independent scene dragging, plus existing carrier/combat/save checks. Dedicated-account mocks passed. The full campaign simulation was not repeated for this input change. Real-browser touch feel, rendering and public propagation remain unverified under the recorded restriction; no bypass was used. Firebase round-trip and the larger completion/50-hour target remain outstanding.
+
+
+## Touch look ownership and public guides (December 26, 2026)
+
+After separating movement from view rotation, reproduced a second screen touch taking over the active look gesture. View dragging now belongs to the pointer that started it; other fingers cannot move the view or release that gesture. Pointer-up, cancellation, capture loss and screen/menu transitions clear ownership, so an old drag cannot resume after pausing. Mouse look starts only with the primary button. Movement-stick behavior remains independent.
+
+Also fixed the touch action button ignoring nearby public-space guides despite displaying “案内”: the action now opens the concourse, gallery and maintenance-deck guides, matching keyboard E.
+
+The new ownership regression failed before the fix. Focused Node regressions passed ownership, unrelated-finger rejection, cancellation, pause/resume reset and touch guide entry, plus existing movement, carrier geometry, camera, progression and save checks. Dedicated-account mocks passed. Full campaign simulation was not repeated for these pointer-handler changes. Actual multitouch/browser feel, public deployment propagation and authenticated Firebase restoration remain unverified under the existing restriction; no bypass was attempted. The broader campaign and measured 50-hour goal remain unfinished.
