@@ -2,7 +2,7 @@
 
 Play at https://nexacraft.pages.dev/starfall/
 
-Three factions now each have 30 chapters and an ending. The first six remain faction-specific; the following 24 share a new campaign spine with faction-specific framing and debrief dialogue. Free missions remain available after completion. A roughly 50-hour main campaign is the development target, not the currently delivered or measured playtime. Prior saves retain ships, upgrades, credits and victories and start the new campaign at chapter one.
+Three factions now each have 30 chapters and an ending. The first six remain faction-specific; the following 24 share a new campaign spine with faction-specific framing and debrief dialogue. Free missions remain available after completion. A roughly 50-hour main campaign is the development target, not the currently delivered or measured playtime. Saves retain ships, upgrades, credits and victories. Legacy saves without chapter checkpoints begin at chapter one; existing chapter/mission checkpoints remain intact.
 
 ## Controls
 
@@ -12,15 +12,16 @@ Three factions now each have 30 chapters and an ending. The first six remain fac
 - R performs an evasive roll. Boss attacks are telegraphed before impact.
 - Shift boosts. V changes perspective. E boards the fighter near the hangar.
 - Target assistance can be toggled. Manual steering temporarily overrides it.
-- The pause menu contains the exploration map and save retry control.
+- M opens the exploration map; Escape pauses. The pause menu also contains the map and save retry control.
+- On deck, Shift runs; E interacts with nearby rooms, public-space guides or the boarding cradle. The carrier map includes a numbered room directory.
 
 ## Progress
 
-Complete the highlighted story mission to unlock the next chapter. Free missions earn credits without advancing the story. Credits buy radar, engine and gun upgrades, plus railgun and ion-gun loadouts. Previously purchased weapons can be equipped without another charge.
+Each chapter contains 4–6 missions. Complete every mission in the current chapter to unlock the next; a single mission advances only its checkpoint. Free missions earn credits without advancing the story. Credits buy radar, engine and gun upgrades, plus railgun and ion-gun loadouts. Previously purchased weapons can be equipped without another charge.
 
 ## Validation
 
-Node-based simulations exercised all eighteen chapters through their endings with active firing, guided missiles and timed evasion. Regression checks covered old-save migration, weapon purchase and re-equipping, free-mission progression, failure, retry, pause and local-save restoration.
+The latest seeded Node simulation (7331) exercised all 405 mission checkpoints, 90 chapters and three faction endings with active firing, guided missiles and timed evasion. Regression checks covered old-save migration, weapon purchase and re-equipping, free-mission progression, failure, retry, pause and local-save restoration.
 
 These simulations do not validate iPad frame rate or real-account cloud synchronization. Those remain unverified. The game now uses a STARFALL-only account adapter and named Firebase app, with a distinct internal login-address namespace and isolated user IDs. Firebase infrastructure/configuration is reused, but NexaCraft login sessions and account identities are not.
 
@@ -255,3 +256,16 @@ Corrected the scope of the cramped-carrier request: added rooms rather than mere
 New interactions provide crew conversation/support access, piloting settings/instructions, current power/mass, owned module inventory/loadouts and current campaign/emergency status. These reuse established systems; the medical room is not a new health economy and the training room is not yet a combat simulator. Boarding remains at the hangar. Existing room behavior, portraits and account adapter are unchanged.
 
 Focused Node regressions passed travel and return/boarding for all 12 rooms, six new room entry/exit interactions, map bounds, wall coverage, sprint collision and existing progression/save tests. Full campaign was not repeated for this interior addition. Real-browser visuals/performance, public propagation and actual Firebase round-trip remain unverified under the recorded restrictions; no bypass was attempted. This is a concrete room-count expansion, not completion of the 50-hour campaign.
+
+
+## Carrier districts and public spaces (December 25, 2026)
+
+Reworked the carrier beyond a single corridor of rooms. Three district spines (port residential, central command/support, starboard technical) connect through three transverse passages and a shared aft concourse, creating alternative walking routes. Retained the original 12 facility IDs/coordinates and added 24 named rooms with role-specific furnishings, short environmental descriptions and links to the existing crew, fitting, loadout, record or personnel systems where relevant. New rooms do not imply new medical/training economies.
+
+Added three continuous walkable public volumes: a 176×40-unit assembly concourse with seating/gathering islands and planting; a 48×48-unit maintenance deck with four parked aircraft, work platforms and overhead gantry structures; and a 48×40-unit observation gallery with window bays and benches. These are part of the physical deck, not menu teleports. Static crew figures provide scale; they do not yet have independent schedules or new conversations. Boarding remains at the original launch cradle. The scene remains a single walkable level; multiple decks/elevators and richer public-space events are still outstanding.
+
+Updated architecture, wall openings, collision, local facility markers and the overview map together. Room numbers correspond to a full directory; the map includes public spaces and preserves existing explored-cell coordinates. Fixed a gap between the port corridor and gallery that blocked walking, cleared stale public-space interaction on returning to deck, and restricted boarding detection to the actual central hangar so entering the forward maintenance deck cannot trigger it.
+
+Focused Node tests passed input-driven visits/return to all 36 rooms using different crossways, a complete concourse→gallery→maintenance→concourse→hangar loop, room/public-space interactions, furniture/hull collision, map bounds, M-key map access and unchanged exploration. Three.js raycasts against the baked geometry also passed every doorway, all crossways and all public-space entrance sightlines. The full seeded Node run (7331) also passed all 405 mission checkpoints, 90 chapter progressions and three endings after this expansion. Dedicated-account mocks passed; the cloud-account adapter was not changed.
+
+Real-browser visual quality, touch ergonomics, frame rate, public deployment propagation and authenticated Firebase save/restore remain unverified under the previously recorded approval restriction. No alternate browser route was used. This is a structural carrier expansion, not completion of the overall game or proof of the 50-hour target. Next work should inspect the public spaces in a real browser when permitted, then develop distinct activity/events and multi-level connections rather than keep multiplying identical rooms.
