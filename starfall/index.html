@@ -667,8 +667,8 @@ const maxHP=()=>[175,90,125][s.type]+(s.f===0?35:0)+stat('hp'),speed=()=>[25,45,
 function shop(){
  panel('workshop','機体改造　'+s.coins+' C',['レーダー','エンジン','機関砲'].map((n,i)=>btn('l'+i,n+'　Lv.'+(1+s.lv[i])+'　'+(s.lv[i]>=4?'MAX':(s.lv[i]+1)*100+' C')+'<span>'+['探知距離 '+range()+' m　＋80 m','最高速 '+speed()+'　＋5','攻撃力 '+power()+'　基礎値＋5'][i]+'</span>','card')).join('')+'<small>主兵装　 /　 購入・搭載</small>'+weapons.map(([name,cost,t],i)=>btn('gun'+i,name+'　'+(s.weapon===i?'搭載中':s.owned.includes(i)?'換装':cost+' C')+'<span>'+t+'</span>','card')).join('')+btn('modules','モジュール艤装')+btn('refit','機体名・塗装・機体型の変更')+btn('back','格納庫へ'))
  on('modules',fitting);on('refit',outfit)
- weapons.forEach(([,cost],i)=>{$('gun'+i).disabled=!s.owned.includes(i)&&s.coins<cost;on('gun'+i,()=>{if(!s.owned.includes(i)){s.coins-=cost;s.owned.push(i)}s.weapon=i;save();shop()})})
- s.lv.forEach((l,i)=>{let cost=100*(l+1);$('l'+i).disabled=l>=4||s.coins<cost;on('l'+i,()=>{s.coins-=cost;s.lv[i]++;save();sound(440,.3,1350);shop()})});on('back',board)
+ weapons.forEach(([,cost],i)=>{$('gun'+i).disabled=!s.owned.includes(i)&&s.coins<cost;on('gun'+i,()=>{if(mode!=='workshop'||(!s.owned.includes(i)&&s.coins<cost))return;if(!s.owned.includes(i)){s.coins-=cost;s.owned.push(i)}s.weapon=i;save();shop()})})
+ s.lv.forEach((l,i)=>{let cost=100*(l+1);$('l'+i).disabled=l>=4||s.coins<cost;on('l'+i,()=>{if(mode!=='workshop'||s.lv[i]!==l||l>=4||s.coins<cost)return;s.coins-=cost;s.lv[i]++;save();sound(440,.3,1350);shop()})});on('back',board)
 }
 const scripts=[
 [
