@@ -81,28 +81,41 @@ let prevented=false;onkeydown({code:'Space',repeat:false,preventDefault(){preven
 for(let j=0;j<120;j++)walk(.05,0,-1)
 assert(near,'walking did not reach hangar');s.name='';interact();assert(mode==='hangar','hangar interaction failed')
 $('callsign').value='INPUT TEST';click('ok');assert(s.name==='INPUT TEST'&&mode==='deck','registration failed')
-// Expanded carrier: every room is reachable from the central corridor.
+// Actual input-driven travel, including crossing districts and returning by different routes.
+function walkTo(x,z){
+ const p=hero.position,dx=x-p.x,dz=z-p.z;
+ assert(Math.abs(dx)<.01||Math.abs(dz)<.01,'test route must follow one axis');
+ const distance=Math.hypot(dx,dz);heading=Math.atan2(-dx,-dz);
+ for(let left=distance;left>.0001;){const step=Math.min(.35,left);walk(step/7,0,-1);left-=step}
+ assert(Math.hypot(p.x-x,p.z-z)<.02,'route blocked '+x+','+z+' at '+p.x+','+p.z);
+}
 for(let i=0;i<facilities.length;i++){
- deck();const [, ,x,z]=facilities[i];hero.position.set(0,0,20);heading=0
- for(let n=0;n<Math.round((z-20)/.35);n++)walk(.05,0,1)
- heading=x<0?Math.PI/2:-Math.PI/2
- for(let n=0;n<40;n++)walk(.05,0,-1)
- assert(nearbyFacility===i,'unreachable room '+i)
- heading=x<0?-Math.PI/2:Math.PI/2;for(let n=0;n<40;n++)walk(.05,0,-1);
- heading=0;keys.ShiftLeft=true;for(let n=0;n<Math.ceil((z+10)/.6);n++)walk(.05,0,-1);keys={};
+ deck();const [, ,x,z,spine=0]=facilities[i];hero.position.set(0,0,20);keys={};
+ const crossing=carrierCrossings[i%3];walkTo(0,crossing);walkTo(spine,crossing);walkTo(spine,z);walkTo(x,z);
+ assert(nearbyFacility===i,'unreachable room '+i);
+ walkTo(spine,z);const returning=carrierCrossings[(i+1)%3];walkTo(spine,returning);walkTo(0,returning);walkTo(0,-10);
  assert(near&&mode==='deck','facility return route failed '+i);interact();assert(mode==='sortie','returned pilot cannot board '+i);
 }
-assert(facilities.every(([, ,x,z])=>Math.abs(x)===14&&z>=40),'expanded facility layout missing');
-for(const [, ,x,z] of facilities)assert(deckWalkable(x+Math.sign(x)*8,z-7),'expanded room floor unreachable');
-// Doorway walls, furniture, swept motion and archive back-navigation.
-for(const [, ,x,z] of facilities){
- const sign=Math.sign(x),probe=V(0,0,z+3)
- moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<3.6,'crossed room wall outside doorway')
- probe.set(0,0,z);moveOnDeck(probe,x,0);assert(Math.abs(probe.x-x)<.01,'doorway blocked')
- moveOnDeck(probe,0,6);assert(probe.z<z+2.2,'walked through console')
- probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<23.6,'escaped outer hull')
- const camera=deckCamera(probe,probe.clone().add(V(sign*4,2.8,0)));assert(deckWalkable(camera.x,camera.z,false),'camera clipped hull')
+assert(facilities.length===36&&carrierSpines.length===3,'district room expansion missing');
+for(const [, ,x,z,spine=0] of facilities){
+ const sign=Math.sign(x-spine),probe=V(spine,0,z+3);
+ moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x-spine)<3.6,'crossed room wall outside doorway');
+ probe.set(spine,0,z);moveOnDeck(probe,x-spine,0);assert(Math.abs(probe.x-x)<.01,'doorway blocked');
+ moveOnDeck(probe,0,6);assert(probe.z<z+2.2,'walked through console');
+ probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x-spine)<23.6,'escaped room hull');
+ const camera=deckCamera(probe,probe.clone().add(V(sign*4,2.8,0)));assert(deckWalkable(camera.x,camera.z,false),'camera clipped hull');
 }
+// Large open areas connect to the same walkable world, without menu teleportation.
+start({...sample,name:'TEST'});deck();hero.position.set(0,0,20);
+walkTo(0,204);assert(nearbyPublic===0,'assembly concourse unreachable');interact();assert(mode==='facility','concourse guide absent');click('back');assert(Math.abs(hero.position.z-204)<.02,'guide moved pilot');
+walkTo(-64,204);walkTo(-64,4);assert(nearbyPublic===2,'viewing gallery unreachable');
+walkTo(-64,52);walkTo(64,52);walkTo(64,0);assert(nearbyPublic===1,'maintenance deck unreachable');
+walkTo(64,-21);walkTo(82,-21);walkTo(82,-18.5);walkTo(82,-21);walkTo(64,-21);walkTo(64,204);walkTo(0,204);walkTo(0,-10);assert(near,'public loop cannot return to boarding');
+for(const r of publicDecks){const p=V(r.x,0,r.z);moveOnDeck(p,r.w,0);assert(p.x<r.x+r.w/2,'escaped public deck side wall')}
+deck();assert(nearbyPublic===null,'public interaction survived deck reset');onkeydown({code:'KeyM',repeat:false,preventDefault(){}});assert(mode==='pause','keyboard deck map unavailable');click('resume');
+assert(!deckWalkable(50,-11),'parked aircraft has no collision');assert(!deckWalkable(-80,-8),'gallery bench has no collision');
+assert(!deckWalkable(16,211),'plaza furniture has no collision');
+console.log('PASS: 36 rooms, three crossing routes, public concourse/gallery/maintenance loop and boarding return');
 hero.position.set(facilities[3][2],0,facilities[3][3]);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===facilities[3][2]&&hero.position.z===facilities[3][3],'archive teleported pilot into cockpit')
 board();click('log');click('rec0');click('skip');click('back');assert(mode==='sortie','cockpit logbook return changed')
 console.log('PASS: all carrier doorways, wall/console/hull collision, camera bounds, archive return context')
@@ -331,25 +344,33 @@ console.log('PASS: shop balance/cap checks, stale upgrade suppression, current p
  start({...sample});s.decks=['2,4'];const before=JSON.stringify(s.decks),labels=[];
  const mapContext=new Proxy({fillText:t=>labels.push(t)},{get:(o,k)=>k in o?o[k]:()=>{}});
  drawCarrierMap(mapContext);assert(JSON.stringify(s.decks)===before,'carrier guide revealed exploration');
- for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z);assert(p.x>0&&p.x<360&&p.y>20&&p.y<180,'facility outside carrier map');assert(labels.includes(name),'facility label missing')}
- for(const z of [-12,175.4]){const p=carrierMapPoint(0,z);assert(p.y>20&&p.y<180,'carrier extremity clipped')}
+ for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z);assert(p.x>0&&p.x<360&&p.y>20&&p.y<180,'facility outside carrier map');assert(labels.includes(String(facilities.findIndex(f=>f[0]===name)+1)),'facility number missing')}
+ for(const z of [-24,224]){const p=carrierMapPoint(0,z);assert(p.y>20&&p.y<180,'carrier extremity clipped')}
  assert(labels.includes('格納庫'),'hangar absent from carrier map');
 }
-console.log('PASS: complete carrier map bounds, twelve facility labels and unchanged exploration');
+for(const r of publicDecks){const p=carrierMapPoint(r.x,r.z);assert(p.x>0&&p.x<360&&p.y>20&&p.y<180,'public deck map clipped')}
+console.log('PASS: complete carrier map bounds, 36 room numbers, public spaces and unchanged exploration');
 
-// Residential side walls must cover every non-door section after room expansion.
-{
- const centers=[...new Set(facilities.map(f=>f[3]))];
- for(let z=28;z<176;z+=.25){
-  const doorway=centers.some(center=>Math.abs(z-center)<2);
-  const roomWall=centers.some(center=>Math.abs(z-center)>=2&&Math.abs(z-center)<=10);
-  const connectingWall=corridorWallSpans.some(([a,b])=>z>=a&&z<=b);
-  assert(doorway||roomWall||connectingWall,'visible corridor wall gap at '+z);
-  if(doorway)assert(!connectingWall,'connecting wall blocked doorway');
- }
- for(const [a,b] of corridorWallSpans)for(const side of [-1,1])assert(!deckWalkable(side*4,(a+b)/2),'connecting wall lacks collision boundary');
+// Open intersections agree with collision boundaries; intervening connector walls stay closed.
+for(const spine of carrierSpines)for(const [a,b] of corridorWallSpans)for(const side of [-1,1]){
+ const x=spine+side*4,z=(a+b)/2,opening=carrierCrossings.includes(z)&&Math.abs(x)<68;
+ assert(deckWalkable(x,z)===opening,'crossway/connector wall collision mismatch');
 }
-console.log('PASS: full residential side-wall coverage with twelve open doorways');
+console.log('PASS: district junction openings and closed connector walls');
+// Real Three.js raycasts against the baked architecture detect invisible movement/render mismatches.
+bay.updateMatrixWorld(true);
+function clearDeckSight(ax,az,bx,bz){
+ const delta=V(bx-ax,0,bz-az),length=delta.length();
+ const ray=new T.Raycaster(V(ax,1.4,az),delta.normalize(),.05,length-.05);
+ const hit=ray.intersectObjects(bay.children.filter(o=>o!==hero),true);
+ assert(hit.length===0,'rendered obstruction on route '+[ax,az,bx,bz]+' distance '+hit[0]?.distance);
+}
+for(const z of carrierCrossings)clearDeckSight(-64,z,64,z);
+for(const [, ,x,z,spine=0] of facilities)clearDeckSight(spine,z,x,z);
+for(const x of carrierSpines)clearDeckSight(x,172,x,204);
+clearDeckSight(-64,32,-64,4);clearDeckSight(64,32,64,0);
+console.log('PASS: baked-geometry sightlines through all doors, crossways and public deck entrances');
+
 
 {
  start({...sample});deck();hero.position.set(0,0,60);heading=0;walk(.1,0,-1);const walking=60-hero.position.z;
@@ -357,14 +378,14 @@ console.log('PASS: full residential side-wall coverage with twelve open doorways
  keys={};hero.position.set(0,0,60);const button=$('boost');button.setPointerCapture=()=>{};
  button.onpointerdown({pointerId:99,preventDefault(){}});walk(.1,0,0);assert(hero.position.z<59,'touch run did not move');
  button.onpointercancel({pointerId:99});assert(!boost,'cancel retained running');
- hero.position.set(0,0,175);heading=Math.PI;keys.ShiftRight=true;walk(.1,0,-1);assert(hero.position.z<=175.4,'sprint escaped aft wall');
+ hero.position.set(0,0,223);heading=Math.PI;keys.ShiftRight=true;walk(.1,0,-1);assert(hero.position.z<=223.5,'sprint escaped aft wall');
  pause(false);click('resume');assert(!boost&&!keys.ShiftRight,'pause retained sprint');
 }
 console.log('PASS: carrier keyboard/touch sprint, cancellation, hull collision and pause reset');
 
-assert(facilities.length===12,'carrier room count not expanded');
-for(let i=6;i<12;i++){deck();hero.position.set(facilities[i][2],0,facilities[i][3]);walk(0,0,0);interact();assert(mode==='facility'&&ui.innerHTML.includes(facilities[i][0]),'new room unavailable');click('back');assert(mode==='deck'&&hero.position.z===facilities[i][3],'new room return teleported');}
-console.log('PASS: twelve physical rooms and six new facility interactions');
+assert(facilities.length===36,'carrier room count not expanded');
+for(let i=6;i<facilities.length;i++){deck();hero.position.set(facilities[i][2],0,facilities[i][3]);walk(0,0,0);interact();assert(mode==='facility'&&ui.innerHTML.includes(facilities[i][0]),'new room unavailable');click('back');assert(mode==='deck'&&hero.position.z===facilities[i][3],'new room return teleported');}
+console.log('PASS: 36 physical rooms and 30 additional facility interactions');
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
@@ -382,7 +403,7 @@ console.log('PASS: twelve physical rooms and six new facility interactions');
 console.log('PASS: 120 repaint cycles, three shared shape templates, stable caches and old-player-material disposal');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
-console.log('PASS: twelve reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
+console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
 console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar registration')
 console.log(process.argv.includes('--branches-only')?'PASS: focused branch/storage/input regressions (full campaign skipped)':'PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
