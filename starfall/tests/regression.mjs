@@ -324,6 +324,16 @@ console.log('PASS: visible power-deficit explanation and preserved name/equipmen
 }
 console.log('PASS: shop balance/cap checks, stale upgrade suppression, current prices and free owned-weapon swaps');
 
+{
+ start({...sample});s.decks=['2,4'];const before=JSON.stringify(s.decks),labels=[];
+ const mapContext=new Proxy({fillText:t=>labels.push(t)},{get:(o,k)=>k in o?o[k]:()=>{}});
+ drawCarrierMap(mapContext);assert(JSON.stringify(s.decks)===before,'carrier guide revealed exploration');
+ for(const [name,,x,z] of facilities){const p=carrierMapPoint(x,z);assert(p.x>0&&p.x<360&&p.y>20&&p.y<180,'facility outside carrier map');assert(labels.includes(name),'facility label missing')}
+ for(const z of [-12,103.4]){const p=carrierMapPoint(0,z);assert(p.y>20&&p.y<180,'carrier extremity clipped')}
+ assert(labels.includes('格納庫'),'hangar absent from carrier map');
+}
+console.log('PASS: complete carrier map bounds, six facility labels and unchanged exploration');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
