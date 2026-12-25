@@ -595,8 +595,8 @@ function movie(lines,done,m='movie',caption=null){
 function intro(){movie(['ようこそ、空母'+fac()[1]+'へ。推薦入隊の新人だな。君の配属は第七飛行隊だ。',fac()[6],'まずは青い誘導灯に沿って進んで。奥の格納庫で君の機体を選ぼう。'],deck)}
 function outfit(){
  fighter(ship,s.color,s.type)
- panel('hangar','機体登録','<div class=row>'+frames.map((n,i)=>btn('t'+i,n,s.type===i?'sel':'')).join('')+'</div><p>HP '+maxHP()+'　速度 '+speed()+'　火力 '+power()+'</p>機体カラー　<input type=color id=paint style="height:44px;padding:4px" value="'+s.color+'"><div class=row><input id=callsign maxlength=16 placeholder="機体名を入力" value="'+esc(s.name)+'"></div>'+btn('ok','登録して甲板へ','primary'))
- frames.forEach((_,i)=>on('t'+i,()=>{let n=$('callsign').value;if(loadoutLoad(s.fit)>[19,15,17][i]){$('callsign').placeholder='電力不足：先にモジュールを外してください';return}s.type=i;outfit();$('callsign').value=n}))
+ panel('hangar','機体登録','<div class=row>'+frames.map((n,i)=>btn('t'+i,n,s.type===i?'sel':'')).join('')+'</div><p>HP '+maxHP()+'　速度 '+speed()+'　火力 '+power()+'</p>機体カラー　<input type=color id=paint style="height:44px;padding:4px" value="'+s.color+'"><div class=row><input id=callsign maxlength=16 placeholder="機体名を入力" value="'+esc(s.name)+'"></div>'+'<p id=outfitStatus role=status></p>'+btn('ok','登録して甲板へ','primary'))
+ frames.forEach((_,i)=>on('t'+i,()=>{let n=$('callsign').value;if(loadoutLoad(s.fit)>[19,15,17][i]){$('outfitStatus').textContent='電力不足：装備 '+loadoutLoad(s.fit)+' / 機体容量 '+[19,15,17][i]+'。艤装でモジュールを外してから変更してください';return}s.type=i;outfit();$('callsign').value=n}))
  $('paint').oninput=e=>{s.color=e.target.value;fighter(ship,s.color,s.type)}
  on('ok',()=>{let n=$('callsign').value.trim();if(!n){$('callsign').placeholder='名前を決めてください';return}s.name=n;save();deck(true)})
 }
