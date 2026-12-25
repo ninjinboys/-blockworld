@@ -150,6 +150,23 @@ console.log('PASS: height-aware camera clearance around aircraft/machinery and a
  start({...sample,name:'NEXT'});assert(hero.position.x===0&&hero.position.z===-6,'location leaked between pilots');
 }
 console.log('PASS: carrier location/view restoration, safe invalid/legacy fallback and sortie/account reset');
+// Movement translates without steering the view, in both perspectives and combat.
+{
+ start({...sample,name:'STRAFE'});
+ for(const perspective of [false,true])for(const angle of [0,Math.PI/2]){
+  deck();first=perspective;heading=angle;hero.position.set(0,0,204);walk(0,0,0);const rotation=cam.quaternion.clone(),origin=hero.position.clone();
+  walk(.1,1,0);const delta=hero.position.clone().sub(origin);
+  assert(Math.abs(heading-angle)<1e-9&&cam.quaternion.angleTo(rotation)<1e-6,'deck movement changed gaze');
+  assert(Math.abs(delta.x-Math.cos(angle)*.7)<1e-6&&Math.abs(delta.z+Math.sin(angle)*.7)<1e-6,'strafe did not follow view-relative right');
+  hero.position.copy(origin);walk(.1,1,-1);assert(Math.abs(hero.position.distanceTo(origin)-.7)<1e-6,'diagonal movement faster than straight');
+ }
+ for(const perspective of [false,true]){
+  launch(0,0);s.assist=false;first=perspective;heading=.4;tilt=.2;const beforeHeading=heading,beforeTilt=tilt;
+  fight(.05,1,-1);assert(heading===beforeHeading&&tilt===beforeTilt,'flight movement changed gaze');
+ }
+ deck();hud.setPointerCapture=()=>{};heading=0;hud.onpointerdown({pointerId:40,clientX:200,clientY:150});hud.onpointermove({pointerId:40,clientX:240,clientY:150});assert(heading!==0,'screen drag no longer changes view');hud.onlostpointercapture();dragUntil=0;start({...sample});
+}
+console.log('PASS: view-independent movement in both perspectives, normalized strafing and separate drag look');
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
