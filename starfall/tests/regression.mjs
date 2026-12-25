@@ -298,6 +298,17 @@ console.log('PASS: rail penetration affects nearby structures and excludes out-o
 }
 console.log('PASS: Escape pause/map resume, repeat suppression, cleared input and unchanged sortie');
 
+{
+ start({...sample,type:0,parts:[1,4,7,10],fit:{装甲:1,推進:4,索敵:7,防壁:10}});
+ outfit();$('callsign').value='入力中の機体名';const before=JSON.stringify(s.fit),coins=s.coins;
+ click('t1');assert(s.type===0&&JSON.stringify(s.fit)===before&&s.coins===coins,'rejected frame mutated equipment');
+ assert($('outfitStatus').textContent.includes('18 / 機体容量 15'),'power rejection not visibly explained');
+ assert($('callsign').value==='入力中の機体名','rejection discarded typed name');
+ delete s.fit.防壁;outfit();$('callsign').value='入力中の機体名';click('t1');
+ assert(s.type===1&&$('callsign').value==='入力中の機体名','compatible frame change failed');
+}
+console.log('PASS: visible power-deficit explanation and preserved name/equipment on frame rejection');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
