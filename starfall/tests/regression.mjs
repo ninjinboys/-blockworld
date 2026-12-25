@@ -309,6 +309,19 @@ console.log('PASS: Escape pause/map resume, repeat suppression, cleared input an
 }
 console.log('PASS: visible power-deficit explanation and preserved name/equipment on frame rejection');
 
+// Purchase handlers validate current state, including stale queued callbacks.
+{
+ start({...sample,coins:0});shop();click('l0');click('gun1');
+ assert(s.coins===0&&s.lv[0]===0&&s.weapon===0&&!s.owned.includes(1),'insufficient balance mutated shop');
+ s.coins=1000;shop();const stale=$('l0').onclick;stale();const balance=s.coins;stale();
+ assert(s.lv[0]===1&&s.coins===balance,'stale upgrade charged old price twice');
+ click('l0');assert(s.lv[0]===2&&s.coins===700,'fresh upgrade charged wrong price');
+ s.lv[0]=4;shop();click('l0');assert(s.lv[0]===4&&s.coins===700,'upgrade exceeded cap');
+ click('gun1');const purchased=s.coins;click('gun0');click('gun1');assert(s.coins===purchased&&s.weapon===1,'owned weapon charged again');
+ const purchase=$('gun2').onclick,upgrade=$('l1').onclick;deck();const state=JSON.stringify(s);purchase();upgrade();assert(JSON.stringify(s)===state,'closed workshop callback mutated save');
+}
+console.log('PASS: shop balance/cap checks, stale upgrade suppression, current prices and free owned-weapon swaps');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
