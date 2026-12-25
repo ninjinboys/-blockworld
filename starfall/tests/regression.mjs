@@ -86,16 +86,18 @@ for(let i=0;i<facilities.length;i++){
  deck();const [, ,x,z]=facilities[i];hero.position.set(0,0,20);heading=0
  for(let n=0;n<Math.round((z-20)/.35);n++)walk(.05,0,1)
  heading=x<0?Math.PI/2:-Math.PI/2
- for(let n=0;n<29;n++)walk(.05,0,-1)
+ for(let n=0;n<40;n++)walk(.05,0,-1)
  assert(nearbyFacility===i,'unreachable room '+i)
 }
+assert(facilities.every(([, ,x,z])=>Math.abs(x)===14&&z>=40),'expanded facility layout missing');
+for(const [, ,x,z] of facilities)assert(deckWalkable(x+Math.sign(x)*8,z-7),'expanded room floor unreachable');
 // Doorway walls, furniture, swept motion and archive back-navigation.
 for(const [, ,x,z] of facilities){
  const sign=Math.sign(x),probe=V(0,0,z+3)
  moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<3.6,'crossed room wall outside doorway')
- probe.set(0,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x-x)<.01,'doorway blocked')
+ probe.set(0,0,z);moveOnDeck(probe,x,0);assert(Math.abs(probe.x-x)<.01,'doorway blocked')
  moveOnDeck(probe,0,6);assert(probe.z<z+2.2,'walked through console')
- probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<15.6,'escaped outer hull')
+ probe.set(x,0,z);moveOnDeck(probe,sign*10,0);assert(Math.abs(probe.x)<23.6,'escaped outer hull')
  const camera=deckCamera(probe,probe.clone().add(V(sign*4,2.8,0)));assert(deckWalkable(camera.x,camera.z,false),'camera clipped hull')
 }
 hero.position.set(10,0,52);s.chapter=1;facilityMenu(3);click('rec0');click('skip');click('back');assert(mode==='deck'&&hero.position.x===10&&hero.position.z===52,'archive teleported pilot into cockpit')
