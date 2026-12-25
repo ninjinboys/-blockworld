@@ -133,6 +133,23 @@ console.log('PASS: all carrier doorways, wall/console/hull collision, camera bou
 }
 console.log('PASS: height-aware camera clearance around aircraft/machinery and above benches');
 
+// A long carrier walk can resume from local saved data without resetting to the launch cradle.
+{
+ user=null;start({...sample,name:'RESUME'});hero.position.set(-64,0,204);heading=1.2;first=true;walk(0,0,0);save();
+ const resumed=parseSave(localStorage.starfall);start(resumed);
+ assert(hero.position.x===-64&&hero.position.z===204,'carrier location lost after reload');
+ assert(Math.abs(heading-1.2)<.001&&first,'carrier view lost after reload');
+ crewRoom();click('back');assert(hero.position.z===204,'crew menu lost resumed position');
+ for(const [, ,x,z] of facilities){hero.position.set(x,0,z);walk(0,0,0);save();start(parseSave(localStorage.starfall));assert(hero.position.x===x&&hero.position.z===z,'facility restore failed '+x+','+z)}
+ for(const location of [null,{},'invalid',{x:NaN,z:204,heading:0,first:false},{x:50,z:-11,heading:0,first:false},{x:9999,z:204,heading:0,first:false}]){
+  start({...sample,name:'SAFE',deckLocation:location});assert(hero.position.x===0&&hero.position.z===-6,'invalid carrier position did not fall back safely');
+ }
+ start({...sample,name:'LEGACY'});assert(hero.position.z===-6,'legacy spawn changed');
+ hero.position.set(64,0,0);walk(0,0,0);deck();save();start(parseSave(localStorage.starfall));assert(hero.position.z===-6,'sortie return restored stale exploration location');
+ hero.position.set(64,0,204);deck({type:'click'});assert(hero.position.x===0&&hero.position.z===-6,'movie click event mistaken for stay-in-room option');
+ start({...sample,name:'NEXT'});assert(hero.position.x===0&&hero.position.z===-6,'location leaked between pilots');
+}
+console.log('PASS: carrier location/view restoration, safe invalid/legacy fallback and sortie/account reset');
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
