@@ -167,6 +167,18 @@ console.log('PASS: carrier location/view restoration, safe invalid/legacy fallba
  deck();hud.setPointerCapture=()=>{};heading=0;hud.onpointerdown({pointerId:40,clientX:200,clientY:150});hud.onpointermove({pointerId:40,clientX:240,clientY:150});assert(heading!==0,'screen drag no longer changes view');hud.onlostpointercapture();dragUntil=0;start({...sample});
 }
 console.log('PASS: view-independent movement in both perspectives, normalized strafing and separate drag look');
+{
+ deck();hud.setPointerCapture=()=>{};heading=0;
+ hud.onpointerdown(pointer(51,100,100));hud.onpointermove(pointer(51,110,100));const once=heading;
+ hud.onpointerdown(pointer(52,300,300));hud.onpointermove(pointer(52,340,300));assert(heading===once,'second finger stole look gesture');
+ hud.onpointermove(pointer(51,120,100));assert(Math.abs(heading-once+.07*s.sensitivity)<1e-9,'owner look gesture jumped');
+ const stopped=heading;hud.onpointerup(pointer(52));hud.onpointermove(pointer(51,130,100));assert(heading!==stopped,'unrelated finger released look');
+ hud.onpointercancel(pointer(51));const cancelled=heading;hud.onpointermove?.(pointer(51,200,100));assert(heading===cancelled,'cancelled gesture still rotates view');
+ hud.onpointerdown(pointer(53,100,100));pause(false);click('resume');const resumed=heading;hud.onpointermove?.(pointer(53,400,100));assert(heading===resumed,'paused gesture resumed unexpectedly');
+ hero.position.set(0,0,204);walk(0,0,0);$('act').setPointerCapture=()=>{};$('act').onpointerdown(pointer(54));assert(mode==='facility','public-space touch guide unavailable');click('back');dragUntil=0;start({...sample});
+}
+console.log('PASS: single-owner look gesture, cancellation, pause reset and touch public-space guide');
+
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
@@ -458,3 +470,4 @@ console.log(process.argv.includes('--branches-only')?'PASS: focused branch/stora
 `;
 await new AsyncFunction("THREE",setup+source+checks)(THREE);
 process.exit(0);
+
