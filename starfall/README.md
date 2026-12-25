@@ -235,3 +235,9 @@ Focused Node tests passed complete map bounds, all facility labels, hangar prese
 Corrected an omission in the interior expansion: connecting side-wall pieces still had their old two-unit length, leaving visual gaps between expanded rooms and near the aft corridor end despite blocked walking boundaries. Wall spans now explicitly cover z=28–30, 50–54, 74–78 and 98–104 on both sides. Room entrances retain their existing openings.
 
 Focused Node regression passed sampled full side-wall coverage along the residential corridor, unobstructed door intervals, matching blocked connector boundaries and all existing focused regressions. This validates geometry layout data and movement logic, not rendered appearance. Browser/public propagation and Firebase round-trip remain unverified under the existing restrictions; no bypass was attempted. The full campaign was not repeated for this static-geometry correction. The larger campaign remains incomplete.
+
+## Carrier sprint controls (December 25)
+
+Added carrier sprint to reduce traversal friction after the interior expansion. Hold either Shift key while moving to run at 12 units/sec instead of 7; the existing secondary touch-button position now offers Run on deck and retains Boost in combat. Holding touch Run moves forward and supports steering. Walking animation cadence increases during running. Existing swept collision checks remain in use.
+
+Focused Node tests passed keyboard speed, touch forward running, pointer cancellation, aft-wall collision and sprint reset through pause/resume, plus all existing focused regressions. Actual touch ergonomics, rendered animation, public propagation and Firebase round-trip remain unverified under the existing restrictions; no bypass was attempted. Full campaign simulation was not repeated for this deck-only movement update. The wider campaign and measured 50-hour target remain incomplete.
