@@ -937,7 +937,7 @@ function pause(map){
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
 }
-onkeydown=e=>{if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
+onkeydown=e=>{if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.repeat)$('resume').onclick();return}if(!['deck','battle'].includes(mode))return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyE','KeyV','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
