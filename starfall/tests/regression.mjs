@@ -283,6 +283,21 @@ console.log('PASS: target cycling, keyboard repeat/pause, radar-loss/death reset
 }
 console.log('PASS: rail penetration affects nearby structures and excludes out-of-range structures');
 
+// Escape closes pause/map without inheriting movement or repeated key actions.
+{
+ start({...sample});mainOp=false;raidOp=false;launch(0,0);
+ const before={elapsed,hp,chapter:s.chapter,mission:s.mission};
+ keys.KeyW=true;fire=boost=true;stick=[1,1];
+ onkeydown({code:'Escape',repeat:false,preventDefault(){}});assert(mode==='pause','Escape did not pause');
+ onkeydown({code:'Escape',repeat:true,preventDefault(){}});assert(mode==='pause','held Escape resumed');
+ onkeydown({code:'Escape',repeat:false,preventDefault(){}});assert(mode==='battle','Escape did not resume battle');
+ assert(!fire&&!boost&&!keys.KeyW&&stick.every(v=>v===0),'resume inherited held input');
+ assert(elapsed===before.elapsed&&hp===before.hp&&s.chapter===before.chapter&&s.mission===before.mission,'pause changed sortie');
+ pause(true);onkeydown({code:'Escape',repeat:false,preventDefault(){}});assert(mode==='battle','map did not resume battle');
+ deck();pause(false);onkeydown({code:'Escape',repeat:false,preventDefault(){}});assert(mode==='deck','pause did not resume carrier');
+}
+console.log('PASS: Escape pause/map resume, repeat suppression, cleared input and unchanged sortie');
+
 // Arbitrary player colors reuse shape buffers and release only obsolete player paint.
 {
  for(let type=0;type<3;type++)fighter(ship,'#557799',type);
