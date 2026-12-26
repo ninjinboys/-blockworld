@@ -609,7 +609,8 @@ let audio
 function sound(freq,d=.09,end=freq){if(!audio)return;let o=audio.createOscillator(),g=audio.createGain();o.connect(g);g.connect(audio.destination);o.frequency.value=freq;o.frequency.exponentialRampToValueAtTime(end,audio.currentTime+d);g.gain.value=.05;g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.start();o.stop(audio.currentTime+d)}
 const btn=(id,t,cls='')=>'<button id="'+id+'" class="'+cls+'">'+t+'</button>',on=(id,fn)=>$(id).onclick=fn
 document.addEventListener('pointerdown',e=>{if(!audio&&window.AudioContext)audio=new AudioContext();if(e.target.closest('button'))sound(650,.05,950)})
-function view(m,html){resetLook();mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
+let pausedScene=null
+function view(m,html){if(m==='pause')pausedScene=['deck','battle'].includes(mode)?mode:pausedScene;else if(m!=='settings')pausedScene=null;resetLook();mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
 function panel(m,t,html){view(m,'<section class=panel><small>STARFALL　 /　 '+m.toUpperCase()+'</small><h2>'+t+'</h2>'+html+'</section>')}
 function readGuest(){
  return parseSave(localStorage.starfall||'null')
@@ -1469,6 +1470,8 @@ function frame(now){
  let dt=Math.min(.1,now/1000-time);time=now/1000;angle+=dt
  trackPlaytime(dt)
  ctx.clearRect(0,0,w,h)
+ // Render the last live scene without applying the title/loadout preview transform.
+ if(pausedScene&&['pause','settings'].includes(mode)){renderer.render(scene,cam);return}
  let x=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  const interiorMovie=mode==='movie'&&carrierScene!==null
  bay.visible=mode==='deck'||interiorMovie;space.visible=mode==='battle';fleet.visible=!interiorMovie&&['movie','launch'].includes(mode);ship.visible=mode!=='movie'
