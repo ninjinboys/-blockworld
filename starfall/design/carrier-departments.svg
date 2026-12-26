@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2400" viewBox="0 0 1800 2400"><rect width="100%" height="100%" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#e1ebf2}</style>
 <text x="36" y="40" font-size="28" fill="#e1ebf2">配置05 / 12部門の代表空間・内部通路</text>
-<text x="36" y="72" font-size="17" fill="#e1ebf2">部門ごとに異なる平面。部屋の機能と寸法を変え、局所の連続動線を設ける。扉・家具は未設計。</text>
+<text x="36" y="72" font-size="17" fill="#e1ebf2">部門ごとに異なる平面。部屋の機能と寸法を変え、局所の連続動線を設ける。白線：人員扉。家具・搬送開口・気密機構は未設計。</text>
 <text x="30" y="125" font-size="23" fill="#e1ebf2">Z01 指揮・航行</text>
 <rect x="30.0" y="147.0" width="246.22641509433961" height="49.24528301886792" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
 <text x="33.0" y="162.0" font-size="12" fill="#e1ebf2">01</text>
@@ -24,6 +24,14 @@
 <rect x="30.0" y="311.1509433962264" width="300.9433962264151" height="16.41509433962264" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="112.0754716981132" y="327.566037735849" width="16.41509433962264" height="109.43396226415095" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="30.0" y="382.2830188679245" width="224.33962264150944" height="16.41509433962264" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="151.47169811320757,196.24528301886792 154.75471698113205,196.24528301886792" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="96.75471698113209,212.66037735849056 100.03773584905659,212.66037735849056" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="69.39622641509436,327.566037735849 72.67924528301884,327.566037735849" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="208.92452830188682,212.66037735849056 212.2075471698113,212.66037735849056" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="254.33962264150944,260.26415094339615 254.33962264150944,263.5471698113208" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="290.99999999999994,327.566037735849 294.28301886792457,327.566037735849" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="181.56603773584908,327.566037735849 184.84905660377356,327.566037735849" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="69.39622641509436,398.6981132075472 72.67924528301884,398.6981132075472" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="30" y="470" font-size="14" fill="#e1ebf2">01 艦橋 / 180×36m</text>
 <text x="305" y="470" font-size="14" fill="#e1ebf2">02 戦闘指揮所 / 100×72m</text>
 <text x="30" y="496" font-size="14" fill="#e1ebf2">03 作戦立案室 / 60×40m</text>
@@ -54,6 +62,14 @@
 <rect x="686.5137614678899" y="354.5229357798165" width="7.9816513761467895" height="39.908256880733944" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="620.0" y="386.44954128440367" width="154.3119266055046" height="7.9816513761467895" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="713.1192660550458" y="394.43119266055044" width="7.9816513761467895" height="42.56880733944954" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="722.9633027522935,319.9357798165138 724.559633027523,319.9357798165138" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="639.1559633027523,346.5412844036697 640.7522935779816,346.5412844036697" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="692.3669724770642,346.5412844036697 693.9633027522937,346.5412844036697" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="652.4587155963303,354.5229357798165 654.0550458715596,354.5229357798165" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="720.3027522935779,354.5229357798165 721.8990825688073,354.5229357798165" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="665.7614678899083,394.43119266055044 667.3577981651376,394.43119266055044" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="746.9082568807339,394.43119266055044 748.5045871559633,394.43119266055044" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1044.8899082568807,266.72477064220186 1046.48623853211,266.72477064220186" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="620" y="470" font-size="14" fill="#e1ebf2">01 戦闘機格納庫 / 420×260m</text>
 <text x="895" y="470" font-size="14" fill="#e1ebf2">02 発艦管制室 / 60×28m</text>
 <text x="620" y="496" font-size="14" fill="#e1ebf2">03 着艦管制室 / 60×28m</text>
@@ -87,6 +103,14 @@
 <rect x="1648.7704918032787" y="238.22950819672133" width="13.032786885245901" height="39.09836065573771" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1210.0" y="277.327868852459" width="530.0" height="26.065573770491802" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1362.049180327869" y="303.39344262295083" width="13.032786885245901" height="60.81967213114754" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1339.0245901639344,277.327868852459 1341.6311475409836,277.327868852459" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1546.4631147540983,225.19672131147541 1549.0696721311476,225.19672131147541" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1678.9631147540983,225.19672131147541 1681.5696721311476,225.19672131147541" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1523.655737704918,238.22950819672133 1526.2622950819673,238.22950819672133" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1610.5409836065573,238.22950819672133 1613.1475409836066,238.22950819672133" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1699.5983606557377,238.22950819672133 1702.204918032787,238.22950819672133" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1284.7213114754097,303.39344262295083 1287.327868852459,303.39344262295083" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1421.5655737704917,303.39344262295083 1424.172131147541,303.39344262295083" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="1210" y="470" font-size="14" fill="#e1ebf2">01 機体整備工場 / 240×120m</text>
 <text x="1485" y="470" font-size="14" fill="#e1ebf2">02 推進器整備室 / 110×72m</text>
 <text x="1210" y="496" font-size="14" fill="#e1ebf2">03 兵装整備室 / 110×72m</text>
@@ -120,6 +144,14 @@
 <rect x="298.5333333333333" y="707.0" width="10.6" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="365.66666666666663" y="707.0" width="10.6" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="295.0" y="784.7333333333333" width="14.133333333333333" height="88.33333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="90.77333333333328,763.5333333333333 92.89333333333337,763.5333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="200.30666666666662,763.5333333333333 202.4266666666667,763.5333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="161.43999999999997,784.7333333333333 163.56000000000003,784.7333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="371.6733333333333,784.7333333333333 373.79333333333335,784.7333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="514.7733333333333,784.7333333333333 516.8933333333334,784.7333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="336.34,763.5333333333333 338.46000000000004,763.5333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="405.23999999999995,763.5333333333333 407.36,763.5333333333333" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="245.53333333333333,734.2066666666666 245.53333333333333,736.3266666666667" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="30" y="1030" font-size="14" fill="#e1ebf2">01 荷受け室 / 140×64m</text>
 <text x="305" y="1030" font-size="14" fill="#e1ebf2">02 検品室 / 76×64m</text>
 <text x="30" y="1056" font-size="14" fill="#e1ebf2">03 一般資材庫 / 300×100m</text>
@@ -152,6 +184,14 @@
 <rect x="620.0" y="883.5217391304348" width="94.56521739130436" height="12.608695652173914" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="676.7391304347826" y="896.1304347826087" width="3.782608695652174" height="100.86956521739131" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="620.0" y="927.6521739130435" width="94.56521739130436" height="12.608695652173914" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="666.904347826087,820.4782608695652 667.6608695652174,820.4782608695652" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="644.8391304347826,833.0869565217391 645.5956521739131,833.0869565217391" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="694.0130434782609,833.0869565217391 694.7695652173912,833.0869565217391" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="647.991304347826,896.1304347826087 648.7478260869566,896.1304347826087" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="697.1652173913044,896.1304347826087 697.9217391304347,896.1304347826087" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="676.7391304347826,968.2521739130434 676.7391304347826,969.0086956521739" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="697.1652173913044,940.2608695652174 697.9217391304347,940.2608695652174" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="694.0130434782609,883.5217391304348 694.7695652173912,883.5217391304348" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="620" y="1030" font-size="14" fill="#e1ebf2">01 主機関室 / 300×360m</text>
 <text x="895" y="1030" font-size="14" fill="#e1ebf2">02 補助機関室 / 160×160m</text>
 <text x="620" y="1056" font-size="14" fill="#e1ebf2">03 機関制御室 / 128×64m</text>
@@ -186,6 +226,14 @@
 <rect x="1210.0" y="887.7246376811594" width="231.15942028985506" height="25.217391304347828" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1315.072463768116" y="912.9420289855072" width="12.608695652173914" height="84.05797101449275" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1365.5072463768115" y="912.9420289855072" width="12.608695652173914" height="84.05797101449275" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1273.0434782608695,726.7536231884058 1273.0434782608695,729.2753623188406" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1347.4347826086955,791.0579710144928 1349.9565217391305,791.0579710144928" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1252.8695652173913,812.072463768116 1255.3913043478262,812.072463768116" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1360.0434782608695,812.072463768116 1362.5652173913045,812.072463768116" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1261.2753623188405,912.9420289855072 1263.7971014492755,912.9420289855072" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1436.9565217391305,796.1014492753623 1436.9565217391305,798.6231884057971" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1345.3333333333333,912.9420289855072 1347.8550724637682,912.9420289855072" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1378.1159420289855,953.7101449275362 1378.1159420289855,956.231884057971" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="1210" y="1030" font-size="14" fill="#e1ebf2">01 生命維持制御室 / 60×40m</text>
 <text x="1485" y="1030" font-size="14" fill="#e1ebf2">02 空気再生室 / 120×80m</text>
 <text x="1210" y="1056" font-size="14" fill="#e1ebf2">03 浄水室 / 84×72m</text>
@@ -219,6 +267,15 @@
 <rect x="437.6923076923077" y="1267.0" width="29.12087912087912" height="87.36263736263736" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="99.89010989010988" y="1377.6593406593406" width="17.47252747252747" height="81.53846153846153" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="30.0" y="1435.901098901099" width="145.6043956043956" height="23.296703296703296" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="100.4725274725276,1354.3626373626373 105.13186813186799,1354.3626373626373" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="100.4725274725276,1267.0 105.13186813186799,1267.0" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="62.61538461538458,1377.6593406593406 67.27472527472531,1377.6593406593406" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="240.25274725274738,1354.3626373626373 244.91208791208777,1354.3626373626373" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="371.2967032967034,1354.3626373626373 375.9560439560438,1354.3626373626373" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="278.1098901098902,1377.6593406593406 282.7692307692306,1377.6593406593406" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="511.0769230769232,1354.3626373626373 515.7362637362636,1354.3626373626373" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="144.15384615384627,1377.6593406593406 148.8131868131867,1377.6593406593406" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="100.4725274725276,1459.1978021978023 105.13186813186799,1459.1978021978023" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="30" y="1590" font-size="14" fill="#e1ebf2">01 救急処置室 / 100×60m</text>
 <text x="305" y="1590" font-size="14" fill="#e1ebf2">02 診察室 / 48×40m</text>
 <text x="30" y="1616" font-size="14" fill="#e1ebf2">03 手術室 / 68×60m</text>
@@ -251,6 +308,14 @@
 <rect x="814.9180327868853" y="1347.8196721311476" width="199.672131147541" height="33.278688524590166" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="814.9180327868853" y="1452.4098360655737" width="199.672131147541" height="28.524590163934427" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="620.0" y="1385.8524590163934" width="166.39344262295083" height="28.524590163934427" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="701.7704918032787,1385.8524590163934 704.6229508196722,1385.8524590163934" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="861.0327868852459,1347.8196721311476 863.8852459016395,1347.8196721311476" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="968.0,1347.8196721311476 970.8524590163936,1347.8196721311476" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="701.7704918032787,1414.377049180328 704.6229508196722,1414.377049180328" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="861.0327868852459,1381.0983606557377 863.8852459016395,1381.0983606557377" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="944.2295081967213,1381.0983606557377 947.0819672131148,1381.0983606557377" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="861.0327868852459,1480.9344262295083 863.8852459016395,1480.9344262295083" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="968.0,1480.9344262295083 970.8524590163936,1480.9344262295083" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="620" y="1590" font-size="14" fill="#e1ebf2">01 乗員寝室 / 140×100m</text>
 <text x="895" y="1590" font-size="14" fill="#e1ebf2">02 士官寝室 / 80×68m</text>
 <text x="620" y="1616" font-size="14" fill="#e1ebf2">03 来客宿泊室 / 76×68m</text>
@@ -284,6 +349,14 @@
 <rect x="1412.6027397260273" y="1378.2328767123288" width="79.45205479452055" height="11.917808219178081" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1329.1780821917807" y="1390.150684931507" width="11.917808219178081" height="166.84931506849315" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1210.0" y="1469.6027397260273" width="178.76712328767124" height="23.835616438356162" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1298.1917808219177,1366.3150684931506 1300.5753424657535,1366.3150684931506" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1451.1369863013697,1326.5890410958905 1453.5205479452056,1326.5890410958905" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1268.3972602739725,1390.150684931507 1270.7808219178082,1390.150684931507" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1388.7671232876712,1412.7945205479452 1388.7671232876712,1415.1780821917807" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1451.1369863013697,1390.150684931507 1453.5205479452056,1390.150684931507" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1451.1369863013697,1350.4246575342465 1453.5205479452056,1350.4246575342465" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1268.3972602739725,1493.4383561643835 1270.7808219178082,1493.4383561643835" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1363.7397260273972,1493.4383561643835 1366.123287671233,1493.4383561643835" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="1210" y="1590" font-size="14" fill="#e1ebf2">01 大食堂 / 180×100m</text>
 <text x="1485" y="1590" font-size="14" fill="#e1ebf2">02 士官食堂 / 80×60m</text>
 <text x="1210" y="1616" font-size="14" fill="#e1ebf2">03 調理室 / 120×80m</text>
@@ -317,6 +390,14 @@
 <rect x="208.19277108433735" y="1959.7710843373493" width="83.85542168674698" height="20.963855421686745" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="250.12048192771084" y="1980.734939759036" width="10.481927710843372" height="45.42168674698795" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="30.0" y="2026.1566265060242" width="178.19277108433735" height="20.963855421686745" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="72.62650602409634,1882.9036144578313 74.7228915662651,1882.9036144578313" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="156.48192771084334,1882.9036144578313 158.57831325301208,1882.9036144578313" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="107.56626506024092,1903.867469879518 109.66265060240967,1903.867469879518" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="242.08433734939754,1882.9036144578313 244.1807228915663,1882.9036144578313" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="242.08433734939754,1903.867469879518 244.1807228915663,1903.867469879518" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="208.19277108433735,2002.3975903614457 208.19277108433735,2004.4939759036145" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="260.6024096385542,2002.3975903614457 260.6024096385542,2004.4939759036145" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="107.56626506024092,2047.120481927711 109.66265060240967,2047.120481927711" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="30" y="2150" font-size="14" fill="#e1ebf2">01 操縦シミュレーター室 / 100×64m</text>
 <text x="305" y="2150" font-size="14" fill="#e1ebf2">02 座学教室 / 68×64m</text>
 <text x="30" y="2176" font-size="14" fill="#e1ebf2">03 体育室 / 180×140m</text>
@@ -350,6 +431,14 @@
 <rect x="755.5844155844156" y="1924.922077922078" width="11.2987012987013" height="112.98701298701299" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="620.0" y="1970.1168831168832" width="135.58441558441558" height="22.5974025974026" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="620.0" y="2037.909090909091" width="218.44155844155844" height="22.5974025974026" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="675.3636363636364,1902.3246753246754 677.6233766233767,1902.3246753246754" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="790.2337662337662,1902.3246753246754 792.4935064935065,1902.3246753246754" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="641.4675324675325,1924.922077922078 643.7272727272727,1924.922077922078" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="714.9090909090909,1924.922077922078 717.1688311688313,1924.922077922078" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="665.1948051948052,2014.1818181818182 665.1948051948052,2016.4415584415585" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="714.9090909090909,1992.7142857142858 717.1688311688313,1992.7142857142858" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="766.8831168831168,1980.2857142857142 766.8831168831168,1982.5454545454545" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="728.090909090909,2060.5064935064934 730.3506493506494,2060.5064935064934" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="620" y="2150" font-size="14" fill="#e1ebf2">01 天体観測室 / 120×80m</text>
 <text x="895" y="2150" font-size="14" fill="#e1ebf2">02 センサー解析室 / 100×80m</text>
 <text x="620" y="2176" font-size="14" fill="#e1ebf2">03 試料保管室 / 48×48m</text>
@@ -383,6 +472,14 @@
 <rect x="1339.4642857142858" y="1920.2142857142858" width="15.535714285714286" height="196.7857142857143" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1417.142857142857" y="1920.2142857142858" width="15.535714285714286" height="82.85714285714286" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1210.0" y="2003.0714285714287" width="310.7142857142857" height="31.071428571428573" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1249.875,1889.142857142857 1252.982142857143,1889.142857142857" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1273.1785714285716,1920.2142857142858 1276.2857142857142,1920.2142857142858" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1384.517857142857,1920.2142857142858 1387.625,1920.2142857142858" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1475.142857142857,1920.2142857142858 1478.25,1920.2142857142858" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1358.625,1889.142857142857 1361.732142857143,1889.142857142857" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1472.5535714285713,1889.142857142857 1475.6607142857142,1889.142857142857" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1273.1785714285716,2034.142857142857 1276.2857142857142,2034.142857142857" fill="none" stroke="#ffffff" stroke-width="3"/>
+<polyline points="1436.3035714285716,2034.142857142857 1439.4107142857142,2034.142857142857" fill="none" stroke="#ffffff" stroke-width="3"/>
 <text x="1210" y="2150" font-size="14" fill="#e1ebf2">01 警備詰所 / 64×48m</text>
 <text x="1485" y="2150" font-size="14" fill="#e1ebf2">02 入艦審査室 / 100×64m</text>
 <text x="1210" y="2176" font-size="14" fill="#e1ebf2">03 保安面談室 / 48×32m</text>
