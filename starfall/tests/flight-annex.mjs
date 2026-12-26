@@ -24,4 +24,6 @@ for(const route of [p.route,p.returnRoute])for(let i=1;i<route.length;i++){
   }
  }
 }
-console.log('PASS: 10 rooms, no room/corridor overlap, connected circulation, real door crossings for departure and return routes. Furniture/3D unverified.');
+assert.equal(p.rooms.length,13);
+assert(!p.corridors.some(r=>(r[2]-r[0])>12&&(r[3]-r[1])>12),'no plaza-sized circulation');
+console.log('PASS: 13 rooms, no room/corridor overlap, connected circulation, real door crossings for departure and return routes. Furniture/3D unverified.');
