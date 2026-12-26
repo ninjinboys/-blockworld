@@ -2,17 +2,16 @@
 <text x="48" y="48" font-size="30" text-anchor="start" style="fill:#dae6ef">H1  /  飛行隊付属区画</text>
 <text x="1450" y="45" font-size="19" text-anchor="end" style="fill:#dae6ef">02 — 部屋・扉・歩行経路</text>
 <text x="48" y="83" font-size="17" text-anchor="start" style="fill:#9eb5c8">全艦図の H1 に接続する付属区画を拡大。格納庫全体ではありません。　単位：m / 縦横同一縮尺</text>
-<rect x="280" y="225" width="280" height="160" fill="#3f5360" stroke="none" stroke-width="1"/>
+<rect x="280" y="225" width="60" height="160" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="280" y="385" width="60" height="460" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="280" y="425" width="700" height="60" fill="#3f5360" stroke="none" stroke-width="1"/>
-<rect x="340" y="485" width="340" height="240" fill="#3f5360" stroke="none" stroke-width="1"/>
+<rect x="620" y="485" width="60" height="240" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="340" y="725" width="340" height="60" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="680" y="665" width="300" height="60" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="920" y="225" width="60" height="500" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="860" y="725" width="120" height="240" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="280" y="965" width="700" height="60" fill="#3f5360" stroke="none" stroke-width="1"/>
 <rect x="280" y="845" width="60" height="120" fill="#3f5360" stroke="none" stroke-width="1"/>
-<rect x="340" y="485" width="340" height="240" fill="#254344" stroke="none" stroke-width="1"/>
 <rect x="120" y="225" width="160" height="160" fill="#635334" stroke="#91aabc" stroke-width="3"/>
 <text x="132" y="249" font-size="14" text-anchor="start" style="fill:#9dd1cb">A</text>
 <text x="200.0" y="287" font-size="18" text-anchor="middle" style="fill:#dae6ef">階段・昇降機</text>
@@ -70,7 +69,7 @@
 <rect x="235" y="809" width="28" height="38" fill="#3e5565" stroke="#71889a" stroke-width="1"/>
 <rect x="680" y="485" width="180" height="180" fill="#1e3446" stroke="#91aabc" stroke-width="3"/>
 <text x="692" y="509" font-size="14" text-anchor="start" style="fill:#9dd1cb">05</text>
-<text x="770.0" y="547" font-size="18" text-anchor="middle" style="fill:#dae6ef">救護待機室</text>
+<text x="770.0" y="547" font-size="18" text-anchor="middle" style="fill:#dae6ef">救護処置室</text>
 <text x="770.0" y="569" font-size="13" text-anchor="middle" style="fill:#9eb5c8">18 × 18 m</text>
 <path d="M680 565v20" stroke="#3f5360" stroke-width="5" fill="none"/>
 <path d="M680 565h20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
@@ -119,12 +118,37 @@
 <path d="M980 715a20 20 0 0 0 20 -20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
 <rect x="992" y="747" width="42" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
 <rect x="1108" y="747" width="40" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
-<text x="470" y="605" font-size="19" text-anchor="middle" style="fill:#dae6ef">出撃待機広場</text>
-<text x="420" y="315" font-size="17" text-anchor="middle" style="fill:#dae6ef">到着ロビー</text>
+<rect x="340" y="225" width="220" height="200" fill="#1e3446" stroke="#91aabc" stroke-width="3"/>
+<text x="352" y="249" font-size="14" text-anchor="start" style="fill:#9dd1cb">10</text>
+<text x="450.0" y="287" font-size="18" text-anchor="middle" style="fill:#dae6ef">飛行隊通信室</text>
+<text x="450.0" y="309" font-size="13" text-anchor="middle" style="fill:#9eb5c8">22 × 20 m</text>
+<path d="M340 295v20" stroke="#3f5360" stroke-width="5" fill="none"/>
+<path d="M340 295h20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<path d="M340 315a20 20 0 0 0 20 -20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<rect x="352" y="387" width="42" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
+<rect x="508" y="387" width="40" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
+<rect x="340" y="485" width="280" height="140" fill="#1e3446" stroke="#91aabc" stroke-width="3"/>
+<text x="352" y="509" font-size="14" text-anchor="start" style="fill:#9dd1cb">11</text>
+<text x="480.0" y="547" font-size="18" text-anchor="middle" style="fill:#dae6ef">予備装具庫</text>
+<text x="480.0" y="569" font-size="13" text-anchor="middle" style="fill:#9eb5c8">28 × 14 m</text>
+<path d="M620 545v20" stroke="#3f5360" stroke-width="5" fill="none"/>
+<path d="M620 545h-20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<path d="M620 565a20 20 0 0 1 -20 -20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<rect x="352" y="587" width="42" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
+<rect x="568" y="587" width="40" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
+<rect x="340" y="625" width="280" height="100" fill="#1e3446" stroke="#91aabc" stroke-width="3"/>
+<text x="352" y="649" font-size="14" text-anchor="start" style="fill:#9dd1cb">12</text>
+<text x="480.0" y="687" font-size="18" text-anchor="middle" style="fill:#dae6ef">非常装備庫</text>
+<text x="480.0" y="709" font-size="13" text-anchor="middle" style="fill:#9eb5c8">28 × 10 m</text>
+<path d="M620 665v20" stroke="#3f5360" stroke-width="5" fill="none"/>
+<path d="M620 665h-20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<path d="M620 685a20 20 0 0 1 -20 -20" stroke="#b9c9d4" stroke-width="1" fill="none"/>
+<rect x="352" y="687" width="42" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
+<rect x="568" y="687" width="40" height="20" fill="#4c6373" stroke="none" stroke-width="1"/>
 <text x="630" y="1015" font-size="17" text-anchor="middle" style="fill:#dae6ef">H1 搭乗通路 → 格納庫</text>
 <path d="M280 1025H980" stroke="#91aabc" stroke-width="2" fill="none" stroke-dasharray="12 7"/>
 <path d="M920 995 L920 815 L950 815 L950 325 L1060 325" stroke="#82bce3" stroke-width="3" fill="none" stroke-dasharray="5 5"/>
-<path d="M200 305 L310 305 L310 455 L510 455 L510 605 L430 605 L430 755 L430 875 L430 755 L600 755 L600 875 L600 995" stroke="#edc16b" stroke-width="4" fill="none" stroke-dasharray="9 5"/>
+<path d="M200 305 L310 305 L310 455 L650 455 L650 755 L430 755 L430 875 L430 755 L600 755 L600 875 L600 995" stroke="#edc16b" stroke-width="4" fill="none" stroke-dasharray="9 5"/>
 <text x="310" y="175" font-size="16" text-anchor="start" style="fill:#edc16b">↑ Aコア → 艦内交通・生活街区</text>
 <text x="1200" y="240" font-size="21" text-anchor="start" style="fill:#dae6ef">出撃時の経路</text>
 <text x="1200" y="283" font-size="16" text-anchor="start" style="fill:#dae6ef">A  階段・EVから到着</text>
@@ -136,7 +160,7 @@
 <text x="1200" y="527" font-size="19" text-anchor="start" style="fill:#dae6ef">帰還時は 03 へ</text>
 <text x="1200" y="562" font-size="16" text-anchor="start" style="fill:#dae6ef">負傷者は 05 から</text>
 <text x="1200" y="588" font-size="16" text-anchor="start" style="fill:#dae6ef">Aコアで病院へ搬送</text>
-<text x="1200" y="663" font-size="15" text-anchor="start" style="fill:#dae6ef">灰：通路／緑：待機広場</text>
+<text x="1200" y="663" font-size="15" text-anchor="start" style="fill:#dae6ef">灰：区画連絡通路</text>
 <text x="1200" y="690" font-size="15" text-anchor="start" style="fill:#dae6ef">扇形：扉の開閉方向</text>
 <text x="1200" y="717" font-size="15" text-anchor="start" style="fill:#dae6ef">黄：出撃準備の経路例</text>
 <text x="1200" y="744" font-size="15" text-anchor="start" style="fill:#dae6ef">青：帰還報告の経路例</text>
