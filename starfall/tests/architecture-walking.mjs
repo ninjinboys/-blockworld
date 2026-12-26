@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {architectureGeometry,walkable,move} from '../design/carrier-navigation.mjs';
+import {architectureGeometry,walkable,move,locateRoom,destinationInfo} from '../design/carrier-navigation.mjs';
 const p=JSON.parse(await readFile(new URL('../design/carrier-architecture.json',import.meta.url),'utf8'));
 let count=0;
 for(const deck of Object.keys(p.levels)){
@@ -48,3 +48,24 @@ for(const deck of Object.keys(p.levels)){
  assert(defect,`missing real-plan regression fixture for ${deck}`);
  console.log(`Confirmed old floor-overhang acceptance on ${deck} at ${defect.join(',')}; new predicate rejects it.`);
 }
+
+for(const deck of Object.keys(p.levels)){
+ const g=architectureGeometry(p,deck),before=JSON.stringify(p),pos={...g.spawn};
+ for(const r of g.rooms){
+  const centre={x:r.rect[0]+r.rect[2]/2,z:r.rect[1]+r.rect[3]/2};
+  assert.equal(locateRoom(g,centre)?.id,r.id);
+  const target=destinationInfo(p,g,r.id,pos);assert(target&&Number.isFinite(target.distance));
+  assert(p.portals.some(d=>d.room===r.id&&d.deck===deck&&d.point.every((v,i)=>v===target.point[i])));
+  assert(destinationInfo(p,g,r.id,centre).arrived);
+  target.point[0]=-123;assert.equal(JSON.stringify(p),before,'guide mutated layout');
+ }
+ assert.deepEqual(pos,g.spawn);assert.equal(locateRoom(g,{x:NaN,z:800}),null);
+ const other=p.rooms.find(r=>r.deck!==deck);assert.equal(destinationInfo(p,g,other.id,pos),null);
+ assert.equal(destinationInfo(p,g,'missing',pos),null);
+ assert.equal(destinationInfo(p,g,g.rooms[0].id,{x:Infinity,z:0}),null);
+}
+const medical=architectureGeometry(p,'aviation');
+for(const door of p.portals.filter(d=>d.room==='T07-01')){
+ const info=destinationInfo(p,medical,'T07-01',{x:door.point[0],z:door.point[1]});assert.equal(info.distance,0);
+}
+console.log('PASS: room identity, same-deck destinations, nearest of two medical entrances, immutable layout/position and invalid guide inputs. UI rendering remains unverified.');
