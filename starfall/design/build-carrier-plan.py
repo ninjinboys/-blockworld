@@ -20,62 +20,7 @@ for i,line in enumerate(raw.splitlines()):
  for j,item in enumerate(items.split(';')):
   title,purpose=item.split(':');rooms.append({'id':f'T{i+1:02}-{j+1:02}','name':title,'purpose':purpose})
  sections.append({'id':f'Z{i+1:02}','name':name,'roomTypes':rooms})
-plan={'version':2,'status':'functional-masterplan-not-runtime','ship':{'length':1800,'beam':600,'height':240,'units':'game metres','note':'provisional design envelope, not measured runtime size'},'sections':sections,'fighterHangars':[{'id':f'H{i+1}','rect':[220+(i//2)*230,60 if i%2==0 else 420,180,120],'clearHeight':40} for i in range(6)],'transport':{'passengerSpine':[160,280,1420,16],'freightSpine':[160,310,1420,20],'stations':[200,520,850,1180,1500]},'publicSpaces':['格納甲板','発艦移送路','着艦収容路','機体整備足場','貨物搬送甲板','弾薬搬送路','救護搬送路','乗員通路','機関点検通路','縦移動コア','気密前室','退避集合区画'],'legacyPlan':'version 1 withdrawn; 36 facilities are not a complete carrier room program'}
+plan={'version':4,'sections':sections}
 (root/'carrier-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
-s=['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1680" viewBox="0 0 1600 1680"><rect width="1600" height="1680" fill="#101e2c"/><style>text{font-family:sans-serif;fill:#e6edf3}.muted{fill:#adc2d1}</style>']
-def text(x,y,t,size=16,color=None):s.append(f'<text x="{x}" y="{y}" font-size="{size}"'+(f' fill="{color}"' if color else '')+f'>{html.escape(t)}</text>')
-def rect(x,y,w,h,fill,stroke='#718b9c'):s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{stroke}"/>')
-text(36,44,'STARFALL  巨大母艦 / 全艦構成・必要室一覧 02',28)
-text(36,77,'計画規模：全長1,800m × 最大幅600m × 高さ240m ｜ 96種類の室用途 ＋ 公共空間・交通網',19)
-text(36,108,'前案の「36室・3層で母艦全体」は撤回。以下は全艦の用途計画であり、個々の部屋の施工図・実装済み地図ではない。',16)
-text(36,150,'航空甲板の配置計画　　左＝艦首 / 右＝艦尾',21)
-ox,oy,k=65,175,.77
-rect(ox,oy,1800*k,600*k,'#182f41')
-for h in plan['fighterHangars']:
- x,z,w,d=h['rect'];rect(ox+x*k,oy+z*k,w*k,d*k,'#315c66');text(ox+x*k+9,oy+z*k+38,h['id']+' 戦闘機格納庫',14);text(ox+x*k+9,oy+z*k+63,'180 × 120 × 高40m',13)
-for field,label,color in [('passengerSpine','乗員交通幹線 / 徒歩＋艦内鉄道','#786241'),('freightSpine','貨物幹線 / 搬送車・機体輸送','#425f80')]:
- x,z,w,d=plan['transport'][field];rect(ox+x*k,oy+z*k,w*k,d*k,color);text(ox+850*k,oy+(z-5)*k,label,13)
-for x in plan['transport']['stations']:
- s.append(f'<circle cx="{ox+x*k}" cy="{oy+288*k}" r="6" fill="#efcf8e"/>')
-rect(ox+960*k,oy+60*k,330*k,180*k,'#345149');text(ox+980*k,oy+125*k,'重整備・製造街区',18)
-rect(ox+960*k,oy+390*k,330*k,150*k,'#345149');text(ox+980*k,oy+450*k,'貨物港・救難艇区画',18)
-rect(ox+1340*k,oy+60*k,400*k,180*k,'#5a4147');text(ox+1370*k,oy+125*k,'主機関・推進設備',18)
-rect(ox+1340*k,oy+390*k,400*k,150*k,'#5a4147');text(ox+1370*k,oy+450*k,'動力・貯槽区画',18)
-text(36,674,'上下構成：上部＝指揮・観測 ／ 中部＝複数の居住街区・病院・食事・教育 ／ 下部＝航空・貨物・機関',18)
-text(36,705,'居住街区は複数階を積層。格納庫は40mの吹抜け。全艦を同じ階高・同じ廊下・同じ部屋形状にはしない。',16)
-text(36,748,'必要室96種類 — 1種類1室ではない。寝室・便所・食堂・詰所などは街区ごとに複数配置する。',20)
-for i,sec in enumerate(sections):
- x=36+(i%4)*390;y=778+(i//4)*280
- rect(x,y,374,264,'#1a3042');text(x+14,y+29,sec['id']+' '+sec['name'],20)
- for j,r in enumerate(sec['roomTypes']):text(x+16,y+58+j*25,r['name'],16)
-text(36,1650,'次の詳細設計：街区別平面・出入口・上下移動・室寸法・家具・防災経路。巨大化だけでなく、役割と生活のある母艦にする。',17)
-s.append('</svg>');(root/'carrier-plan.svg').write_text('\n'.join(s))
-md=['# 巨大母艦の用途計画 02','', '**前案撤回：36室を3層に並べた図は、巨大母艦の全体設計として採用しない。ゲーム内はまだ変更していない。**','', '![全艦構成と必要室一覧](carrier-plan.svg)','', '## 規模と構成','', '全長1,800m、最大幅600m、高さ240mを新しい計画値とする。6つの戦闘機格納庫（各180×120×有効高40m）に加え、救難艇区画、貨物港、重整備工場、複数の居住街区、病院区画、観測・指揮区を構成する。これは創作上の設計値であり、完成済みの面積・収容数ではない。搭載機数や乗員数は機体駐機・居住室の詳細設計後に決める。','', '96種類は室の用途数。実際の室数はさらに多く、寝室・衛生室・食堂・詰所は街区ごとに配置する。部屋自体は人間の寸法で設計し、巨大さは街区・設備・交通網・生活の集積で表現する。全施設を初日から開放するという意味ではなく、初期配置と物語による立入り条件を別に設計する。','', '## 隣接・分離の原則','', '| 系統 | 必要なつながり |','|---|---|','| 出撃 | 控室 → 装具室 → 飛行前説明 → 搭乗口 → 格納庫。帰還後は報告室・整備へ分岐 |','| 救護 | 救難艇 → 専用搬送EV → 救急処置 → 手術・集中治療。一般面会や食料搬送とは分離 |','| 食事 | 荷受け → 検品 → 冷蔵・冷凍 → 調理・製パン → 配膳 → 食堂 → 食器洗浄。汚れた食器の逆流を避ける |','| 整備 | 格納庫 → 整備 → 部品・加工・電子工作 → 検査 → 機体返却。塗装は独立換気 |','| 居住 | 寝室群に便所・浴室・洗濯・リネンを分散配置。食堂や談話室は街区の中心へ |','| 危険物 | 弾薬・推進剤・主機は居住や医療から隔壁と距離で分離。乗員の通勤経路にしない |','| 艦内交通 | 乗員幹線と貨物幹線を分離。5駅の幹線交通と各街区の徒歩網・複数の縦移動コアを接続 |','', '## 全室用途一覧','']
-for sec in sections:
- md+=['### '+sec['name'],'','| ID | 部屋の種類 | 役割 |','|---|---|---|']
- md += [f"| {r['id']} | {r['name']} | {r['purpose']} |" for r in sec['roomTypes']];md+=['']
-md+=['## 部屋以外に必要な場所','', '、'.join(plan['publicSpaces'])+'。これらは96種類とは別枠。母艦全体を航空運用と補給・生活維持の系統として設計する。大きな空間は格納・整備・貨物のために確保し、広場や商店通りを配置の中心にしない。','', '## 次の設計と実装条件','', '1. 全艦用途図（今回）から、各街区の必要室数・隣接・入退室経路を割り当てる。96種類を一覧に書いただけで配置完了としない。','2. 主人公の初期生活街区・所属飛行隊格納庫・移動駅を最初の詳細平面にする。部屋ごとの寸法、扉、家具、階段、EV、避難経路を同じデータで管理する。','3. 長距離移動は艦内交通を使えるようにし、1.8kmの往復を強制する時間稼ぎを避ける。乗員の生活動線や任意の寄り道を作る。','4. 区画単位で3Dを読み込み、見えない巨大船の全室を常時描画しない。既存36施設の役割・会話・ショップは対応先へ引き継ぎ、旧位置と探索はレイアウト版で区別して移行する。','5. まず歩ける灰箱で検証し、その後に内装を変更する。既存の立ち絵、独立アカウント、4〜6任務の章進行は維持する。','', '**未完事項**：街区ごとの詳細平面、全室数、扉・家具・階段、交通の実装、旧セーブ移行、実ブラウザ・性能・Firebaseの実検証。前案の扉接続テストは新しい全艦図の検証根拠に流用しない。','', '生成：`python3 starfall/design/build-carrier-plan.py` ／ 用途・配置データ検証：`node starfall/tests/carrier-plan.mjs`']
-(root/'README.md').write_text('\n'.join(md)+'\n')
-print('Generated masterplan v2: 96 distinct room types, 12 departments, 6 fighter hangars')
-# Keep the functional catalog, then render the separate spatial atlas.
 import runpy
-runpy.run_path(str(root/'render-carrier-atlas.py'))
-intro='''> 配置改訂：全艦の階層・街区は図01、部屋単位の配置は図02で扱う。用途一覧を平面図の代わりにしない。
-
-[図01 全艦・階層配置](carrier-plan.svg) ／ [図02 H1飛行隊付属区画](flight-annex.svg)
-
-![H1付属区画の配置](flight-annex.svg)
-
-全艦配置は航空運用を核に再設計した。96種類すべての所属区画と、出撃・帰還機整備・補給・給食・救護・検疫・生命維持・機関点検の区画間経路を `carrier-layout.json` に記録。部屋一覧だけでもH1一部分だけでも完了扱いしない。居住と医療を機関・危険物から分離し、病院は救難艇と専用コアで直結する。
-
-H1付属区画の待機広場と到着ロビーは撤去。前者を予備装具庫・非常装備庫と連絡通路、後者を飛行隊通信室と連絡通路へ置き換えた。これは名称変更ではなく壁・床・扉の変更。全艦の配置は用途区画までであり、96種類の個々の部屋の詳細平面は未完。
-
-
-図01は幅方向を圧縮した機能配置図。図02は縦横同一縮尺の部分詳細図で、全艦や格納庫全体を描いたものではない。灰箱・実ゲーム未反映。残る街区は同じ並びを複製せず、それぞれの運用から設計する。
-
----
-
-'''
-(root/'README.md').write_text(intro+(root/'README.md').read_text())
-
-runpy.run_path(str(root/"build-whole-carrier.py"))
+runpy.run_path(str(root/'build-whole-carrier.py'))
