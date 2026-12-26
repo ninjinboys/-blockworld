@@ -12,9 +12,30 @@ export function serviceGeometry(plan){
  return {floor,walls};
 }
 const contains=(r,x,z,pad=0)=>x>=r[0]-pad&&x<=r[0]+r[2]+pad&&z>=r[1]-pad&&z<=r[1]+r[3]+pad;
+// Require the whole square footprint to be supported by the union of floor rectangles.
+// This conservative footprint matches the existing padded-wall collision envelope.
+function supported(floors,x,z,radius){
+ if(radius===0)return floors.some(r=>contains(r,x,z));
+ let uncovered=[[x-radius,z-radius,x+radius,z+radius]];
+ for(const r of floors){
+  const right=r[0]+r[2],bottom=r[1]+r[3];
+  if(right<=x-radius||r[0]>=x+radius||bottom<=z-radius||r[1]>=z+radius)continue;
+  const next=[];
+  for(const [a,b,c,d] of uncovered){
+   const left=Math.max(a,r[0]),top=Math.max(b,r[1]),end=Math.min(c,right),low=Math.min(d,bottom);
+   if(left>=end||top>=low){next.push([a,b,c,d]);continue;}
+   if(a<left)next.push([a,b,left,d]);
+   if(end<c)next.push([end,b,c,d]);
+   if(b<top)next.push([left,b,end,top]);
+   if(low<d)next.push([left,low,end,d]);
+  }
+  uncovered=next;if(!uncovered.length)return true;
+ }
+ return false;
+}
 export function walkable(geo,x,z,radius=.3){
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(radius)||radius<0||radius>4)return false;
- if(![[0,0],[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>geo.floor.some(r=>contains(r,x+dx,z+dz))))return false;
+ if(!supported(geo.floor,x,z,radius))return false;
  return !geo.walls.some(r=>contains(r,x,z,radius));
 }
 export function move(geo,position,dx,dz){
