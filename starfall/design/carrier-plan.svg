@@ -1,175 +1,165 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1620" viewBox="0 0 1500 1620"><rect width="1500" height="1620" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#dae6ef}</style><defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#152838" stroke-width=".5"/></pattern><pattern id="reserve" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8L8 0" stroke="#29404f" stroke-width="1"/></pattern></defs>
-<text x="48" y="49" font-size="30" text-anchor="start" style="fill:#dae6ef">STARFALL  /  艦内アトラス</text>
-<text x="1450" y="45" font-size="19" text-anchor="end" style="fill:#dae6ef">01 — 全艦・階層配置</text>
-<text x="48" y="82" font-size="17" text-anchor="start" style="fill:#9eb5c8">全長 1,800 m   /   最大幅 600 m   /   高さ 240 m（計画値）</text>
-<text x="48" y="112" font-size="16" text-anchor="start" style="fill:#dae6ef">艦首 ←                         同じ位置の A〜E が上下階を接続。区画名を読み、交通幹線から行き先をたどる。</text>
-<text x="48" y="154" font-size="23" text-anchor="start" style="fill:#dae6ef">上部｜指揮・観測層</text>
-<text x="48" y="181" font-size="15" text-anchor="start" style="fill:#9eb5c8">艦首の指揮群から情報区へ。研究区は後部の観測設備とつなぐ。</text>
-<path d="M68 342 L188 227 L1258 227 L1418 275 V409 L1258 457 H188 Z" stroke="#7f99ab" stroke-width="2" fill="#142633"/>
-<path d="M68 342 L188 227 L1258 227 L1418 275 V409 L1258 457 H188 Z" stroke="none" stroke-width="0" fill="url(#reserve)"/>
-<path d="M218 342 H1268" stroke="#e0bd73" stroke-width="7" fill="none"/>
-<rect x="207.0" y="331" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="218.0" y="347" font-size="14" text-anchor="middle" style="fill:#0c1722">A</text>
-<rect x="447.0" y="331" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="458.0" y="347" font-size="14" text-anchor="middle" style="fill:#0c1722">B</text>
-<rect x="694.5" y="331" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="705.5" y="347" font-size="14" text-anchor="middle" style="fill:#0c1722">C</text>
-<rect x="942.0" y="331" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="953.0" y="347" font-size="14" text-anchor="middle" style="fill:#0c1722">D</text>
-<rect x="1182.0" y="331" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="1193.0" y="347" font-size="14" text-anchor="middle" style="fill:#0c1722">E</text>
-<rect x="203.0" y="274.8" width="165.0" height="57.599999999999994" fill="#294b68" stroke="#91aabc" stroke-width="1"/>
-<text x="285.5" y="299.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">指揮区</text>
-<text x="285.5" y="324.6" font-size="12" text-anchor="middle" style="fill:#bed0db">艦橋・戦闘指揮</text>
-<path d="M285.5 332.4 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="398.0" y="236.4" width="165.0" height="67.2" fill="#294b68" stroke="#91aabc" stroke-width="1"/>
-<text x="480.5" y="266.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">作戦・航法</text>
-<text x="480.5" y="291.0" font-size="12" text-anchor="middle" style="fill:#bed0db">指揮区との連絡</text>
-<path d="M480.5 303.6 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="585.5" y="255.6" width="180.0" height="76.8" fill="#294b68" stroke="#91aabc" stroke-width="1"/>
-<text x="675.5" y="290.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">情報区</text>
-<text x="675.5" y="315.0" font-size="12" text-anchor="middle" style="fill:#bed0db">通信・記録</text>
-<path d="M675.5 332.4 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="840.5" y="236.4" width="195.0" height="100.8" fill="#355461" stroke="#91aabc" stroke-width="1"/>
-<text x="938.0" y="282.8" font-size="18" text-anchor="middle" style="fill:#dae6ef">観測・研究</text>
-<text x="938.0" y="307.8" font-size="12" text-anchor="middle" style="fill:#bed0db">分析・検疫</text>
-<path d="M938.0 337.2 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="330.5" y="385.2" width="195.0" height="57.599999999999994" fill="#4b475b" stroke="#91aabc" stroke-width="1"/>
-<text x="428.0" y="410.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">管理・警備</text>
-<text x="428.0" y="435.0" font-size="12" text-anchor="middle" style="fill:#bed0db">人事・防災</text>
-<path d="M428.0 385.2 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="578.0" y="370.79999999999995" width="172.5" height="72.0" fill="#4b475b" stroke="#91aabc" stroke-width="1"/>
-<text x="664.25" y="402.79999999999995" font-size="18" text-anchor="middle" style="fill:#dae6ef">士官・面談</text>
-<text x="664.25" y="427.79999999999995" font-size="12" text-anchor="middle" style="fill:#bed0db">執務・引継ぎ</text>
-<path d="M664.25 370.79999999999995 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="803.0" y="394.79999999999995" width="427.5" height="48.0" fill="#30584f" stroke="#91aabc" stroke-width="1"/>
-<text x="1016.75" y="414.79999999999995" font-size="18" text-anchor="middle" style="fill:#dae6ef">展望回廊</text>
-<text x="1016.75" y="439.79999999999995" font-size="12" text-anchor="middle" style="fill:#bed0db">観測窓と静かな滞在場所</text>
-<path d="M1016.75 394.79999999999995 V342" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<text x="68" y="489" font-size="13" text-anchor="start" style="fill:#dae6ef">艦首</text>
-<text x="1418" y="489" font-size="13" text-anchor="end" style="fill:#dae6ef">艦尾</text>
-<path d="M968 484 h375 m-375 -4 v8 m375 -8 v8" stroke="#dae6ef" stroke-width="2" fill="none"/>
-<text x="1155" y="505" font-size="12" text-anchor="middle" style="fill:#dae6ef">長手方向 500 m</text>
-<text x="48" y="598" font-size="23" text-anchor="start" style="fill:#dae6ef">中部｜居住街区・病院・公共施設</text>
-<text x="48" y="625" font-size="15" text-anchor="start" style="fill:#9eb5c8">病院は前部救護経路、食事と交流は中央、居住街区は静かな枝路へ。</text>
-<path d="M68 786 L188 671 L1258 671 L1418 719 V853 L1258 901 H188 Z" stroke="#7f99ab" stroke-width="2" fill="#142633"/>
-<path d="M68 786 L188 671 L1258 671 L1418 719 V853 L1258 901 H188 Z" stroke="none" stroke-width="0" fill="url(#reserve)"/>
-<path d="M218 786 H1268" stroke="#e0bd73" stroke-width="7" fill="none"/>
-<rect x="207.0" y="775" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="218.0" y="791" font-size="14" text-anchor="middle" style="fill:#0c1722">A</text>
-<rect x="447.0" y="775" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="458.0" y="791" font-size="14" text-anchor="middle" style="fill:#0c1722">B</text>
-<rect x="694.5" y="775" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="705.5" y="791" font-size="14" text-anchor="middle" style="fill:#0c1722">C</text>
-<rect x="942.0" y="775" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="953.0" y="791" font-size="14" text-anchor="middle" style="fill:#0c1722">D</text>
-<rect x="1182.0" y="775" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="1193.0" y="791" font-size="14" text-anchor="middle" style="fill:#0c1722">E</text>
-<rect x="203.0" y="680.4" width="210.0" height="91.2" fill="#4c5957" stroke="#91aabc" stroke-width="1"/>
-<text x="308.0" y="722.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">病院街区</text>
-<text x="308.0" y="747.0" font-size="12" text-anchor="middle" style="fill:#bed0db">救護・治療・入院</text>
-<path d="M308.0 771.6 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="443.0" y="680.4" width="180.0" height="62.4" fill="#66543f" stroke="#91aabc" stroke-width="1"/>
-<text x="533.0" y="707.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">教育・訓練</text>
-<text x="533.0" y="732.6" font-size="12" text-anchor="middle" style="fill:#bed0db">教室・操縦・体育</text>
-<path d="M533.0 742.8 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="653.0" y="680.4" width="225.0" height="67.2" fill="#3b5263" stroke="#91aabc" stroke-width="1"/>
-<text x="765.5" y="710.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">居住街区 A・B</text>
-<text x="765.5" y="735.0" font-size="12" text-anchor="middle" style="fill:#bed0db">寝室群・衛生施設</text>
-<path d="M765.5 747.6 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="938.0" y="694.8" width="247.5" height="86.39999999999999" fill="#3b5263" stroke="#91aabc" stroke-width="1"/>
-<text x="1061.75" y="734.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">居住街区 C・D</text>
-<text x="1061.75" y="759.0" font-size="12" text-anchor="middle" style="fill:#bed0db">来客・避難民</text>
-<path d="M1061.75 781.2 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="278.0" y="829.2" width="180.0" height="57.599999999999994" fill="#4c5957" stroke="#91aabc" stroke-width="1"/>
-<text x="368.0" y="854.0" font-size="18" text-anchor="middle" style="fill:#dae6ef">相談・面会</text>
-<text x="368.0" y="879.0" font-size="12" text-anchor="middle" style="fill:#bed0db">病院と生活の接点</text>
-<path d="M368.0 829.2 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="518.0" y="810.0" width="300.0" height="76.8" fill="#30584f" stroke="#91aabc" stroke-width="1"/>
-<text x="668.0" y="844.4" font-size="18" text-anchor="middle" style="fill:#dae6ef">中央広場・食事</text>
-<text x="668.0" y="869.4" font-size="12" text-anchor="middle" style="fill:#bed0db">食堂・店舗・談話・集会</text>
-<path d="M668.0 810.0 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="863.0" y="824.4" width="195.0" height="62.4" fill="#49604b" stroke="#91aabc" stroke-width="1"/>
-<text x="960.5" y="851.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">調理・生活支援</text>
-<text x="960.5" y="876.6" font-size="12" text-anchor="middle" style="fill:#bed0db">洗濯・配給・保全</text>
-<path d="M960.5 824.4 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="1095.5" y="824.4" width="150.0" height="62.4" fill="#49604b" stroke="#91aabc" stroke-width="1"/>
-<text x="1170.5" y="851.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">水耕栽培</text>
-<text x="1170.5" y="876.6" font-size="12" text-anchor="middle" style="fill:#bed0db">植物・環境区</text>
-<path d="M1170.5 824.4 V786" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<text x="68" y="933" font-size="13" text-anchor="start" style="fill:#dae6ef">艦首</text>
-<text x="1418" y="933" font-size="13" text-anchor="end" style="fill:#dae6ef">艦尾</text>
-<path d="M968 928 h375 m-375 -4 v8 m375 -8 v8" stroke="#dae6ef" stroke-width="2" fill="none"/>
-<text x="1155" y="949" font-size="12" text-anchor="middle" style="fill:#dae6ef">長手方向 500 m</text>
-<text x="48" y="1042" font-size="23" text-anchor="start" style="fill:#dae6ef">下部｜航空・整備・貨物甲板</text>
-<text x="48" y="1069" font-size="15" text-anchor="start" style="fill:#9eb5c8">H1の付属区画は別紙02。航空・補給・危険設備の経路を分けて設計する。</text>
-<path d="M68 1230 L188 1115 L1258 1115 L1418 1163 V1297 L1258 1345 H188 Z" stroke="#7f99ab" stroke-width="2" fill="#142633"/>
-<path d="M68 1230 L188 1115 L1258 1115 L1418 1163 V1297 L1258 1345 H188 Z" stroke="none" stroke-width="0" fill="url(#reserve)"/>
-<path d="M218 1230 H1268" stroke="#e0bd73" stroke-width="7" fill="none"/>
-<rect x="207.0" y="1219" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="218.0" y="1235" font-size="14" text-anchor="middle" style="fill:#0c1722">A</text>
-<rect x="447.0" y="1219" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="458.0" y="1235" font-size="14" text-anchor="middle" style="fill:#0c1722">B</text>
-<rect x="694.5" y="1219" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="705.5" y="1235" font-size="14" text-anchor="middle" style="fill:#0c1722">C</text>
-<rect x="942.0" y="1219" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="953.0" y="1235" font-size="14" text-anchor="middle" style="fill:#0c1722">D</text>
-<rect x="1182.0" y="1219" width="22" height="22" fill="#d8b97b" stroke="none" stroke-width="1"/>
-<text x="1193.0" y="1235" font-size="14" text-anchor="middle" style="fill:#0c1722">E</text>
-<rect x="233.0" y="1114.8" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="300.5" y="1139.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">H1</text>
-<text x="300.5" y="1164.6" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M300.5 1172.4 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="233.0" y="1287.6" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="300.5" y="1312.4" font-size="18" text-anchor="middle" style="fill:#dae6ef">H2</text>
-<text x="300.5" y="1337.4" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M300.5 1287.6 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="405.5" y="1114.8" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="473.0" y="1139.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">H3</text>
-<text x="473.0" y="1164.6" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M473.0 1172.4 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="405.5" y="1287.6" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="473.0" y="1312.4" font-size="18" text-anchor="middle" style="fill:#dae6ef">H4</text>
-<text x="473.0" y="1337.4" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M473.0 1287.6 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="578.0" y="1114.8" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="645.5" y="1139.6" font-size="18" text-anchor="middle" style="fill:#dae6ef">H5</text>
-<text x="645.5" y="1164.6" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M645.5 1172.4 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="578.0" y="1287.6" width="135.0" height="57.599999999999994" fill="#285566" stroke="#91aabc" stroke-width="1"/>
-<text x="645.5" y="1312.4" font-size="18" text-anchor="middle" style="fill:#dae6ef">H6</text>
-<text x="645.5" y="1337.4" font-size="12" text-anchor="middle" style="fill:#bed0db">戦闘機格納庫</text>
-<path d="M645.5 1287.6 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="803.0" y="1129.2" width="225.0" height="72.0" fill="#365d50" stroke="#91aabc" stroke-width="1"/>
-<text x="915.5" y="1161.2" font-size="18" text-anchor="middle" style="fill:#dae6ef">重整備工場</text>
-<text x="915.5" y="1186.2" font-size="12" text-anchor="middle" style="fill:#bed0db">修理・加工・塗装</text>
-<path d="M915.5 1201.2 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="803.0" y="1258.8" width="225.0" height="72.0" fill="#365d50" stroke="#91aabc" stroke-width="1"/>
-<text x="915.5" y="1290.8" font-size="18" text-anchor="middle" style="fill:#dae6ef">貨物港・救難艇</text>
-<text x="915.5" y="1315.8" font-size="12" text-anchor="middle" style="fill:#bed0db">荷受け・検品・救難</text>
-<path d="M915.5 1258.8 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="1073.0" y="1129.2" width="172.5" height="72.0" fill="#61464c" stroke="#91aabc" stroke-width="1"/>
-<text x="1159.25" y="1161.2" font-size="18" text-anchor="middle" style="fill:#dae6ef">主機関区</text>
-<text x="1159.25" y="1186.2" font-size="12" text-anchor="middle" style="fill:#bed0db">推進・制御</text>
-<path d="M1159.25 1201.2 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<rect x="1073.0" y="1258.8" width="172.5" height="72.0" fill="#61464c" stroke="#91aabc" stroke-width="1"/>
-<text x="1159.25" y="1290.8" font-size="18" text-anchor="middle" style="fill:#dae6ef">動力区</text>
-<text x="1159.25" y="1315.8" font-size="12" text-anchor="middle" style="fill:#bed0db">配電・冷却</text>
-<path d="M1159.25 1258.8 V1230" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<path d="M218 1247 H1268" stroke="#7fa8d0" stroke-width="3" fill="none" stroke-dasharray="8 5"/>
-<rect x="210.5" y="1124.4" width="150.0" height="81.6" fill="none" stroke="#f2d17f" stroke-width="3"/>
-<text x="218.0" y="1117.2" font-size="13" text-anchor="start" style="fill:#f2d17f">02 拡大対象</text>
-<text x="68" y="1377" font-size="13" text-anchor="start" style="fill:#dae6ef">艦首</text>
-<text x="1418" y="1377" font-size="13" text-anchor="end" style="fill:#dae6ef">艦尾</text>
-<path d="M968 1372 h375 m-375 -4 v8 m375 -8 v8" stroke="#dae6ef" stroke-width="2" fill="none"/>
-<text x="1155" y="1393" font-size="12" text-anchor="middle" style="fill:#dae6ef">長手方向 500 m</text>
-<text x="48" y="1502" font-size="19" text-anchor="start" style="fill:#dae6ef">凡例</text>
-<path d="M120 1496h55" stroke="#e0bd73" stroke-width="7" fill="none"/>
-<text x="190" y="1502" font-size="16" text-anchor="start" style="fill:#dae6ef">乗員幹線・駅</text>
-<path d="M410 1496h55" stroke="#7bcbb9" stroke-width="3" fill="none"/>
-<text x="480" y="1502" font-size="16" text-anchor="start" style="fill:#dae6ef">区画への連絡路</text>
-<path d="M740 1496h55" stroke="#7fa8d0" stroke-width="3" fill="none" stroke-dasharray="8 5"/>
-<text x="810" y="1502" font-size="16" text-anchor="start" style="fill:#dae6ef">貨物幹線</text>
-<text x="48" y="1541" font-size="15" text-anchor="start" style="fill:#9eb5c8">縮尺注意：全艦図は幅方向を圧縮した階層配置図。区画の輪郭は用途の範囲であり、壁・扉・室寸法を示す詳細平面ではない。</text>
-<text x="48" y="1575" font-size="15" text-anchor="start" style="fill:#9eb5c8">設計中 / ゲーム未反映　　96種類の室用途は別冊一覧。個々の部屋と扉は区画拡大図で確認する。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1520" viewBox="0 0 1600 1520"><rect width="1600" height="1520" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#dbe8f0}</style>
+<text x="42" y="45" font-size="28" text-anchor="start" style="fill:#dbe8f0">STARFALL / 巨大母艦・全艦運用配置 03</text>
+<text x="42" y="80" font-size="18" text-anchor="start" style="fill:#dbe8f0">航空運用を核に、補給・機関・指揮・医療・居住を接続。96種類すべての所属区画を割り当て。</text>
+<text x="42" y="110" font-size="15" text-anchor="start" style="fill:#9fb7c9">全長1,800m × 最大幅600m × 高さ240m（計画）｜ 左＝艦首・右＝艦尾 ｜ 図は幅方向を圧縮</text>
+<text x="42" y="145" font-size="21" text-anchor="start" style="fill:#dbe8f0">上部 160–220m｜指揮・保安・観測</text>
+<polyline points="65,310 137,202 1385,202 1505,244 1505,376 1385,418 137,418 65,310" fill="none" stroke="#8098ab" stroke-width="2" stroke-dasharray=""/>
+<polyline points="193.0,310.0 1393.0,310.0" fill="none" stroke="#dcb777" stroke-width="4" stroke-dasharray=""/>
+<rect x="216.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<rect x="185.0" y="226.0" width="288.0" height="138.6" fill="#2e4b64" stroke="#839cab" stroke-width="2"/>
+<text x="329.0" y="286.3" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z01 指揮・航行</text>
+<text x="329.0" y="310.3" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="329.0,226.0 329.0,310.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="857.0" y="213.4" width="400.0" height="193.2" fill="#2e4b64" stroke="#839cab" stroke-width="2"/>
+<text x="1057.0" y="301.0" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z11 観測・研究</text>
+<text x="1057.0" y="325.0" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="1057.0,213.4 1057.0,310.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="521.0" y="226.0" width="264.0" height="138.6" fill="#2e4b64" stroke="#839cab" stroke-width="2"/>
+<text x="653.0" y="286.3" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z12 警備・管理</text>
+<text x="653.0" y="310.3" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="653.0,226.0 653.0,310.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<polyline points="193.0,310.0 1393.0,310.0" fill="none" stroke="#dcb777" stroke-width="3" stroke-dasharray="7 4"/>
+<rect x="216.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="301.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="315.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<text x="65" y="447" font-size="12" text-anchor="start" style="fill:#abc2d0">A〜E：用途別コア　M：救難艇 ↔ 病院の専用搬送</text>
+<text x="42" y="510" font-size="21" text-anchor="start" style="fill:#dbe8f0">中部 80–140m｜乗員生活・医療・生命維持</text>
+<polyline points="65,675 137,567 1385,567 1505,609 1505,741 1385,783 137,783 65,675" fill="none" stroke="#8098ab" stroke-width="2" stroke-dasharray=""/>
+<polyline points="193.0,675.0 1393.0,675.0" fill="none" stroke="#dcb777" stroke-width="4" stroke-dasharray=""/>
+<rect x="216.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<rect x="193.0" y="691.8" width="288.0" height="92.39999999999999" fill="#38554f" stroke="#839cab" stroke-width="2"/>
+<text x="337.0" y="729.0" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z07 医療・救護</text>
+<text x="337.0" y="753.0" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="337.0,691.8 337.0,675.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="545.0" y="574.2" width="352.0" height="92.39999999999999" fill="#38554f" stroke="#839cab" stroke-width="2"/>
+<text x="721.0" y="611.4" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z08 居住・衛生</text>
+<text x="721.0" y="635.4" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="721.0,666.6 721.0,675.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="561.0" y="696.0" width="288.0" height="84.0" fill="#38554f" stroke="#839cab" stroke-width="2"/>
+<text x="705.0" y="729.0" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z09 食事・交流</text>
+<text x="705.0" y="753.0" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="705.0,696.0 705.0,675.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="201.0" y="578.4" width="280.0" height="88.2" fill="#38554f" stroke="#839cab" stroke-width="2"/>
+<text x="341.0" y="613.5" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z10 教育・厚生</text>
+<text x="341.0" y="637.5" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="341.0,666.6 341.0,675.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="961.0" y="582.6" width="344.0" height="189.0" fill="#38554f" stroke="#839cab" stroke-width="2"/>
+<text x="1133.0" y="668.1" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z06 環境・保全</text>
+<text x="1133.0" y="692.1" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="1133.0,582.6 1133.0,675.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="376.0" y="729.0" width="18" height="18" fill="#eacdd0" stroke="#839cab" stroke-width="1"/>
+<text x="385.0" y="743.0" font-size="12" text-anchor="middle" style="fill:#24303b">M</text>
+<polyline points="193.0,675.0 1393.0,675.0" fill="none" stroke="#dcb777" stroke-width="3" stroke-dasharray="7 4"/>
+<rect x="216.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="666.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="680.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<text x="65" y="812" font-size="12" text-anchor="start" style="fill:#abc2d0">A〜E：用途別コア　M：救難艇 ↔ 病院の専用搬送</text>
+<text x="42" y="875" font-size="21" text-anchor="start" style="fill:#dbe8f0">下部 0–80m｜格納・発着艦・整備補給・機関</text>
+<polyline points="65,1040 137,932 1385,932 1505,974 1505,1106 1385,1148 137,1148 65,1040" fill="none" stroke="#8098ab" stroke-width="2" stroke-dasharray=""/>
+<polyline points="193.0,1040.0 1393.0,1040.0" fill="none" stroke="#dcb777" stroke-width="4" stroke-dasharray=""/>
+<rect x="216.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<rect x="833.0" y="935.0" width="264.0" height="92.39999999999999" fill="#364c5c" stroke="#839cab" stroke-width="2"/>
+<text x="965.0" y="972.2" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z03 整備・製造</text>
+<text x="965.0" y="996.2" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="965.0,1027.4 965.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="833.0" y="1061.0" width="264.0" height="84.0" fill="#364c5c" stroke="#839cab" stroke-width="2"/>
+<text x="965.0" y="1094.0" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z04 補給・貨物</text>
+<text x="965.0" y="1118.0" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="965.0,1061.0 965.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="1161.0" y="943.4" width="248.0" height="193.2" fill="#364c5c" stroke="#839cab" stroke-width="2"/>
+<text x="1285.0" y="1031.0" font-size="17" text-anchor="middle" style="fill:#dbe8f0">Z05 機関・電力</text>
+<text x="1285.0" y="1055.0" font-size="11" text-anchor="middle" style="fill:#b7cbd6">8種類の室用途 / 複数の部屋・設備</text>
+<polyline points="1285.0,943.4 1285.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="241.0" y="939.2" width="144.0" height="50.4" fill="#275966" stroke="#839cab" stroke-width="2"/>
+<text x="313.0" y="970.4" font-size="17" text-anchor="middle" style="fill:#dbe8f0">H1 格納庫</text>
+<polyline points="313.0,989.6 313.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="425.0" y="939.2" width="144.0" height="50.4" fill="#275966" stroke="#839cab" stroke-width="2"/>
+<text x="497.0" y="970.4" font-size="17" text-anchor="middle" style="fill:#dbe8f0">H3 格納庫</text>
+<polyline points="497.0,989.6 497.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="609.0" y="939.2" width="144.0" height="50.4" fill="#275966" stroke="#839cab" stroke-width="2"/>
+<text x="681.0" y="970.4" font-size="17" text-anchor="middle" style="fill:#dbe8f0">H5 格納庫</text>
+<polyline points="681.0,989.6 681.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="401.0" y="1090.4" width="144.0" height="50.4" fill="#275966" stroke="#839cab" stroke-width="2"/>
+<text x="473.0" y="1121.6" font-size="17" text-anchor="middle" style="fill:#dbe8f0">H2 格納庫</text>
+<polyline points="473.0,1090.4 473.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<rect x="585.0" y="1090.4" width="144.0" height="50.4" fill="#275966" stroke="#839cab" stroke-width="2"/>
+<text x="657.0" y="1121.6" font-size="17" text-anchor="middle" style="fill:#dbe8f0">H4 格納庫</text>
+<polyline points="657.0,1090.4 657.0,1040.0" fill="none" stroke="#8ab9ba" stroke-width="2" stroke-dasharray=""/>
+<text x="609.0" y="995.9" font-size="12" text-anchor="start" style="fill:#cbd8df">H6：H5上層 40–80m</text>
+<rect x="201.0" y="1010.6" width="560.0" height="15.959999999999999" fill="#625839" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="1021.52" font-size="12" text-anchor="middle" style="fill:#dbe8f0">航空運用付属区画：管制・説明・装具・帰還報告</text>
+<polyline points="385.0,1053.86 1105.0,1053.86" fill="none" stroke="#7ca8d4" stroke-width="4" stroke-dasharray="8 4"/>
+<text x="657.0" y="1068.1399999999999" font-size="12" text-anchor="middle" style="fill:#dbe8f0">機体・部品搬送甲板（乗員通路と分離）</text>
+<rect x="145.0" y="1103.0" width="72.0" height="37.8" fill="#644a45" stroke="#839cab" stroke-width="1"/>
+<text x="181.0" y="1121.9" font-size="11" text-anchor="middle" style="fill:#dbe8f0">弾薬庫</text>
+<rect x="241.0" y="1098.8" width="136.0" height="50.4" fill="#644a45" stroke="#839cab" stroke-width="1"/>
+<text x="309.0" y="1124.0" font-size="11" text-anchor="middle" style="fill:#dbe8f0">救難艇収容</text>
+<rect x="1113.0" y="1082.0" width="40.0" height="37.8" fill="#644a45" stroke="#839cab" stroke-width="1"/>
+<text x="1133.0" y="1100.9" font-size="11" text-anchor="middle" style="fill:#dbe8f0">入艦審査</text>
+<polyline points="313.0,939.2 313.0,932" fill="none" stroke="#d8a1a1" stroke-width="3" stroke-dasharray=""/>
+<polyline points="497.0,939.2 497.0,932" fill="none" stroke="#d8a1a1" stroke-width="3" stroke-dasharray=""/>
+<polyline points="681.0,939.2 681.0,932" fill="none" stroke="#d8a1a1" stroke-width="3" stroke-dasharray=""/>
+<text x="273.0" y="919" font-size="12" text-anchor="start" style="fill:#d8a1a1">外舷発艦・収容ゲート（詳細未設計）</text>
+<rect x="376.0" y="1094.0" width="18" height="18" fill="#eacdd0" stroke="#839cab" stroke-width="1"/>
+<text x="385.0" y="1108.0" font-size="12" text-anchor="middle" style="fill:#24303b">M</text>
+<polyline points="193.0,1040.0 1393.0,1040.0" fill="none" stroke="#dcb777" stroke-width="3" stroke-dasharray="7 4"/>
+<rect x="216.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="225.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">A</text>
+<rect x="472.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="481.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">B</text>
+<rect x="736.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="745.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">C</text>
+<rect x="1000.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1009.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">D</text>
+<rect x="1256.0" y="1031.0" width="18" height="18" fill="#dcb777" stroke="#839cab" stroke-width="1"/>
+<text x="1265.0" y="1045.0" font-size="12" text-anchor="middle" style="fill:#101c27">E</text>
+<text x="65" y="1177" font-size="12" text-anchor="start" style="fill:#abc2d0">A〜E：用途別コア　M：救難艇 ↔ 病院の専用搬送</text>
+<text x="42" y="1272" font-size="21" text-anchor="start" style="fill:#dbe8f0">全艦をつなぐ運用</text>
+<text x="42" y="1305" font-size="16" text-anchor="start" style="fill:#dbe8f0">居住 → 控室・説明・装具 → 搭乗。乗員幹線と航空甲板通路を使用。</text>
+<text x="42" y="1335" font-size="16" text-anchor="start" style="fill:#dbe8f0">帰還収容 → 点検・修理 → 格納 → 射出。機体搬送甲板を使用。</text>
+<text x="42" y="1365" font-size="16" text-anchor="start" style="fill:#dbe8f0">荷受け → 検品 → 部品庫 → 整備工場。旅客経路と分離。</text>
+<text x="42" y="1395" font-size="16" text-anchor="start" style="fill:#dbe8f0">検品 → 冷蔵冷凍 → 専用リフト → 調理・食堂。汚れた食器・廃棄物は逆側へ。</text>
+<text x="42" y="1425" font-size="16" text-anchor="start" style="fill:#dbe8f0">救難艇 → 専用搬送コア → 救急処置・手術。見舞客の経路とは分離。</text>
+<text x="42" y="1483" font-size="15" text-anchor="start" style="fill:#a7bdcc">区画ごとの室数・隔壁・扉・家具は詳細設計中。これはゲーム実装済みの地図ではない。広場・商店通り中心の案は撤回。</text>
 </svg>
