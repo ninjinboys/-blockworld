@@ -1,5 +1,10 @@
 # STARFALL 星環の残響
 
+## 現在の母艦設計
+
+母艦の現案は [機能配置05](design/README.md)。旧762室の配置04・旧灰箱は撤回済みの資料であり、現案や本編への反映済み状態ではない。
+
+
 Play at https://nexacraft.pages.dev/starfall/
 
 Three factions now each have 30 chapters and an ending. The first six remain faction-specific; the following 24 share a new campaign spine with faction-specific framing and debrief dialogue. Free missions remain available after completion. A roughly 50-hour main campaign is the development target, not the currently delivered or measured playtime. Saves retain ships, upgrades, credits and victories. Legacy saves without chapter checkpoints begin at chapter one; existing chapter/mission checkpoints remain intact.
@@ -369,3 +374,13 @@ H1詳細図は待機広場と到着ロビーを物理的に撤去し、予備装
 [検証用ページのソース](design/walkthrough.html)を追加。本編と分離して、大型艦ドック・収容船の簡易3D表示、762室の甲板表示、WASD／画面ボタンでの歩行、ドラッグ視線、一人称・三人称を実装した。保存・認証・本編進行には触れない。床・壁はインスタンス描画し、配置JSONから扉の開口を切る。既存本編のセル画立ち絵は変更していない。
 
 `node starfall/tests/carrier-navigation.mjs` が全762扉の通過・隣接閉鎖壁での停止・横断路移動・範囲外拒否を確認。配置テストとモジュール構文検証も通過。これはオフラインの幾何・移動検証。WebGL描画、カメラの見え方、実マルチタッチ、FPS、公開サイトへの反映は未検証。3Dモデルは家具なしの灰箱で、最終品質ではない。承認制限を別ルートで迂回せず、実ブラウザの確認後に灰箱を修正して本編移設へ進む。Firebase実保存と50時間本編も引き続き未検証／未達。
+
+
+## 均一な部屋列を撤回し用途別平面へ（2026-12-26）
+
+「並べることしかできないのか」という指摘を受け、762室という数・横断室数を品質指標にしていた方針を撤回。[4甲板の全艦図](design/carrier-architecture.svg) と [12部門の平面図](design/carrier-departments.svg)、配置データ・生成処理・専用回帰テストを追加。大型艦2隻のドックと戦闘機格納庫6か所を保持し、重整備・補給・機関、救難と病院、生活・食事・教育、指揮・観測を機能別に再配置した。96種類は同じ寸法の部屋へ複製せず個別寸法と内部通路を記述。居住棟等の矩形は複数個室を含む代表空間であり、全艦の個室数や定員が確定したわけではない。
+
+`node starfall/tests/carrier-architecture.mjs` 通過：96種類のID、6格納庫、切り欠きを含む船体内配置、同一甲板の空間・通路非重複、幹線の有効幅、12部門内の通路連結。検証中に進入路の船体はみ出しと重整備沿いの搬送幅不足を検出・修正。SVGを静的画像化して目視確認した。全施設の扉・昇降機接続、上下経路、家具・装置・設備容量、立体容積、実歩行・描画・性能は未完成／未検証。旧灰箱の扉テストを新案の証拠には流用しない。
+
+本編・専用アカウント・既存回帰テストは未変更。今回着手していた旧灰箱の移動高速化は配置の問題を先に解決するため取り下げた。公開ページ反映と実ブラウザは未確認。既存の承認制限を迂回していない。Firebase実保存復元・50時間本編も未達で、継続開発は完了扱いにしない。
+
