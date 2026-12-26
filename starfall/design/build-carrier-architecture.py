@@ -72,10 +72,61 @@ routes=[
  {'id':'utility','deck':'habitat','name':'環境設備保全路','kind':'service','width':16,'points':[[1540,1120],[2180,1120],[2180,810],[1924,810],[1924,830]],'purpose':'環境設備の外周から保全。'},
  {'id':'command','deck':'command','name':'指揮・観測連絡','kind':'crew','width':12,'points':[[320,750],[1500,750],[1500,600],[1050,600],[1050,740],[320,740],[320,750]],'purpose':'艦橋の内部経路と観測区画を連絡。'},
 ]
-routes += [{'id':'aircraft-transfer','deck':'aviation','name':'機体搬送幹線','kind':'cargo','width':20,'points':[[870,580],[870,1400],[1885,1400],[1885,290]],'purpose':'戦闘機を運ぶ大型搬送系。病院の救急搬送とは別経路。'}, {'id':'aircraft-cross','deck':'aviation','name':'航空貨物横断','kind':'cargo','width':20,'points':[[870,820],[1885,820]],'purpose':'貨物昇降系から艦尾側の格納庫へ。'}]
+routes += [{'id':'aircraft-transfer','deck':'aviation','name':'機体搬送幹線','kind':'cargo','width':20,'points':[[870,580],[870,1400],[1885,1400],[1885,200]],'purpose':'戦闘機を運ぶ大型搬送系。病院の救急搬送とは別経路。'}, {'id':'aircraft-cross','deck':'aviation','name':'航空貨物横断','kind':'cargo','width':20,'points':[[870,820],[1885,820]],'purpose':'貨物昇降系から艦尾側の格納庫へ。'}]
 # Shafts have common x,z across all decks; do not move a lift between drawings.
-cores=[{'id':'L1','name':'乗員昇降系','point':[300,800],'decks':list(levels)}, {'id':'L2','name':'貨物昇降系','point':[1460,800],'decks':list(levels)}, {'id':'L3','name':'艦尾避難系','point':[1820,950],'decks':list(levels)}]
-p={'version':5,'status':'functional-design-not-runtime','ship':{'length':2400,'beam':1600,'height':650},'levels':levels,'departments':departments,'rooms':rooms,'passages':passages,'docks':docks,'vessels':vessels,'gates':gates,'additionalHangars':additionalHangars,'routes':routes,'cores':cores,'limits':['用途別の代表空間96種類。全乗員分の個室・定員を確定した図ではない。','居住棟内部の個室、扉、防火区画、全昇降機への接続支線は詳細未設計。','幹線は計画経路。歩行・貨物移送・気密ゲート・階段の実装検証は未実施。','旧762室の均一配置と灰箱は旧案。現案の品質や到達性の根拠には使わない。']}
+cores=[{'id':'L1','name':'乗員昇降系','point':[300,800],'decks':list(levels)}, {'id':'L2','name':'貨物昇降系','point':[1460,800],'decks':list(levels)}, {'id':'L3','name':'艦尾避難系','point':[2220,900],'decks':list(levels)}]
+# Authored department exits and lift landings. Keep rooms fixed; connect their actual edges.
+links=[
+ ('Z01-exit','command',[420,712,12,34]),('Z11-exit','command',[1292,480,12,120]),('Z11-neck','command',[1280,480,24,12]),
+ ('Z02-hangar','aviation',[580,560,12,40]),('Z02-exit','aviation',[870,600,10,12]),
+ ('Z07-exit','aviation',[1354,660,26,16]),('Z04-exit','dock',[1250,778,20,24]),('Z05-exit','dock',[1780,672,120,16]),
+ ('H2-entry','aviation',[1870,200,15,12]),('H3-entry','aviation',[1885,400,15,12]),
+ ('H4-entry','aviation',[1870,620,15,12]),('H5-entry','aviation',[1870,1160,15,12]),('H6-entry','aviation',[1885,1100,15,12]),
+]
+connectors=[{'id':i,'deck':d,'rect':r} for i,d,r in links]
+landing_paths={
+ 'dock':{'L1':[[300,800],[520,800],[520,704],[600,704]],'L2':[[1460,800],[1460,800]],'L3':[[2220,900],[2220,1020],[1880,1020],[1880,940],[1780,940]]},
+ 'aviation':{'L1':[[300,800],[300,800]],'L2':[[1460,800],[1460,820]],'L3':[[2220,900],[1885,900]]},
+ 'habitat':{'L1':[[300,800],[450,800],[450,660]],'L2':[[1460,800],[1500,800]],'L3':[[2220,900],[2180,900]]},
+ 'command':{'L1':[[300,800],[320,800],[320,750]],'L2':[[1460,800],[1460,750]],'L3':[[2220,900],[2220,750],[1500,750]]},
+}
+def strips(points,width):
+ result=[]
+ for a,b in zip(points,points[1:]):
+  if a==b:continue
+  if a[0]==b[0]:result.append([a[0]-width/2,min(a[1],b[1]),width,abs(a[1]-b[1])])
+  else:result.append([min(a[0],b[0]),a[1]-width/2,abs(a[0]-b[0]),width])
+ return result
+for deck,paths in landing_paths.items():
+ for core,points in paths.items():
+  for j,r in enumerate(strips(points,8)):connectors.append({'id':deck+'-'+core+'-link'+str(j),'deck':deck,'rect':r})
+  x,z=points[0];connectors.append({'id':deck+'-'+core+'-landing','deck':deck,'rect':[x-6,z-6,12,12]})
+floors=list(passages)+connectors
+for route in routes:
+ for j,r in enumerate(strips(route['points'],route['width'])):floors.append({'id':route['id']+'-strip'+str(j),'deck':route['deck'],'rect':r})
+# Doors join a shared wall segment; never infer a door across a gap or a corner.
+def shared_edge(a,b):
+ x,z,w,d=a;u,v,bw,bd=b
+ for axis,pos,lo,hi,other in [(0,x,max(z,v),min(z+d,v+bd),u+bw),(0,x+w,max(z,v),min(z+d,v+bd),u),(1,z,max(x,u),min(x+w,u+bw),v+bd),(1,z+d,max(x,u),min(x+w,u+bw),v)]:
+  if pos==other and hi-lo>=4:return axis,pos,lo,hi
+ return None
+portals=[]
+for room in rooms+additionalHangars:
+ choices=[]
+ for floor in floors:
+  if room['deck']!=floor['deck']:continue
+  edge=shared_edge(room['rect'],floor['rect'])
+  if edge:choices.append((floor,edge))
+ if not choices:raise ValueError('No access: '+room['id'])
+ # Prefer a local internal passage over a through cargo/medical route.
+ choices.sort(key=lambda c:('department' not in c[0],-(c[1][3]-c[1][2]),c[0]['id']))
+ selected=[choices[0]]
+ if room['id']=='T07-01':selected += [q for q in choices if q[0]['id'].startswith('rescue-strip')]
+ for j,(floor,(axis,pos,lo,hi)) in enumerate(selected):
+  width=3.2 if room.get('department')=='Z07' else 2.4
+  point=[pos,(lo+hi)/2] if axis==0 else [(lo+hi)/2,pos]
+  portals.append({'id':room['id']+'-door'+str(j+1),'room':room['id'],'deck':room['deck'],'floor':floor['id'],'axis':axis,'point':point,'width':width,'kind':'personnel'})
+p={'version':5,'status':'functional-design-not-runtime','ship':{'length':2400,'beam':1600,'height':650},'levels':levels,'departments':departments,'rooms':rooms,'passages':passages,'docks':docks,'vessels':vessels,'gates':gates,'additionalHangars':additionalHangars,'routes':routes,'cores':cores,'connectors':connectors,'walkFloors':floors,'portals':portals,'limits':['用途別の代表空間96種類。全乗員分の個室・定員を確定した図ではない。','代表空間の人員扉と昇降機支線を座標化。棟内個室・防火・上下移動・搬送開口は未設計。','幹線は計画経路。歩行・貨物移送・気密ゲート・階段の実装検証は未実施。','旧762室の均一配置と灰箱は旧案。現案の品質や到達性の根拠には使わない。']}
 (P/'carrier-architecture.json').write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n')
 colors={'Z01':'#566d9b','Z02':'#346c86','Z03':'#886342','Z04':'#8c7948','Z05':'#884e52','Z06':'#477e70','Z07':'#43827f','Z08':'#647c98','Z09':'#897450','Z10':'#6f658e','Z11':'#4b7894','Z12':'#6e7883'}
 class SVG:
@@ -98,6 +149,8 @@ for i,deck in enumerate(levels):
   x,z,w,d=q['rect'];pts=[[x,z+d/2],[x+100,z],[x+w-50,z],[x+w,z+60],[x+w,z+d-60],[x+w-50,z+d],[x+100,z+d],[x,z+d/2]];s.line([(ox+a*k,oy+b*k) for a,b in pts],'#e6c988',2);s.text(ox+(x+220)*k,oy+(z+130)*k,'800m級収容艦',16)
  for c in passages:
   if c['deck']==deck:s.box(rr(c['rect']),'#a79464','none')
+ for c in connectors:
+  if c['deck']==deck:s.box(rr(c['rect']),'#91a2ac','none')
  for h in additionalHangars if deck=='aviation' else []:
   s.box(rr(h['rect']),colors['Z02']);s.text(ox+(h['rect'][0]+12)*k,oy+(h['rect'][1]+45)*k,h['id']+' 戦闘機格納庫',14)
  for r in rooms:
@@ -110,10 +163,10 @@ for i,deck in enumerate(levels):
  for c in cores:
   x,z=c['point'];s.box([ox+x*k-4,oy+z*k-4,8,8],'#f1c66f');s.text(ox+x*k+8,oy+z*k+4,c['id'],12)
  s.text(ox,oy+565,'艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾',14)
-s.text(40,1390,'金：貨物系　緑：救急搬送　灰：乗員系　L1–L3：共通座標の昇降系（接続支線・扉は詳細設計中）',17)
+s.text(40,1390,'金：貨物系　緑：救急搬送　灰：乗員系　L1–L3：共通座標の昇降系（平面接続を座標化／上下機構は未実装）',17)
 s.text(40,1425,'空白は未設計の構造・設備・増設余地。廊下や広場で埋めない。96種類の寸法と室配置は別紙「部門詳細図」。',17);s.save('carrier-architecture.svg')
 # Close-up drawings retain the authored geometry and room proportions. Not generic icons.
-a=SVG(1800,2400);a.text(36,40,'配置05 / 12部門の代表空間・内部通路',28);a.text(36,72,'部門ごとに異なる平面。部屋の機能と寸法を変え、局所の連続動線を設ける。扉・家具は未設計。',17)
+a=SVG(1800,2400);a.text(36,40,'配置05 / 12部門の代表空間・内部通路',28);a.text(36,72,'部門ごとに異なる平面。部屋の機能と寸法を変え、局所の連続動線を設ける。白線：人員扉。家具・搬送開口・気密機構は未設計。',17)
 for i,d in enumerate(departments):
  sid=d['id'];rs=[r for r in rooms if r['department']==sid];cs=[c for c in passages if c['department']==sid];allr=rs+cs
  minx=min(r['rect'][0] for r in allr);minz=min(r['rect'][1] for r in allr);maxx=max(r['rect'][0]+r['rect'][2] for r in allr);maxz=max(r['rect'][1]+r['rect'][3] for r in allr)
@@ -122,6 +175,11 @@ for i,d in enumerate(departments):
  for r in allr:
   x,z,w,h=r['rect'];rect=[ox+(x-minx)*sc,oy+22+(z-minz)*sc,w*sc,h*sc];a.box(rect,colors[sid] if 'name'in r else '#a79464')
   if 'name'in r:a.text(rect[0]+3,rect[1]+15,r['id'].split('-')[1],12)
+ for door in portals:
+  if door['room'] not in {r['id'] for r in rs}:continue
+  x,z=door['point'];w=door['width']/2
+  pts=[(x,z-w),(x,z+w)] if door['axis']==0 else [(x-w,z),(x+w,z)]
+  a.line([(ox+(xx-minx)*sc,oy+22+(zz-minz)*sc) for xx,zz in pts],'#ffffff',3)
  for j,r in enumerate(rs):
   x,z,w,h=r['rect'];a.text(ox+(j%2)*275,oy+345+(j//2)*26,f"{r['id'].split('-')[1]} {r['name']} / {w}×{h}m",14)
  # Wrap explanatory text at a fixed Japanese character count, outside the actual plan.
