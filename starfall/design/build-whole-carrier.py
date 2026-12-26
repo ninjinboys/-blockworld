@@ -1,121 +1,109 @@
-"""Whole-vessel operational zoning, all 96 room types, and inter-zone routes."""
+"""Carrier plan v4: capital-ship docks and multi-row compartment decks."""
 from pathlib import Path
 import json,html
 P=Path(__file__).resolve().parent
-catalog=json.loads((P/'carrier-plan.json').read_text())
-# id, layer, footprint, height range, rationale: each zone occupies a volume, not one oversized room.
-regions=[
-('Z01','upper',[150,100,360,330],[160,220],'艦首側に航行・戦闘指揮を集約。外部観測と指揮系統を短くする。'),
-('Z11','upper',[990,70,500,460],[160,220],'観測設備を外舷側、回収試料の検疫を専用搬送コア側へ分ける。'),
-('Z12','upper',[570,100,330,330],[160,220],'人事・警備・防災を指揮区に隣接。入艦審査は貨物港側に分置。'),
-('Z07','middle',[160,340,360,220],[80,140],'救難艇区画の直上。専用搬送コアから救急・手術へつなぎ、居住通路を横断しない。'),
-('Z08','middle',[600,60,440,220],[80,140],'複数の居住デッキ。便所・浴室・洗濯を各寝室群に分散。主機・弾薬から距離を取る。'),
-('Z09','middle',[620,350,360,200],[80,140],'居住区の反対側に食堂・厨房。貨物リフトで食料を受け、廃棄物は別系統へ。'),
-('Z10','middle',[170,70,350,210],[80,140],'飛行隊と居住区の間に訓練・厚生施設。出撃準備と日常訓練を別の部屋で扱う。'),
-('Z06','middle',[1120,80,430,450],[80,140],'生命維持・水処理は設備側へ。空気・水の幹線を各生活デッキへ分配する。'),
-('Z02','lower',[160,230,730,140],[0,60],'格納庫を中心に飛行前準備・管制・帰還報告を付属させる。乗員の集合広場は置かない。'),
-('Z03','lower',[960,50,330,220],[0,60],'格納庫後方に機体工場、機体搬送側に検査、外舷側に隔離換気の塗装室。'),
-('Z04','lower',[960,350,330,200],[0,60],'貨物港から荷受け・検品・保管・払出を順につなぐ。食料は生活区直通リフトへ。'),
-('Z05','lower',[1370,70,310,460],[0,60],'艦尾の推進器に直結。主機と非常電源は独立区画とし、生活通路を通さない。')]
-sections={s['id']:s for s in catalog['sections']}
-# Meaningful adjacency is explicit and independently reviewable.
-flows=[
-('security',['dock','Z12','Z08'],'乗艦審査と身元確認を終えてから生活区へ。'),
-('training',['Z08','Z10','Z02'],'居住から日常訓練、必要時に飛行隊へ。'),
-('crew',['Z08','Z02'],'居住 → 控室・説明・装具 → 搭乗。乗員幹線と航空甲板通路を使用。'),
-('aircraft',['hangars','Z03','launch'],'帰還収容 → 点検・修理 → 格納 → 射出。機体搬送甲板を使用。'),
-('cargo',['dock','Z04','Z03'],'荷受け → 検品 → 部品庫 → 整備工場。旅客経路と分離。'),
-('food',['dock','Z04','Z09','Z08'],'検品 → 冷蔵冷凍 → 専用リフト → 調理・食堂。汚れた食器・廃棄物は逆側へ。'),
-('medical',['rescue','Z07'],'救難艇 → 専用搬送コア → 救急処置・手術。見舞客の経路とは分離。'),
-('command',['Z01','Z02','Z03'],'指揮命令と整備状況の連絡。乗員の通行経路と命令系統を混同しない。'),
-('quarantine',['dock','Z11'],'回収試料を専用搬送。食料・病院・居住の経路へ流さない。'),
-('environment',['Z06','Z08','Z09','Z07'],'空気・水・排水の設備幹線。旅客の通行路ではない。'),
-('maintenance',['Z05','Z06','Z03'],'点検通路で機関・冷却・保全を接続。非常時は隔壁で区切れる。')]
-zones=[]
-for zid,layer,rect,height,reason in regions:
- zones.append({'id':zid,'layer':layer,'rect':rect,'height':height,'name':sections[zid]['name'],'reason':reason,'roomTypeIds':[r['id'] for r in sections[zid]['roomTypes']]})
-assignments=[]
-for z in zones:
- for r in sections[z['id']]['roomTypes']:
-  assignments.append({'typeId':r['id'],'name':r['name'],'zone':z['id'],'placement':'区画内配置・扉寸法は次段階','repeat':r['name'] in ['乗員寝室','士官寝室','便所','浴室','洗濯室','清掃用具室','警備詰所']})
-# Functional exceptions must not be hidden inside an undifferentiated department block.
-exceptions=[{'typeId':'T04-05','name':'弾薬庫','layer':'lower','rect':[100,450,90,90],'height':[0,40],'reason':'生活区から離した独立保護区画。危険物搬入口と兵装準備への専用経路。'}, {'typeId':'T02-08','name':'救難艇収容区画','layer':'lower','rect':[220,440,170,120],'height':[0,60],'reason':'病院直下。旅客駅を経由しない搬送コア。'}, {'typeId':'T12-02','name':'入艦審査','layer':'lower','rect':[1310,400,50,90],'height':[0,20],'reason':'入艦者を生活区に入れる前に貨物港側で確認する。'}]
-layout={'version':3,'status':'whole-vessel-zoning-not-room-complete','ship':catalog['ship'],'zones':zones,'roomAssignments':assignments,'flows':[{'kind':k,'nodes':ns,'description':d} for k,ns,d in flows],'exceptions':exceptions,'hangars':catalog['fighterHangars'],'cores':[{'id':'A','x':200,'role':'指揮・訓練'},{'id':'B','x':520,'role':'乗員・出撃'},{'id':'C','x':850,'role':'生活・食料（別シャフト）'},{'id':'D','x':1180,'role':'整備・物資'},{'id':'E','x':1500,'role':'機関・研究（別シャフト）'}],'medicalCore':{'x':400,'z':450,'from':'lower','to':'middle'},'limitations':['機能区画の容積と96種類の所属を確定する計画。96種類の個別の壁・扉・家具配置は未完。','格納庫の整備待機・発艦移送・着艦収容の細部と隔壁開閉は未実装。','全船を常時描画せず区画単位で読み込む。実性能未検証。']}
-(P/'carrier-layout.json').write_text(json.dumps(layout,ensure_ascii=False,indent=2)+'\n')
-# Standalone SVG: decks read as a ship's operational systems, never a civic plaza.
-s=['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1520" viewBox="0 0 1600 1520"><rect width="1600" height="1520" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#dbe8f0}</style>']
-def text(x,y,t,size=16,fill='#dbe8f0',anchor='start'):s.append(f'<text x="{x}" y="{y}" font-size="{size}" text-anchor="{anchor}" style="fill:{fill}">{html.escape(t)}</text>')
-def box(x,y,w,h,c,stroke='#839cab',sw=1):s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}" stroke="{stroke}" stroke-width="{sw}"/>')
-def line(points,c,w=2,dash=''):s.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in points)+f'" fill="none" stroke="{c}" stroke-width="{w}" stroke-dasharray="{dash}"/>')
-text(42,45,'STARFALL / 巨大母艦・全艦運用配置 03',28);text(42,80,'航空運用を核に、補給・機関・指揮・医療・居住を接続。96種類すべての所属区画を割り当て。',18)
-text(42,110,'全長1,800m × 最大幅600m × 高さ240m（計画）｜ 左＝艦首・右＝艦尾 ｜ 図は幅方向を圧縮',15,'#9fb7c9')
-colors={'upper':'#2e4b64','middle':'#38554f','lower':'#364c5c'}
-for index,layer in enumerate(['upper','middle','lower']):
- top=145+index*365;ox,oy,kx,kz=65,top+39,.8,.42
- text(42,top,['上部 160–220m｜指揮・保安・観測','中部 80–140m｜乗員生活・医療・生命維持','下部 0–80m｜格納・発着艦・整備補給・機関'][index],21)
- hull=[(ox,oy+126),(ox+72,oy+18),(ox+1320,oy+18),(ox+1440,oy+60),(ox+1440,oy+192),(ox+1320,oy+234),(ox+72,oy+234),(ox,oy+126)]
- line(hull,'#8098ab',2)
- # crew route is a compact transport corridor; enclosed operating zones are not public squares.
- line([(ox+160*kx,oy+300*kz),(ox+1660*kx,oy+300*kz)],'#dcb777',4)
- for core in layout['cores']:
-  xx=ox+core['x']*kx;box(xx-9,oy+300*kz-9,18,18,'#dcb777');text(xx,oy+300*kz+5,core['id'],12,'#101c27','middle')
- for z in [z for z in zones if z['layer']==layer]:
-  x,y,w,h=z['rect']
-  if z['id']=='Z02':continue # aviation is expanded into physical hangars and service strip below
-  box(ox+x*kx,oy+y*kz,w*kx,h*kz,colors[layer],sw=2)
-  text(ox+(x+w/2)*kx,oy+(y+h/2)*kz-9,z['id']+' '+z['name'],17,anchor='middle')
-  text(ox+(x+w/2)*kx,oy+(y+h/2)*kz+15,'8種類の室用途 / 複数の部屋・設備',11,'#b7cbd6','middle')
-  # individual district link exits closest boundary, not the centre of the room.
-  edge=y+h if y+h<=300 else y
-  line([(ox+(x+w/2)*kx,oy+edge*kz),(ox+(x+w/2)*kx,oy+300*kz)],'#8ab9ba',2)
- if layer=='lower':
-  # H2 is shifted to keep rescue and hazardous stores out of the aircraft bay volume.
-  bays=[('H1',[220,60,180,120]),('H3',[450,60,180,120]),('H5',[680,60,180,120]),('H2',[420,420,180,120]),('H4',[650,420,180,120]),('H6',[880,420,180,120])]
-  layout['hangars']=[{'id':n,'rect':r,'clearHeight':40} for n,r in bays]
-  for n,(x,y,w,h) in bays:
-   # H6 stops before cargo operations: place it in the adjacent lower flight subdeck.
-   if n=='H6':x,y=680,60
-   if n=='H6':continue
-   box(ox+x*kx,oy+y*kz,w*kx,h*kz,'#275966',sw=2);text(ox+(x+w/2)*kx,oy+(y+h/2)*kz+6,n+' 格納庫',17,anchor='middle')
-   edge=y+h if y<300 else y;line([(ox+(x+w/2)*kx,oy+edge*kz),(ox+(x+w/2)*kx,oy+300*kz)],'#8ab9ba',2)
-  text(ox+680*kx,oy+195*kz,'H6：H5上層 40–80m',12,'#cbd8df')
-  box(ox+170*kx,oy+230*kz,700*kx,38*kz,'#625839');text(ox+520*kx,oy+256*kz,'航空運用付属区画：管制・説明・装具・帰還報告',12,anchor='middle')
-  line([(ox+400*kx,oy+333*kz),(ox+1300*kx,oy+333*kz)],'#7ca8d4',4,'8 4');text(ox+740*kx,oy+367*kz,'機体・部品搬送甲板（乗員通路と分離）',12,anchor='middle')
-  for e in exceptions:
-   x,y,w,h=e['rect'];box(ox+x*kx,oy+y*kz,w*kx,h*kz,'#644a45');text(ox+(x+w/2)*kx,oy+(y+h/2)*kz,e['name'].replace('区画',''),11,anchor='middle')
-  # Air operations are outboard, not through crew accommodation.
-  for x in [310,540,770]:line([(ox+x*kx,oy+60*kz),(ox+x*kx,oy+18)],'#d8a1a1',3)
-  text(ox+260*kx,oy+5,'外舷発艦・収容ゲート（詳細未設計）',12,'#d8a1a1')
- if layer in ['middle','lower']:
-  x,z=400,450;xx,yy=ox+x*kx,oy+z*kz;box(xx-9,yy-9,18,18,'#eacdd0');text(xx,yy+5,'M',12,'#24303b','middle')
- line([(ox+160*kx,oy+300*kz),(ox+1660*kx,oy+300*kz)],'#dcb777',3,'7 4')
- for core in layout['cores']:
-  xx=ox+core['x']*kx;box(xx-9,oy+300*kz-9,18,18,'#dcb777');text(xx,oy+300*kz+5,core['id'],12,'#101c27','middle')
- text(65,oy+263,'A〜E：用途別コア　M：救難艇 ↔ 病院の専用搬送',12,'#abc2d0')
-text(42,1272,'全艦をつなぐ運用',21)
-for i,(_,_,d) in enumerate([f for f in flows if f[0] in ['crew','aircraft','cargo','food','medical']]):text(42,1305+i*30,d,16)
-text(42,1483,'区画ごとの室数・隔壁・扉・家具は詳細設計中。これはゲーム実装済みの地図ではない。広場・商店通り中心の案は撤回。',15,'#a7bdcc')
-s.append('</svg>');(P/'carrier-plan.svg').write_text('\n'.join(s))
-# Resolve H6 as a real separate volume, not an overlapping footprint on the same deck.
-for h in layout['hangars']:
- h['height']=[0,40]
- if h['id']=='H6':h['rect']=[680,60,180,120];h['height']=[40,80];h['note']='H5上方の独立航空サブデッキ。専用機体リフトで整備甲板に接続。'
-layout['ship']['verticalDatum']='lower main floor = 0; aviation subdeck = 40; living decks start at 80; upper top=220'
-layout['ship']['height']=240
-(P/'carrier-layout.json').write_text(json.dumps(layout,ensure_ascii=False,indent=2)+'\n')
-print('Wrote all-vessel zoning and 96 assignments; physical volume checks required')
-
-catalog['fighterHangars']=layout['hangars']
-catalog['spatialLayout']='carrier-layout.json'
-(P/'carrier-plan.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n')
-for assignment in layout['roomAssignments']:
- for e in exceptions:
-  if assignment['typeId']==e['typeId']:
-   assignment['locationOverride']={'layer':e['layer'],'rect':e['rect'],'height':e['height']}
-(P/'carrier-layout.json').write_text(json.dumps(layout,ensure_ascii=False,indent=2)+'\n')
-notes=['\n<!-- whole-ship-layout -->','## 全艦の配置対応と理由','', '| 区画 | 高さ帯 | 配置理由 |','|---|---|---|']
-for z in zones:notes.append(f"| {z['id']} {z['name']} | {z['height'][0]}〜{z['height'][1]}m | {z['reason']} |")
-notes+=['','### 区画をまたぐ11系統','']+[f'- {d}' for _,_,d in flows]
-notes+=['','### 分置する設備','']+[f"- {e['name']}：{e['reason']}" for e in exceptions]
-notes+=['- H6はH5上方40〜80mの独立航空サブデッキ。専用の機体リフトで整備甲板へ接続する。居住層80m以降と容積が重ならない。','', '検証：`node starfall/tests/whole-carrier.mjs`。12区画・96種類の割当、6格納庫と3分置設備を合わせた21容積の非重複、全区画の運用系統への接続を確認する。これを個々の部屋の出入口や実際の機体移送が完成した証拠にはしない。']
-p=P/'README.md';p.write_text(p.read_text().split('\n<!-- whole-ship-layout -->')[0]+'\n'.join(notes)+'\n')
+cat=json.loads((P/'carrier-plan.json').read_text())
+ship={'length':2400,'beam':1600,'height':650,'units':'game metres','status':'design target, not runtime dimensions'}
+# Dock capacity is explicit; berths are not fighter bays or social space.
+docks=[]
+for i,z in enumerate([300,920]):
+ docks.append({'id':f'D{i+1}','rect':[550,z,1200,380],'height':[0,220],'gate':{'rect':[0,z+40,550,300],'height':[10,210]},'vessel':{'length':800,'beam':240,'height':120,'rect':[750,z+70,800,240],'vertical':[40,160]},'clearance':{'fore':200,'aft':200,'port':70,'starboard':70},'purpose':'大型艦の艦内収容・補給・整備'})
+hangars=[{'id':f'H{i+1}','rect':[320+(i//2)*560,180 if i%2==0 else 1120,420,260],'height':[240,300],'clearHeight':60} for i in range(6)]
+plants=[{'id':'ENGINE','name':'主機・推進設備','rect':[1900,300,300,420],'height':[0,180]}, {'id':'POWER','name':'電源・冷却設備','rect':[1900,900,300,420],'height':[0,180]}, {'id':'CARGO','name':'大型艦用補給庫','rect':[800,730,600,140],'height':[0,180]}]
+# Primary room types are physically assigned to compartments. Large-volume types use actual bays/plants.
+large={'T02-01':'H1','T02-08':'H2','T03-01':'D1','T05-01':'ENGINE','T05-04':'POWER','T04-03':'CARGO'}
+modules=[];rooms=[];corridors=[];doors=[];assignments=[]
+# Four columns fore-aft, four independent longitudinal passage belts across the beam.
+# Each belt has eight room rows, not one room on either side of one ship-wide corridor.
+for col,base_x in enumerate([420,860,1300,1740]):
+ for band,z in enumerate([130,490,850,1210]):
+  for sub in range(3):
+   x=base_x+sub*90
+   index=(col*4+band)*3+sub;sec=cat['sections'][(col*4+band)%12];mid=f'M{index+1:02}'
+   layer='service';modules.append({'id':mid,'section':sec['id'],'name':sec['name'],'rect':[x,z,80,160],'layer':layer})
+   # A straight, 8m-wide local passage; transverse room rows remain human-scale.
+   corridors.append({'id':mid+'-hall','rect':[x+36,z,8,160],'layer':layer})
+   for row in range(8):
+    for side in range(2):
+     n=row*2+side;primary=col*4+band<12 and sub==0 and n<8
+     typ=sec['roomTypes'][n] if primary else sec['roomTypes'][{'Z01':4,'Z02':3,'Z03':3,'Z04':3,'Z05':2,'Z06':6,'Z07':4,'Z08':0,'Z09':6,'Z10':1,'Z11':3,'Z12':0}[sec['id']]]
+     if primary and typ['id'] in large:
+      assignments.append({'typeId':typ['id'],'name':typ['name'],'spaceId':large[typ['id']]});continue
+     rid=f'{mid}-{n+1:02}';rx=x if side==0 else x+44;rz=z+row*20+2
+     room={'id':rid,'typeId':typ['id'],'name':typ['name']+('' if primary else ' 分室'),'rect':[rx,rz,36,16],'height':[320,326],'layer':layer,'primary':primary}
+     rooms.append(room);door=[rx+36 if side==0 else rx,rz+8]
+     doors.append({'room':rid,'point':door,'width':2,'corridor':mid+'-hall'})
+     if primary:assignments.append({'typeId':typ['id'],'name':typ['name'],'spaceId':rid})
+# A network, not a single axial hallway: four longitudinal belts × five cross passages.
+for band,z in enumerate([130,490,850,1210]):corridors.append({'id':f'BELT-{band}','rect':[300,z-14,1700,12],'layer':'service'})
+for col,x in enumerate([300,700,1120,1560,2000]):corridors.append({'id':f'CROSS-{col}','rect':[x,100,12,1310],'layer':'service'})
+# Each local hall joins its belt with an explicit short neck.
+for m in modules:
+ x,z,_,_=m['rect'];corridors.append({'id':m['id']+'-neck','rect':[x+36,z-2,8,2],'layer':'service'})
+cores=[{'id':f'C{i+1}','x':x,'z':z,'levels':[0,240,320,420]} for i,(x,z) in enumerate([(306,116),(706,476),(1126,836),(1566,1196),(2006,836)])]
+dock_support=[{'id':f'DS-{j}-{i}','rect':[x,y,40,40],'height':[0,6],'status':'reserved-footprint'} for j,y in enumerate([180,720,1370]) for i,x in enumerate(range(550,1750,50)) if not (y==720 and 760<x<1400)]
+plan={'version':4,'dockSupportRooms':dock_support,'status':'design-not-runtime','ship':ship,'docks':docks,'fighterHangars':hangars,'plants':plants,'modules':modules,'rooms':rooms,'doors':doors,'corridors':corridors,'cores':cores,'roomAssignments':assignments,'levels':{'dock':0,'fighter':240,'service':320,'command':420},'limits':['96種類の代表配置。全乗員分の寝室・設備容量を確定した図ではない。','サービス甲板の壁・扉は座標化。ドックの隔壁・気密・艦の移送制御・他階詳細は未実装。','主機・格納庫以外の設備室は制御・作業室の代表寸法。設備容量設計は別途必要。']}
+(P/'carrier-layout.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
+# Preserve the established SVG presentation; draw actual compartments and vessels, not zone labels alone.
+BG='#0c1722';INK='#dfebf4'
+class SVG:
+ def __init__(self,w,h):self.s=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}"><rect width="{w}" height="{h}" fill="{BG}"/><style>text{{font-family:sans-serif;fill:{INK}}}</style>']
+ def text(self,x,y,t,n=16,color=INK,anchor='start'):self.s.append(f'<text x="{x}" y="{y}" font-size="{n}" text-anchor="{anchor}" style="fill:{color}">{html.escape(t)}</text>')
+ def box(self,r,c,stroke='#849dab',sw=1):
+  x,y,w,h=r;self.s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}" stroke="{stroke}" stroke-width="{sw}"/>')
+ def line(self,pts,c,sw=2,dash=''):self.s.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in pts)+f'" fill="none" stroke="{c}" stroke-width="{sw}" stroke-dasharray="{dash}"/>')
+ def save(self,n): (P/n).write_text('\n'.join(self.s+['</svg>']))
+s=SVG(1600,2460);s.text(48,46,'STARFALL / 大型艦収容母艦 — 配置 04',30)
+s.text(48,82,'全長2,400m × 幅1,600m × 高さ650m（計画）｜ 同一縮尺 ｜ 大型艦ドック2基＋戦闘機甲板',18)
+s.text(48,112,'外形を太らせるだけでなく、収容する大型艦・進入路・横方向に重なる部屋列を同じ座標で設計。',16,'#a3bdcd')
+k=.6;ox=65
+for index,kind in enumerate(['dock','service']):
+ oy=190+index*1110
+ def rect(r):return [ox+r[0]*k,oy+r[1]*k,r[2]*k,r[3]*k]
+ s.text(48,oy-25,'01 大型艦ドック甲板' if kind=='dock' else '02 サービス甲板 / 個々の部屋・4本の通路帯・複数列の部屋・横断路',23)
+ hull=[[0,300],[300,0],[2100,0],[2400,300],[2400,1300],[2100,1600],[300,1600],[0,1300],[0,300]]
+ s.line([(ox+x*k,oy+z*k) for x,z in hull],'#8ba5b9',2)
+ if kind=='dock':
+  for d in docks:
+   s.box(rect(d['gate']['rect']),'#253d4a','#82afc0');s.box(rect(d['rect']),'#24505b','#a9d7df',3)
+   x,z,w,h=d['vessel']['rect'];shape=[(x,z+h/2),(x+110,z),(x+w-80,z),(x+w,z+h*.3),(x+w,z+h*.7),(x+w-80,z+h),(x+110,z+h),(x,z+h/2)]
+   s.line([(ox+a*k,oy+b*k) for a,b in shape],'#e4cc8d',3)
+   s.text(ox+(x+w/2)*k,oy+(z+h/2)*k,'収容艦 800m × 240m',21,'#f0dbad','middle')
+   s.text(ox+(x+w/2)*k,oy+(z+h/2)*k+29,'有効ドック 1,200m × 380m × 高220m',16,anchor='middle')
+   s.text(ox+285*k,oy+(z+h/2)*k,'大型艦進入路',17,anchor='middle')
+   s.text(ox+565*k,oy+(d['rect'][1]+24)*k,d['id'],20)
+  for p in plants:s.box(rect(p['rect']),'#5b494a');s.text(ox+(p['rect'][0]+p['rect'][2]/2)*k,oy+(p['rect'][1]+p['rect'][3]/2)*k,p['name'],17,anchor='middle')
+  # Human-scale support compartments along the outer and central service belts.
+  for q in dock_support:s.box(rect(q['rect']),'#354d61','#7a93a4',.7)
+  s.text(ox+800*k,oy+150*k,'外周整備・機材室帯（予約配置・扉は未設計）',15,'#b5cbd7')
+  s.text(ox+1100*k,oy+1440*k,'大型艦の収容空間と、乗員・機材の区画を区別する',17,anchor='middle')
+ else:
+  # Render the real narrow passages and real room rectangles.
+  for c in corridors:s.box(rect(c['rect']),'#8a7951','none')
+  for r in rooms:s.box(rect(r['rect']),'#315068','#9eb6c4',.7)
+  for d in doors:
+   x,z=d['point'];s.line([(ox+x*k,oy+(z-1)*k),(ox+x*k,oy+(z+1)*k)],'#f4d995',1.7)
+  for m in modules:
+   x,z,w,h=m['rect'];s.text(ox+(x+w/2)*k,oy+(z+h+22)*k,m['id'],13,anchor='middle')
+  for c in cores:s.box([ox+c['x']*k-5,oy+c['z']*k-5,10,10],'#dcaa6b');s.text(ox+c['x']*k+10,oy+c['z']*k,c['id'],12)
+  # Exact transverse cut through both room wings is marked for regression checks.
+  sx=430;s.line([(ox+sx*k,oy+80*k),(ox+sx*k,oy+1430*k)],'#edc582',2,'7 5');s.text(ox+sx*k,oy+65*k,'A–A 横断',16,'#edc582','middle')
+  s.text(ox+1120*k,oy+1510*k,'A–A上：29室が横方向に並ぶ。単一通路の左右2室ではない。',18,anchor='middle')
+ s.text(48,oy+990,'← 艦首　　縦横同一縮尺 / 全幅1,600m　　艦尾 →',15,'#a3bdcd')
+s.text(48,2360,f'サービス甲板：{len(rooms)}室の矩形・扉を配置。96種類の代表位置は配置データと室一覧で対応。',18)
+s.text(48,2392,'他階への動線、区画の気密・構造、全室の家具、乗員数・設備容量、3D実装・性能は引き続き検証が必要。',15,'#a3bdcd')
+s.text(48,2422,'計画図 / ゲーム未反映。反復する寝室・詰所・検査室は運用上の複数配置であり、同じ任務を繰り返す仕組みではない。',15,'#a3bdcd');s.save('carrier-plan.svg')
+# Separate fighter deck with same scale and berth locations.
+f=SVG(1600,1150);f.text(48,42,'03 戦闘機・救難艇甲板 / 大型艦ドック上方 +240m',26)
+for h in hangars:
+ x,z,w,d=h['rect'];f.box([65+x*.6,110+z*.6,w*.6,d*.6],'#254c60');f.text(65+(x+w/2)*.6,110+(z+d/2)*.6,h['id']+' 420 × 260m',20,anchor='middle')
+ for j in range(6):
+  px=x+50+j%3*110;pz=z+45+j//3*125;f.line([(65+px*.6,110+(pz+45)*.6),(65+(px+20)*.6,110+pz*.6),(65+(px+40)*.6,110+(pz+45)*.6)],'#b7d2de',2)
+f.line([(160*.6+65,800*.6+110),(2200*.6+65,800*.6+110)],'#d9bd77',8);f.text(820,560,'機体搬送・整備幹線（大型艦進入路とは別階）',20,anchor='middle');f.text(48,1120,'戦闘機の記号は縮尺比較用。駐機可能数や旋回・搬送の安全余裕は未確定。',16);f.save('fighter-deck.svg')
+# Write the brief from the geometry actually delivered.
+md=['# 大型艦収容母艦 配置04','', '**従来の1,800×600m・二列状の用途図は撤回。大型船を収容する母艦として再構成。ゲーム本体はまだ旧配置。**','', '![大型艦ドックと多列甲板](carrier-plan.svg)','', '[戦闘機甲板](fighter-deck.svg)','', '## 収容する船から決めた大きさ','', '母艦2,400×1,600×650m。800×240×120mの大型艦を2隻、別々の内部ドックへ収容する計画。各ドックは1,200×380×220m、前後200m・左右70m・上下余裕を確保する。幅300m・高さ200mの進入路を艦首側へ確保。旋回進入ではなく長手方向に直進して収容する。寸法は創作上の計画値で、実装や構造計算が済んだ数値ではない。','', '従来の戦闘機格納庫だけでなく、大型艦ドック／戦闘機・救難艇甲板／サービス甲板を別の高さに配置した。サービス甲板は4本の通路帯と5本の横断路を接続し、各部屋を矩形と扉で記録。横断A–Aでは29室を通過する。', '', f'サービス甲板の今回の具体配置は{len(rooms)}室。96種類のうち大型空間6種類はドック・格納庫・主機設備などへ直接対応し、残る90種類は代表室を配置。反復室は役割に応じた分室。全乗員の収容定員を確定したものではない。', '', '## 全96種類の位置','', '| ID | 種類 | 配置先 |','|---|---|---|']
+md += [f"| {a['typeId']} | {a['name']} | {a['spaceId']} |" for a in sorted(assignments,key=lambda a:a['typeId'])]
+md += ['', '## 検証と残課題','', '`python3 starfall/design/build-carrier-plan.py` で図とデータを再生成。`node starfall/tests/whole-carrier.mjs` で大型艦・進入路の余裕、部屋と通路の非重複、扉接続、代表96種類、横断29室、3D容積を検証する。', '', '未完：隔壁とゲートの動作、全甲板の詳細な階段・EV・機体移送、各部屋の家具と設備容量、実ゲームの歩行・描画、旧セーブ移行、実ブラウザ・Firebase保存。旧H1付属図は縮尺と全艦接続が旧案なので現計画の根拠として使わない。', '', '50時間本編、派閥・装備・セーブ・アカウントの既存要件は維持。実装への切替前に灰箱と回帰テストを行う。']
+(P/'README.md').write_text('\n'.join(md)+'\n')
+cat['version']=4;cat['ship']=ship;cat['fighterHangars']=hangars;cat['spatialLayout']='carrier-layout.json';cat['transport']={'source':'carrier-layout.json/corridors'};(P/'carrier-plan.json').write_text(json.dumps(cat,ensure_ascii=False,indent=2)+'\n')
+print(f'v4: {len(rooms)} rooms, {len(assignments)} types, 2 capital docks, 6 fighter bays')
