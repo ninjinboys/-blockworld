@@ -321,3 +321,13 @@ Found and reproduced a gameplay-affecting render bug: pause, map and settings sc
 Pause now retains its originating deck/battle scene. While paused or opening settings from that pause, frames render the retained scene without applying preview transforms or running gameplay updates. Nested settings refreshes preserve this context; returning to gameplay or another screen clears it. This also keeps the carrier view visible behind its pause menu.
 
 The new rendered-frame regression failed before the fix. Focused Node tests passed pause/map and settings/difficulty-screen refresh in both perspectives, unchanged ship/camera/enemy transforms, HP/timer/escort state, carrier scene retention and smooth continuation on resume. Existing focused regressions and dedicated-account mocks passed. Full campaign simulation was not repeated for this pause-render fix. These are real Three.js transforms with a mocked renderer, not real-browser validation; visual/performance checks, public propagation and authenticated Firebase restoration remain unverified under the existing restriction, without bypass. Overall completion and the measured 50-hour target remain outstanding.
+
+## 母艦の設計図を先行作成（2026-12-26）
+
+[母艦再設計図・配置方針](design/README.md) / [3層平面図](design/carrier-plan.svg) / [配置データ](design/carrier-plan.json)
+
+部屋の増築を先行させず、既存36施設のIDを維持した3層構成（航空・整備、生活・医療、指揮・観測）を設計した。6つの中央公共空間、幅6mの周回・横断通路、前後2か所の階段・昇降機コア、扉位置、用途別寸法を記録。図はJSONと同じ生成処理で作成する。これは計画図であり、ゲーム内は従来の単層構成のまま。
+
+`node starfall/tests/carrier-plan.mjs` passed: 36施設IDの一意性、矩形寸法・非重複、全扉の有効幅と接続、全層への到達、コア位置の一致、代替上下経路。静的SVGを画像化して図の配置を確認した。実ゲームの階段・家具・カメラ・性能を検証したものではない。index.html、cloud-account.js、既存回帰テストは変更していないため405任務シミュレーションは再実行していない。
+
+次はこの設計を入力とした灰箱と歩行・上下移動の検証を先に作り、その後に内装を切り替える。家具詳細、階段・踊り場、機体搬送とカタパルト接続は未設計。旧位置・探索は階層とレイアウト版を区別して移行し、旧座標を新配置へ直接解釈しない。既存の施設・公共空間の会話記録とアカウントを保持する。公開ページへの伝播、実ブラウザの操作・性能、Firebase実保存復元、50時間本編は引き続き未検証／未達。既存のブラウザ承認制限を迂回していない。
