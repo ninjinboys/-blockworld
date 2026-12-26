@@ -24,3 +24,27 @@ for(const deck of Object.keys(p.levels)){
 }
 assert.throws(()=>architectureGeometry(p,'unknown'));
 console.log(`PASS: ${count} current-plan door crossings and adjacent solid walls; four isolated decks, 12 landings, excluded dock voids and bounded invalid movement. Offline movement, not browser play.`);
+// Five isolated support samples miss a concave corner and a gap between samples.
+const corner={floor:[[-2,-2,2,4],[-2,-2,4,2]],walls:[]};
+assert(!walkable(corner,-.2,-.2),'body overhangs concave floor corner');
+const gap={floor:[[0,0,.35,1],[.36,0,.64,1]],walls:[]};
+assert(!walkable(gap,.5,.5),'body spans an unsupported floor slit');
+const joined={floor:[[0,0,.35,1],[.35,0,.65,1]],walls:[]};
+assert(walkable(joined,.5,.5),'seam between touching floor rectangles must remain traversable');
+const overlapping={floor:[[0,0,.6,1],[.4,0,.6,1]],walls:[]};
+assert(walkable(overlapping,.5,.5));
+assert(walkable(joined,.35,.5,0));
+const slid=move(corner,{x:-.5,z:-.5},1,1);
+assert(walkable(corner,slid.x,slid.z),'diagonal movement left supported floor');
+console.log('PASS: full conservative body footprint at concave corners, narrow gaps, joined/overlapping floors and diagonal movement.');
+// Confirm this is reachable geometry in the current plan, not only synthetic fixtures.
+const inRect=(r,x,z,pad=0)=>x>=r[0]-pad&&x<=r[0]+r[2]+pad&&z>=r[1]-pad&&z<=r[1]+r[3]+pad;
+const legacySupport=(g,x,z)=>[[0,0],[.3,0],[-.3,0],[0,.3],[0,-.3]].every(([a,b])=>g.floor.some(r=>inRect(r,x+a,z+b)))&&!g.walls.some(r=>inRect(r,x,z,.3));
+for(const deck of Object.keys(p.levels)){
+ const g=architectureGeometry(p,deck);let defect=null;
+ search:for(const r of g.floor)for(const x of [r[0],r[0]+r[2]])for(const z of [r[1],r[1]+r[3]])for(const dx of [-.2,.2])for(const dz of [-.2,.2]){
+  if(legacySupport(g,x+dx,z+dz)&&!walkable(g,x+dx,z+dz)){defect=[x+dx,z+dz];break search;}
+ }
+ assert(defect,`missing real-plan regression fixture for ${deck}`);
+ console.log(`Confirmed old floor-overhang acceptance on ${deck} at ${defect.join(',')}; new predicate rejects it.`);
+}
