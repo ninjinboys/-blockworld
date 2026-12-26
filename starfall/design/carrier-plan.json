@@ -1,14 +1,5 @@
 {
-  "version": 2,
-  "status": "functional-masterplan-not-runtime",
-  "ship": {
-    "length": 1800,
-    "beam": 600,
-    "height": 240,
-    "units": "game metres",
-    "note": "provisional design envelope, not measured runtime size",
-    "verticalDatum": "lower main floor = 0; aviation subdeck = 40; living decks start at 80; upper top=220"
-  },
+  "version": 4,
   "sections": [
     {
       "id": "Z01",
@@ -563,128 +554,101 @@
       ]
     }
   ],
+  "ship": {
+    "length": 2400,
+    "beam": 1600,
+    "height": 650,
+    "units": "game metres",
+    "status": "design target, not runtime dimensions"
+  },
   "fighterHangars": [
     {
       "id": "H1",
       "rect": [
-        220,
-        60,
+        320,
         180,
-        120
+        420,
+        260
       ],
-      "clearHeight": 40,
       "height": [
-        0,
-        40
-      ]
-    },
-    {
-      "id": "H3",
-      "rect": [
-        450,
-        60,
-        180,
-        120
+        240,
+        300
       ],
-      "clearHeight": 40,
-      "height": [
-        0,
-        40
-      ]
-    },
-    {
-      "id": "H5",
-      "rect": [
-        680,
-        60,
-        180,
-        120
-      ],
-      "clearHeight": 40,
-      "height": [
-        0,
-        40
-      ]
+      "clearHeight": 60
     },
     {
       "id": "H2",
       "rect": [
+        320,
+        1120,
         420,
-        420,
-        180,
-        120
+        260
       ],
-      "clearHeight": 40,
       "height": [
-        0,
-        40
-      ]
+        240,
+        300
+      ],
+      "clearHeight": 60
+    },
+    {
+      "id": "H3",
+      "rect": [
+        880,
+        180,
+        420,
+        260
+      ],
+      "height": [
+        240,
+        300
+      ],
+      "clearHeight": 60
     },
     {
       "id": "H4",
       "rect": [
-        650,
+        880,
+        1120,
         420,
-        180,
-        120
+        260
       ],
-      "clearHeight": 40,
       "height": [
-        0,
-        40
-      ]
+        240,
+        300
+      ],
+      "clearHeight": 60
+    },
+    {
+      "id": "H5",
+      "rect": [
+        1440,
+        180,
+        420,
+        260
+      ],
+      "height": [
+        240,
+        300
+      ],
+      "clearHeight": 60
     },
     {
       "id": "H6",
       "rect": [
-        680,
-        60,
-        180,
-        120
+        1440,
+        1120,
+        420,
+        260
       ],
-      "clearHeight": 40,
       "height": [
-        40,
-        80
+        240,
+        300
       ],
-      "note": "H5上方の独立航空サブデッキ。専用機体リフトで整備甲板に接続。"
+      "clearHeight": 60
     }
   ],
+  "spatialLayout": "carrier-layout.json",
   "transport": {
-    "passengerSpine": [
-      160,
-      280,
-      1420,
-      16
-    ],
-    "freightSpine": [
-      160,
-      310,
-      1420,
-      20
-    ],
-    "stations": [
-      200,
-      520,
-      850,
-      1180,
-      1500
-    ]
-  },
-  "publicSpaces": [
-    "格納甲板",
-    "発艦移送路",
-    "着艦収容路",
-    "機体整備足場",
-    "貨物搬送甲板",
-    "弾薬搬送路",
-    "救護搬送路",
-    "乗員通路",
-    "機関点検通路",
-    "縦移動コア",
-    "気密前室",
-    "退避集合区画"
-  ],
-  "legacyPlan": "version 1 withdrawn; 36 facilities are not a complete carrier room program",
-  "spatialLayout": "carrier-layout.json"
+    "source": "carrier-layout.json/corridors"
+  }
 }
