@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1000" viewBox="0 0 1320 1000"><rect width="1320" height="1000" fill="#101d2b"/><style>text{font-family:sans-serif;fill:#e6edf4} .minor{fill:#a9bdce}</style>
+<text x="36" y="46" font-size="26">STARFALL / 母艦再設計図 01</text><text x="36" y="75" font-size="15" class="minor">計画図・ゲーム未反映 ｜ 同一縮尺 / 単位 m（ゲーム内） ｜ 上＝艦首・下＝艦尾</text>
+<text x="46" y="112" font-size="20">D1 航空・整備甲板</text>
+<rect x="46.0" y="132.0" width="318.0" height="636.0" fill="#152838" stroke="#466071"/>
+<rect x="138.75" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="255.35" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="138.75" y="230.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="138.75" y="442.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="138.75" y="654.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="85.75" y="248.6" width="53.0" height="53.0" fill="#26445d" stroke="#7390a7"/>
+<text x="112.25" y="267.15" text-anchor="middle" font-size="10">飛行班控室</text>
+<text x="112.25" y="285.7" text-anchor="middle" font-size="8">20 × 20</text>
+<path d="M 138.75 271.125 L 138.75 279.07500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="248.6" width="53.0" height="53.0" fill="#26445d" stroke="#7390a7"/>
+<text x="297.75" y="267.15" text-anchor="middle" font-size="10">救難準備室</text>
+<text x="297.75" y="285.7" text-anchor="middle" font-size="8">20 × 20</text>
+<path d="M 271.25 271.125 L 271.25 279.07500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="53.95" y="312.2" width="84.8" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="96.35" y="333.4" text-anchor="middle" font-size="10">工廠</text>
+<text x="96.35" y="351.95" text-anchor="middle" font-size="8">32 × 22</text>
+<path d="M 138.75 337.375 L 138.75 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="312.2" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="297.75" y="333.4" text-anchor="middle" font-size="10">兵装整備室</text>
+<text x="297.75" y="351.95" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 271.25 337.375 L 271.25 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="85.75" y="381.1" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="112.25" y="402.3" text-anchor="middle" font-size="10">電子工作室</text>
+<text x="112.25" y="420.84999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 138.75 406.275 L 138.75 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="381.1" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="297.75" y="402.3" text-anchor="middle" font-size="10">推進器</text>
+<text x="297.75" y="412.9" text-anchor="middle" font-size="10">整備室</text>
+<text x="297.75" y="431.45" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 271.25 406.275 L 271.25 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="85.75" y="460.59999999999997" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="112.25" y="481.8" text-anchor="middle" font-size="10">補給受付</text>
+<text x="112.25" y="500.34999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 138.75 485.775 L 138.75 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="460.59999999999997" width="84.8" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="313.65" y="481.8" text-anchor="middle" font-size="10">物資倉庫</text>
+<text x="313.65" y="500.34999999999997" text-anchor="middle" font-size="8">32 × 22</text>
+<path d="M 271.25 485.775 L 271.25 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="69.85" y="529.5" width="68.89999999999999" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="104.3" y="553.3499999999999" text-anchor="middle" font-size="10">資材庫</text>
+<text x="104.3" y="571.9" text-anchor="middle" font-size="8">26 × 24</text>
+<path d="M 138.75 557.3249999999999 L 138.75 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="529.5" width="53.0" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="297.75" y="553.3499999999999" text-anchor="middle" font-size="10">冷却設備室</text>
+<text x="297.75" y="571.9" text-anchor="middle" font-size="8">20 × 24</text>
+<path d="M 271.25 557.3249999999999 L 271.25 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="85.75" y="603.7" width="53.0" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="112.25" y="619.5999999999999" text-anchor="middle" font-size="10">生命維持室</text>
+<text x="112.25" y="638.15" text-anchor="middle" font-size="8">20 × 18</text>
+<path d="M 138.75 623.5749999999999 L 138.75 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="271.25" y="603.7" width="84.8" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="313.65" y="619.5999999999999" text-anchor="middle" font-size="10">機関室</text>
+<text x="313.65" y="638.15" text-anchor="middle" font-size="8">32 × 18</text>
+<path d="M 271.25 623.5749999999999 L 271.25 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="154.64999999999998" y="245.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="205.0" y="336.04999999999995" text-anchor="middle" font-size="10">格納・搭乗ホール</text>
+<text x="205.0" y="354.6" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 154.64999999999998 336.05 L 154.64999999999998 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 255.35 336.05 L 255.35 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 197.05 245.95 L 212.95 245.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 197.05 442.05 L 212.95 442.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="154.64999999999998" y="457.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="205.0" y="548.05" text-anchor="middle" font-size="10">整備甲板</text>
+<text x="205.0" y="566.5999999999999" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 154.64999999999998 548.05 L 154.64999999999998 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 255.35 548.05 L 255.35 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 197.05 457.95 L 212.95 457.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 197.05 654.05 L 212.95 654.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="189.1" y="198.25" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="205.0" y="214.14999999999998" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 201.0 230.05 h 8" stroke="#9ceab9" stroke-width="4"/>
+<rect x="189.1" y="669.9499999999999" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="205.0" y="685.85" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 201.0 669.9499999999999 h 8" stroke="#9ceab9" stroke-width="4"/>
+<text x="83.1" y="728.25" text-anchor="middle" font-size="11">左舷</text>
+<text x="326.9" y="728.25" text-anchor="middle" font-size="11">右舷</text>
+<text x="205.0" y="746.8" text-anchor="middle" font-size="12">床高 +0 m</text>
+<text x="46" y="805" font-size="13">前後の階段・EVが全3層で同じ位置</text>
+<text x="476" y="112" font-size="20">D2 生活・医療甲板</text>
+<rect x="476.0" y="132.0" width="318.0" height="636.0" fill="#152838" stroke="#466071"/>
+<rect x="568.75" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="685.35" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="568.75" y="230.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="568.75" y="442.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="568.75" y="654.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="499.85" y="248.6" width="68.89999999999999" height="53.0" fill="#26445d" stroke="#7390a7"/>
+<text x="534.3" y="267.15" text-anchor="middle" font-size="10">医務室</text>
+<text x="534.3" y="285.7" text-anchor="middle" font-size="8">26 × 20</text>
+<path d="M 568.75 271.125 L 568.75 279.07500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="248.6" width="53.0" height="53.0" fill="#26445d" stroke="#7390a7"/>
+<text x="727.75" y="267.15" text-anchor="middle" font-size="10">保養室</text>
+<text x="727.75" y="285.7" text-anchor="middle" font-size="8">20 × 20</text>
+<path d="M 701.25 271.125 L 701.25 279.07500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="515.75" y="312.2" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="542.25" y="333.4" text-anchor="middle" font-size="10">面会室</text>
+<text x="542.25" y="351.95" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 568.75 337.375 L 568.75 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="312.2" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="727.75" y="333.4" text-anchor="middle" font-size="10">談話室</text>
+<text x="727.75" y="351.95" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 701.25 337.375 L 701.25 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="499.85" y="381.1" width="68.89999999999999" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="534.3" y="402.3" text-anchor="middle" font-size="10">第一居住室</text>
+<text x="534.3" y="420.84999999999997" text-anchor="middle" font-size="8">26 × 22</text>
+<path d="M 568.75 406.275 L 568.75 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="381.1" width="68.89999999999999" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="735.7" y="402.3" text-anchor="middle" font-size="10">第二居住室</text>
+<text x="735.7" y="420.84999999999997" text-anchor="middle" font-size="8">26 × 22</text>
+<path d="M 701.25 406.275 L 701.25 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="515.75" y="460.59999999999997" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="542.25" y="481.8" text-anchor="middle" font-size="10">乗員浴室</text>
+<text x="542.25" y="500.34999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 568.75 485.775 L 568.75 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="460.59999999999997" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="727.75" y="481.8" text-anchor="middle" font-size="10">洗濯室</text>
+<text x="727.75" y="500.34999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 701.25 485.775 L 701.25 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="483.95" y="529.5" width="84.8" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="526.35" y="553.3499999999999" text-anchor="middle" font-size="10">食堂</text>
+<text x="526.35" y="571.9" text-anchor="middle" font-size="8">32 × 24</text>
+<path d="M 568.75 557.3249999999999 L 568.75 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="529.5" width="53.0" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="727.75" y="553.3499999999999" text-anchor="middle" font-size="10">炊事場</text>
+<text x="727.75" y="571.9" text-anchor="middle" font-size="8">20 × 24</text>
+<path d="M 701.25 557.3249999999999 L 701.25 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="483.95" y="603.7" width="84.8" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="526.35" y="619.5999999999999" text-anchor="middle" font-size="10">水耕栽培室</text>
+<text x="526.35" y="638.15" text-anchor="middle" font-size="8">32 × 18</text>
+<path d="M 568.75 623.5749999999999 L 568.75 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="701.25" y="603.7" width="53.0" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="727.75" y="619.5999999999999" text-anchor="middle" font-size="10">休憩ラ</text>
+<text x="727.75" y="630.2" text-anchor="middle" font-size="10">ウンジ</text>
+<text x="727.75" y="648.75" text-anchor="middle" font-size="8">20 × 18</text>
+<path d="M 701.25 623.5749999999999 L 701.25 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="584.65" y="245.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="635.0" y="336.04999999999995" text-anchor="middle" font-size="10">中央大広場</text>
+<text x="635.0" y="354.6" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 584.65 336.05 L 584.65 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 685.35 336.05 L 685.35 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 627.05 245.95 L 642.95 245.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 627.05 442.05 L 642.95 442.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="584.65" y="457.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="635.0" y="548.05" text-anchor="middle" font-size="10">生活区プロムナード</text>
+<text x="635.0" y="566.5999999999999" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 584.65 548.05 L 584.65 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 685.35 548.05 L 685.35 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 627.05 457.95 L 642.95 457.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 627.05 654.05 L 642.95 654.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="619.1" y="198.25" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="635.0" y="214.14999999999998" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 631.0 230.05 h 8" stroke="#9ceab9" stroke-width="4"/>
+<rect x="619.1" y="669.9499999999999" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="635.0" y="685.85" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 631.0 669.9499999999999 h 8" stroke="#9ceab9" stroke-width="4"/>
+<text x="513.1" y="728.25" text-anchor="middle" font-size="11">左舷</text>
+<text x="756.9" y="728.25" text-anchor="middle" font-size="11">右舷</text>
+<text x="635.0" y="746.8" text-anchor="middle" font-size="12">床高 +16 m</text>
+<text x="476" y="805" font-size="13">前後の階段・EVが全3層で同じ位置</text>
+<text x="906" y="112" font-size="20">D3 指揮・観測甲板</text>
+<rect x="906.0" y="132.0" width="318.0" height="636.0" fill="#152838" stroke="#466071"/>
+<rect x="998.75" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="1115.35" y="230.05" width="15.899999999999999" height="439.9" fill="#667885" stroke="#667885"/>
+<rect x="998.75" y="230.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="998.75" y="442.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="998.75" y="654.05" width="132.5" height="15.899999999999999" fill="#667885" stroke="#667885"/>
+<rect x="1014.65" y="132.0" width="100.7" height="66.25" fill="#26445d" stroke="#7390a7"/>
+<text x="1065.0" y="157.175" text-anchor="middle" font-size="10">艦橋</text>
+<text x="1065.0" y="175.725" text-anchor="middle" font-size="8">38 × 25</text>
+<path d="M 1061.025 198.25 L 1068.975 198.25" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="248.6" width="53.0" height="53.0" fill="#26445d" stroke="#7390a7"/>
+<text x="1157.75" y="267.15" text-anchor="middle" font-size="10">航法室</text>
+<text x="1157.75" y="285.7" text-anchor="middle" font-size="8">20 × 20</text>
+<path d="M 1131.25 271.125 L 1131.25 279.07500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="913.95" y="312.2" width="84.8" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="956.35" y="333.4" text-anchor="middle" font-size="10">作戦室</text>
+<text x="956.35" y="351.95" text-anchor="middle" font-size="8">32 × 22</text>
+<path d="M 998.75 337.375 L 998.75 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="312.2" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="1157.75" y="333.4" text-anchor="middle" font-size="10">通信室</text>
+<text x="1157.75" y="351.95" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 1131.25 337.375 L 1131.25 345.32500000000005" stroke="#9ceab9" stroke-width="4"/>
+<rect x="945.75" y="381.1" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="972.25" y="402.3" text-anchor="middle" font-size="10">士官室</text>
+<text x="972.25" y="420.84999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 998.75 406.275 L 998.75 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="381.1" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="1157.75" y="402.3" text-anchor="middle" font-size="10">警備詰所</text>
+<text x="1157.75" y="420.84999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 1131.25 406.275 L 1131.25 414.225" stroke="#9ceab9" stroke-width="4"/>
+<rect x="945.75" y="460.59999999999997" width="53.0" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="972.25" y="481.8" text-anchor="middle" font-size="10">記録室</text>
+<text x="972.25" y="500.34999999999997" text-anchor="middle" font-size="8">20 × 22</text>
+<path d="M 998.75 485.775 L 998.75 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="460.59999999999997" width="84.8" height="58.3" fill="#26445d" stroke="#7390a7"/>
+<text x="1173.65" y="481.8" text-anchor="middle" font-size="10">訓練室</text>
+<text x="1173.65" y="500.34999999999997" text-anchor="middle" font-size="8">32 × 22</text>
+<path d="M 1131.25 485.775 L 1131.25 493.725" stroke="#9ceab9" stroke-width="4"/>
+<rect x="945.75" y="529.5" width="53.0" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="972.25" y="553.3499999999999" text-anchor="middle" font-size="10">士官食堂</text>
+<text x="972.25" y="571.9" text-anchor="middle" font-size="8">20 × 24</text>
+<path d="M 998.75 557.3249999999999 L 998.75 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="529.5" width="53.0" height="63.599999999999994" fill="#26445d" stroke="#7390a7"/>
+<text x="1157.75" y="553.3499999999999" text-anchor="middle" font-size="10">追悼室</text>
+<text x="1157.75" y="571.9" text-anchor="middle" font-size="8">20 × 24</text>
+<path d="M 1131.25 557.3249999999999 L 1131.25 565.275" stroke="#9ceab9" stroke-width="4"/>
+<rect x="945.75" y="603.7" width="53.0" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="972.25" y="619.5999999999999" text-anchor="middle" font-size="10">観測室</text>
+<text x="972.25" y="638.15" text-anchor="middle" font-size="8">20 × 18</text>
+<path d="M 998.75 623.5749999999999 L 998.75 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1131.25" y="603.7" width="53.0" height="47.699999999999996" fill="#26445d" stroke="#7390a7"/>
+<text x="1157.75" y="619.5999999999999" text-anchor="middle" font-size="10">展望ラ</text>
+<text x="1157.75" y="630.2" text-anchor="middle" font-size="10">ウンジ</text>
+<text x="1157.75" y="648.75" text-anchor="middle" font-size="8">20 × 18</text>
+<path d="M 1131.25 623.5749999999999 L 1131.25 631.525" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1014.65" y="245.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="1065.0" y="336.04999999999995" text-anchor="middle" font-size="10">展望回廊</text>
+<text x="1065.0" y="354.6" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 1014.65 336.05 L 1014.65 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1115.35 336.05 L 1115.35 351.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1057.05 245.95 L 1072.95 245.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1057.05 442.05 L 1072.95 442.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1014.65" y="457.95" width="100.7" height="196.1" fill="#245449" stroke="#7390a7"/>
+<text x="1065.0" y="548.05" text-anchor="middle" font-size="10">指揮区連絡ギャラリー</text>
+<text x="1065.0" y="566.5999999999999" text-anchor="middle" font-size="8">38 × 74</text>
+<path d="M 1014.65 548.05 L 1014.65 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1115.35 548.05 L 1115.35 563.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1057.05 457.95 L 1072.95 457.95" stroke="#9ceab9" stroke-width="4"/>
+<path d="M 1057.05 654.05 L 1072.95 654.05" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1049.1" y="198.25" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="1065.0" y="214.14999999999998" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 1061.0 230.05 h 8" stroke="#9ceab9" stroke-width="4"/>
+<rect x="1049.1" y="669.9499999999999" width="31.799999999999997" height="31.799999999999997" fill="#705739" stroke="#7390a7"/>
+<text x="1065.0" y="685.85" text-anchor="middle" font-size="9">階段 / EV</text>
+<path d="M 1061.0 669.9499999999999 h 8" stroke="#9ceab9" stroke-width="4"/>
+<text x="943.1" y="728.25" text-anchor="middle" font-size="11">左舷</text>
+<text x="1186.9" y="728.25" text-anchor="middle" font-size="11">右舷</text>
+<text x="1065.0" y="746.8" text-anchor="middle" font-size="12">床高 +24 m</text>
+<text x="906" y="805" font-size="13">前後の階段・EVが全3層で同じ位置</text>
+<text x="36" y="855" font-size="17">凡例　青：居室・施設　緑：公共空間　灰：周回通路（幅6m）　茶：上下移動　明緑：扉</text>
+<text x="36" y="889" font-size="15" class="minor">暗い余白は設備・構造用の非歩行域。居室の扉は幅3m、公共空間は幅6m。図は床配置であり家具詳細図ではありません。</text>
+<text x="36" y="923" font-size="15" class="minor">D1は高天井の航空甲板。D2・D3はその上に積層。艦橋の入口は前部コアに接続。上下移動は2経路を確保。</text>
+<text x="36" y="957" font-size="15" class="minor">実装順：設計データ → 灰箱・経路検証 → 家具・案内 → セーブ移行 → 実機検証。完成・公開反映確認済みの表示ではありません。</text></svg>
