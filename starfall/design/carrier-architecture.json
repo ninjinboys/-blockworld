@@ -1,0 +1,2667 @@
+{
+  "version": 5,
+  "status": "functional-design-not-runtime",
+  "ship": {
+    "length": 2400,
+    "beam": 1600,
+    "height": 650
+  },
+  "levels": {
+    "dock": 0,
+    "aviation": 240,
+    "habitat": 340,
+    "command": 460
+  },
+  "departments": [
+    {
+      "id": "Z01",
+      "deck": "command",
+      "origin": [
+        340,
+        500
+      ],
+      "name": "指揮・航行",
+      "purpose": "艦橋を前端、戦闘指揮所を内側。通信・暗号系は後方の管理区画にまとめる。"
+    },
+    {
+      "id": "Z02",
+      "deck": "aviation",
+      "origin": [
+        430,
+        600
+      ],
+      "name": "航空運用",
+      "purpose": "説明→装具→飛行班→格納庫の出撃系と、着艦→帰還報告の帰還系を分ける。救難艇を病院側へ寄せる。"
+    },
+    {
+      "id": "Z03",
+      "deck": "dock",
+      "origin": [
+        560,
+        80
+      ],
+      "name": "整備・製造",
+      "purpose": "ドック外側の重整備列。大物は工場→推進器、精密・電子は奥、塗装は別排気区画。"
+    },
+    {
+      "id": "Z04",
+      "deck": "dock",
+      "origin": [
+        650,
+        714
+      ],
+      "name": "補給・貨物",
+      "purpose": "荷受け→検品→資材・部品庫を大型貨物幹線で直結。弾薬は独立庫、冷蔵・冷凍は生活甲板用貨物昇降機へ。"
+    },
+    {
+      "id": "Z05",
+      "deck": "dock",
+      "origin": [
+        1900,
+        300
+      ],
+      "name": "機関・電力",
+      "purpose": "艦尾推進ブロック。大型機関と冷却設備に容積を割き、制御室・非常電源を独立させる。"
+    },
+    {
+      "id": "Z06",
+      "deck": "habitat",
+      "origin": [
+        1720,
+        830
+      ],
+      "name": "環境・保全",
+      "purpose": "空気・水・廃棄物を艦尾寄りの設備ブロックへ集約。水耕区画は大きな別室。生活区へ供給し、廃棄物は裏動線へ。"
+    },
+    {
+      "id": "Z07",
+      "deck": "aviation",
+      "origin": [
+        990,
+        600
+      ],
+      "name": "医療・救護",
+      "purpose": "救難艇の搬送口に救急を置く。救急→手術→ICU→病室を短く結び、隔離入口は一般外来から分ける。"
+    },
+    {
+      "id": "Z08",
+      "deck": "habitat",
+      "origin": [
+        500,
+        330
+      ],
+      "name": "居住・衛生",
+      "purpose": "寝室群は生活区の静かな内側。避難民の居住棟を分け、浴室・洗濯・リネンを裏の給排水帯へ。寝室矩形は複数個室を含む棟。"
+    },
+    {
+      "id": "Z09",
+      "deck": "habitat",
+      "origin": [
+        980,
+        350
+      ],
+      "name": "食事・交流",
+      "purpose": "食堂は居住棟から、調理場は貨物EVから入る。調理・製パン・洗浄のサービス側と食事側を分離する。"
+    },
+    {
+      "id": "Z10",
+      "deck": "habitat",
+      "origin": [
+        650,
+        930
+      ],
+      "name": "教育・厚生",
+      "purpose": "騒音の出る訓練・体育・音楽は居住棟から離す。相談と図書は外周側。体育室と集会室は二層分の高さ。"
+    },
+    {
+      "id": "Z11",
+      "deck": "command",
+      "origin": [
+        1060,
+        250
+      ],
+      "name": "観測・研究",
+      "purpose": "天体観測は外殻側、解析は内側。試料・検疫は専用搬入系に置き、展望は研究動線から分ける。"
+    },
+    {
+      "id": "Z12",
+      "deck": "aviation",
+      "origin": [
+        320,
+        1020
+      ],
+      "name": "警備・管理",
+      "purpose": "入艦審査→面談→保護を艦外客の入口にまとめ、執務・防災・追悼は別枝へ。"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "T01-01",
+      "name": "艦橋",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        500,
+        180,
+        36
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-02",
+      "name": "戦闘指揮所",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        548,
+        100,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-03",
+      "name": "作戦立案室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        632,
+        60,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-04",
+      "name": "航法室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        472,
+        548,
+        40,
+        32
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-05",
+      "name": "通信管制室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        524,
+        548,
+        56,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-06",
+      "name": "暗号通信室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        524,
+        632,
+        56,
+        32
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-07",
+      "name": "艦長執務室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        432,
+        632,
+        80,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T01-08",
+      "name": "当直引継室",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        684,
+        60,
+        28
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-01",
+      "name": "戦闘機格納庫",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        300,
+        420,
+        260
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-02",
+      "name": "発艦管制室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        572,
+        60,
+        28
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-03",
+      "name": "着艦管制室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        510,
+        572,
+        60,
+        28
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-04",
+      "name": "飛行班控室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        612,
+        100,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-05",
+      "name": "装具室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        542,
+        612,
+        80,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-06",
+      "name": "飛行前説明室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        672,
+        140,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-07",
+      "name": "帰還報告室",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        582,
+        672,
+        80,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T02-08",
+      "name": "救難艇格納庫",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        950,
+        300,
+        240,
+        180
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-01",
+      "name": "機体整備工場",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        560,
+        80,
+        240,
+        120
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-02",
+      "name": "推進器整備室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        816,
+        80,
+        110,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-03",
+      "name": "兵装整備室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        938,
+        80,
+        110,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-04",
+      "name": "電子工作室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        816,
+        164,
+        68,
+        36
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-05",
+      "name": "精密加工室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        896,
+        164,
+        68,
+        36
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-06",
+      "name": "材料試験室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        976,
+        164,
+        72,
+        36
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-07",
+      "name": "塗装室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        560,
+        224,
+        140,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T03-08",
+      "name": "整備検査室",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        712,
+        224,
+        88,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-01",
+      "name": "荷受け室",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        650,
+        714,
+        140,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-02",
+      "name": "検品室",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        806,
+        714,
+        76,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-03",
+      "name": "一般資材庫",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        650,
+        802,
+        300,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-04",
+      "name": "機体部品庫",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        966,
+        802,
+        144,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-05",
+      "name": "弾薬庫",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        1150,
+        802,
+        100,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-06",
+      "name": "冷蔵庫",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        966,
+        714,
+        64,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-07",
+      "name": "冷凍庫",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        1042,
+        714,
+        68,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T04-08",
+      "name": "配給窓口室",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        894,
+        714,
+        60,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-01",
+      "name": "主機関室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        300,
+        300,
+        360
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-02",
+      "name": "補助機関室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        700,
+        160,
+        160
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-03",
+      "name": "機関制御室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2072,
+        700,
+        128,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-04",
+      "name": "主配電室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        900,
+        180,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-05",
+      "name": "蓄電設備室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2092,
+        900,
+        108,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-06",
+      "name": "冷却機械室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        1040,
+        180,
+        180
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-07",
+      "name": "推進剤管理室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2092,
+        1040,
+        108,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T05-08",
+      "name": "非常電源室",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2072,
+        776,
+        128,
+        84
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-01",
+      "name": "生命維持制御室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        830,
+        60,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-02",
+      "name": "空気再生室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1792,
+        830,
+        120,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-03",
+      "name": "浄水室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        930,
+        84,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-04",
+      "name": "排水処理室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1816,
+        930,
+        96,
+        72
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-05",
+      "name": "廃棄物処理室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        1026,
+        100,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-06",
+      "name": "水耕栽培室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1936,
+        830,
+        220,
+        172
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-07",
+      "name": "清掃用具室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1832,
+        1026,
+        36,
+        32
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T06-08",
+      "name": "保全工作室",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1880,
+        1026,
+        60,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-01",
+      "name": "救急処置室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        600,
+        100,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-02",
+      "name": "診察室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        676,
+        48,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-03",
+      "name": "手術室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1102,
+        600,
+        68,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-04",
+      "name": "集中治療室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1182,
+        600,
+        88,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-05",
+      "name": "一般病室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1102,
+        676,
+        120,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-06",
+      "name": "隔離病室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1290,
+        600,
+        64,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-07",
+      "name": "薬剤室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1050,
+        676,
+        40,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T07-08",
+      "name": "リハビリ室",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        732,
+        100,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T08-01",
+      "name": "乗員寝室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        500,
+        330,
+        140,
+        100
+      ],
+      "kind": "residential-block"
+    },
+    {
+      "id": "T08-02",
+      "name": "士官寝室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        330,
+        80,
+        68
+      ],
+      "kind": "residential-block"
+    },
+    {
+      "id": "T08-03",
+      "name": "来客宿泊室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        756,
+        330,
+        76,
+        68
+      ],
+      "kind": "residential-block"
+    },
+    {
+      "id": "T08-04",
+      "name": "避難民居室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        500,
+        454,
+        140,
+        120
+      ],
+      "kind": "residential-block"
+    },
+    {
+      "id": "T08-05",
+      "name": "浴室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        426,
+        80,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T08-06",
+      "name": "便所",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        756,
+        426,
+        36,
+        32
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T08-07",
+      "name": "洗濯室",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        510,
+        80,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T08-08",
+      "name": "リネン庫",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        756,
+        510,
+        76,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-01",
+      "name": "大食堂",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        350,
+        180,
+        100
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-02",
+      "name": "士官食堂",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        350,
+        80,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-03",
+      "name": "調理室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        474,
+        120,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-04",
+      "name": "製パン室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1112,
+        474,
+        48,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-05",
+      "name": "食器洗浄室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        474,
+        80,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-06",
+      "name": "喫茶室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        434,
+        80,
+        28
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-07",
+      "name": "談話室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        578,
+        120,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T09-08",
+      "name": "面会室",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1112,
+        578,
+        48,
+        40
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-01",
+      "name": "操縦シミュレーター室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        930,
+        100,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-02",
+      "name": "座学教室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        762,
+        930,
+        68,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-03",
+      "name": "体育室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        1018,
+        180,
+        140
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-04",
+      "name": "図書室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        854,
+        930,
+        80,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-05",
+      "name": "娯楽室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        854,
+        1018,
+        80,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-06",
+      "name": "音楽練習室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        854,
+        1106,
+        48,
+        52
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-07",
+      "name": "相談室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        914,
+        1106,
+        36,
+        52
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T10-08",
+      "name": "多目的集会室",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        1182,
+        180,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-01",
+      "name": "天体観測室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        250,
+        120,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-02",
+      "name": "センサー解析室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1192,
+        250,
+        100,
+        80
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-03",
+      "name": "試料保管室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        354,
+        48,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-04",
+      "name": "分析実験室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1120,
+        354,
+        84,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-05",
+      "name": "検疫検査室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        426,
+        48,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-06",
+      "name": "探査準備室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1120,
+        426,
+        84,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-07",
+      "name": "記録保管室",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1216,
+        354,
+        76,
+        120
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T11-08",
+      "name": "展望ラウンジ",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        498,
+        232,
+        60
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-01",
+      "name": "警備詰所",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1020,
+        64,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-02",
+      "name": "入艦審査室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1092,
+        100,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-03",
+      "name": "保安面談室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        432,
+        1092,
+        48,
+        32
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-04",
+      "name": "一時保護室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        492,
+        1092,
+        68,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-05",
+      "name": "人事室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        396,
+        1020,
+        80,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-06",
+      "name": "庶務室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        488,
+        1020,
+        72,
+        48
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-07",
+      "name": "防災指揮室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1180,
+        100,
+        64
+      ],
+      "kind": "space"
+    },
+    {
+      "id": "T12-08",
+      "name": "追悼室",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        432,
+        1180,
+        128,
+        64
+      ],
+      "kind": "space"
+    }
+  ],
+  "passages": [
+    {
+      "id": "Z01-P1",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        536,
+        220,
+        12
+      ]
+    },
+    {
+      "id": "Z01-P2",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        460,
+        548,
+        12,
+        84
+      ]
+    },
+    {
+      "id": "Z01-P3",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        512,
+        548,
+        12,
+        124
+      ]
+    },
+    {
+      "id": "Z01-P4",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        620,
+        220,
+        12
+      ]
+    },
+    {
+      "id": "Z01-P5",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        420,
+        632,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z01-P6",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        672,
+        164,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P1",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        600,
+        440,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P2",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        530,
+        612,
+        12,
+        60
+      ]
+    },
+    {
+      "id": "Z02-P3",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        660,
+        232,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P4",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        570,
+        672,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z03-P1",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        800,
+        80,
+        16,
+        136
+      ]
+    },
+    {
+      "id": "Z03-P2",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        816,
+        152,
+        232,
+        12
+      ]
+    },
+    {
+      "id": "Z03-P3",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        884,
+        164,
+        12,
+        36
+      ]
+    },
+    {
+      "id": "Z03-P4",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        964,
+        164,
+        12,
+        36
+      ]
+    },
+    {
+      "id": "Z03-P5",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        560,
+        200,
+        488,
+        24
+      ]
+    },
+    {
+      "id": "Z03-P6",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        700,
+        224,
+        12,
+        56
+      ]
+    },
+    {
+      "id": "Z04-P1",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        650,
+        778,
+        600,
+        24
+      ]
+    },
+    {
+      "id": "Z04-P2",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        790,
+        714,
+        16,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P3",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        882,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P4",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        954,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P5",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        1030,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P6",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        950,
+        802,
+        16,
+        100
+      ]
+    },
+    {
+      "id": "Z05-P1",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        660,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z05-P2",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2060,
+        700,
+        12,
+        160
+      ]
+    },
+    {
+      "id": "Z05-P3",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        860,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z05-P4",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2080,
+        900,
+        12,
+        320
+      ]
+    },
+    {
+      "id": "Z05-P5",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        1000,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z06-P1",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1780,
+        830,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z06-P2",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        910,
+        216,
+        20
+      ]
+    },
+    {
+      "id": "Z06-P3",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1804,
+        930,
+        12,
+        72
+      ]
+    },
+    {
+      "id": "Z06-P4",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1912,
+        830,
+        24,
+        196
+      ]
+    },
+    {
+      "id": "Z06-P5",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        1002,
+        220,
+        24
+      ]
+    },
+    {
+      "id": "Z06-P6",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1820,
+        1026,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z06-P7",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1868,
+        1026,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z07-P1",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        660,
+        364,
+        16
+      ]
+    },
+    {
+      "id": "Z07-P2",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1090,
+        676,
+        12,
+        116
+      ]
+    },
+    {
+      "id": "Z07-P3",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1170,
+        600,
+        12,
+        60
+      ]
+    },
+    {
+      "id": "Z07-P4",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1270,
+        600,
+        20,
+        60
+      ]
+    },
+    {
+      "id": "Z07-P5",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1038,
+        676,
+        12,
+        56
+      ]
+    },
+    {
+      "id": "Z07-P6",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        716,
+        100,
+        16
+      ]
+    },
+    {
+      "id": "Z08-P1",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        640,
+        330,
+        24,
+        244
+      ]
+    },
+    {
+      "id": "Z08-P2",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        744,
+        330,
+        12,
+        244
+      ]
+    },
+    {
+      "id": "Z08-P3",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        398,
+        168,
+        28
+      ]
+    },
+    {
+      "id": "Z08-P4",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        486,
+        168,
+        24
+      ]
+    },
+    {
+      "id": "Z08-P5",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        500,
+        430,
+        140,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P1",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1160,
+        350,
+        24,
+        292
+      ]
+    },
+    {
+      "id": "Z09-P2",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        450,
+        180,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P3",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        410,
+        80,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P4",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        462,
+        80,
+        12
+      ]
+    },
+    {
+      "id": "Z09-P5",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1100,
+        474,
+        12,
+        168
+      ]
+    },
+    {
+      "id": "Z09-P6",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        554,
+        180,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P1",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        750,
+        930,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z10-P2",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        994,
+        300,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P3",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        830,
+        1018,
+        24,
+        244
+      ]
+    },
+    {
+      "id": "Z10-P4",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        854,
+        1082,
+        96,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P5",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        902,
+        1106,
+        12,
+        52
+      ]
+    },
+    {
+      "id": "Z10-P6",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        1158,
+        204,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P1",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1180,
+        250,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z11-P2",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        330,
+        232,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P3",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1108,
+        354,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-P4",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1204,
+        354,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-P5",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        402,
+        144,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P6",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        474,
+        232,
+        24
+      ]
+    },
+    {
+      "id": "Z12-P1",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        384,
+        1020,
+        12,
+        48
+      ]
+    },
+    {
+      "id": "Z12-P2",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        476,
+        1020,
+        12,
+        48
+      ]
+    },
+    {
+      "id": "Z12-P3",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1068,
+        240,
+        24
+      ]
+    },
+    {
+      "id": "Z12-P4",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        420,
+        1092,
+        12,
+        152
+      ]
+    },
+    {
+      "id": "Z12-P5",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        480,
+        1092,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z12-P6",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1156,
+        240,
+        24
+      ]
+    }
+  ],
+  "docks": [
+    {
+      "id": "D1",
+      "deck": "dock",
+      "name": "大型艦ドック A",
+      "rect": [
+        550,
+        300,
+        1200,
+        380
+      ]
+    },
+    {
+      "id": "D2",
+      "deck": "dock",
+      "name": "大型艦ドック B",
+      "rect": [
+        550,
+        960,
+        1200,
+        380
+      ]
+    }
+  ],
+  "vessels": [
+    {
+      "id": "V1",
+      "deck": "dock",
+      "rect": [
+        750,
+        370,
+        800,
+        240
+      ]
+    },
+    {
+      "id": "V2",
+      "deck": "dock",
+      "rect": [
+        750,
+        1030,
+        800,
+        240
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "deck": "dock",
+      "rect": [
+        0,
+        340,
+        550,
+        300
+      ]
+    },
+    {
+      "id": "G2",
+      "deck": "dock",
+      "rect": [
+        0,
+        1000,
+        550,
+        300
+      ]
+    }
+  ],
+  "additionalHangars": [
+    {
+      "id": "H2",
+      "deck": "aviation",
+      "name": "戦闘機格納庫 2",
+      "rect": [
+        1450,
+        160,
+        420,
+        260
+      ]
+    },
+    {
+      "id": "H3",
+      "deck": "aviation",
+      "name": "戦闘機格納庫 3",
+      "rect": [
+        1900,
+        300,
+        420,
+        260
+      ]
+    },
+    {
+      "id": "H4",
+      "deck": "aviation",
+      "name": "戦闘機格納庫 4",
+      "rect": [
+        1450,
+        500,
+        420,
+        260
+      ]
+    },
+    {
+      "id": "H5",
+      "deck": "aviation",
+      "name": "戦闘機格納庫 5",
+      "rect": [
+        1450,
+        1040,
+        420,
+        260
+      ]
+    },
+    {
+      "id": "H6",
+      "deck": "aviation",
+      "name": "戦闘機格納庫 6",
+      "rect": [
+        1900,
+        980,
+        420,
+        260
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "id": "heavy",
+      "deck": "dock",
+      "name": "大物・補給搬送",
+      "kind": "cargo",
+      "width": 24,
+      "points": [
+        [
+          600,
+          286
+        ],
+        [
+          1780,
+          286
+        ],
+        [
+          1780,
+          940
+        ],
+        [
+          600,
+          940
+        ]
+      ],
+      "purpose": "両ドック背面を結ぶ重量物搬送路。居住通路を通さない。"
+    },
+    {
+      "id": "supply",
+      "deck": "dock",
+      "name": "荷受け・整備支線",
+      "kind": "cargo",
+      "width": 16,
+      "points": [
+        [
+          1780,
+          800
+        ],
+        [
+          1270,
+          800
+        ],
+        [
+          1270,
+          704
+        ],
+        [
+          600,
+          704
+        ]
+      ],
+      "purpose": "資材庫・機体部品庫と重整備を接続。ドックを横断しない。"
+    },
+    {
+      "id": "aviation",
+      "deck": "aviation",
+      "name": "出撃・帰還連絡",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          300,
+          780
+        ],
+        [
+          880,
+          780
+        ],
+        [
+          880,
+          580
+        ],
+        [
+          1380,
+          580
+        ],
+        [
+          1380,
+          900
+        ],
+        [
+          300,
+          900
+        ],
+        [
+          300,
+          780
+        ]
+      ],
+      "purpose": "飛行班・帰還報告・病院を結ぶ周回路。"
+    },
+    {
+      "id": "rescue",
+      "deck": "aviation",
+      "name": "救難艇→救急専用搬送",
+      "kind": "medical",
+      "width": 10,
+      "points": [
+        [
+          1070,
+          480
+        ],
+        [
+          1070,
+          570
+        ],
+        [
+          1040,
+          570
+        ],
+        [
+          1040,
+          600
+        ]
+      ],
+      "purpose": "一般入艦審査を経由せず救急へ搬送。"
+    },
+    {
+      "id": "admission",
+      "deck": "aviation",
+      "name": "入艦管理接続",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          300,
+          900
+        ],
+        [
+          300,
+          1080
+        ],
+        [
+          320,
+          1080
+        ]
+      ],
+      "purpose": "外来者は管理区画を経由。"
+    },
+    {
+      "id": "living",
+      "deck": "habitat",
+      "name": "生活主通路",
+      "kind": "crew",
+      "width": 16,
+      "points": [
+        [
+          450,
+          660
+        ],
+        [
+          1500,
+          660
+        ],
+        [
+          1500,
+          880
+        ],
+        [
+          580,
+          880
+        ],
+        [
+          580,
+          1300
+        ],
+        [
+          1540,
+          1300
+        ],
+        [
+          1540,
+          660
+        ]
+      ],
+      "purpose": "居住・食事・教育を結ぶ。空間は通路として扱い広場化しない。"
+    },
+    {
+      "id": "residential",
+      "deck": "habitat",
+      "name": "居住棟接続",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          652,
+          574
+        ],
+        [
+          652,
+          660
+        ]
+      ],
+      "purpose": "居住棟の主廊下へ接続。"
+    },
+    {
+      "id": "mess",
+      "deck": "habitat",
+      "name": "食堂接続",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          1172,
+          642
+        ],
+        [
+          1172,
+          660
+        ]
+      ],
+      "purpose": "食事側入口。"
+    },
+    {
+      "id": "training",
+      "deck": "habitat",
+      "name": "教育接続",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          842,
+          1262
+        ],
+        [
+          842,
+          1300
+        ]
+      ],
+      "purpose": "体育・訓練の騒音を居住棟から離す。"
+    },
+    {
+      "id": "utility",
+      "deck": "habitat",
+      "name": "環境設備保全路",
+      "kind": "service",
+      "width": 16,
+      "points": [
+        [
+          1540,
+          1120
+        ],
+        [
+          2180,
+          1120
+        ],
+        [
+          2180,
+          810
+        ],
+        [
+          1924,
+          810
+        ],
+        [
+          1924,
+          830
+        ]
+      ],
+      "purpose": "環境設備の外周から保全。"
+    },
+    {
+      "id": "command",
+      "deck": "command",
+      "name": "指揮・観測連絡",
+      "kind": "crew",
+      "width": 12,
+      "points": [
+        [
+          320,
+          750
+        ],
+        [
+          1500,
+          750
+        ],
+        [
+          1500,
+          600
+        ],
+        [
+          1050,
+          600
+        ],
+        [
+          1050,
+          740
+        ],
+        [
+          320,
+          740
+        ],
+        [
+          320,
+          750
+        ]
+      ],
+      "purpose": "艦橋の内部経路と観測区画を連絡。"
+    },
+    {
+      "id": "aircraft-transfer",
+      "deck": "aviation",
+      "name": "機体搬送幹線",
+      "kind": "cargo",
+      "width": 20,
+      "points": [
+        [
+          870,
+          580
+        ],
+        [
+          870,
+          1400
+        ],
+        [
+          1885,
+          1400
+        ],
+        [
+          1885,
+          290
+        ]
+      ],
+      "purpose": "戦闘機を運ぶ大型搬送系。病院の救急搬送とは別経路。"
+    },
+    {
+      "id": "aircraft-cross",
+      "deck": "aviation",
+      "name": "航空貨物横断",
+      "kind": "cargo",
+      "width": 20,
+      "points": [
+        [
+          870,
+          820
+        ],
+        [
+          1885,
+          820
+        ]
+      ],
+      "purpose": "貨物昇降系から艦尾側の格納庫へ。"
+    }
+  ],
+  "cores": [
+    {
+      "id": "L1",
+      "name": "乗員昇降系",
+      "point": [
+        300,
+        800
+      ],
+      "decks": [
+        "dock",
+        "aviation",
+        "habitat",
+        "command"
+      ]
+    },
+    {
+      "id": "L2",
+      "name": "貨物昇降系",
+      "point": [
+        1460,
+        800
+      ],
+      "decks": [
+        "dock",
+        "aviation",
+        "habitat",
+        "command"
+      ]
+    },
+    {
+      "id": "L3",
+      "name": "艦尾避難系",
+      "point": [
+        1820,
+        950
+      ],
+      "decks": [
+        "dock",
+        "aviation",
+        "habitat",
+        "command"
+      ]
+    }
+  ],
+  "limits": [
+    "用途別の代表空間96種類。全乗員分の個室・定員を確定した図ではない。",
+    "居住棟内部の個室、扉、防火区画、全昇降機への接続支線は詳細未設計。",
+    "幹線は計画経路。歩行・貨物移送・気密ゲート・階段の実装検証は未実施。",
+    "旧762室の均一配置と灰箱は旧案。現案の品質や到達性の根拠には使わない。"
+  ]
+}
