@@ -200,6 +200,20 @@ start({...sample,f:0,carrierLog:{'0-0-0':1,'0-0-1':0,'0-1-1':0,'1-0-0':0,'0-9-0'
 assert(JSON.stringify(s.carrierLog)===JSON.stringify({'0-0-0':1,'0-0-1':0}),'invalid carrier story flags survived migration');
 start({...sample});assert(Object.keys(s.carrierLog).length===0,'legacy save gained read scenes');
 console.log('PASS: 18 public-space scenes, both choices, follow-up gates, replay, local cameras, save migration and no rewards');
+// Rendering pause/map/settings must not replace the live flight pose with the menu preview pose.
+{
+ const pose=()=>JSON.stringify([pos.toArray(),ship.quaternion.toArray(),cam.position.toArray(),cam.quaternion.toArray(),hp,elapsed,guard,enemies.map(e=>e.o.position.toArray()),bay.visible,space.visible,cockpit.visible]);
+ for(const map of [false,true])for(const perspective of [false,true]){
+  start({...sample});launch(0,0);first=perspective;s.assist=false;pos.set(137,25,-240);frame(time*1000+16);const before=pose();
+  pause(map);for(let n=0;n<3;n++)frame(time*1000+16);assert(pose()===before,'pause rendering changed live battle pose');
+  click('settings');frame(time*1000+16);click('difficulty0');frame(time*1000+16);assert(pose()===before,'settings rendering changed live battle pose');
+  click('closeSettings');assert(mode==='battle'&&pose()===before,'settings resume displaced battle');const previous=pos.clone();frame(time*1000+16);assert(pos.distanceTo(previous)>0&&pos.distanceTo(previous)<5,'resumed flight jumped instead of continuing');
+ }
+ start({...sample});deck();hero.position.set(-64,0,204);walk(0,0,0);frame(time*1000+16);const camera=cam.position.clone(),pilot=hero.position.clone();
+ pause(false);frame(time*1000+16);assert(cam.position.distanceTo(camera)<1e-9&&hero.position.distanceTo(pilot)<1e-9&&bay.visible,'carrier pause lost the active scene');click('resume');
+ start({...sample});
+}
+console.log('PASS: rendered pause/map/settings preserve ship, camera, enemies, timers and carrier scene');
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
