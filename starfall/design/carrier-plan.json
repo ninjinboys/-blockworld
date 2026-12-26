@@ -1,1082 +1,663 @@
 {
-  "version": 1,
-  "status": "proposed-not-runtime",
-  "units": "game metres",
-  "envelope": [
-    -60,
-    0,
-    60,
-    240
-  ],
-  "decks": [
+  "version": 2,
+  "status": "functional-masterplan-not-runtime",
+  "ship": {
+    "length": 1800,
+    "beam": 600,
+    "height": 240,
+    "units": "game metres",
+    "note": "provisional design envelope, not measured runtime size"
+  },
+  "sections": [
     {
-      "id": 0,
-      "name": "D1 航空・整備甲板",
-      "floorY": 0,
-      "corridors": [
-        [
-          -25,
-          37,
-          -19,
-          203
-        ],
-        [
-          19,
-          37,
-          25,
-          203
-        ],
-        [
-          -25,
-          37,
-          25,
-          43
-        ],
-        [
-          -25,
-          117,
-          25,
-          123
-        ],
-        [
-          -25,
-          197,
-          25,
-          203
-        ]
-      ],
-      "spaces": [
+      "id": "Z01",
+      "name": "指揮・航行",
+      "roomTypes": [
         {
-          "id": "facility-35",
-          "legacyFacility": 35,
-          "name": "飛行班控室",
-          "rect": [
-            -45,
-            44,
-            -25,
-            64
-          ],
-          "doors": [
-            [
-              -25,
-              54.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-32",
-          "legacyFacility": 32,
-          "name": "救難準備室",
-          "rect": [
-            25,
-            44,
-            45,
-            64
-          ],
-          "doors": [
-            [
-              25,
-              54.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-0",
-          "legacyFacility": 0,
-          "name": "工廠",
-          "rect": [
-            -57,
-            68,
-            -25,
-            90
-          ],
-          "doors": [
-            [
-              -25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-24",
-          "legacyFacility": 24,
-          "name": "兵装整備室",
-          "rect": [
-            25,
-            68,
-            45,
-            90
-          ],
-          "doors": [
-            [
-              25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-26",
-          "legacyFacility": 26,
-          "name": "電子工作室",
-          "rect": [
-            -45,
-            94,
-            -25,
-            116
-          ],
-          "doors": [
-            [
-              -25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-25",
-          "legacyFacility": 25,
-          "name": "推進器整備室",
-          "rect": [
-            25,
-            94,
-            45,
-            116
-          ],
-          "doors": [
-            [
-              25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-28",
-          "legacyFacility": 28,
-          "name": "補給受付",
-          "rect": [
-            -45,
-            124,
-            -25,
-            146
-          ],
-          "doors": [
-            [
-              -25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-10",
-          "legacyFacility": 10,
-          "name": "物資倉庫",
-          "rect": [
-            25,
-            124,
-            57,
-            146
-          ],
-          "doors": [
-            [
-              25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-29",
-          "legacyFacility": 29,
-          "name": "資材庫",
-          "rect": [
-            -51,
-            150,
-            -25,
-            174
-          ],
-          "doors": [
-            [
-              -25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-31",
-          "legacyFacility": 31,
-          "name": "冷却設備室",
-          "rect": [
-            25,
-            150,
-            45,
-            174
-          ],
-          "doors": [
-            [
-              25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-30",
-          "legacyFacility": 30,
-          "name": "生命維持室",
-          "rect": [
-            -45,
-            178,
-            -25,
-            196
-          ],
-          "doors": [
-            [
-              -25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-9",
-          "legacyFacility": 9,
-          "name": "機関室",
-          "rect": [
-            25,
-            178,
-            57,
-            196
-          ],
-          "doors": [
-            [
-              25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "public-0",
-          "name": "格納・搭乗ホール",
-          "rect": [
-            -19,
-            43,
-            19,
-            117
-          ],
-          "doors": [
-            [
-              -19,
-              80.0
-            ],
-            [
-              19,
-              80.0
-            ],
-            [
-              0,
-              43
-            ],
-            [
-              0,
-              117
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
-        },
-        {
-          "id": "public-1",
-          "name": "整備甲板",
-          "rect": [
-            -19,
-            123,
-            19,
-            197
-          ],
-          "doors": [
-            [
-              -19,
-              160.0
-            ],
-            [
-              19,
-              160.0
-            ],
-            [
-              0,
-              123
-            ],
-            [
-              0,
-              197
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
-        }
-      ],
-      "cores": [
-        {
-          "id": "forward",
-          "rect": [
-            -6,
-            25,
-            6,
-            37
-          ],
-          "door": [
-            0,
-            37
-          ]
-        },
-        {
-          "id": "aft",
-          "rect": [
-            -6,
-            203,
-            6,
-            215
-          ],
-          "door": [
-            0,
-            203
-          ]
-        }
-      ]
-    },
-    {
-      "id": 1,
-      "name": "D2 生活・医療甲板",
-      "floorY": 16,
-      "corridors": [
-        [
-          -25,
-          37,
-          -19,
-          203
-        ],
-        [
-          19,
-          37,
-          25,
-          203
-        ],
-        [
-          -25,
-          37,
-          25,
-          43
-        ],
-        [
-          -25,
-          117,
-          25,
-          123
-        ],
-        [
-          -25,
-          197,
-          25,
-          203
-        ]
-      ],
-      "spaces": [
-        {
-          "id": "facility-7",
-          "legacyFacility": 7,
-          "name": "医務室",
-          "rect": [
-            -51,
-            44,
-            -25,
-            64
-          ],
-          "doors": [
-            [
-              -25,
-              54.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-17",
-          "legacyFacility": 17,
-          "name": "保養室",
-          "rect": [
-            25,
-            44,
-            45,
-            64
-          ],
-          "doors": [
-            [
-              25,
-              54.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-20",
-          "legacyFacility": 20,
-          "name": "面会室",
-          "rect": [
-            -45,
-            68,
-            -25,
-            90
-          ],
-          "doors": [
-            [
-              -25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-2",
-          "legacyFacility": 2,
-          "name": "談話室",
-          "rect": [
-            25,
-            68,
-            45,
-            90
-          ],
-          "doors": [
-            [
-              25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-12",
-          "legacyFacility": 12,
-          "name": "第一居住室",
-          "rect": [
-            -51,
-            94,
-            -25,
-            116
-          ],
-          "doors": [
-            [
-              -25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-13",
-          "legacyFacility": 13,
-          "name": "第二居住室",
-          "rect": [
-            25,
-            94,
-            51,
-            116
-          ],
-          "doors": [
-            [
-              25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-18",
-          "legacyFacility": 18,
-          "name": "乗員浴室",
-          "rect": [
-            -45,
-            124,
-            -25,
-            146
-          ],
-          "doors": [
-            [
-              -25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-19",
-          "legacyFacility": 19,
-          "name": "洗濯室",
-          "rect": [
-            25,
-            124,
-            45,
-            146
-          ],
-          "doors": [
-            [
-              25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-6",
-          "legacyFacility": 6,
-          "name": "食堂",
-          "rect": [
-            -57,
-            150,
-            -25,
-            174
-          ],
-          "doors": [
-            [
-              -25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-14",
-          "legacyFacility": 14,
-          "name": "炊事場",
-          "rect": [
-            25,
-            150,
-            45,
-            174
-          ],
-          "doors": [
-            [
-              25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-15",
-          "legacyFacility": 15,
-          "name": "水耕栽培室",
-          "rect": [
-            -57,
-            178,
-            -25,
-            196
-          ],
-          "doors": [
-            [
-              -25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-16",
-          "legacyFacility": 16,
-          "name": "休憩ラウンジ",
-          "rect": [
-            25,
-            178,
-            45,
-            196
-          ],
-          "doors": [
-            [
-              25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "public-2",
-          "name": "中央大広場",
-          "rect": [
-            -19,
-            43,
-            19,
-            117
-          ],
-          "doors": [
-            [
-              -19,
-              80.0
-            ],
-            [
-              19,
-              80.0
-            ],
-            [
-              0,
-              43
-            ],
-            [
-              0,
-              117
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
-        },
-        {
-          "id": "public-3",
-          "name": "生活区プロムナード",
-          "rect": [
-            -19,
-            123,
-            19,
-            197
-          ],
-          "doors": [
-            [
-              -19,
-              160.0
-            ],
-            [
-              19,
-              160.0
-            ],
-            [
-              0,
-              123
-            ],
-            [
-              0,
-              197
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
-        }
-      ],
-      "cores": [
-        {
-          "id": "forward",
-          "rect": [
-            -6,
-            25,
-            6,
-            37
-          ],
-          "door": [
-            0,
-            37
-          ]
-        },
-        {
-          "id": "aft",
-          "rect": [
-            -6,
-            203,
-            6,
-            215
-          ],
-          "door": [
-            0,
-            203
-          ]
-        }
-      ]
-    },
-    {
-      "id": 2,
-      "name": "D3 指揮・観測甲板",
-      "floorY": 24,
-      "corridors": [
-        [
-          -25,
-          37,
-          -19,
-          203
-        ],
-        [
-          19,
-          37,
-          25,
-          203
-        ],
-        [
-          -25,
-          37,
-          25,
-          43
-        ],
-        [
-          -25,
-          117,
-          25,
-          123
-        ],
-        [
-          -25,
-          197,
-          25,
-          203
-        ]
-      ],
-      "spaces": [
-        {
-          "id": "facility-11",
-          "legacyFacility": 11,
+          "id": "T01-01",
           "name": "艦橋",
-          "rect": [
-            -19,
-            0,
-            19,
-            25
-          ],
-          "doors": [
-            [
-              0,
-              25
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
+          "purpose": "航行と艦全体の指揮"
         },
         {
-          "id": "facility-33",
-          "legacyFacility": 33,
+          "id": "T01-02",
+          "name": "戦闘指揮所",
+          "purpose": "艦外情報を統合し交戦判断"
+        },
+        {
+          "id": "T01-03",
+          "name": "作戦立案室",
+          "purpose": "複数部隊の作戦を組み立てる"
+        },
+        {
+          "id": "T01-04",
           "name": "航法室",
-          "rect": [
-            25,
-            44,
-            45,
-            64
-          ],
-          "doors": [
-            [
-              25,
-              54.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
+          "purpose": "航路と重力場を解析"
         },
         {
-          "id": "facility-1",
-          "legacyFacility": 1,
-          "name": "作戦室",
-          "rect": [
-            -57,
-            68,
-            -25,
-            90
-          ],
-          "doors": [
-            [
-              -25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
+          "id": "T01-05",
+          "name": "通信管制室",
+          "purpose": "艦隊と外部拠点の通信を整理"
         },
         {
-          "id": "facility-27",
-          "legacyFacility": 27,
-          "name": "通信室",
-          "rect": [
-            25,
-            68,
-            45,
-            90
-          ],
-          "doors": [
-            [
-              25,
-              79.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
+          "id": "T01-06",
+          "name": "暗号通信室",
+          "purpose": "機密通信の運用端末を管理"
         },
         {
-          "id": "facility-4",
-          "legacyFacility": 4,
-          "name": "士官室",
-          "rect": [
-            -45,
-            94,
-            -25,
-            116
-          ],
-          "doors": [
-            [
-              -25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
+          "id": "T01-07",
+          "name": "艦長執務室",
+          "purpose": "命令と面談"
         },
         {
-          "id": "facility-34",
-          "legacyFacility": 34,
-          "name": "警備詰所",
-          "rect": [
-            25,
-            94,
-            45,
-            116
-          ],
-          "doors": [
-            [
-              25,
-              105.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-3",
-          "legacyFacility": 3,
-          "name": "記録室",
-          "rect": [
-            -45,
-            124,
-            -25,
-            146
-          ],
-          "doors": [
-            [
-              -25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-8",
-          "legacyFacility": 8,
-          "name": "訓練室",
-          "rect": [
-            25,
-            124,
-            57,
-            146
-          ],
-          "doors": [
-            [
-              25,
-              135.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-22",
-          "legacyFacility": 22,
-          "name": "士官食堂",
-          "rect": [
-            -45,
-            150,
-            -25,
-            174
-          ],
-          "doors": [
-            [
-              -25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-21",
-          "legacyFacility": 21,
-          "name": "追悼室",
-          "rect": [
-            25,
-            150,
-            45,
-            174
-          ],
-          "doors": [
-            [
-              25,
-              162.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-5",
-          "legacyFacility": 5,
-          "name": "観測室",
-          "rect": [
-            -45,
-            178,
-            -25,
-            196
-          ],
-          "doors": [
-            [
-              -25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "facility-23",
-          "legacyFacility": 23,
-          "name": "展望ラウンジ",
-          "rect": [
-            25,
-            178,
-            45,
-            196
-          ],
-          "doors": [
-            [
-              25,
-              187.0
-            ]
-          ],
-          "doorWidth": 3,
-          "kind": "room"
-        },
-        {
-          "id": "public-4",
-          "name": "展望回廊",
-          "rect": [
-            -19,
-            43,
-            19,
-            117
-          ],
-          "doors": [
-            [
-              -19,
-              80.0
-            ],
-            [
-              19,
-              80.0
-            ],
-            [
-              0,
-              43
-            ],
-            [
-              0,
-              117
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
-        },
-        {
-          "id": "public-5",
-          "name": "指揮区連絡ギャラリー",
-          "rect": [
-            -19,
-            123,
-            19,
-            197
-          ],
-          "doors": [
-            [
-              -19,
-              160.0
-            ],
-            [
-              19,
-              160.0
-            ],
-            [
-              0,
-              123
-            ],
-            [
-              0,
-              197
-            ]
-          ],
-          "doorWidth": 6,
-          "kind": "public"
+          "id": "T01-08",
+          "name": "当直引継室",
+          "purpose": "交代要員へ状況を伝える"
         }
-      ],
-      "cores": [
+      ]
+    },
+    {
+      "id": "Z02",
+      "name": "航空運用",
+      "roomTypes": [
         {
-          "id": "forward",
-          "rect": [
-            -6,
-            25,
-            6,
-            37
-          ],
-          "door": [
-            0,
-            37
-          ]
+          "id": "T02-01",
+          "name": "戦闘機格納庫",
+          "purpose": "機体を収容し搭乗"
         },
         {
-          "id": "aft",
-          "rect": [
-            -6,
-            203,
-            6,
-            215
-          ],
-          "door": [
-            0,
-            203
-          ]
+          "id": "T02-02",
+          "name": "発艦管制室",
+          "purpose": "発艦順序と射出路を管理"
+        },
+        {
+          "id": "T02-03",
+          "name": "着艦管制室",
+          "purpose": "帰還機の誘導と収容"
+        },
+        {
+          "id": "T02-04",
+          "name": "飛行班控室",
+          "purpose": "搭乗直前の待機"
+        },
+        {
+          "id": "T02-05",
+          "name": "装具室",
+          "purpose": "飛行服とヘルメットを装着"
+        },
+        {
+          "id": "T02-06",
+          "name": "飛行前説明室",
+          "purpose": "任務と担当を確認"
+        },
+        {
+          "id": "T02-07",
+          "name": "帰還報告室",
+          "purpose": "戦闘記録と機体異常を聞き取る"
+        },
+        {
+          "id": "T02-08",
+          "name": "救難艇格納庫",
+          "purpose": "救助艇と搬送装備を収容"
+        }
+      ]
+    },
+    {
+      "id": "Z03",
+      "name": "整備・製造",
+      "roomTypes": [
+        {
+          "id": "T03-01",
+          "name": "機体整備工場",
+          "purpose": "機体を固定して修理"
+        },
+        {
+          "id": "T03-02",
+          "name": "推進器整備室",
+          "purpose": "取り外した噴射器を点検"
+        },
+        {
+          "id": "T03-03",
+          "name": "兵装整備室",
+          "purpose": "機関砲と発射装置を整備"
+        },
+        {
+          "id": "T03-04",
+          "name": "電子工作室",
+          "purpose": "レーダーと制御基板を修理"
+        },
+        {
+          "id": "T03-05",
+          "name": "精密加工室",
+          "purpose": "交換部品を加工"
+        },
+        {
+          "id": "T03-06",
+          "name": "材料試験室",
+          "purpose": "部品の強度と品質を確認"
+        },
+        {
+          "id": "T03-07",
+          "name": "塗装室",
+          "purpose": "隔離された換気環境で機体を塗装"
+        },
+        {
+          "id": "T03-08",
+          "name": "整備検査室",
+          "purpose": "修理後の機体を検査し引き渡す"
+        }
+      ]
+    },
+    {
+      "id": "Z04",
+      "name": "補給・貨物",
+      "roomTypes": [
+        {
+          "id": "T04-01",
+          "name": "荷受け室",
+          "purpose": "輸送艇から貨物を受け取る"
+        },
+        {
+          "id": "T04-02",
+          "name": "検品室",
+          "purpose": "数量と損傷を照合"
+        },
+        {
+          "id": "T04-03",
+          "name": "一般資材庫",
+          "purpose": "日用品と補修材を保管"
+        },
+        {
+          "id": "T04-04",
+          "name": "機体部品庫",
+          "purpose": "交換部品を整理"
+        },
+        {
+          "id": "T04-05",
+          "name": "弾薬庫",
+          "purpose": "居住区から分離して弾薬を保管"
+        },
+        {
+          "id": "T04-06",
+          "name": "冷蔵庫",
+          "purpose": "生鮮食料を低温保管"
+        },
+        {
+          "id": "T04-07",
+          "name": "冷凍庫",
+          "purpose": "長期保存食料を保管"
+        },
+        {
+          "id": "T04-08",
+          "name": "配給窓口室",
+          "purpose": "装備と物資を乗員へ払い出す"
+        }
+      ]
+    },
+    {
+      "id": "Z05",
+      "name": "機関・電力",
+      "roomTypes": [
+        {
+          "id": "T05-01",
+          "name": "主機関室",
+          "purpose": "主推進設備を運転"
+        },
+        {
+          "id": "T05-02",
+          "name": "補助機関室",
+          "purpose": "主機停止時の補助動力"
+        },
+        {
+          "id": "T05-03",
+          "name": "機関制御室",
+          "purpose": "機関の状態を監視"
+        },
+        {
+          "id": "T05-04",
+          "name": "主配電室",
+          "purpose": "艦内の電力を分配"
+        },
+        {
+          "id": "T05-05",
+          "name": "蓄電設備室",
+          "purpose": "ピーク負荷と停電に備える"
+        },
+        {
+          "id": "T05-06",
+          "name": "冷却機械室",
+          "purpose": "機器の排熱を回収"
+        },
+        {
+          "id": "T05-07",
+          "name": "推進剤管理室",
+          "purpose": "貯槽と供給系を監視"
+        },
+        {
+          "id": "T05-08",
+          "name": "非常電源室",
+          "purpose": "避難と生命維持の電力を維持"
+        }
+      ]
+    },
+    {
+      "id": "Z06",
+      "name": "環境・保全",
+      "roomTypes": [
+        {
+          "id": "T06-01",
+          "name": "生命維持制御室",
+          "purpose": "空気と水の循環を監視"
+        },
+        {
+          "id": "T06-02",
+          "name": "空気再生室",
+          "purpose": "呼吸環境を維持"
+        },
+        {
+          "id": "T06-03",
+          "name": "浄水室",
+          "purpose": "飲料水を処理"
+        },
+        {
+          "id": "T06-04",
+          "name": "排水処理室",
+          "purpose": "生活排水を回収処理"
+        },
+        {
+          "id": "T06-05",
+          "name": "廃棄物処理室",
+          "purpose": "廃棄物を分別圧縮"
+        },
+        {
+          "id": "T06-06",
+          "name": "水耕栽培室",
+          "purpose": "食料と植物を育成"
+        },
+        {
+          "id": "T06-07",
+          "name": "清掃用具室",
+          "purpose": "区画ごとの清掃機材を保管"
+        },
+        {
+          "id": "T06-08",
+          "name": "保全工作室",
+          "purpose": "扉や配管など艦内設備を修理"
+        }
+      ]
+    },
+    {
+      "id": "Z07",
+      "name": "医療・救護",
+      "roomTypes": [
+        {
+          "id": "T07-01",
+          "name": "救急処置室",
+          "purpose": "帰還した負傷者を初期処置"
+        },
+        {
+          "id": "T07-02",
+          "name": "診察室",
+          "purpose": "日常の診療"
+        },
+        {
+          "id": "T07-03",
+          "name": "手術室",
+          "purpose": "負傷者の手術"
+        },
+        {
+          "id": "T07-04",
+          "name": "集中治療室",
+          "purpose": "重症者を継続監視"
+        },
+        {
+          "id": "T07-05",
+          "name": "一般病室",
+          "purpose": "入院と経過観察"
+        },
+        {
+          "id": "T07-06",
+          "name": "隔離病室",
+          "purpose": "感染疑いの患者を分離"
+        },
+        {
+          "id": "T07-07",
+          "name": "薬剤室",
+          "purpose": "薬品を管理調剤"
+        },
+        {
+          "id": "T07-08",
+          "name": "リハビリ室",
+          "purpose": "回復と任務復帰を支援"
+        }
+      ]
+    },
+    {
+      "id": "Z08",
+      "name": "居住・衛生",
+      "roomTypes": [
+        {
+          "id": "T08-01",
+          "name": "乗員寝室",
+          "purpose": "小人数で休息する個室群"
+        },
+        {
+          "id": "T08-02",
+          "name": "士官寝室",
+          "purpose": "当直責任者の居住"
+        },
+        {
+          "id": "T08-03",
+          "name": "来客宿泊室",
+          "purpose": "外交使節や一時滞在者を収容"
+        },
+        {
+          "id": "T08-04",
+          "name": "避難民居室",
+          "purpose": "救助した人の生活場所"
+        },
+        {
+          "id": "T08-05",
+          "name": "浴室",
+          "purpose": "入浴と更衣"
+        },
+        {
+          "id": "T08-06",
+          "name": "便所",
+          "purpose": "各居住街区に分散配置"
+        },
+        {
+          "id": "T08-07",
+          "name": "洗濯室",
+          "purpose": "衣服を洗浄乾燥"
+        },
+        {
+          "id": "T08-08",
+          "name": "リネン庫",
+          "purpose": "清潔な寝具とタオルを保管"
+        }
+      ]
+    },
+    {
+      "id": "Z09",
+      "name": "食事・交流",
+      "roomTypes": [
+        {
+          "id": "T09-01",
+          "name": "大食堂",
+          "purpose": "交代制で食事"
+        },
+        {
+          "id": "T09-02",
+          "name": "士官食堂",
+          "purpose": "部署間の打合せと食事"
+        },
+        {
+          "id": "T09-03",
+          "name": "調理室",
+          "purpose": "大量の食事を調理"
+        },
+        {
+          "id": "T09-04",
+          "name": "製パン室",
+          "purpose": "パンなどを製造"
+        },
+        {
+          "id": "T09-05",
+          "name": "食器洗浄室",
+          "purpose": "食器を洗浄し調理側へ戻す"
+        },
+        {
+          "id": "T09-06",
+          "name": "喫茶室",
+          "purpose": "短い休憩と立ち話"
+        },
+        {
+          "id": "T09-07",
+          "name": "談話室",
+          "purpose": "仲間と会話"
+        },
+        {
+          "id": "T09-08",
+          "name": "面会室",
+          "purpose": "救助者や来客から話を聞く"
+        }
+      ]
+    },
+    {
+      "id": "Z10",
+      "name": "教育・厚生",
+      "roomTypes": [
+        {
+          "id": "T10-01",
+          "name": "操縦シミュレーター室",
+          "purpose": "操縦と任務を練習"
+        },
+        {
+          "id": "T10-02",
+          "name": "座学教室",
+          "purpose": "航法や装備の講習"
+        },
+        {
+          "id": "T10-03",
+          "name": "体育室",
+          "purpose": "運動と体力維持"
+        },
+        {
+          "id": "T10-04",
+          "name": "図書室",
+          "purpose": "資料閲覧と読書"
+        },
+        {
+          "id": "T10-05",
+          "name": "娯楽室",
+          "purpose": "乗員の余暇"
+        },
+        {
+          "id": "T10-06",
+          "name": "音楽練習室",
+          "purpose": "乗員の演奏や練習の場所"
+        },
+        {
+          "id": "T10-07",
+          "name": "相談室",
+          "purpose": "悩みや生活上の相談"
+        },
+        {
+          "id": "T10-08",
+          "name": "多目的集会室",
+          "purpose": "説明会や乗員行事"
+        }
+      ]
+    },
+    {
+      "id": "Z11",
+      "name": "観測・研究",
+      "roomTypes": [
+        {
+          "id": "T11-01",
+          "name": "天体観測室",
+          "purpose": "星と宙域を観測"
+        },
+        {
+          "id": "T11-02",
+          "name": "センサー解析室",
+          "purpose": "探知情報を分析"
+        },
+        {
+          "id": "T11-03",
+          "name": "試料保管室",
+          "purpose": "回収した物品を保管"
+        },
+        {
+          "id": "T11-04",
+          "name": "分析実験室",
+          "purpose": "試料を調査"
+        },
+        {
+          "id": "T11-05",
+          "name": "検疫検査室",
+          "purpose": "艦外からの物品を検査"
+        },
+        {
+          "id": "T11-06",
+          "name": "探査準備室",
+          "purpose": "観測機材を準備"
+        },
+        {
+          "id": "T11-07",
+          "name": "記録保管室",
+          "purpose": "航海と作戦の原記録を保管"
+        },
+        {
+          "id": "T11-08",
+          "name": "展望ラウンジ",
+          "purpose": "外の景色を眺める静かな場所"
+        }
+      ]
+    },
+    {
+      "id": "Z12",
+      "name": "警備・管理",
+      "roomTypes": [
+        {
+          "id": "T12-01",
+          "name": "警備詰所",
+          "purpose": "巡回と当直を調整"
+        },
+        {
+          "id": "T12-02",
+          "name": "入艦審査室",
+          "purpose": "乗艦者を確認"
+        },
+        {
+          "id": "T12-03",
+          "name": "保安面談室",
+          "purpose": "事件や不審情報を聞き取る"
+        },
+        {
+          "id": "T12-04",
+          "name": "一時保護室",
+          "purpose": "安全確保が必要な人を保護"
+        },
+        {
+          "id": "T12-05",
+          "name": "人事室",
+          "purpose": "階級と配属を管理"
+        },
+        {
+          "id": "T12-06",
+          "name": "庶務室",
+          "purpose": "艦内事務と申請"
+        },
+        {
+          "id": "T12-07",
+          "name": "防災指揮室",
+          "purpose": "火災や減圧に対処"
+        },
+        {
+          "id": "T12-08",
+          "name": "追悼室",
+          "purpose": "帰還しなかった人を記憶する"
         }
       ]
     }
   ],
-  "verticalCores": [
-    "forward",
-    "aft"
-  ]
+  "fighterHangars": [
+    {
+      "id": "H1",
+      "rect": [
+        220,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    },
+    {
+      "id": "H2",
+      "rect": [
+        220,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    },
+    {
+      "id": "H3",
+      "rect": [
+        450,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    },
+    {
+      "id": "H4",
+      "rect": [
+        450,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    },
+    {
+      "id": "H5",
+      "rect": [
+        680,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    },
+    {
+      "id": "H6",
+      "rect": [
+        680,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40
+    }
+  ],
+  "transport": {
+    "passengerSpine": [
+      160,
+      280,
+      1420,
+      16
+    ],
+    "freightSpine": [
+      160,
+      310,
+      1420,
+      20
+    ],
+    "stations": [
+      200,
+      520,
+      850,
+      1180,
+      1500
+    ]
+  },
+  "publicSpaces": [
+    "中央広場",
+    "商店通り",
+    "居住街区の路地",
+    "食堂前テラス",
+    "展望回廊",
+    "吹抜けロビー",
+    "乗換コンコース",
+    "貨物搬送甲板",
+    "整備キャットウォーク",
+    "機関点検通路",
+    "階段ホール",
+    "退避集合場所"
+  ],
+  "legacyPlan": "version 1 withdrawn; 36 facilities are not a complete carrier room program"
 }
