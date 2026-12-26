@@ -30,6 +30,18 @@
 <rect x="686.0" y="437.40000000000003" width="102.00000000000001" height="13.600000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="747.2" y="451.0" width="4.08" height="108.80000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="686.0" y="485.0" width="102.00000000000001" height="13.600000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="465.00000000000006" y="409.52000000000004" width="6.800000000000001" height="8.16" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="645.2" y="373.48" width="40.800000000000004" height="5.44" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="142.0" y="415.64000000000004" width="74.80000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="215.44000000000003" y="384.36" width="2.72" height="32.64" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="216.8" y="383.0" width="27.200000000000003" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="139.96" y="414.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="534.36" y="414.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="793.44" y="451.0" width="2.72" height="40.800000000000004" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="679.2" y="490.44" width="115.60000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="677.84" y="464.6" width="2.72" height="27.200000000000003" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="645.2" y="463.24" width="34.0" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="792.7600000000001" y="448.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
 <rect x="230.4" y="172.2" width="81.60000000000001" height="40.800000000000004" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="317.44" y="172.2" width="37.400000000000006" height="24.48" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="358.92" y="172.2" width="37.400000000000006" height="24.48" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
@@ -63,8 +75,8 @@
 <text x="150.0" y="421.0" font-size="12" fill="#e1ebf2">L1</text>
 <rect x="532.4000000000001" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
 <text x="544.4000000000001" y="421.0" font-size="12" fill="#e1ebf2">L2</text>
-<rect x="654.8000000000001" y="464.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
-<text x="666.8000000000001" y="472.0" font-size="12" fill="#e1ebf2">L3</text>
+<rect x="790.8000000000001" y="447.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="802.8000000000001" y="455.0" font-size="12" fill="#e1ebf2">L3</text>
 <text x="40" y="710" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
 <text x="930" y="120" font-size="21" fill="#e1ebf2">02 航空運用・救難・病院・入艦管理 / +240m</text>
 <polyline points="930.0,247.0 1032.0,145.0 1644.0,145.0 1746.0,247.0 1746.0,587.0 1644.0,689.0 1032.0,689.0 930.0,587.0 930.0,247.0" fill="none" stroke="#7898ae" stroke-width="2"/>
@@ -84,6 +96,19 @@
 <rect x="1072.8" y="516.28" width="4.08" height="51.68000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="1093.2" y="516.28" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="1038.8" y="538.04" width="81.60000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1127.2" y="335.4" width="4.08" height="13.600000000000001" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1225.8" y="349.0" width="3.4000000000000004" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1390.3600000000001" y="369.4" width="8.84" height="5.44" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1565.8000000000002" y="213.0" width="5.1000000000000005" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1570.9" y="281.0" width="5.1000000000000005" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1565.8000000000002" y="355.8" width="5.1000000000000005" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1565.8000000000002" y="539.4000000000001" width="5.1000000000000005" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1570.9" y="519.0" width="5.1000000000000005" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1029.96" y="414.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1425.04" y="417.0" width="2.72" height="6.800000000000001" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1424.3600000000001" y="414.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1570.9" y="449.64000000000004" width="113.9" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1682.7600000000002" y="448.96000000000004" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
 <rect x="1423.0" y="199.4" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
 <text x="1427.08" y="214.7" font-size="14" fill="#e1ebf2">H2 戦闘機格納庫</text>
 <rect x="1576.0" y="247.0" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
@@ -121,7 +146,7 @@
 <polyline points="1032.0,410.20000000000005 1229.2,410.20000000000005 1229.2,342.20000000000005 1399.2,342.20000000000005 1399.2,451.0 1032.0,451.0 1032.0,410.20000000000005" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
 <polyline points="1293.8,308.20000000000005 1293.8,338.8 1283.6,338.8 1283.6,349.0" fill="none" stroke="#7ed6bd" stroke-width="3.4000000000000004"/>
 <polyline points="1032.0,451.0 1032.0,512.2 1038.8,512.2" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
-<polyline points="1225.8,342.20000000000005 1225.8,621.0 1570.9,621.0 1570.9,243.60000000000002" fill="none" stroke="#dcaa67" stroke-width="6.800000000000001"/>
+<polyline points="1225.8,342.20000000000005 1225.8,621.0 1570.9,621.0 1570.9,213.0" fill="none" stroke="#dcaa67" stroke-width="6.800000000000001"/>
 <polyline points="1225.8,423.8 1570.9,423.8" fill="none" stroke="#dcaa67" stroke-width="6.800000000000001"/>
 <text x="1076.2" y="339.0" font-size="15" fill="#e1ebf2">Z02 航空運用</text>
 <text x="1266.6" y="339.0" font-size="15" fill="#e1ebf2">Z07 医療・救護</text>
@@ -130,8 +155,8 @@
 <text x="1040.0" y="421.0" font-size="12" fill="#e1ebf2">L1</text>
 <rect x="1422.4" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
 <text x="1434.4" y="421.0" font-size="12" fill="#e1ebf2">L2</text>
-<rect x="1544.8000000000002" y="464.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
-<text x="1556.8000000000002" y="472.0" font-size="12" fill="#e1ebf2">L3</text>
+<rect x="1680.8000000000002" y="447.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1692.8000000000002" y="455.0" font-size="12" fill="#e1ebf2">L3</text>
 <text x="930" y="710" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
 <text x="40" y="740" font-size="21" fill="#e1ebf2">03 居住・食事・教育・生命維持 / +340m</text>
 <polyline points="40.0,867.0 142.0,765.0 754.0,765.0 856.0000000000001,867.0 856.0000000000001,1207.0 754.0,1309.0 142.0,1309.0 40.0,1207.0 40.0,867.0" fill="none" stroke="#7898ae" stroke-width="2"/>
@@ -159,6 +184,13 @@
 <rect x="330.36" y="1132.88" width="32.64" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="346.68" y="1141.04" width="4.08" height="17.68" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="261.0" y="1158.72" width="69.36" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="142.0" y="1035.64" width="51.00000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="191.64000000000001" y="989.4" width="2.72" height="47.6" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="139.96" y="1034.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="536.4000000000001" y="1035.64" width="13.600000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="534.36" y="1034.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="781.2" y="1069.64" width="13.600000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="792.7600000000001" y="1068.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
 <rect x="624.8000000000001" y="1047.2" width="20.400000000000002" height="13.600000000000001" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="649.2800000000001" y="1047.2" width="40.800000000000004" height="27.200000000000003" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="624.8000000000001" y="1081.2" width="28.560000000000002" height="24.48" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
@@ -204,8 +236,8 @@
 <text x="150.0" y="1041.0" font-size="12" fill="#e1ebf2">L1</text>
 <rect x="532.4000000000001" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
 <text x="544.4000000000001" y="1041.0" font-size="12" fill="#e1ebf2">L2</text>
-<rect x="654.8000000000001" y="1084.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
-<text x="666.8000000000001" y="1092.0" font-size="12" fill="#e1ebf2">L3</text>
+<rect x="790.8000000000001" y="1067.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="802.8000000000001" y="1075.0" font-size="12" fill="#e1ebf2">L3</text>
 <text x="40" y="1330" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
 <text x="930" y="740" font-size="21" fill="#e1ebf2">04 指揮・航行・観測・研究 / +460m</text>
 <polyline points="930.0,867.0 1032.0,765.0 1644.0,765.0 1746.0,867.0 1746.0,1207.0 1644.0,1309.0 1032.0,1309.0 930.0,1207.0 930.0,867.0" fill="none" stroke="#7898ae" stroke-width="2"/>
@@ -221,6 +253,17 @@
 <rect x="1339.3600000000001" y="885.36" width="4.08" height="40.800000000000004" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="1290.4" y="901.6800000000001" width="48.96" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
 <rect x="1290.4" y="926.1600000000001" width="78.88000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1072.8" y="1007.08" width="4.08" height="11.56" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1369.28" y="928.2" width="4.08" height="40.800000000000004" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1365.2" y="928.2" width="8.16" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1032.0" y="1035.64" width="6.800000000000001" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1037.44" y="1020.0" width="2.72" height="17.0" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1029.96" y="1034.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1425.04" y="1020.0" width="2.72" height="17.0" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1424.3600000000001" y="1034.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1683.44" y="1020.0" width="2.72" height="51.00000000000001" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1440.0" y="1018.64" width="244.8" height="2.72" fill="#91a2ac" stroke="none" stroke-width="1"/>
+<rect x="1682.7600000000002" y="1068.96" width="4.08" height="4.08" fill="#91a2ac" stroke="none" stroke-width="1"/>
 <rect x="1052.4" y="935.0" width="61.2" height="12.24" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1052.4" y="951.32" width="34.0" height="24.48" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
 <rect x="1052.4" y="979.88" width="20.400000000000002" height="13.600000000000001" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
@@ -244,9 +287,9 @@
 <text x="1040.0" y="1041.0" font-size="12" fill="#e1ebf2">L1</text>
 <rect x="1422.4" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
 <text x="1434.4" y="1041.0" font-size="12" fill="#e1ebf2">L2</text>
-<rect x="1544.8000000000002" y="1084.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
-<text x="1556.8000000000002" y="1092.0" font-size="12" fill="#e1ebf2">L3</text>
+<rect x="1680.8000000000002" y="1067.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1692.8000000000002" y="1075.0" font-size="12" fill="#e1ebf2">L3</text>
 <text x="930" y="1330" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
-<text x="40" y="1390" font-size="17" fill="#e1ebf2">金：貨物系　緑：救急搬送　灰：乗員系　L1–L3：共通座標の昇降系（接続支線・扉は詳細設計中）</text>
+<text x="40" y="1390" font-size="17" fill="#e1ebf2">金：貨物系　緑：救急搬送　灰：乗員系　L1–L3：共通座標の昇降系（平面接続を座標化／上下機構は未実装）</text>
 <text x="40" y="1425" font-size="17" fill="#e1ebf2">空白は未設計の構造・設備・増設余地。廊下や広場で埋めない。96種類の寸法と室配置は別紙「部門詳細図」。</text>
 </svg>
