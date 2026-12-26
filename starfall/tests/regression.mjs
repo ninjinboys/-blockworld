@@ -179,6 +179,27 @@ console.log('PASS: view-independent movement in both perspectives, normalized st
 }
 console.log('PASS: single-owner look gesture, cancellation, pause reset and touch public-space guide');
 
+// Public-space stories are faction-specific, choice-aware and do not grant repeatable rewards.
+for(let faction=0;faction<3;faction++)for(let place=0;place<3;place++)for(let answer=0;answer<2;answer++){
+ start({...sample,f:faction,chapter:0,carrierLog:{}});const r=publicDecks[place];hero.position.set(r.x,0,r.z);
+ publicDeckMenu(place);click('carrierEpisode1');assert(mode==='facility','late scene unlocked early');
+ click('carrierEpisode0');frame(time*1000+16);assert(bay.visible&&!fleet.visible&&carrierScene===place,'scene did not use its carrier location');
+ assert(Math.abs(cam.position.x-r.x)<2&&Math.abs(cam.position.z-r.z)<6,'scene camera left public space');
+ click('skip');click('later');assert(Object.keys(s.carrierLog).length===0,'deferred scene recorded a choice');
+ click('carrierEpisode0');click('skip');const callback=$('carrierAnswer'+answer).onclick;click('carrierAnswer'+answer);callback();
+ assert(s.carrierLog[carrierKey(place,0)]===answer,'initial choice missing');click('skip');
+ s.chapter=6;publicDeckMenu(place);const progress=JSON.stringify([s.coins,s.xp,s.chapter,s.mission,s.fit]);
+ click('carrierEpisode1');click('next');click('next');assert(ui.innerHTML.includes(carrierStories[faction][place][6][answer]),'follow-up ignored earlier choice');click('skip');
+ assert(s.carrierLog[carrierKey(place,1)]===0,'follow-up read state missing');save();start(parseSave(localStorage.starfall));
+ assert(s.carrierLog[carrierKey(place,0)]===answer&&s.carrierLog[carrierKey(place,1)]===0,'story save did not restore');
+ publicDeckMenu(place);click('carrierEpisode0');click('skip');assert(mode==='facility','replay allowed changing saved choice');
+ assert(JSON.stringify([s.coins,s.xp,s.chapter,s.mission,s.fit])===progress,'public scene changed rewards/progression');
+ movie(['ordinary'],()=>deck(true));frame(time*1000+16);assert(carrierScene===null&&fleet.visible&&!bay.visible,'carrier camera leaked to ordinary movie');click('skip');
+}
+start({...sample,f:0,carrierLog:{'0-0-0':1,'0-0-1':0,'0-1-1':0,'1-0-0':0,'0-9-0':0,'0-2-0':'1'}});
+assert(JSON.stringify(s.carrierLog)===JSON.stringify({'0-0-0':1,'0-0-1':0}),'invalid carrier story flags survived migration');
+start({...sample});assert(Object.keys(s.carrierLog).length===0,'legacy save gained read scenes');
+console.log('PASS: 18 public-space scenes, both choices, follow-up gates, replay, local cameras, save migration and no rewards');
 // Parts change real stats, purchased parts re-equip for free, power budget rejects overload.
 s.coins=5000;s.fit={};s.parts=[];s.type=2;const hpBefore=maxHP();fitting();click('part0');assert(maxHP()===hpBefore+45,'armor effect missing')
 let coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice')
