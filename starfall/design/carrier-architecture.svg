@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1470" viewBox="0 0 1800 1470"><rect width="100%" height="100%" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#e1ebf2}</style>
+<text x="40" y="44" font-size="30" fill="#e1ebf2">STARFALL / 母艦の機能配置 05</text>
+<text x="40" y="77" font-size="19" fill="#e1ebf2">部屋数を目標にした均一配置を撤回。収容・整備・補給・救護・生活の関係から、4甲板を別々に構成。</text>
+<text x="40" y="120" font-size="21" fill="#e1ebf2">01 大型艦ドック・重整備・補給・機関 / +0m</text>
+<polyline points="40.0,247.0 142.0,145.0 754.0,145.0 856.0000000000001,247.0 856.0000000000001,587.0 754.0,689.0 142.0,689.0 40.0,587.0 40.0,247.0" fill="none" stroke="#7898ae" stroke-width="2"/>
+<rect x="40.0" y="260.6" width="187.0" height="102.00000000000001" fill="#1a3545" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="40.0" y="485.0" width="187.0" height="102.00000000000001" fill="#1a3545" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="227.0" y="247.0" width="408.00000000000006" height="129.20000000000002" fill="#244d5c" stroke="#9bb2c1" stroke-width="1"/>
+<text x="233.8" y="260.6" font-size="15" fill="#e1ebf2">大型艦ドック A</text>
+<rect x="227.0" y="471.40000000000003" width="408.00000000000006" height="129.20000000000002" fill="#244d5c" stroke="#9bb2c1" stroke-width="1"/>
+<text x="233.8" y="485.0" font-size="15" fill="#e1ebf2">大型艦ドック B</text>
+<polyline points="295.0,311.6 329.0,270.8 550.0,270.8 567.0,291.20000000000005 567.0,332.0 550.0,352.4 329.0,352.4 295.0,311.6" fill="none" stroke="#e6c988" stroke-width="2"/>
+<text x="369.8" y="315.0" font-size="16" fill="#e1ebf2">800m級収容艦</text>
+<polyline points="295.0,536.0 329.0,495.20000000000005 550.0,495.20000000000005 567.0,515.6 567.0,556.4000000000001 550.0,576.8 329.0,576.8 295.0,536.0" fill="none" stroke="#e6c988" stroke-width="2"/>
+<text x="369.8" y="539.4000000000001" font-size="16" fill="#e1ebf2">800m級収容艦</text>
+<rect x="312.0" y="172.2" width="5.44" height="46.24" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="317.44" y="196.68" width="78.88000000000001" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="340.56" y="200.76" width="4.08" height="12.24" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="367.76000000000005" y="200.76" width="4.08" height="12.24" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="230.4" y="213.0" width="165.92000000000002" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="278.0" y="221.16000000000003" width="4.08" height="19.040000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="261.0" y="409.52000000000004" width="204.00000000000003" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="308.6" y="387.76" width="5.44" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="339.88" y="387.76" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="364.36" y="387.76" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="390.20000000000005" y="387.76" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="363.0" y="417.68" width="5.44" height="34.0" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="686.0" y="369.4" width="102.00000000000001" height="13.600000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="740.4000000000001" y="383.0" width="4.08" height="54.400000000000006" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="686.0" y="437.40000000000003" width="102.00000000000001" height="13.600000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="747.2" y="451.0" width="4.08" height="108.80000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="686.0" y="485.0" width="102.00000000000001" height="13.600000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="230.4" y="172.2" width="81.60000000000001" height="40.800000000000004" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="317.44" y="172.2" width="37.400000000000006" height="24.48" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="358.92" y="172.2" width="37.400000000000006" height="24.48" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="317.44" y="200.76" width="23.12" height="12.24" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="344.64000000000004" y="200.76" width="23.12" height="12.24" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="371.84000000000003" y="200.76" width="24.48" height="12.24" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="230.4" y="221.16000000000003" width="47.6" height="16.32" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="282.08000000000004" y="221.16000000000003" width="29.92" height="13.600000000000001" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="261.0" y="387.76" width="47.6" height="21.76" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="314.04" y="387.76" width="25.840000000000003" height="21.76" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="261.0" y="417.68" width="102.00000000000001" height="34.0" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="368.44" y="417.68" width="48.96" height="34.0" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="431.0" y="417.68" width="34.0" height="34.0" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="368.44" y="387.76" width="21.76" height="21.76" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="394.28000000000003" y="387.76" width="23.12" height="21.76" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="343.96000000000004" y="387.76" width="20.400000000000002" height="21.76" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="686.0" y="247.0" width="102.00000000000001" height="122.4" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="686.0" y="383.0" width="54.400000000000006" height="54.400000000000006" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="744.48" y="383.0" width="43.52" height="21.76" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="686.0" y="451.0" width="61.2" height="34.0" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="751.2800000000001" y="451.0" width="36.720000000000006" height="34.0" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="686.0" y="498.6" width="61.2" height="61.2" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="751.2800000000001" y="498.6" width="36.720000000000006" height="34.0" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="744.48" y="408.84000000000003" width="43.52" height="28.560000000000002" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="244.00000000000003,242.24 645.2,242.24 645.2,464.6 244.00000000000003,464.6" fill="none" stroke="#dcaa67" stroke-width="8.16"/>
+<polyline points="645.2,417.0 471.8,417.0 471.8,384.36 244.00000000000003,384.36" fill="none" stroke="#dcaa67" stroke-width="5.44"/>
+<text x="230.4" y="162.2" font-size="15" fill="#e1ebf2">Z03 整備・製造</text>
+<text x="261.0" y="377.76" font-size="15" fill="#e1ebf2">Z04 補給・貨物</text>
+<text x="686.0" y="237.0" font-size="15" fill="#e1ebf2">Z05 機関・電力</text>
+<rect x="138.0" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="150.0" y="421.0" font-size="12" fill="#e1ebf2">L1</text>
+<rect x="532.4000000000001" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="544.4000000000001" y="421.0" font-size="12" fill="#e1ebf2">L2</text>
+<rect x="654.8000000000001" y="464.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="666.8000000000001" y="472.0" font-size="12" fill="#e1ebf2">L3</text>
+<text x="40" y="710" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
+<text x="930" y="120" font-size="21" fill="#e1ebf2">02 航空運用・救難・病院・入艦管理 / +240m</text>
+<polyline points="930.0,247.0 1032.0,145.0 1644.0,145.0 1746.0,247.0 1746.0,587.0 1644.0,689.0 1032.0,689.0 930.0,587.0 930.0,247.0" fill="none" stroke="#7898ae" stroke-width="2"/>
+<rect x="1076.2" y="349.0" width="149.60000000000002" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1110.2" y="353.08000000000004" width="4.08" height="20.400000000000002" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1076.2" y="369.4" width="78.88000000000001" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1123.8" y="373.48" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1266.6" y="369.4" width="123.76" height="5.44" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1300.6" y="374.84000000000003" width="4.08" height="39.440000000000005" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1327.8" y="349.0" width="4.08" height="20.400000000000002" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1361.8" y="349.0" width="6.800000000000001" height="20.400000000000002" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1282.92" y="374.84000000000003" width="4.08" height="19.040000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1266.6" y="388.44000000000005" width="34.0" height="5.44" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1060.56" y="491.8" width="4.08" height="16.32" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1091.84" y="491.8" width="4.08" height="16.32" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1038.8" y="508.12" width="81.60000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1072.8" y="516.28" width="4.08" height="51.68000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1093.2" y="516.28" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1038.8" y="538.04" width="81.60000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1423.0" y="199.4" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1427.08" y="214.7" font-size="14" fill="#e1ebf2">H2 戦闘機格納庫</text>
+<rect x="1576.0" y="247.0" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1580.08" y="262.3" font-size="14" fill="#e1ebf2">H3 戦闘機格納庫</text>
+<rect x="1423.0" y="315.0" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1427.08" y="330.3" font-size="14" fill="#e1ebf2">H4 戦闘機格納庫</text>
+<rect x="1423.0" y="498.6" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1427.08" y="513.9000000000001" font-size="14" fill="#e1ebf2">H5 戦闘機格納庫</text>
+<rect x="1576.0" y="478.20000000000005" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1580.08" y="493.5" font-size="14" fill="#e1ebf2">H6 戦闘機格納庫</text>
+<rect x="1076.2" y="247.0" width="142.8" height="88.4" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.2" y="339.48" width="20.400000000000002" height="9.520000000000001" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1103.4" y="339.48" width="20.400000000000002" height="9.520000000000001" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.2" y="353.08000000000004" width="34.0" height="16.32" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1114.28" y="353.08000000000004" width="27.200000000000003" height="16.32" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.2" y="373.48" width="47.6" height="21.76" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1127.88" y="373.48" width="27.200000000000003" height="13.600000000000001" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1253.0" y="247.0" width="81.60000000000001" height="61.2" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1266.6" y="349.0" width="34.0" height="20.400000000000002" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1266.6" y="374.84000000000003" width="16.32" height="13.600000000000001" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1304.68" y="349.0" width="23.12" height="20.400000000000002" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1331.88" y="349.0" width="29.92" height="20.400000000000002" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1304.68" y="374.84000000000003" width="40.800000000000004" height="27.200000000000003" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1368.6" y="349.0" width="21.76" height="20.400000000000002" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1287.0" y="374.84000000000003" width="13.600000000000001" height="13.600000000000001" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1266.6" y="393.88" width="34.0" height="20.400000000000002" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1038.8" y="491.8" width="21.76" height="16.32" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1038.8" y="516.28" width="34.0" height="21.76" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.88" y="516.28" width="16.32" height="10.88" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1097.28" y="516.28" width="23.12" height="21.76" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1064.64" y="491.8" width="27.200000000000003" height="16.32" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1095.92" y="491.8" width="24.48" height="16.32" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1038.8" y="546.2" width="34.0" height="21.76" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.88" y="546.2" width="43.52" height="21.76" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1032.0,410.20000000000005 1229.2,410.20000000000005 1229.2,342.20000000000005 1399.2,342.20000000000005 1399.2,451.0 1032.0,451.0 1032.0,410.20000000000005" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<polyline points="1293.8,308.20000000000005 1293.8,338.8 1283.6,338.8 1283.6,349.0" fill="none" stroke="#7ed6bd" stroke-width="3.4000000000000004"/>
+<polyline points="1032.0,451.0 1032.0,512.2 1038.8,512.2" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<polyline points="1225.8,342.20000000000005 1225.8,621.0 1570.9,621.0 1570.9,243.60000000000002" fill="none" stroke="#dcaa67" stroke-width="6.800000000000001"/>
+<polyline points="1225.8,423.8 1570.9,423.8" fill="none" stroke="#dcaa67" stroke-width="6.800000000000001"/>
+<text x="1076.2" y="339.0" font-size="15" fill="#e1ebf2">Z02 航空運用</text>
+<text x="1266.6" y="339.0" font-size="15" fill="#e1ebf2">Z07 医療・救護</text>
+<text x="1038.8" y="481.8" font-size="15" fill="#e1ebf2">Z12 警備・管理</text>
+<rect x="1028.0" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1040.0" y="421.0" font-size="12" fill="#e1ebf2">L1</text>
+<rect x="1422.4" y="413.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1434.4" y="421.0" font-size="12" fill="#e1ebf2">L2</text>
+<rect x="1544.8000000000002" y="464.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1556.8000000000002" y="472.0" font-size="12" fill="#e1ebf2">L3</text>
+<text x="930" y="710" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
+<text x="40" y="740" font-size="21" fill="#e1ebf2">03 居住・食事・教育・生命維持 / +340m</text>
+<polyline points="40.0,867.0 142.0,765.0 754.0,765.0 856.0000000000001,867.0 856.0000000000001,1207.0 754.0,1309.0 142.0,1309.0 40.0,1207.0 40.0,867.0" fill="none" stroke="#7898ae" stroke-width="2"/>
+<rect x="645.2" y="1047.2" width="4.08" height="27.200000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="624.8000000000001" y="1074.4" width="73.44000000000001" height="6.800000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="653.36" y="1081.2" width="4.08" height="24.48" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="690.08" y="1047.2" width="8.16" height="66.64" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="624.8000000000001" y="1105.68" width="74.80000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="658.8000000000001" y="1113.8400000000001" width="4.08" height="27.200000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="675.12" y="1113.8400000000001" width="4.08" height="27.200000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="257.6" y="877.2" width="8.16" height="82.96000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="292.96000000000004" y="877.2" width="4.08" height="82.96000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="265.76" y="900.32" width="57.120000000000005" height="9.520000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="265.76" y="930.24" width="57.120000000000005" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="210.0" y="911.2" width="47.6" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="434.40000000000003" y="884.0" width="8.16" height="99.28" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="373.20000000000005" y="918.0" width="61.2" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="442.56" y="904.4" width="27.200000000000003" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="442.56" y="922.08" width="27.200000000000003" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="414.0" y="926.1600000000001" width="4.08" height="57.120000000000005" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="373.20000000000005" y="953.36" width="61.2" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="295.0" y="1081.2" width="4.08" height="21.76" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="261.0" y="1102.96" width="102.00000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="322.20000000000005" y="1111.12" width="8.16" height="82.96000000000001" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="330.36" y="1132.88" width="32.64" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="346.68" y="1141.04" width="4.08" height="17.68" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="261.0" y="1158.72" width="69.36" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="624.8000000000001" y="1047.2" width="20.400000000000002" height="13.600000000000001" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="649.2800000000001" y="1047.2" width="40.800000000000004" height="27.200000000000003" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="624.8000000000001" y="1081.2" width="28.560000000000002" height="24.48" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="657.44" y="1081.2" width="32.64" height="24.48" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="624.8000000000001" y="1113.8400000000001" width="34.0" height="27.200000000000003" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="698.24" y="1047.2" width="74.80000000000001" height="58.480000000000004" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="662.88" y="1113.8400000000001" width="12.24" height="10.88" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="679.2" y="1113.8400000000001" width="20.400000000000002" height="27.200000000000003" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="210.0" y="877.2" width="47.6" height="34.0" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="265.76" y="877.2" width="27.200000000000003" height="23.12" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="297.04" y="877.2" width="25.840000000000003" height="23.12" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="210.0" y="919.36" width="47.6" height="40.800000000000004" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="265.76" y="909.84" width="27.200000000000003" height="20.400000000000002" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="297.04" y="909.84" width="12.24" height="10.88" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="265.76" y="938.4" width="27.200000000000003" height="21.76" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="297.04" y="938.4" width="25.840000000000003" height="21.76" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="373.20000000000005" y="884.0" width="61.2" height="34.0" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="442.56" y="884.0" width="27.200000000000003" height="20.400000000000002" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="373.20000000000005" y="926.1600000000001" width="40.800000000000004" height="27.200000000000003" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="418.08000000000004" y="926.1600000000001" width="16.32" height="16.32" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="442.56" y="926.1600000000001" width="27.200000000000003" height="16.32" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="442.56" y="912.56" width="27.200000000000003" height="9.520000000000001" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="373.20000000000005" y="961.52" width="40.800000000000004" height="21.76" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="418.08000000000004" y="961.52" width="16.32" height="13.600000000000001" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="261.0" y="1081.2" width="34.0" height="21.76" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="299.08000000000004" y="1081.2" width="23.12" height="21.76" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="261.0" y="1111.12" width="61.2" height="47.6" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="330.36" y="1081.2" width="27.200000000000003" height="21.76" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="330.36" y="1111.12" width="27.200000000000003" height="21.76" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="330.36" y="1141.04" width="16.32" height="17.68" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="350.76000000000005" y="1141.04" width="12.24" height="17.68" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="261.0" y="1166.88" width="61.2" height="27.200000000000003" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="193.0,989.4 550.0,989.4 550.0,1064.2 237.20000000000002,1064.2 237.20000000000002,1207.0 563.6,1207.0 563.6,989.4" fill="none" stroke="#bbc8d2" stroke-width="5.44"/>
+<polyline points="261.68,960.1600000000001 261.68,989.4" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<polyline points="438.48,983.28 438.48,989.4" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<polyline points="326.28000000000003,1194.08 326.28000000000003,1207.0" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<polyline points="563.6,1145.8 781.2,1145.8 781.2,1040.4 694.1600000000001,1040.4 694.1600000000001,1047.2" fill="none" stroke="#9aa584" stroke-width="5.44"/>
+<text x="624.8000000000001" y="1037.2" font-size="15" fill="#e1ebf2">Z06 環境・保全</text>
+<text x="210.0" y="867.2" font-size="15" fill="#e1ebf2">Z08 居住・衛生</text>
+<text x="373.20000000000005" y="874.0" font-size="15" fill="#e1ebf2">Z09 食事・交流</text>
+<text x="261.0" y="1071.2" font-size="15" fill="#e1ebf2">Z10 教育・厚生</text>
+<rect x="138.0" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="150.0" y="1041.0" font-size="12" fill="#e1ebf2">L1</text>
+<rect x="532.4000000000001" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="544.4000000000001" y="1041.0" font-size="12" fill="#e1ebf2">L2</text>
+<rect x="654.8000000000001" y="1084.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="666.8000000000001" y="1092.0" font-size="12" fill="#e1ebf2">L3</text>
+<text x="40" y="1330" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
+<text x="930" y="740" font-size="21" fill="#e1ebf2">04 指揮・航行・観測・研究 / +460m</text>
+<polyline points="930.0,867.0 1032.0,765.0 1644.0,765.0 1746.0,867.0 1746.0,1207.0 1644.0,1309.0 1032.0,1309.0 930.0,1207.0 930.0,867.0" fill="none" stroke="#7898ae" stroke-width="2"/>
+<rect x="1052.4" y="947.24" width="74.80000000000001" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1086.4" y="951.32" width="4.08" height="28.560000000000002" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1104.08" y="951.32" width="4.08" height="42.160000000000004" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1052.4" y="975.8" width="74.80000000000001" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1072.8" y="979.88" width="4.08" height="27.200000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1052.4" y="993.48" width="55.760000000000005" height="4.08" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1331.2" y="850.0" width="4.08" height="27.200000000000003" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1290.4" y="877.2" width="78.88000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1306.72" y="885.36" width="4.08" height="40.800000000000004" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1339.3600000000001" y="885.36" width="4.08" height="40.800000000000004" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1290.4" y="901.6800000000001" width="48.96" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1290.4" y="926.1600000000001" width="78.88000000000001" height="8.16" fill="#a79464" stroke="none" stroke-width="1"/>
+<rect x="1052.4" y="935.0" width="61.2" height="12.24" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1052.4" y="951.32" width="34.0" height="24.48" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1052.4" y="979.88" width="20.400000000000002" height="13.600000000000001" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1090.48" y="951.32" width="13.600000000000001" height="10.88" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1108.16" y="951.32" width="19.040000000000003" height="24.48" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1108.16" y="979.88" width="19.040000000000003" height="10.88" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1076.88" y="979.88" width="27.200000000000003" height="13.600000000000001" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1052.4" y="997.5600000000001" width="20.400000000000002" height="9.520000000000001" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1290.4" y="850.0" width="40.800000000000004" height="27.200000000000003" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1335.28" y="850.0" width="34.0" height="27.200000000000003" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1290.4" y="885.36" width="16.32" height="16.32" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1310.8" y="885.36" width="28.560000000000002" height="16.32" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1290.4" y="909.84" width="16.32" height="16.32" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1310.8" y="909.84" width="28.560000000000002" height="16.32" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1343.44" y="885.36" width="25.840000000000003" height="40.800000000000004" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1290.4" y="934.32" width="78.88000000000001" height="20.400000000000002" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<polyline points="1038.8,1020.0 1440.0,1020.0 1440.0,969.0 1287.0,969.0 1287.0,1016.6 1038.8,1016.6 1038.8,1020.0" fill="none" stroke="#bbc8d2" stroke-width="4.08"/>
+<text x="1045.6" y="925.0" font-size="15" fill="#e1ebf2">Z01 指揮・航行</text>
+<text x="1290.4" y="840.0" font-size="15" fill="#e1ebf2">Z11 観測・研究</text>
+<rect x="1028.0" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1040.0" y="1041.0" font-size="12" fill="#e1ebf2">L1</text>
+<rect x="1422.4" y="1033.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1434.4" y="1041.0" font-size="12" fill="#e1ebf2">L2</text>
+<rect x="1544.8000000000002" y="1084.0" width="8" height="8" fill="#f1c66f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1556.8000000000002" y="1092.0" font-size="12" fill="#e1ebf2">L3</text>
+<text x="930" y="1330" font-size="14" fill="#e1ebf2">艦首 ←　共通縮尺：全長2,400m × 全幅1,600m　→ 艦尾</text>
+<text x="40" y="1390" font-size="17" fill="#e1ebf2">金：貨物系　緑：救急搬送　灰：乗員系　L1–L3：共通座標の昇降系（接続支線・扉は詳細設計中）</text>
+<text x="40" y="1425" font-size="17" fill="#e1ebf2">空白は未設計の構造・設備・増設余地。廊下や広場で埋めない。96種類の寸法と室配置は別紙「部門詳細図」。</text>
+</svg>
