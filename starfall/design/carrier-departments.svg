@@ -1,0 +1,395 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="2400" viewBox="0 0 1800 2400"><rect width="100%" height="100%" fill="#0c1722"/><style>text{font-family:sans-serif;fill:#e1ebf2}</style>
+<text x="36" y="40" font-size="28" fill="#e1ebf2">配置05 / 12部門の代表空間・内部通路</text>
+<text x="36" y="72" font-size="17" fill="#e1ebf2">部門ごとに異なる平面。部屋の機能と寸法を変え、局所の連続動線を設ける。扉・家具は未設計。</text>
+<text x="30" y="125" font-size="23" fill="#e1ebf2">Z01 指揮・航行</text>
+<rect x="30.0" y="147.0" width="246.22641509433961" height="49.24528301886792" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="162.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="30.0" y="212.66037735849056" width="136.7924528301887" height="98.49056603773585" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="227.66037735849056" font-size="12" fill="#e1ebf2">02</text>
+<rect x="30.0" y="327.566037735849" width="82.0754716981132" height="54.716981132075475" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="342.566037735849" font-size="12" fill="#e1ebf2">03</text>
+<rect x="183.20754716981133" y="212.66037735849056" width="54.716981132075475" height="43.77358490566038" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="186.20754716981133" y="227.66037735849056" font-size="12" fill="#e1ebf2">04</text>
+<rect x="254.33962264150944" y="212.66037735849056" width="76.60377358490567" height="98.49056603773585" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="257.33962264150944" y="227.66037735849056" font-size="12" fill="#e1ebf2">05</text>
+<rect x="254.33962264150944" y="327.566037735849" width="76.60377358490567" height="43.77358490566038" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="257.33962264150944" y="342.566037735849" font-size="12" fill="#e1ebf2">06</text>
+<rect x="128.49056603773585" y="327.566037735849" width="109.43396226415095" height="54.716981132075475" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="131.49056603773585" y="342.566037735849" font-size="12" fill="#e1ebf2">07</text>
+<rect x="30.0" y="398.6981132075472" width="82.0754716981132" height="38.301886792452834" fill="#566d9b" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="413.6981132075472" font-size="12" fill="#e1ebf2">08</text>
+<rect x="30.0" y="196.24528301886792" width="300.9433962264151" height="16.41509433962264" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="166.7924528301887" y="212.66037735849056" width="16.41509433962264" height="114.90566037735849" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="237.9245283018868" y="212.66037735849056" width="16.41509433962264" height="169.62264150943398" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="30.0" y="311.1509433962264" width="300.9433962264151" height="16.41509433962264" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="112.0754716981132" y="327.566037735849" width="16.41509433962264" height="109.43396226415095" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="30.0" y="382.2830188679245" width="224.33962264150944" height="16.41509433962264" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="30" y="470" font-size="14" fill="#e1ebf2">01 艦橋 / 180×36m</text>
+<text x="305" y="470" font-size="14" fill="#e1ebf2">02 戦闘指揮所 / 100×72m</text>
+<text x="30" y="496" font-size="14" fill="#e1ebf2">03 作戦立案室 / 60×40m</text>
+<text x="305" y="496" font-size="14" fill="#e1ebf2">04 航法室 / 40×32m</text>
+<text x="30" y="522" font-size="14" fill="#e1ebf2">05 通信管制室 / 56×72m</text>
+<text x="305" y="522" font-size="14" fill="#e1ebf2">06 暗号通信室 / 56×32m</text>
+<text x="30" y="548" font-size="14" fill="#e1ebf2">07 艦長執務室 / 80×40m</text>
+<text x="305" y="548" font-size="14" fill="#e1ebf2">08 当直引継室 / 60×28m</text>
+<text x="30" y="590" font-size="14" fill="#e1ebf2">艦橋を前端、戦闘指揮所を内側。通信・暗号系は後方の管理区画にまとめる。</text>
+<text x="620" y="125" font-size="23" fill="#e1ebf2">Z02 航空運用</text>
+<rect x="620.0" y="147.0" width="279.35779816513764" height="172.93577981651376" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="162.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="620.0" y="327.91743119266056" width="39.908256880733944" height="18.623853211009173" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="342.91743119266056" font-size="12" fill="#e1ebf2">02</text>
+<rect x="673.2110091743119" y="327.91743119266056" width="39.908256880733944" height="18.623853211009173" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="676.2110091743119" y="342.91743119266056" font-size="12" fill="#e1ebf2">03</text>
+<rect x="620.0" y="354.5229357798165" width="66.5137614678899" height="31.926605504587158" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="369.5229357798165" font-size="12" fill="#e1ebf2">04</text>
+<rect x="694.4954128440367" y="354.5229357798165" width="53.211009174311926" height="31.926605504587158" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="697.4954128440367" y="369.5229357798165" font-size="12" fill="#e1ebf2">05</text>
+<rect x="620.0" y="394.43119266055044" width="93.11926605504587" height="42.56880733944954" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="409.43119266055044" font-size="12" fill="#e1ebf2">06</text>
+<rect x="721.1009174311927" y="394.43119266055044" width="53.211009174311926" height="26.605504587155963" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="724.1009174311927" y="409.43119266055044" font-size="12" fill="#e1ebf2">07</text>
+<rect x="965.8715596330276" y="147.0" width="159.63302752293578" height="119.72477064220183" fill="#346c86" stroke="#9bb2c1" stroke-width="1"/>
+<text x="968.8715596330276" y="162.0" font-size="12" fill="#e1ebf2">08</text>
+<rect x="620.0" y="346.5412844036697" width="292.6605504587156" height="7.9816513761467895" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="686.5137614678899" y="354.5229357798165" width="7.9816513761467895" height="39.908256880733944" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="386.44954128440367" width="154.3119266055046" height="7.9816513761467895" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="713.1192660550458" y="394.43119266055044" width="7.9816513761467895" height="42.56880733944954" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="620" y="470" font-size="14" fill="#e1ebf2">01 戦闘機格納庫 / 420×260m</text>
+<text x="895" y="470" font-size="14" fill="#e1ebf2">02 発艦管制室 / 60×28m</text>
+<text x="620" y="496" font-size="14" fill="#e1ebf2">03 着艦管制室 / 60×28m</text>
+<text x="895" y="496" font-size="14" fill="#e1ebf2">04 飛行班控室 / 100×48m</text>
+<text x="620" y="522" font-size="14" fill="#e1ebf2">05 装具室 / 80×48m</text>
+<text x="895" y="522" font-size="14" fill="#e1ebf2">06 飛行前説明室 / 140×64m</text>
+<text x="620" y="548" font-size="14" fill="#e1ebf2">07 帰還報告室 / 80×40m</text>
+<text x="895" y="548" font-size="14" fill="#e1ebf2">08 救難艇格納庫 / 240×180m</text>
+<text x="620" y="590" font-size="14" fill="#e1ebf2">説明→装具→飛行班→格納庫の出撃系と、着艦→帰還報告の帰還系を分ける。</text>
+<text x="620" y="613" font-size="14" fill="#e1ebf2">救難艇を病院側へ寄せる。</text>
+<text x="1210" y="125" font-size="23" fill="#e1ebf2">Z03 整備・製造</text>
+<rect x="1210.0" y="147.0" width="260.65573770491807" height="130.32786885245903" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="162.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="1488.032786885246" y="147.0" width="119.4672131147541" height="78.19672131147541" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1491.032786885246" y="162.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="1620.532786885246" y="147.0" width="119.4672131147541" height="78.19672131147541" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1623.532786885246" y="162.0" font-size="12" fill="#e1ebf2">03</text>
+<rect x="1488.032786885246" y="238.22950819672133" width="73.85245901639344" height="39.09836065573771" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1491.032786885246" y="253.22950819672133" font-size="12" fill="#e1ebf2">04</text>
+<rect x="1574.9180327868853" y="238.22950819672133" width="73.85245901639344" height="39.09836065573771" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1577.9180327868853" y="253.22950819672133" font-size="12" fill="#e1ebf2">05</text>
+<rect x="1661.8032786885246" y="238.22950819672133" width="78.19672131147541" height="39.09836065573771" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1664.8032786885246" y="253.22950819672133" font-size="12" fill="#e1ebf2">06</text>
+<rect x="1210.0" y="303.39344262295083" width="152.04918032786887" height="52.131147540983605" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="318.39344262295083" font-size="12" fill="#e1ebf2">07</text>
+<rect x="1375.0819672131147" y="303.39344262295083" width="95.57377049180329" height="43.442622950819676" fill="#886342" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1378.0819672131147" y="318.39344262295083" font-size="12" fill="#e1ebf2">08</text>
+<rect x="1470.655737704918" y="147.0" width="17.37704918032787" height="147.70491803278688" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1488.032786885246" y="225.19672131147541" width="251.96721311475412" height="13.032786885245901" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1561.8852459016393" y="238.22950819672133" width="13.032786885245901" height="39.09836065573771" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1648.7704918032787" y="238.22950819672133" width="13.032786885245901" height="39.09836065573771" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="277.327868852459" width="530.0" height="26.065573770491802" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1362.049180327869" y="303.39344262295083" width="13.032786885245901" height="60.81967213114754" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1210" y="470" font-size="14" fill="#e1ebf2">01 機体整備工場 / 240×120m</text>
+<text x="1485" y="470" font-size="14" fill="#e1ebf2">02 推進器整備室 / 110×72m</text>
+<text x="1210" y="496" font-size="14" fill="#e1ebf2">03 兵装整備室 / 110×72m</text>
+<text x="1485" y="496" font-size="14" fill="#e1ebf2">04 電子工作室 / 68×36m</text>
+<text x="1210" y="522" font-size="14" fill="#e1ebf2">05 精密加工室 / 68×36m</text>
+<text x="1485" y="522" font-size="14" fill="#e1ebf2">06 材料試験室 / 72×36m</text>
+<text x="1210" y="548" font-size="14" fill="#e1ebf2">07 塗装室 / 140×48m</text>
+<text x="1485" y="548" font-size="14" fill="#e1ebf2">08 整備検査室 / 88×40m</text>
+<text x="1210" y="590" font-size="14" fill="#e1ebf2">ドック外側の重整備列。大物は工場→推進器、精密・電子は奥、塗装は別排気</text>
+<text x="1210" y="613" font-size="14" fill="#e1ebf2">区画。</text>
+<text x="30" y="685" font-size="23" fill="#e1ebf2">Z04 補給・貨物</text>
+<rect x="30.0" y="707.0" width="123.66666666666666" height="56.53333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="722.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="167.79999999999998" y="707.0" width="67.13333333333333" height="56.53333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="170.79999999999998" y="722.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="30.0" y="784.7333333333333" width="265.0" height="88.33333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="799.7333333333333" font-size="12" fill="#e1ebf2">03</text>
+<rect x="309.1333333333333" y="784.7333333333333" width="127.19999999999999" height="88.33333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="312.1333333333333" y="799.7333333333333" font-size="12" fill="#e1ebf2">04</text>
+<rect x="471.66666666666663" y="784.7333333333333" width="88.33333333333333" height="88.33333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="474.66666666666663" y="799.7333333333333" font-size="12" fill="#e1ebf2">05</text>
+<rect x="309.1333333333333" y="707.0" width="56.53333333333333" height="56.53333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="312.1333333333333" y="722.0" font-size="12" fill="#e1ebf2">06</text>
+<rect x="376.26666666666665" y="707.0" width="60.06666666666666" height="56.53333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="379.26666666666665" y="722.0" font-size="12" fill="#e1ebf2">07</text>
+<rect x="245.53333333333333" y="707.0" width="53.0" height="56.53333333333333" fill="#8c7948" stroke="#9bb2c1" stroke-width="1"/>
+<text x="248.53333333333333" y="722.0" font-size="12" fill="#e1ebf2">08</text>
+<rect x="30.0" y="763.5333333333333" width="530.0" height="21.2" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="153.66666666666666" y="707.0" width="14.133333333333333" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="234.93333333333334" y="707.0" width="10.6" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="298.5333333333333" y="707.0" width="10.6" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="365.66666666666663" y="707.0" width="10.6" height="56.53333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="295.0" y="784.7333333333333" width="14.133333333333333" height="88.33333333333333" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="30" y="1030" font-size="14" fill="#e1ebf2">01 荷受け室 / 140×64m</text>
+<text x="305" y="1030" font-size="14" fill="#e1ebf2">02 検品室 / 76×64m</text>
+<text x="30" y="1056" font-size="14" fill="#e1ebf2">03 一般資材庫 / 300×100m</text>
+<text x="305" y="1056" font-size="14" fill="#e1ebf2">04 機体部品庫 / 144×100m</text>
+<text x="30" y="1082" font-size="14" fill="#e1ebf2">05 弾薬庫 / 100×100m</text>
+<text x="305" y="1082" font-size="14" fill="#e1ebf2">06 冷蔵庫 / 64×64m</text>
+<text x="30" y="1108" font-size="14" fill="#e1ebf2">07 冷凍庫 / 68×64m</text>
+<text x="305" y="1108" font-size="14" fill="#e1ebf2">08 配給窓口室 / 60×64m</text>
+<text x="30" y="1150" font-size="14" fill="#e1ebf2">荷受け→検品→資材・部品庫を大型貨物幹線で直結。弾薬は独立庫、冷蔵・冷</text>
+<text x="30" y="1173" font-size="14" fill="#e1ebf2">凍は生活甲板用貨物昇降機へ。</text>
+<text x="620" y="685" font-size="23" fill="#e1ebf2">Z05 機関・電力</text>
+<rect x="620.0" y="707.0" width="94.56521739130436" height="113.47826086956522" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="722.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="620.0" y="833.0869565217391" width="50.434782608695656" height="50.434782608695656" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="848.0869565217391" font-size="12" fill="#e1ebf2">02</text>
+<rect x="674.2173913043479" y="833.0869565217391" width="40.34782608695652" height="20.17391304347826" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="677.2173913043479" y="848.0869565217391" font-size="12" fill="#e1ebf2">03</text>
+<rect x="620.0" y="896.1304347826087" width="56.73913043478261" height="31.521739130434785" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="911.1304347826087" font-size="12" fill="#e1ebf2">04</text>
+<rect x="680.5217391304348" y="896.1304347826087" width="34.04347826086957" height="31.521739130434785" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="683.5217391304348" y="911.1304347826087" font-size="12" fill="#e1ebf2">05</text>
+<rect x="620.0" y="940.2608695652174" width="56.73913043478261" height="56.73913043478261" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="955.2608695652174" font-size="12" fill="#e1ebf2">06</text>
+<rect x="680.5217391304348" y="940.2608695652174" width="34.04347826086957" height="31.521739130434785" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="683.5217391304348" y="955.2608695652174" font-size="12" fill="#e1ebf2">07</text>
+<rect x="674.2173913043479" y="857.0434782608695" width="40.34782608695652" height="26.47826086956522" fill="#884e52" stroke="#9bb2c1" stroke-width="1"/>
+<text x="677.2173913043479" y="872.0434782608695" font-size="12" fill="#e1ebf2">08</text>
+<rect x="620.0" y="820.4782608695652" width="94.56521739130436" height="12.608695652173914" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="670.4347826086956" y="833.0869565217391" width="3.782608695652174" height="50.434782608695656" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="883.5217391304348" width="94.56521739130436" height="12.608695652173914" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="676.7391304347826" y="896.1304347826087" width="3.782608695652174" height="100.86956521739131" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="927.6521739130435" width="94.56521739130436" height="12.608695652173914" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="620" y="1030" font-size="14" fill="#e1ebf2">01 主機関室 / 300×360m</text>
+<text x="895" y="1030" font-size="14" fill="#e1ebf2">02 補助機関室 / 160×160m</text>
+<text x="620" y="1056" font-size="14" fill="#e1ebf2">03 機関制御室 / 128×64m</text>
+<text x="895" y="1056" font-size="14" fill="#e1ebf2">04 主配電室 / 180×100m</text>
+<text x="620" y="1082" font-size="14" fill="#e1ebf2">05 蓄電設備室 / 108×100m</text>
+<text x="895" y="1082" font-size="14" fill="#e1ebf2">06 冷却機械室 / 180×180m</text>
+<text x="620" y="1108" font-size="14" fill="#e1ebf2">07 推進剤管理室 / 108×100m</text>
+<text x="895" y="1108" font-size="14" fill="#e1ebf2">08 非常電源室 / 128×84m</text>
+<text x="620" y="1150" font-size="14" fill="#e1ebf2">艦尾推進ブロック。大型機関と冷却設備に容積を割き、制御室・非常電源を独</text>
+<text x="620" y="1173" font-size="14" fill="#e1ebf2">立させる。</text>
+<text x="1210" y="685" font-size="23" fill="#e1ebf2">Z06 環境・保全</text>
+<rect x="1210.0" y="707.0" width="63.04347826086956" height="42.028985507246375" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="722.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="1285.6521739130435" y="707.0" width="126.08695652173913" height="84.05797101449275" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1288.6521739130435" y="722.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="1210.0" y="812.072463768116" width="88.26086956521739" height="75.65217391304348" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="827.072463768116" font-size="12" fill="#e1ebf2">03</text>
+<rect x="1310.8695652173913" y="812.072463768116" width="100.86956521739131" height="75.65217391304348" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1313.8695652173913" y="827.072463768116" font-size="12" fill="#e1ebf2">04</text>
+<rect x="1210.0" y="912.9420289855072" width="105.07246376811594" height="84.05797101449275" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="927.9420289855072" font-size="12" fill="#e1ebf2">05</text>
+<rect x="1436.9565217391305" y="707.0" width="231.15942028985506" height="180.7246376811594" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1439.9565217391305" y="722.0" font-size="12" fill="#e1ebf2">06</text>
+<rect x="1327.6811594202898" y="912.9420289855072" width="37.82608695652174" height="33.6231884057971" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1330.6811594202898" y="927.9420289855072" font-size="12" fill="#e1ebf2">07</text>
+<rect x="1378.1159420289855" y="912.9420289855072" width="63.04347826086956" height="84.05797101449275" fill="#477e70" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1381.1159420289855" y="927.9420289855072" font-size="12" fill="#e1ebf2">08</text>
+<rect x="1273.0434782608695" y="707.0" width="12.608695652173914" height="84.05797101449275" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="791.0579710144928" width="226.95652173913044" height="21.014492753623188" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1298.2608695652175" y="812.072463768116" width="12.608695652173914" height="75.65217391304348" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1411.7391304347825" y="707.0" width="25.217391304347828" height="205.94202898550725" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="887.7246376811594" width="231.15942028985506" height="25.217391304347828" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1315.072463768116" y="912.9420289855072" width="12.608695652173914" height="84.05797101449275" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1365.5072463768115" y="912.9420289855072" width="12.608695652173914" height="84.05797101449275" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1210" y="1030" font-size="14" fill="#e1ebf2">01 生命維持制御室 / 60×40m</text>
+<text x="1485" y="1030" font-size="14" fill="#e1ebf2">02 空気再生室 / 120×80m</text>
+<text x="1210" y="1056" font-size="14" fill="#e1ebf2">03 浄水室 / 84×72m</text>
+<text x="1485" y="1056" font-size="14" fill="#e1ebf2">04 排水処理室 / 96×72m</text>
+<text x="1210" y="1082" font-size="14" fill="#e1ebf2">05 廃棄物処理室 / 100×80m</text>
+<text x="1485" y="1082" font-size="14" fill="#e1ebf2">06 水耕栽培室 / 220×172m</text>
+<text x="1210" y="1108" font-size="14" fill="#e1ebf2">07 清掃用具室 / 36×32m</text>
+<text x="1485" y="1108" font-size="14" fill="#e1ebf2">08 保全工作室 / 60×80m</text>
+<text x="1210" y="1150" font-size="14" fill="#e1ebf2">空気・水・廃棄物を艦尾寄りの設備ブロックへ集約。水耕区画は大きな別室。</text>
+<text x="1210" y="1173" font-size="14" fill="#e1ebf2">生活区へ供給し、廃棄物は裏動線へ。</text>
+<text x="30" y="1245" font-size="23" fill="#e1ebf2">Z07 医療・救護</text>
+<rect x="30.0" y="1267.0" width="145.6043956043956" height="87.36263736263736" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="1282.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="30.0" y="1377.6593406593406" width="69.89010989010988" height="58.24175824175824" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="1392.6593406593406" font-size="12" fill="#e1ebf2">02</text>
+<rect x="193.07692307692307" y="1267.0" width="99.01098901098901" height="87.36263736263736" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="196.07692307692307" y="1282.0" font-size="12" fill="#e1ebf2">03</text>
+<rect x="309.56043956043953" y="1267.0" width="128.13186813186812" height="87.36263736263736" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="312.56043956043953" y="1282.0" font-size="12" fill="#e1ebf2">04</text>
+<rect x="193.07692307692307" y="1377.6593406593406" width="174.72527472527472" height="116.48351648351648" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="196.07692307692307" y="1392.6593406593406" font-size="12" fill="#e1ebf2">05</text>
+<rect x="466.8131868131868" y="1267.0" width="93.18681318681318" height="87.36263736263736" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="469.8131868131868" y="1282.0" font-size="12" fill="#e1ebf2">06</text>
+<rect x="117.36263736263736" y="1377.6593406593406" width="58.24175824175824" height="58.24175824175824" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="120.36263736263736" y="1392.6593406593406" font-size="12" fill="#e1ebf2">07</text>
+<rect x="30.0" y="1459.1978021978023" width="145.6043956043956" height="87.36263736263736" fill="#43827f" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="1474.1978021978023" font-size="12" fill="#e1ebf2">08</text>
+<rect x="30.0" y="1354.3626373626373" width="530.0" height="23.296703296703296" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="175.6043956043956" y="1377.6593406593406" width="17.47252747252747" height="168.9010989010989" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="292.08791208791206" y="1267.0" width="17.47252747252747" height="87.36263736263736" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="437.6923076923077" y="1267.0" width="29.12087912087912" height="87.36263736263736" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="99.89010989010988" y="1377.6593406593406" width="17.47252747252747" height="81.53846153846153" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="30.0" y="1435.901098901099" width="145.6043956043956" height="23.296703296703296" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="30" y="1590" font-size="14" fill="#e1ebf2">01 救急処置室 / 100×60m</text>
+<text x="305" y="1590" font-size="14" fill="#e1ebf2">02 診察室 / 48×40m</text>
+<text x="30" y="1616" font-size="14" fill="#e1ebf2">03 手術室 / 68×60m</text>
+<text x="305" y="1616" font-size="14" fill="#e1ebf2">04 集中治療室 / 88×60m</text>
+<text x="30" y="1642" font-size="14" fill="#e1ebf2">05 一般病室 / 120×80m</text>
+<text x="305" y="1642" font-size="14" fill="#e1ebf2">06 隔離病室 / 64×60m</text>
+<text x="30" y="1668" font-size="14" fill="#e1ebf2">07 薬剤室 / 40×40m</text>
+<text x="305" y="1668" font-size="14" fill="#e1ebf2">08 リハビリ室 / 100×60m</text>
+<text x="30" y="1710" font-size="14" fill="#e1ebf2">救難艇の搬送口に救急を置く。救急→手術→ICU→病室を短く結び、隔離入</text>
+<text x="30" y="1733" font-size="14" fill="#e1ebf2">口は一般外来から分ける。</text>
+<text x="620" y="1245" font-size="23" fill="#e1ebf2">Z08 居住・衛生</text>
+<rect x="620.0" y="1267.0" width="166.39344262295083" height="118.85245901639345" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="1282.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="814.9180327868853" y="1267.0" width="95.08196721311477" height="80.81967213114754" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="817.9180327868853" y="1282.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="924.2622950819673" y="1267.0" width="90.32786885245902" height="80.81967213114754" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="927.2622950819673" y="1282.0" font-size="12" fill="#e1ebf2">03</text>
+<rect x="620.0" y="1414.377049180328" width="166.39344262295083" height="142.62295081967216" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="1429.377049180328" font-size="12" fill="#e1ebf2">04</text>
+<rect x="814.9180327868853" y="1381.0983606557377" width="95.08196721311477" height="71.31147540983608" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="817.9180327868853" y="1396.0983606557377" font-size="12" fill="#e1ebf2">05</text>
+<rect x="924.2622950819673" y="1381.0983606557377" width="42.786885245901644" height="38.032786885245905" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="927.2622950819673" y="1396.0983606557377" font-size="12" fill="#e1ebf2">06</text>
+<rect x="814.9180327868853" y="1480.9344262295083" width="95.08196721311477" height="76.06557377049181" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="817.9180327868853" y="1495.9344262295083" font-size="12" fill="#e1ebf2">07</text>
+<rect x="924.2622950819673" y="1480.9344262295083" width="90.32786885245902" height="76.06557377049181" fill="#647c98" stroke="#9bb2c1" stroke-width="1"/>
+<text x="927.2622950819673" y="1495.9344262295083" font-size="12" fill="#e1ebf2">08</text>
+<rect x="786.3934426229508" y="1267.0" width="28.524590163934427" height="290.0" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="910.0" y="1267.0" width="14.262295081967213" height="290.0" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="814.9180327868853" y="1347.8196721311476" width="199.672131147541" height="33.278688524590166" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="814.9180327868853" y="1452.4098360655737" width="199.672131147541" height="28.524590163934427" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="1385.8524590163934" width="166.39344262295083" height="28.524590163934427" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="620" y="1590" font-size="14" fill="#e1ebf2">01 乗員寝室 / 140×100m</text>
+<text x="895" y="1590" font-size="14" fill="#e1ebf2">02 士官寝室 / 80×68m</text>
+<text x="620" y="1616" font-size="14" fill="#e1ebf2">03 来客宿泊室 / 76×68m</text>
+<text x="895" y="1616" font-size="14" fill="#e1ebf2">04 避難民居室 / 140×120m</text>
+<text x="620" y="1642" font-size="14" fill="#e1ebf2">05 浴室 / 80×60m</text>
+<text x="895" y="1642" font-size="14" fill="#e1ebf2">06 便所 / 36×32m</text>
+<text x="620" y="1668" font-size="14" fill="#e1ebf2">07 洗濯室 / 80×64m</text>
+<text x="895" y="1668" font-size="14" fill="#e1ebf2">08 リネン庫 / 76×64m</text>
+<text x="620" y="1710" font-size="14" fill="#e1ebf2">寝室群は生活区の静かな内側。避難民の居住棟を分け、浴室・洗濯・リネンを</text>
+<text x="620" y="1733" font-size="14" fill="#e1ebf2">裏の給排水帯へ。寝室矩形は複数個室を含む棟。</text>
+<text x="1210" y="1245" font-size="23" fill="#e1ebf2">Z09 食事・交流</text>
+<rect x="1210.0" y="1267.0" width="178.76712328767124" height="99.31506849315068" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="1282.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="1412.6027397260273" y="1267.0" width="79.45205479452055" height="59.58904109589041" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1415.6027397260273" y="1282.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="1210.0" y="1390.150684931507" width="119.17808219178082" height="79.45205479452055" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="1405.150684931507" font-size="12" fill="#e1ebf2">03</text>
+<rect x="1341.0958904109589" y="1390.150684931507" width="47.671232876712324" height="47.671232876712324" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1344.0958904109589" y="1405.150684931507" font-size="12" fill="#e1ebf2">04</text>
+<rect x="1412.6027397260273" y="1390.150684931507" width="79.45205479452055" height="47.671232876712324" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1415.6027397260273" y="1405.150684931507" font-size="12" fill="#e1ebf2">05</text>
+<rect x="1412.6027397260273" y="1350.4246575342465" width="79.45205479452055" height="27.80821917808219" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1415.6027397260273" y="1365.4246575342465" font-size="12" fill="#e1ebf2">06</text>
+<rect x="1210.0" y="1493.4383561643835" width="119.17808219178082" height="63.56164383561644" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="1508.4383561643835" font-size="12" fill="#e1ebf2">07</text>
+<rect x="1341.0958904109589" y="1493.4383561643835" width="47.671232876712324" height="39.726027397260275" fill="#897450" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1344.0958904109589" y="1508.4383561643835" font-size="12" fill="#e1ebf2">08</text>
+<rect x="1388.7671232876712" y="1267.0" width="23.835616438356162" height="290.0" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="1366.3150684931506" width="178.76712328767124" height="23.835616438356162" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1412.6027397260273" y="1326.5890410958905" width="79.45205479452055" height="23.835616438356162" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1412.6027397260273" y="1378.2328767123288" width="79.45205479452055" height="11.917808219178081" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1329.1780821917807" y="1390.150684931507" width="11.917808219178081" height="166.84931506849315" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="1469.6027397260273" width="178.76712328767124" height="23.835616438356162" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1210" y="1590" font-size="14" fill="#e1ebf2">01 大食堂 / 180×100m</text>
+<text x="1485" y="1590" font-size="14" fill="#e1ebf2">02 士官食堂 / 80×60m</text>
+<text x="1210" y="1616" font-size="14" fill="#e1ebf2">03 調理室 / 120×80m</text>
+<text x="1485" y="1616" font-size="14" fill="#e1ebf2">04 製パン室 / 48×48m</text>
+<text x="1210" y="1642" font-size="14" fill="#e1ebf2">05 食器洗浄室 / 80×48m</text>
+<text x="1485" y="1642" font-size="14" fill="#e1ebf2">06 喫茶室 / 80×28m</text>
+<text x="1210" y="1668" font-size="14" fill="#e1ebf2">07 談話室 / 120×64m</text>
+<text x="1485" y="1668" font-size="14" fill="#e1ebf2">08 面会室 / 48×40m</text>
+<text x="1210" y="1710" font-size="14" fill="#e1ebf2">食堂は居住棟から、調理場は貨物EVから入る。調理・製パン・洗浄のサービ</text>
+<text x="1210" y="1733" font-size="14" fill="#e1ebf2">ス側と食事側を分離する。</text>
+<text x="30" y="1805" font-size="23" fill="#e1ebf2">Z10 教育・厚生</text>
+<rect x="30.0" y="1827.0" width="87.34939759036145" height="55.903614457831324" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="1842.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="127.83132530120481" y="1827.0" width="59.39759036144578" height="55.903614457831324" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="130.8313253012048" y="1842.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="30.0" y="1903.867469879518" width="157.2289156626506" height="122.28915662650603" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="1918.867469879518" font-size="12" fill="#e1ebf2">03</text>
+<rect x="208.19277108433735" y="1827.0" width="69.87951807228916" height="55.903614457831324" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="211.19277108433735" y="1842.0" font-size="12" fill="#e1ebf2">04</text>
+<rect x="208.19277108433735" y="1903.867469879518" width="69.87951807228916" height="55.903614457831324" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="211.19277108433735" y="1918.867469879518" font-size="12" fill="#e1ebf2">05</text>
+<rect x="208.19277108433735" y="1980.734939759036" width="41.92771084337349" height="45.42168674698795" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="211.19277108433735" y="1995.734939759036" font-size="12" fill="#e1ebf2">06</text>
+<rect x="260.6024096385542" y="1980.734939759036" width="31.44578313253012" height="45.42168674698795" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="263.6024096385542" y="1995.734939759036" font-size="12" fill="#e1ebf2">07</text>
+<rect x="30.0" y="2047.120481927711" width="157.2289156626506" height="69.87951807228916" fill="#6f658e" stroke="#9bb2c1" stroke-width="1"/>
+<text x="33.0" y="2062.120481927711" font-size="12" fill="#e1ebf2">08</text>
+<rect x="117.34939759036145" y="1827.0" width="10.481927710843372" height="55.903614457831324" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="30.0" y="1882.9036144578313" width="262.04819277108436" height="20.963855421686745" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="187.2289156626506" y="1903.867469879518" width="20.963855421686745" height="213.13253012048193" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="208.19277108433735" y="1959.7710843373493" width="83.85542168674698" height="20.963855421686745" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="250.12048192771084" y="1980.734939759036" width="10.481927710843372" height="45.42168674698795" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="30.0" y="2026.1566265060242" width="178.19277108433735" height="20.963855421686745" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="30" y="2150" font-size="14" fill="#e1ebf2">01 操縦シミュレーター室 / 100×64m</text>
+<text x="305" y="2150" font-size="14" fill="#e1ebf2">02 座学教室 / 68×64m</text>
+<text x="30" y="2176" font-size="14" fill="#e1ebf2">03 体育室 / 180×140m</text>
+<text x="305" y="2176" font-size="14" fill="#e1ebf2">04 図書室 / 80×64m</text>
+<text x="30" y="2202" font-size="14" fill="#e1ebf2">05 娯楽室 / 80×64m</text>
+<text x="305" y="2202" font-size="14" fill="#e1ebf2">06 音楽練習室 / 48×52m</text>
+<text x="30" y="2228" font-size="14" fill="#e1ebf2">07 相談室 / 36×52m</text>
+<text x="305" y="2228" font-size="14" fill="#e1ebf2">08 多目的集会室 / 180×80m</text>
+<text x="30" y="2270" font-size="14" fill="#e1ebf2">騒音の出る訓練・体育・音楽は居住棟から離す。相談と図書は外周側。体育室</text>
+<text x="30" y="2293" font-size="14" fill="#e1ebf2">と集会室は二層分の高さ。</text>
+<text x="620" y="1805" font-size="23" fill="#e1ebf2">Z11 観測・研究</text>
+<rect x="620.0" y="1827.0" width="112.98701298701299" height="75.32467532467533" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="1842.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="744.2857142857143" y="1827.0" width="94.15584415584416" height="75.32467532467533" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="747.2857142857143" y="1842.0" font-size="12" fill="#e1ebf2">02</text>
+<rect x="620.0" y="1924.922077922078" width="45.1948051948052" height="45.1948051948052" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="1939.922077922078" font-size="12" fill="#e1ebf2">03</text>
+<rect x="676.4935064935065" y="1924.922077922078" width="79.0909090909091" height="45.1948051948052" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="679.4935064935065" y="1939.922077922078" font-size="12" fill="#e1ebf2">04</text>
+<rect x="620.0" y="1992.7142857142858" width="45.1948051948052" height="45.1948051948052" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="2007.7142857142858" font-size="12" fill="#e1ebf2">05</text>
+<rect x="676.4935064935065" y="1992.7142857142858" width="79.0909090909091" height="45.1948051948052" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="679.4935064935065" y="2007.7142857142858" font-size="12" fill="#e1ebf2">06</text>
+<rect x="766.8831168831168" y="1924.922077922078" width="71.55844155844156" height="112.98701298701299" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="769.8831168831168" y="1939.922077922078" font-size="12" fill="#e1ebf2">07</text>
+<rect x="620.0" y="2060.5064935064934" width="218.44155844155844" height="56.493506493506494" fill="#4b7894" stroke="#9bb2c1" stroke-width="1"/>
+<text x="623.0" y="2075.5064935064934" font-size="12" fill="#e1ebf2">08</text>
+<rect x="732.987012987013" y="1827.0" width="11.2987012987013" height="75.32467532467533" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="1902.3246753246754" width="218.44155844155844" height="22.5974025974026" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="665.1948051948052" y="1924.922077922078" width="11.2987012987013" height="112.98701298701299" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="755.5844155844156" y="1924.922077922078" width="11.2987012987013" height="112.98701298701299" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="1970.1168831168832" width="135.58441558441558" height="22.5974025974026" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="620.0" y="2037.909090909091" width="218.44155844155844" height="22.5974025974026" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="620" y="2150" font-size="14" fill="#e1ebf2">01 天体観測室 / 120×80m</text>
+<text x="895" y="2150" font-size="14" fill="#e1ebf2">02 センサー解析室 / 100×80m</text>
+<text x="620" y="2176" font-size="14" fill="#e1ebf2">03 試料保管室 / 48×48m</text>
+<text x="895" y="2176" font-size="14" fill="#e1ebf2">04 分析実験室 / 84×48m</text>
+<text x="620" y="2202" font-size="14" fill="#e1ebf2">05 検疫検査室 / 48×48m</text>
+<text x="895" y="2202" font-size="14" fill="#e1ebf2">06 探査準備室 / 84×48m</text>
+<text x="620" y="2228" font-size="14" fill="#e1ebf2">07 記録保管室 / 76×120m</text>
+<text x="895" y="2228" font-size="14" fill="#e1ebf2">08 展望ラウンジ / 232×60m</text>
+<text x="620" y="2270" font-size="14" fill="#e1ebf2">天体観測は外殻側、解析は内側。試料・検疫は専用搬入系に置き、展望は研究</text>
+<text x="620" y="2293" font-size="14" fill="#e1ebf2">動線から分ける。</text>
+<text x="1210" y="1805" font-size="23" fill="#e1ebf2">Z12 警備・管理</text>
+<rect x="1210.0" y="1827.0" width="82.85714285714286" height="62.142857142857146" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="1842.0" font-size="12" fill="#e1ebf2">01</text>
+<rect x="1210.0" y="1920.2142857142858" width="129.46428571428572" height="82.85714285714286" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="1935.2142857142858" font-size="12" fill="#e1ebf2">02</text>
+<rect x="1355.0" y="1920.2142857142858" width="62.142857142857146" height="41.42857142857143" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1358.0" y="1935.2142857142858" font-size="12" fill="#e1ebf2">03</text>
+<rect x="1432.6785714285716" y="1920.2142857142858" width="88.03571428571429" height="82.85714285714286" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1435.6785714285716" y="1935.2142857142858" font-size="12" fill="#e1ebf2">04</text>
+<rect x="1308.392857142857" y="1827.0" width="103.57142857142858" height="62.142857142857146" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1311.392857142857" y="1842.0" font-size="12" fill="#e1ebf2">05</text>
+<rect x="1427.5" y="1827.0" width="93.21428571428572" height="62.142857142857146" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1430.5" y="1842.0" font-size="12" fill="#e1ebf2">06</text>
+<rect x="1210.0" y="2034.142857142857" width="129.46428571428572" height="82.85714285714286" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1213.0" y="2049.142857142857" font-size="12" fill="#e1ebf2">07</text>
+<rect x="1355.0" y="2034.142857142857" width="165.71428571428572" height="82.85714285714286" fill="#6e7883" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1358.0" y="2049.142857142857" font-size="12" fill="#e1ebf2">08</text>
+<rect x="1292.857142857143" y="1827.0" width="15.535714285714286" height="62.142857142857146" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1411.9642857142858" y="1827.0" width="15.535714285714286" height="62.142857142857146" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="1889.142857142857" width="310.7142857142857" height="31.071428571428573" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1339.4642857142858" y="1920.2142857142858" width="15.535714285714286" height="196.7857142857143" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1417.142857142857" y="1920.2142857142858" width="15.535714285714286" height="82.85714285714286" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<rect x="1210.0" y="2003.0714285714287" width="310.7142857142857" height="31.071428571428573" fill="#a79464" stroke="#9bb2c1" stroke-width="1"/>
+<text x="1210" y="2150" font-size="14" fill="#e1ebf2">01 警備詰所 / 64×48m</text>
+<text x="1485" y="2150" font-size="14" fill="#e1ebf2">02 入艦審査室 / 100×64m</text>
+<text x="1210" y="2176" font-size="14" fill="#e1ebf2">03 保安面談室 / 48×32m</text>
+<text x="1485" y="2176" font-size="14" fill="#e1ebf2">04 一時保護室 / 68×64m</text>
+<text x="1210" y="2202" font-size="14" fill="#e1ebf2">05 人事室 / 80×48m</text>
+<text x="1485" y="2202" font-size="14" fill="#e1ebf2">06 庶務室 / 72×48m</text>
+<text x="1210" y="2228" font-size="14" fill="#e1ebf2">07 防災指揮室 / 100×64m</text>
+<text x="1485" y="2228" font-size="14" fill="#e1ebf2">08 追悼室 / 128×64m</text>
+<text x="1210" y="2270" font-size="14" fill="#e1ebf2">入艦審査→面談→保護を艦外客の入口にまとめ、執務・防災・追悼は別枝へ。</text>
+</svg>
