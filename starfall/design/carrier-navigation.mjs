@@ -52,3 +52,16 @@ export function architectureGeometry(plan,deck){
  const geo=serviceGeometry({rooms,doors:plan.portals.filter(d=>d.deck===deck),corridors:plan.walkFloors.filter(f=>f.deck===deck)});
  return {...geo,rooms,deck,elevation:plan.levels[deck],spawn:{x:plan.cores[0].point[0],z:plan.cores[0].point[1]}};
 }
+
+// Read-only wayfinding. Selecting a destination never changes the pilot's position.
+export function locateRoom(geo,position){
+ if(!Number.isFinite(position.x)||!Number.isFinite(position.z))return null;
+ return geo.rooms.find(r=>contains(r.rect,position.x,position.z))||null;
+}
+export function destinationInfo(plan,geo,roomId,position){
+ const room=geo.rooms.find(r=>r.id===roomId);if(!room||!Number.isFinite(position.x)||!Number.isFinite(position.z))return null;
+ const doors=plan.portals.filter(d=>d.room===room.id&&d.deck===geo.deck);
+ if(!doors.length)return null;
+ const door=doors.reduce((best,d)=>Math.hypot(d.point[0]-position.x,d.point[1]-position.z)<Math.hypot(best.point[0]-position.x,best.point[1]-position.z)?d:best);
+ return {room,point:[...door.point],distance:Math.hypot(door.point[0]-position.x,door.point[1]-position.z),arrived:locateRoom(geo,position)?.id===room.id};
+}
