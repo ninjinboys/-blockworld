@@ -20,7 +20,7 @@ for i,line in enumerate(raw.splitlines()):
  for j,item in enumerate(items.split(';')):
   title,purpose=item.split(':');rooms.append({'id':f'T{i+1:02}-{j+1:02}','name':title,'purpose':purpose})
  sections.append({'id':f'Z{i+1:02}','name':name,'roomTypes':rooms})
-plan={'version':2,'status':'functional-masterplan-not-runtime','ship':{'length':1800,'beam':600,'height':240,'units':'game metres','note':'provisional design envelope, not measured runtime size'},'sections':sections,'fighterHangars':[{'id':f'H{i+1}','rect':[220+(i//2)*230,60 if i%2==0 else 420,180,120],'clearHeight':40} for i in range(6)],'transport':{'passengerSpine':[160,280,1420,16],'freightSpine':[160,310,1420,20],'stations':[200,520,850,1180,1500]},'publicSpaces':['中央広場','商店通り','居住街区の路地','食堂前テラス','展望回廊','吹抜けロビー','乗換コンコース','貨物搬送甲板','整備キャットウォーク','機関点検通路','階段ホール','退避集合場所'],'legacyPlan':'version 1 withdrawn; 36 facilities are not a complete carrier room program'}
+plan={'version':2,'status':'functional-masterplan-not-runtime','ship':{'length':1800,'beam':600,'height':240,'units':'game metres','note':'provisional design envelope, not measured runtime size'},'sections':sections,'fighterHangars':[{'id':f'H{i+1}','rect':[220+(i//2)*230,60 if i%2==0 else 420,180,120],'clearHeight':40} for i in range(6)],'transport':{'passengerSpine':[160,280,1420,16],'freightSpine':[160,310,1420,20],'stations':[200,520,850,1180,1500]},'publicSpaces':['格納甲板','発艦移送路','着艦収容路','機体整備足場','貨物搬送甲板','弾薬搬送路','救護搬送路','乗員通路','機関点検通路','縦移動コア','気密前室','退避集合区画'],'legacyPlan':'version 1 withdrawn; 36 facilities are not a complete carrier room program'}
 (root/'carrier-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
 s=['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1680" viewBox="0 0 1600 1680"><rect width="1600" height="1680" fill="#101e2c"/><style>text{font-family:sans-serif;fill:#e6edf3}.muted{fill:#adc2d1}</style>']
 def text(x,y,t,size=16,color=None):s.append(f'<text x="{x}" y="{y}" font-size="{size}"'+(f' fill="{color}"' if color else '')+f'>{html.escape(t)}</text>')
@@ -54,7 +54,7 @@ md=['# 巨大母艦の用途計画 02','', '**前案撤回：36室を3層に並�
 for sec in sections:
  md+=['### '+sec['name'],'','| ID | 部屋の種類 | 役割 |','|---|---|---|']
  md += [f"| {r['id']} | {r['name']} | {r['purpose']} |" for r in sec['roomTypes']];md+=['']
-md+=['## 部屋以外に必要な場所','', '、'.join(plan['publicSpaces'])+'。これらは96種類とは別枠。中央広場に出れば複数の目的地が見え、居住区には路地と小広場、航空区には巨大な吹抜けと整備足場がある構成にする。','', '## 次の設計と実装条件','', '1. 全艦用途図（今回）から、各街区の必要室数・隣接・入退室経路を割り当てる。96種類を一覧に書いただけで配置完了としない。','2. 主人公の初期生活街区・所属飛行隊格納庫・移動駅を最初の詳細平面にする。部屋ごとの寸法、扉、家具、階段、EV、避難経路を同じデータで管理する。','3. 長距離移動は艦内交通を使えるようにし、1.8kmの往復を強制する時間稼ぎを避ける。乗員の生活動線や任意の寄り道を作る。','4. 区画単位で3Dを読み込み、見えない巨大船の全室を常時描画しない。既存36施設の役割・会話・ショップは対応先へ引き継ぎ、旧位置と探索はレイアウト版で区別して移行する。','5. まず歩ける灰箱で検証し、その後に内装を変更する。既存の立ち絵、独立アカウント、4〜6任務の章進行は維持する。','', '**未完事項**：街区ごとの詳細平面、全室数、扉・家具・階段、交通の実装、旧セーブ移行、実ブラウザ・性能・Firebaseの実検証。前案の扉接続テストは新しい全艦図の検証根拠に流用しない。','', '生成：`python3 starfall/design/build-carrier-plan.py` ／ 用途・配置データ検証：`node starfall/tests/carrier-plan.mjs`']
+md+=['## 部屋以外に必要な場所','', '、'.join(plan['publicSpaces'])+'。これらは96種類とは別枠。母艦全体を航空運用と補給・生活維持の系統として設計する。大きな空間は格納・整備・貨物のために確保し、広場や商店通りを配置の中心にしない。','', '## 次の設計と実装条件','', '1. 全艦用途図（今回）から、各街区の必要室数・隣接・入退室経路を割り当てる。96種類を一覧に書いただけで配置完了としない。','2. 主人公の初期生活街区・所属飛行隊格納庫・移動駅を最初の詳細平面にする。部屋ごとの寸法、扉、家具、階段、EV、避難経路を同じデータで管理する。','3. 長距離移動は艦内交通を使えるようにし、1.8kmの往復を強制する時間稼ぎを避ける。乗員の生活動線や任意の寄り道を作る。','4. 区画単位で3Dを読み込み、見えない巨大船の全室を常時描画しない。既存36施設の役割・会話・ショップは対応先へ引き継ぎ、旧位置と探索はレイアウト版で区別して移行する。','5. まず歩ける灰箱で検証し、その後に内装を変更する。既存の立ち絵、独立アカウント、4〜6任務の章進行は維持する。','', '**未完事項**：街区ごとの詳細平面、全室数、扉・家具・階段、交通の実装、旧セーブ移行、実ブラウザ・性能・Firebaseの実検証。前案の扉接続テストは新しい全艦図の検証根拠に流用しない。','', '生成：`python3 starfall/design/build-carrier-plan.py` ／ 用途・配置データ検証：`node starfall/tests/carrier-plan.mjs`']
 (root/'README.md').write_text('\n'.join(md)+'\n')
 print('Generated masterplan v2: 96 distinct room types, 12 departments, 6 fighter hangars')
 # Keep the functional catalog, then render the separate spatial atlas.
@@ -66,7 +66,10 @@ intro='''> 配置改訂：全艦の階層・街区は図01、部屋単位の配�
 
 ![H1付属区画の配置](flight-annex.svg)
 
-H1付属区画は、廊下の両側に部屋を等間隔に並べる案から変更した。到着ロビーと出撃待機広場を中心に、控室を西側、任務説明を北側、装具・搭乗前検査を格納庫寄りの南側へ配置。帰還報告と整備受付は東側の連絡路に分ける。救護待機室は広場側と搬送側の2入口を持つ。扉・廊下・出撃と帰還の経路を座標化し、`node starfall/tests/flight-annex.mjs` で検証する。独立した小部屋数を水増しせず、ロビー・広場・作業動線で空間を構成する。
+全艦配置は航空運用を核に再設計した。96種類すべての所属区画と、出撃・帰還機整備・補給・給食・救護・検疫・生命維持・機関点検の区画間経路を `carrier-layout.json` に記録。部屋一覧だけでもH1一部分だけでも完了扱いしない。居住と医療を機関・危険物から分離し、病院は救難艇と専用コアで直結する。
+
+H1付属区画の待機広場と到着ロビーは撤去。前者を予備装具庫・非常装備庫と連絡通路、後者を飛行隊通信室と連絡通路へ置き換えた。これは名称変更ではなく壁・床・扉の変更。全艦の配置は用途区画までであり、96種類の個々の部屋の詳細平面は未完。
+
 
 図01は幅方向を圧縮した機能配置図。図02は縦横同一縮尺の部分詳細図で、全艦や格納庫全体を描いたものではない。灰箱・実ゲーム未反映。残る街区は同じ並びを複製せず、それぞれの運用から設計する。
 
@@ -74,3 +77,5 @@ H1付属区画は、廊下の両側に部屋を等間隔に並べる案から変
 
 '''
 (root/'README.md').write_text(intro+(root/'README.md').read_text())
+
+runpy.run_path(str(root/"build-whole-carrier.py"))
