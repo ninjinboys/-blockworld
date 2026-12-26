@@ -6,7 +6,8 @@
     "beam": 600,
     "height": 240,
     "units": "game metres",
-    "note": "provisional design envelope, not measured runtime size"
+    "note": "provisional design envelope, not measured runtime size",
+    "verticalDatum": "lower main floor = 0; aviation subdeck = 40; living decks start at 80; upper top=220"
   },
   "sections": [
     {
@@ -571,17 +572,11 @@
         180,
         120
       ],
-      "clearHeight": 40
-    },
-    {
-      "id": "H2",
-      "rect": [
-        220,
-        420,
-        180,
-        120
-      ],
-      "clearHeight": 40
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
     },
     {
       "id": "H3",
@@ -591,17 +586,11 @@
         180,
         120
       ],
-      "clearHeight": 40
-    },
-    {
-      "id": "H4",
-      "rect": [
-        450,
-        420,
-        180,
-        120
-      ],
-      "clearHeight": 40
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
     },
     {
       "id": "H5",
@@ -611,17 +600,54 @@
         180,
         120
       ],
-      "clearHeight": 40
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H2",
+      "rect": [
+        420,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H4",
+      "rect": [
+        650,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
     },
     {
       "id": "H6",
       "rect": [
         680,
-        420,
+        60,
         180,
         120
       ],
-      "clearHeight": 40
+      "clearHeight": 40,
+      "height": [
+        40,
+        80
+      ],
+      "note": "H5上方の独立航空サブデッキ。専用機体リフトで整備甲板に接続。"
     }
   ],
   "transport": {
@@ -646,18 +672,19 @@
     ]
   },
   "publicSpaces": [
-    "中央広場",
-    "商店通り",
-    "居住街区の路地",
-    "食堂前テラス",
-    "展望回廊",
-    "吹抜けロビー",
-    "乗換コンコース",
+    "格納甲板",
+    "発艦移送路",
+    "着艦収容路",
+    "機体整備足場",
     "貨物搬送甲板",
-    "整備キャットウォーク",
+    "弾薬搬送路",
+    "救護搬送路",
+    "乗員通路",
     "機関点検通路",
-    "階段ホール",
-    "退避集合場所"
+    "縦移動コア",
+    "気密前室",
+    "退避集合区画"
   ],
-  "legacyPlan": "version 1 withdrawn; 36 facilities are not a complete carrier room program"
+  "legacyPlan": "version 1 withdrawn; 36 facilities are not a complete carrier room program",
+  "spatialLayout": "carrier-layout.json"
 }
