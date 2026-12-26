@@ -1,0 +1,1082 @@
+{
+  "version": 1,
+  "status": "proposed-not-runtime",
+  "units": "game metres",
+  "envelope": [
+    -60,
+    0,
+    60,
+    240
+  ],
+  "decks": [
+    {
+      "id": 0,
+      "name": "D1 航空・整備甲板",
+      "floorY": 0,
+      "corridors": [
+        [
+          -25,
+          37,
+          -19,
+          203
+        ],
+        [
+          19,
+          37,
+          25,
+          203
+        ],
+        [
+          -25,
+          37,
+          25,
+          43
+        ],
+        [
+          -25,
+          117,
+          25,
+          123
+        ],
+        [
+          -25,
+          197,
+          25,
+          203
+        ]
+      ],
+      "spaces": [
+        {
+          "id": "facility-35",
+          "legacyFacility": 35,
+          "name": "飛行班控室",
+          "rect": [
+            -45,
+            44,
+            -25,
+            64
+          ],
+          "doors": [
+            [
+              -25,
+              54.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-32",
+          "legacyFacility": 32,
+          "name": "救難準備室",
+          "rect": [
+            25,
+            44,
+            45,
+            64
+          ],
+          "doors": [
+            [
+              25,
+              54.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-0",
+          "legacyFacility": 0,
+          "name": "工廠",
+          "rect": [
+            -57,
+            68,
+            -25,
+            90
+          ],
+          "doors": [
+            [
+              -25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-24",
+          "legacyFacility": 24,
+          "name": "兵装整備室",
+          "rect": [
+            25,
+            68,
+            45,
+            90
+          ],
+          "doors": [
+            [
+              25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-26",
+          "legacyFacility": 26,
+          "name": "電子工作室",
+          "rect": [
+            -45,
+            94,
+            -25,
+            116
+          ],
+          "doors": [
+            [
+              -25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-25",
+          "legacyFacility": 25,
+          "name": "推進器整備室",
+          "rect": [
+            25,
+            94,
+            45,
+            116
+          ],
+          "doors": [
+            [
+              25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-28",
+          "legacyFacility": 28,
+          "name": "補給受付",
+          "rect": [
+            -45,
+            124,
+            -25,
+            146
+          ],
+          "doors": [
+            [
+              -25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-10",
+          "legacyFacility": 10,
+          "name": "物資倉庫",
+          "rect": [
+            25,
+            124,
+            57,
+            146
+          ],
+          "doors": [
+            [
+              25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-29",
+          "legacyFacility": 29,
+          "name": "資材庫",
+          "rect": [
+            -51,
+            150,
+            -25,
+            174
+          ],
+          "doors": [
+            [
+              -25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-31",
+          "legacyFacility": 31,
+          "name": "冷却設備室",
+          "rect": [
+            25,
+            150,
+            45,
+            174
+          ],
+          "doors": [
+            [
+              25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-30",
+          "legacyFacility": 30,
+          "name": "生命維持室",
+          "rect": [
+            -45,
+            178,
+            -25,
+            196
+          ],
+          "doors": [
+            [
+              -25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-9",
+          "legacyFacility": 9,
+          "name": "機関室",
+          "rect": [
+            25,
+            178,
+            57,
+            196
+          ],
+          "doors": [
+            [
+              25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "public-0",
+          "name": "格納・搭乗ホール",
+          "rect": [
+            -19,
+            43,
+            19,
+            117
+          ],
+          "doors": [
+            [
+              -19,
+              80.0
+            ],
+            [
+              19,
+              80.0
+            ],
+            [
+              0,
+              43
+            ],
+            [
+              0,
+              117
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        },
+        {
+          "id": "public-1",
+          "name": "整備甲板",
+          "rect": [
+            -19,
+            123,
+            19,
+            197
+          ],
+          "doors": [
+            [
+              -19,
+              160.0
+            ],
+            [
+              19,
+              160.0
+            ],
+            [
+              0,
+              123
+            ],
+            [
+              0,
+              197
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        }
+      ],
+      "cores": [
+        {
+          "id": "forward",
+          "rect": [
+            -6,
+            25,
+            6,
+            37
+          ],
+          "door": [
+            0,
+            37
+          ]
+        },
+        {
+          "id": "aft",
+          "rect": [
+            -6,
+            203,
+            6,
+            215
+          ],
+          "door": [
+            0,
+            203
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1,
+      "name": "D2 生活・医療甲板",
+      "floorY": 16,
+      "corridors": [
+        [
+          -25,
+          37,
+          -19,
+          203
+        ],
+        [
+          19,
+          37,
+          25,
+          203
+        ],
+        [
+          -25,
+          37,
+          25,
+          43
+        ],
+        [
+          -25,
+          117,
+          25,
+          123
+        ],
+        [
+          -25,
+          197,
+          25,
+          203
+        ]
+      ],
+      "spaces": [
+        {
+          "id": "facility-7",
+          "legacyFacility": 7,
+          "name": "医務室",
+          "rect": [
+            -51,
+            44,
+            -25,
+            64
+          ],
+          "doors": [
+            [
+              -25,
+              54.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-17",
+          "legacyFacility": 17,
+          "name": "保養室",
+          "rect": [
+            25,
+            44,
+            45,
+            64
+          ],
+          "doors": [
+            [
+              25,
+              54.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-20",
+          "legacyFacility": 20,
+          "name": "面会室",
+          "rect": [
+            -45,
+            68,
+            -25,
+            90
+          ],
+          "doors": [
+            [
+              -25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-2",
+          "legacyFacility": 2,
+          "name": "談話室",
+          "rect": [
+            25,
+            68,
+            45,
+            90
+          ],
+          "doors": [
+            [
+              25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-12",
+          "legacyFacility": 12,
+          "name": "第一居住室",
+          "rect": [
+            -51,
+            94,
+            -25,
+            116
+          ],
+          "doors": [
+            [
+              -25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-13",
+          "legacyFacility": 13,
+          "name": "第二居住室",
+          "rect": [
+            25,
+            94,
+            51,
+            116
+          ],
+          "doors": [
+            [
+              25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-18",
+          "legacyFacility": 18,
+          "name": "乗員浴室",
+          "rect": [
+            -45,
+            124,
+            -25,
+            146
+          ],
+          "doors": [
+            [
+              -25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-19",
+          "legacyFacility": 19,
+          "name": "洗濯室",
+          "rect": [
+            25,
+            124,
+            45,
+            146
+          ],
+          "doors": [
+            [
+              25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-6",
+          "legacyFacility": 6,
+          "name": "食堂",
+          "rect": [
+            -57,
+            150,
+            -25,
+            174
+          ],
+          "doors": [
+            [
+              -25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-14",
+          "legacyFacility": 14,
+          "name": "炊事場",
+          "rect": [
+            25,
+            150,
+            45,
+            174
+          ],
+          "doors": [
+            [
+              25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-15",
+          "legacyFacility": 15,
+          "name": "水耕栽培室",
+          "rect": [
+            -57,
+            178,
+            -25,
+            196
+          ],
+          "doors": [
+            [
+              -25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-16",
+          "legacyFacility": 16,
+          "name": "休憩ラウンジ",
+          "rect": [
+            25,
+            178,
+            45,
+            196
+          ],
+          "doors": [
+            [
+              25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "public-2",
+          "name": "中央大広場",
+          "rect": [
+            -19,
+            43,
+            19,
+            117
+          ],
+          "doors": [
+            [
+              -19,
+              80.0
+            ],
+            [
+              19,
+              80.0
+            ],
+            [
+              0,
+              43
+            ],
+            [
+              0,
+              117
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        },
+        {
+          "id": "public-3",
+          "name": "生活区プロムナード",
+          "rect": [
+            -19,
+            123,
+            19,
+            197
+          ],
+          "doors": [
+            [
+              -19,
+              160.0
+            ],
+            [
+              19,
+              160.0
+            ],
+            [
+              0,
+              123
+            ],
+            [
+              0,
+              197
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        }
+      ],
+      "cores": [
+        {
+          "id": "forward",
+          "rect": [
+            -6,
+            25,
+            6,
+            37
+          ],
+          "door": [
+            0,
+            37
+          ]
+        },
+        {
+          "id": "aft",
+          "rect": [
+            -6,
+            203,
+            6,
+            215
+          ],
+          "door": [
+            0,
+            203
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "D3 指揮・観測甲板",
+      "floorY": 24,
+      "corridors": [
+        [
+          -25,
+          37,
+          -19,
+          203
+        ],
+        [
+          19,
+          37,
+          25,
+          203
+        ],
+        [
+          -25,
+          37,
+          25,
+          43
+        ],
+        [
+          -25,
+          117,
+          25,
+          123
+        ],
+        [
+          -25,
+          197,
+          25,
+          203
+        ]
+      ],
+      "spaces": [
+        {
+          "id": "facility-11",
+          "legacyFacility": 11,
+          "name": "艦橋",
+          "rect": [
+            -19,
+            0,
+            19,
+            25
+          ],
+          "doors": [
+            [
+              0,
+              25
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-33",
+          "legacyFacility": 33,
+          "name": "航法室",
+          "rect": [
+            25,
+            44,
+            45,
+            64
+          ],
+          "doors": [
+            [
+              25,
+              54.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-1",
+          "legacyFacility": 1,
+          "name": "作戦室",
+          "rect": [
+            -57,
+            68,
+            -25,
+            90
+          ],
+          "doors": [
+            [
+              -25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-27",
+          "legacyFacility": 27,
+          "name": "通信室",
+          "rect": [
+            25,
+            68,
+            45,
+            90
+          ],
+          "doors": [
+            [
+              25,
+              79.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-4",
+          "legacyFacility": 4,
+          "name": "士官室",
+          "rect": [
+            -45,
+            94,
+            -25,
+            116
+          ],
+          "doors": [
+            [
+              -25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-34",
+          "legacyFacility": 34,
+          "name": "警備詰所",
+          "rect": [
+            25,
+            94,
+            45,
+            116
+          ],
+          "doors": [
+            [
+              25,
+              105.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-3",
+          "legacyFacility": 3,
+          "name": "記録室",
+          "rect": [
+            -45,
+            124,
+            -25,
+            146
+          ],
+          "doors": [
+            [
+              -25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-8",
+          "legacyFacility": 8,
+          "name": "訓練室",
+          "rect": [
+            25,
+            124,
+            57,
+            146
+          ],
+          "doors": [
+            [
+              25,
+              135.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-22",
+          "legacyFacility": 22,
+          "name": "士官食堂",
+          "rect": [
+            -45,
+            150,
+            -25,
+            174
+          ],
+          "doors": [
+            [
+              -25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-21",
+          "legacyFacility": 21,
+          "name": "追悼室",
+          "rect": [
+            25,
+            150,
+            45,
+            174
+          ],
+          "doors": [
+            [
+              25,
+              162.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-5",
+          "legacyFacility": 5,
+          "name": "観測室",
+          "rect": [
+            -45,
+            178,
+            -25,
+            196
+          ],
+          "doors": [
+            [
+              -25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "facility-23",
+          "legacyFacility": 23,
+          "name": "展望ラウンジ",
+          "rect": [
+            25,
+            178,
+            45,
+            196
+          ],
+          "doors": [
+            [
+              25,
+              187.0
+            ]
+          ],
+          "doorWidth": 3,
+          "kind": "room"
+        },
+        {
+          "id": "public-4",
+          "name": "展望回廊",
+          "rect": [
+            -19,
+            43,
+            19,
+            117
+          ],
+          "doors": [
+            [
+              -19,
+              80.0
+            ],
+            [
+              19,
+              80.0
+            ],
+            [
+              0,
+              43
+            ],
+            [
+              0,
+              117
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        },
+        {
+          "id": "public-5",
+          "name": "指揮区連絡ギャラリー",
+          "rect": [
+            -19,
+            123,
+            19,
+            197
+          ],
+          "doors": [
+            [
+              -19,
+              160.0
+            ],
+            [
+              19,
+              160.0
+            ],
+            [
+              0,
+              123
+            ],
+            [
+              0,
+              197
+            ]
+          ],
+          "doorWidth": 6,
+          "kind": "public"
+        }
+      ],
+      "cores": [
+        {
+          "id": "forward",
+          "rect": [
+            -6,
+            25,
+            6,
+            37
+          ],
+          "door": [
+            0,
+            37
+          ]
+        },
+        {
+          "id": "aft",
+          "rect": [
+            -6,
+            203,
+            6,
+            215
+          ],
+          "door": [
+            0,
+            203
+          ]
+        }
+      ]
+    }
+  ],
+  "verticalCores": [
+    "forward",
+    "aft"
+  ]
+}
