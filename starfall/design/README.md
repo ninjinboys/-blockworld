@@ -4,7 +4,8 @@
 
 ![大型艦ドックと多列甲板](carrier-plan.svg)
 
-[戦闘機甲板](fighter-deck.svg)
+[戦闘機甲板](fighter-deck.svg) ／ [3D灰箱・歩行検証ページ](walkthrough.html)
+3D灰箱は本編と独立した検証用ページ。大型艦ドックの全体表示とサービス甲板の歩行を備える。WASDまたは画面ボタンで移動、画面ドラッグで視線、一人称・三人称切替。ゲームのセーブや認証情報には触れない。全762扉と閉鎖壁を `node starfall/tests/carrier-navigation.mjs` で確認したが、実ブラウザの描画・操作・性能は未検証。
 
 ## 収容する船から決めた大きさ
 
