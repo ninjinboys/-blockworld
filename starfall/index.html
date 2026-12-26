@@ -703,12 +703,13 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.chapter??=0;s.mission??=0;s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.loadouts=Array.isArray(s.loadouts)?s.loadouts.slice(0,3):[];s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
+ if(s){s.chapter??=0;s.mission??=0;s.carrierLog=Object.fromEntries(Object.entries(s.carrierLog&&typeof s.carrierLog==='object'?s.carrierLog:{}).filter(([k,v])=>/^[0-2]-[0-2]-[01]$/.test(k)&&Number(k[0])===s.f&&(v===0||v===1)&&(!k.endsWith('-1')||v===0)));for(const k of Object.keys(s.carrierLog))if(k.endsWith('-1')&&s.carrierLog[k.slice(0,-1)+'0']===undefined)delete s.carrierLog[k];s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.loadouts=Array.isArray(s.loadouts)?s.loadouts.slice(0,3):[];s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
  if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck(false,true);else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
 }
-function movie(lines,done,m='movie',caption=null){
+function movie(lines,done,m='movie',caption=null,scenePlace=null){
+ carrierScene=scenePlace
  let idx=0
  function show(){
  let line=lines[idx]
@@ -775,13 +776,35 @@ function facilityMenu(i){
  const talks=[[''],['艦長：星環の向こうにも人が暮らしている。救助の成功は戦争の終わりではなかった。','参謀：六つの作戦群を順に進める。記録室でこれまでの経緯を確認してくれ。'],['整備士：強い機体にも不得意はある。装甲を積みすぎれば輸送艇に追いつけない。','僚機乗り：階級が上がっても帰る場所はこの談話室だ。次の出撃も一緒に帰ろう。'],[],[],['観測士：星図の空白は、何もない場所という意味ではありません。','観測士：救難信号、輸送路、居住区。一つの座標にもいくつもの暮らしがあります。']]
  movie(talks[i],()=>deck(true))
 }
+const carrierStories=[[["空けておく席",["広場の配膳係が、まだ誰も座らない一卓に食器を並べている。ユナ艦長は「救難信号の向こうにいる人の席です」と説明した。","名簿が届く前に食事を用意すると、無駄だと言われることもある。それでも、帰還直後にまず名前を尋ねる仕事と、温かい物を渡す仕事は両方必要だった。"],"迎える準備をどう手伝う？",[["食事を運ぶ","君は空の配膳台車を押した。艦長も袖をまくり、一人分ずつ器を数え始めた。"],["席に案内図を置く","君は医務室と寝台までの道を記した。艦長は「知らない艦で迷わないだけでも、助けになります」と添えた。"]],"席についた名前",["広場の空席には、今は借り物の上着を着た人が座っている。救助報告では人数だった人たちが、自分の名前で呼ばれていた。","ユナは報告書を閉じた。「ここで落ち着いて食事ができるところまでが、私たちの救助です」"],["配膳係は君に、あの日と同じ台車を渡した。今日は器が全部使われている。","君の案内図には、乗客自身の手で洗濯室と展望回廊への道が書き足されていた。"]],["帰還灯の点検",["整備甲板で、整備員が機体の着陸灯を何度も点滅させていた。武器の動作確認は終わっている。","「暗い甲板へ戻るとき、最後に頼るのはこの灯りです」ユナは試験台の横に立ち、戦果には載らない点検を待っていた。"],"点検表に何を残す？",[["帰還時の見え方を伝える","君は操縦席から見えにくかった誘導灯の位置を図にした。整備員は工具を置いて、その話を先に聞いた。"],["救難艇の灯りも調べる","救難艇の担当が呼ばれ、着陸灯の色を照合した。味方と分かることが、最初の安全確認だった。"]],"迎える側の灯り",["整備甲板では帰還機が次々に足を止め、誘導員の合図で作業台へ入っていく。ユナは甲板の端からその流れを見ていた。","「君が戻ってくるたび、ここにいる誰かの仕事が始まる。だから帰還は、一人の技量だけで決まらないんです」"],["誘導員が君の図を見せた。立つ場所に小さな変更が加わっていた。","救難艇と戦闘機の灯りは、今では同じ確認表で点検されていた。"]],["届かない宛先",["展望回廊で、ユナが古い封筒を持っていた。宛先の星は見えるが、そこへ至る航路は閉じている。","「返事がないのと、受け取る人がいないのは違います」窓に反射した文字を指で隠し、艦長は封を戻した。"],"封筒をどう扱う？",[["配達予定として保管する","封筒は廃棄箱ではなく、次の輸送便を待つ棚に収まった。日付の欄だけが空白になった。"],["宛先の記録を調べる","君は古い居住記録を照会した。見つかったのは現在の住所ではなく、転居先をたどるための名前だった。"]],"返送ではない便り",["同じ窓の前で、ユナが新しい封筒を見せた。中身はまだ誰にも読ませていない。","「届いたと知らせる一行だけで、人は次の便を待てるようになります」星の位置は変わらないが、窓の向こうは以前ほど遠くなかった。"],["保管棚から取り出した古い封筒には、最初の配達日が記された。","照会した名前をたどり、受取人の家族が中継局まで来てくれたという。"]]],[["分ける側の手",["広場で配給箱が開くと、出身の違う乗員が別々の列を作った。カイは列の間に立ち、箱のラベルを外した。","「どこから来たかで、今日必要な物まで決めたくない」だがラベルを外すだけでは、誰が不足しているかも分からなくなる。"],"配給係をどう手伝う？",[["必要な数を聞いて回る","君は所属ではなく、同室の人数と不足品を尋ねた。二つの列から、同じ品の希望が集まった。"],["受け渡しを一つにまとめる","君は台車を中央へ寄せた。互いに遠慮していた列が、一つの受け渡し口へゆっくり動いた。"]],"同じ卓の配給箱",["広場の配給箱は、今は食卓の脇に置かれている。必要な人が書き込み、当番が補充していた。","カイは空になった箱を持ち上げた。「同じ艦に乗るってのは、旗を揃えるだけじゃないんだな」"],["君が集めた不足品の一覧は、今では各寝台から届く短いメモになっていた。","中央に寄せた台車は、そのまま乗員共通の受け渡し場所として使われていた。"]],["削りかけの紋章",["整備甲板の交換装甲には、古い部隊の紋章が半分残っていた。カイは塗料を持ったまま手を止める。","「この板を作ったのは敵じゃない。昔、隣で徹夜していた整備員だ」そのままでは識別を誤られる。消せば済む話とも思えなかった。"],"塗装前に何をする？",[["元の紋章を記録する","君は板の由来を整備台帳へ写した。新しい塗装の下に何があるかは、記録から分かる。"],["作業者の名前を探す","裏面の刻印から、加工を担当した人の名前が見つかった。カイは紋章より小さいその文字を保護した。"]],"新しい傷のある装甲",["同じ板には、今の部隊でついた補修跡が増えていた。カイは塗膜を確かめ、交換が必要な箇所へ印を付ける。","「古い物を使っても、古い命令まで引き継ぐ必要はない」整備台には、次の出撃に合わせた部品だけが並んでいた。"],["台帳には旧部隊と現部隊の補修記録が、日付を分けて残っていた。","刻印は消えていなかった。その隣に、今回修理した整備員が小さく印を入れた。"]],["故郷の方角",["展望回廊で、カイが窓の一点を指した。採掘都市は肉眼で見える大きさではない。","「向こうへ行けば帰れると思っていた。でも、帰った先で何をするかは考えてなかった」彼は方角を確かめるように、窓枠へ手を置いた。"],"帰ったら何を確かめたい？",[["残っている人の暮らし","カイは仕事場より先に居住区を見ようと言った。誰が何を必要としているか、本人から聞くために。"],["また往来できる航路","カイは航路図を開いた。一度だけ戻るのでなく、何度でも行き来できる道を考え始めた。"]],"戻る道と出る道",["カイの端末には、故郷からの短い近況が届いていた。立派な演説ではなく、足りない道具と天候の話だった。","「守った場所に、俺たちの都合を押しつけないこと。そこから先の仕事の方が長いかもしれない」彼は返事の先頭に、相手の名前を書いた。"],["近況には、君たちが気にかけた居住区の当番表も添えられていた。","航路図には出航便だけでなく、母艦へ戻ってくる便の予定も増えていた。"]]],[["明日の落とし物",["広場の落とし物箱に、まだ配られていない識別札が入っていた。ミラは日付だけでなく、傷の位置を見ていた。","「未来から来た物だと決める前に、誰がここへ入れたかを調べましょう」乗員が集まる場所には、観測室より多くの証人がいる。"],"最初に何を調べる？",[["拾った人の話","君は見つけた時刻と場所を別々に聞いた。同じ出来事でも、覚えている順番は人によって違った。"],["配布前の札と比較する","未配布の札を一枚ずつ並べた。似た傷はあったが、同じ位置の傷はまだなかった。"]],"箱に戻した札",["広場の箱には、今は普通の手袋や工具も入っている。ミラは例の札を、他の落とし物と同じ袋に保管していた。","「説明がつかない物だけを特別扱いすると、説明のつく変化を見逃します」袋には、持ち主が名乗り出た日を書ける欄がある。"],["拾った人の証言は、後から思い出した内容と混ざらないよう別紙で残された。","比較に使った札も保管され、後からついた傷と最初からの傷を区別できた。"]],["二つの点検時計",["整備甲板で、同じ機体を測る二つの時計が違う値を示した。ミラはどちらかを捨てる代わりに、設置位置を交換させた。","「機体が変なのか、時計が変なのか。結論が欲しいときほど、手順を急がないで」整備員は作業を止め、交換前の値を残した。"],"比較試験で何を担当する？",[["時計を交換する作業","君は交換の時刻を声に出した。整備員が復唱し、どちらの記録にも同じ作業が残った。"],["独立した記録を取る","君は計器の値を見ず、作業の開始と終了だけを記録した。結果に合わせて時刻を選ばないためだった。"]],"一致しない記録の使い道",["整備甲板では、新しい点検台帳が使われていた。二つの時計の値を記す欄は、まだ消されていない。","ミラは「違いが残っているからこそ、変化が分かる」と言った。正しい数字を一つ選ぶことより、差を説明することが仕事になっていた。"],["交換作業の復唱は、今では新しい整備員にも教えられていた。","君の独立記録は、計器の値を比較するときの基準として添付されていた。"]],["窓に映る自分",["展望回廊の窓には、星と自分の顔が重なって映る。ミラは照明を一つ落とし、反射の変わり方を確かめた。","「見えているから、向こうにあるとは限らない。でも反射だから、意味がないとも限らない」彼女は窓ではなく、隣に立つ君を見た。"],"窓の前で何を記録する？",[["照明と反射の変化","照明の強さを変えるたび、同じ星の前で顔の輪郭が濃くなった。観測条件も記録の一部になった。"],["二人が同時に見たもの","君とミラは別々にメモを書き、書き終えてから見せ合った。同じ窓でも、最初に気づいた物が違った。"]],"同じ窓の新しい観測",["星環の記録を整理したミラが、再び窓の前に来た。今日は照明を変えず、しばらく黙って外を見ていた。","「以前の自分が何を見たかと、今の私がどう解釈するか。それを一緒に上書きしないようにしたい」新しい観測には、新しい日付が付いた。"],["最初の照明条件が残っていたので、今日の反射と同じ条件で比較できた。","二人のメモは、一つにまとめず並べて保管されることになった。"]]]]
+let carrierScene=null
+const carrierKey=(place,stage)=>s.f+'-'+place+'-'+stage
+function carrierStoryOpen(place,stage){return !!carrierStories[s.f]?.[place]&&(stage===0||stage===1&&s.chapter>=6&&s.carrierLog[carrierKey(place,0)]!==undefined)}
+function carrierUnread(place){return [0,1].some(stage=>carrierStoryOpen(place,stage)&&s.carrierLog[carrierKey(place,stage)]===undefined)}
+function carrierMovie(place,lines,done){movie(lines,()=>{carrierScene=null;done()},'movie',fac()[2]+' / '+publicDecks[place].name,place)}
+function carrierEpisode(place,stage){
+ if(!carrierStoryOpen(place,stage))return
+ const e=carrierStories[s.f][place],key=carrierKey(place,stage),previous=s.carrierLog[carrierKey(place,0)],chosen=s.carrierLog[key],back=()=>publicDeckMenu(place)
+ if(stage===1){
+  const owner=s;return carrierMovie(place,[...e[5],e[6][previous]],()=>{if(s!==owner)return;if(s.carrierLog[key]===undefined){s.carrierLog[key]=0;save()}back()})
+ }
+ if(chosen!==undefined)return carrierMovie(place,[...e[1],e[3][chosen][1]],back)
+ const owner=s
+ carrierMovie(place,e[1],()=>{
+  if(s!==owner)return
+  panel('carrierChoice',e[0],'<p>'+esc(e[2])+'</p>'+e[3].map((o,n)=>btn('carrierAnswer'+n,esc(o[0]),'card')).join('')+btn('later','今は答えず戻る'))
+  e[3].forEach((o,n)=>on('carrierAnswer'+n,()=>{if(s!==owner||mode!=='carrierChoice'||s.carrierLog[key]!==undefined)return;s.carrierLog[key]=n;save();carrierMovie(place,[o[1]],back)}));on('later',back)
+ })
+}
 function publicDeckMenu(i){
  const r=publicDecks[i],texts=[
  '中央大広場は三つの区画が合流する集合場所です。左舷側は居住区と展望回廊、中央は指揮支援区と出撃格納庫、右舷側は技術区と整備甲板へ続きます。通路を回って別の区画から戻ることもできます。',
  '四つの整備ベイを備える開放甲板です。中央と前後の作業通路を歩いて機体を見て回れます。出撃用の搭乗機は中央区画の格納庫にあります。',
  '生活区前方の展望回廊です。窓沿いのベンチと広い歩廊が続き、居住区の通路を抜けると中央大広場へ戻れます。'
  ];
- panel('facility',r.name,'<h2>'+r.name+'</h2><p>'+texts[i]+'</p>'+btn('back','散策に戻る'));on('back',()=>deck(true));
+ const story=carrierStories[s.f][i]
+ panel('facility',r.name,'<h2>'+r.name+'</h2><p>'+texts[i]+'</p>'+[0,1].map(stage=>{const open=carrierStoryOpen(i,stage),read=s.carrierLog[carrierKey(i,stage)]!==undefined;return btn('carrierEpisode'+stage,(open?story[stage?4:0]:'続きの会話')+'<span>'+(read?'読了・再生':open?'新しい会話':'第7章以降・前の会話を読了')+'</span>','card')}).join('')+btn('back','散策に戻る'));
+ for(const stage of [0,1]){$('carrierEpisode'+stage).disabled=!carrierStoryOpen(i,stage);on('carrierEpisode'+stage,()=>{if(mode==='facility')carrierEpisode(i,stage)})}on('back',()=>deck(true));
 }
 function newFacility(i){
  if(i>=12){
@@ -1332,13 +1355,13 @@ function walk(dt,x,y){
  legs.forEach((l,i)=>{let a=time*(running?15:10)+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
  rememberDeck();explore(false,p);near=p.z<-9&&Math.abs(p.x)<3.55;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
  nearbyPublic=publicDecks.findIndex(r=>Math.hypot(p.x-r.x,p.z-r.z)<4.5);if(nearbyPublic<0)nearbyPublic=null;
- $('act').textContent=nearbyPublic!==null?'案内':nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
+ $('act').textContent=nearbyPublic!==null?(carrierUnread(nearbyPublic)?'会話':'案内'):nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
  $('msg').textContent=nearbyPublic!==null?publicDecks[nearbyPublic].name+' / E：案内':nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':Math.abs(p.x)>32?districtName(p.x)+' / M：艦内図':p.z>26?districtName(p.x)+' / M：艦内図・部屋一覧':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(deckCamera(p,p.clone().add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion))));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
  label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter>=scripts[s.f].length?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]+' / 任務 '+(s.mission+1)+'・'+chapterMissions(s.f,s.chapter).length),14,69,'#d1edff',13)
  if(p.z>24)for(const [name,,x,z] of facilities)if(Math.hypot(p.x-x,p.z-z)<30)marker(V(x,2.7,z),name,'#91c5ce',4,false);
- for(const r of publicDecks)if(Math.hypot(p.x-r.x,p.z-r.z)<50)marker(V(r.x,2.7,r.z),r.name,'#cabfa0',5,false);
+ for(const r of publicDecks)if(Math.hypot(p.x-r.x,p.z-r.z)<50)marker(V(r.x,2.7,r.z),r.name+(carrierUnread(publicDecks.indexOf(r))?' / 会話あり':''),'#cabfa0',5,false);
  marker(V(0,2.7,-17),'HANGAR','#70ffff',7,true)
 }
 function fight(dt,x,y){
@@ -1447,8 +1470,10 @@ function frame(now){
  trackPlaytime(dt)
  ctx.clearRect(0,0,w,h)
  let x=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
- bay.visible=mode==='deck';space.visible=mode==='battle';fleet.visible=['movie','launch'].includes(mode);ship.visible=mode!=='movie'
- if(bay.visible)walk(dt,x,y)
+ const interiorMovie=mode==='movie'&&carrierScene!==null
+ bay.visible=mode==='deck'||interiorMovie;space.visible=mode==='battle';fleet.visible=!interiorMovie&&['movie','launch'].includes(mode);ship.visible=mode!=='movie'
+ if(interiorMovie){const r=publicDecks[carrierScene];hero.visible=true;cam.position.set(r.x+Math.sin(angle*.18)*1.4,2.7,r.z+5.5);cam.lookAt(r.x,1.6,r.z);ship.visible=false}
+ else if(bay.visible)walk(dt,x,y)
  else if(space.visible)fight(dt,x,y)
  else if(fleet.visible){
  let a=angle*.17-.9
