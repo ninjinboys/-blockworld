@@ -2590,7 +2590,7 @@
         ],
         [
           1885,
-          290
+          200
         ]
       ],
       "purpose": "戦闘機を運ぶ大型搬送系。病院の救急搬送とは別経路。"
@@ -2647,8 +2647,8 @@
       "id": "L3",
       "name": "艦尾避難系",
       "point": [
-        1820,
-        950
+        2220,
+        900
       ],
       "decks": [
         "dock",
@@ -2658,9 +2658,3360 @@
       ]
     }
   ],
+  "connectors": [
+    {
+      "id": "Z01-exit",
+      "deck": "command",
+      "rect": [
+        420,
+        712,
+        12,
+        34
+      ]
+    },
+    {
+      "id": "Z11-exit",
+      "deck": "command",
+      "rect": [
+        1292,
+        480,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-neck",
+      "deck": "command",
+      "rect": [
+        1280,
+        480,
+        24,
+        12
+      ]
+    },
+    {
+      "id": "Z02-hangar",
+      "deck": "aviation",
+      "rect": [
+        580,
+        560,
+        12,
+        40
+      ]
+    },
+    {
+      "id": "Z02-exit",
+      "deck": "aviation",
+      "rect": [
+        870,
+        600,
+        10,
+        12
+      ]
+    },
+    {
+      "id": "Z07-exit",
+      "deck": "aviation",
+      "rect": [
+        1354,
+        660,
+        26,
+        16
+      ]
+    },
+    {
+      "id": "Z04-exit",
+      "deck": "dock",
+      "rect": [
+        1250,
+        778,
+        20,
+        24
+      ]
+    },
+    {
+      "id": "Z05-exit",
+      "deck": "dock",
+      "rect": [
+        1780,
+        672,
+        120,
+        16
+      ]
+    },
+    {
+      "id": "H2-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        200,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H3-entry",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        400,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H4-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        620,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H5-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        1160,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H6-entry",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        1100,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "dock-L1-link0",
+      "deck": "dock",
+      "rect": [
+        300,
+        796.0,
+        220,
+        8
+      ]
+    },
+    {
+      "id": "dock-L1-link1",
+      "deck": "dock",
+      "rect": [
+        516.0,
+        704,
+        8,
+        96
+      ]
+    },
+    {
+      "id": "dock-L1-link2",
+      "deck": "dock",
+      "rect": [
+        520,
+        700.0,
+        80,
+        8
+      ]
+    },
+    {
+      "id": "dock-L1-landing",
+      "deck": "dock",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "dock-L2-landing",
+      "deck": "dock",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "dock-L3-link0",
+      "deck": "dock",
+      "rect": [
+        2216.0,
+        900,
+        8,
+        120
+      ]
+    },
+    {
+      "id": "dock-L3-link1",
+      "deck": "dock",
+      "rect": [
+        1880,
+        1016.0,
+        340,
+        8
+      ]
+    },
+    {
+      "id": "dock-L3-link2",
+      "deck": "dock",
+      "rect": [
+        1876.0,
+        940,
+        8,
+        80
+      ]
+    },
+    {
+      "id": "dock-L3-link3",
+      "deck": "dock",
+      "rect": [
+        1780,
+        936.0,
+        100,
+        8
+      ]
+    },
+    {
+      "id": "dock-L3-landing",
+      "deck": "dock",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L1-landing",
+      "deck": "aviation",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L2-link0",
+      "deck": "aviation",
+      "rect": [
+        1456.0,
+        800,
+        8,
+        20
+      ]
+    },
+    {
+      "id": "aviation-L2-landing",
+      "deck": "aviation",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L3-link0",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        896.0,
+        335,
+        8
+      ]
+    },
+    {
+      "id": "aviation-L3-landing",
+      "deck": "aviation",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L1-link0",
+      "deck": "habitat",
+      "rect": [
+        300,
+        796.0,
+        150,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L1-link1",
+      "deck": "habitat",
+      "rect": [
+        446.0,
+        660,
+        8,
+        140
+      ]
+    },
+    {
+      "id": "habitat-L1-landing",
+      "deck": "habitat",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L2-link0",
+      "deck": "habitat",
+      "rect": [
+        1460,
+        796.0,
+        40,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L2-landing",
+      "deck": "habitat",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L3-link0",
+      "deck": "habitat",
+      "rect": [
+        2180,
+        896.0,
+        40,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L3-landing",
+      "deck": "habitat",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L1-link0",
+      "deck": "command",
+      "rect": [
+        300,
+        796.0,
+        20,
+        8
+      ]
+    },
+    {
+      "id": "command-L1-link1",
+      "deck": "command",
+      "rect": [
+        316.0,
+        750,
+        8,
+        50
+      ]
+    },
+    {
+      "id": "command-L1-landing",
+      "deck": "command",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L2-link0",
+      "deck": "command",
+      "rect": [
+        1456.0,
+        750,
+        8,
+        50
+      ]
+    },
+    {
+      "id": "command-L2-landing",
+      "deck": "command",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L3-link0",
+      "deck": "command",
+      "rect": [
+        2216.0,
+        750,
+        8,
+        150
+      ]
+    },
+    {
+      "id": "command-L3-link1",
+      "deck": "command",
+      "rect": [
+        1500,
+        746.0,
+        720,
+        8
+      ]
+    },
+    {
+      "id": "command-L3-landing",
+      "deck": "command",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    }
+  ],
+  "walkFloors": [
+    {
+      "id": "Z01-P1",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        536,
+        220,
+        12
+      ]
+    },
+    {
+      "id": "Z01-P2",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        460,
+        548,
+        12,
+        84
+      ]
+    },
+    {
+      "id": "Z01-P3",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        512,
+        548,
+        12,
+        124
+      ]
+    },
+    {
+      "id": "Z01-P4",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        620,
+        220,
+        12
+      ]
+    },
+    {
+      "id": "Z01-P5",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        420,
+        632,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z01-P6",
+      "department": "Z01",
+      "deck": "command",
+      "rect": [
+        360,
+        672,
+        164,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P1",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        600,
+        440,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P2",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        530,
+        612,
+        12,
+        60
+      ]
+    },
+    {
+      "id": "Z02-P3",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        430,
+        660,
+        232,
+        12
+      ]
+    },
+    {
+      "id": "Z02-P4",
+      "department": "Z02",
+      "deck": "aviation",
+      "rect": [
+        570,
+        672,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z03-P1",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        800,
+        80,
+        16,
+        136
+      ]
+    },
+    {
+      "id": "Z03-P2",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        816,
+        152,
+        232,
+        12
+      ]
+    },
+    {
+      "id": "Z03-P3",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        884,
+        164,
+        12,
+        36
+      ]
+    },
+    {
+      "id": "Z03-P4",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        964,
+        164,
+        12,
+        36
+      ]
+    },
+    {
+      "id": "Z03-P5",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        560,
+        200,
+        488,
+        24
+      ]
+    },
+    {
+      "id": "Z03-P6",
+      "department": "Z03",
+      "deck": "dock",
+      "rect": [
+        700,
+        224,
+        12,
+        56
+      ]
+    },
+    {
+      "id": "Z04-P1",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        650,
+        778,
+        600,
+        24
+      ]
+    },
+    {
+      "id": "Z04-P2",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        790,
+        714,
+        16,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P3",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        882,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P4",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        954,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P5",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        1030,
+        714,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z04-P6",
+      "department": "Z04",
+      "deck": "dock",
+      "rect": [
+        950,
+        802,
+        16,
+        100
+      ]
+    },
+    {
+      "id": "Z05-P1",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        660,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z05-P2",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2060,
+        700,
+        12,
+        160
+      ]
+    },
+    {
+      "id": "Z05-P3",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        860,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z05-P4",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        2080,
+        900,
+        12,
+        320
+      ]
+    },
+    {
+      "id": "Z05-P5",
+      "department": "Z05",
+      "deck": "dock",
+      "rect": [
+        1900,
+        1000,
+        300,
+        40
+      ]
+    },
+    {
+      "id": "Z06-P1",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1780,
+        830,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z06-P2",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        910,
+        216,
+        20
+      ]
+    },
+    {
+      "id": "Z06-P3",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1804,
+        930,
+        12,
+        72
+      ]
+    },
+    {
+      "id": "Z06-P4",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1912,
+        830,
+        24,
+        196
+      ]
+    },
+    {
+      "id": "Z06-P5",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1720,
+        1002,
+        220,
+        24
+      ]
+    },
+    {
+      "id": "Z06-P6",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1820,
+        1026,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z06-P7",
+      "department": "Z06",
+      "deck": "habitat",
+      "rect": [
+        1868,
+        1026,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z07-P1",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        660,
+        364,
+        16
+      ]
+    },
+    {
+      "id": "Z07-P2",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1090,
+        676,
+        12,
+        116
+      ]
+    },
+    {
+      "id": "Z07-P3",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1170,
+        600,
+        12,
+        60
+      ]
+    },
+    {
+      "id": "Z07-P4",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1270,
+        600,
+        20,
+        60
+      ]
+    },
+    {
+      "id": "Z07-P5",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        1038,
+        676,
+        12,
+        56
+      ]
+    },
+    {
+      "id": "Z07-P6",
+      "department": "Z07",
+      "deck": "aviation",
+      "rect": [
+        990,
+        716,
+        100,
+        16
+      ]
+    },
+    {
+      "id": "Z08-P1",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        640,
+        330,
+        24,
+        244
+      ]
+    },
+    {
+      "id": "Z08-P2",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        744,
+        330,
+        12,
+        244
+      ]
+    },
+    {
+      "id": "Z08-P3",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        398,
+        168,
+        28
+      ]
+    },
+    {
+      "id": "Z08-P4",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        664,
+        486,
+        168,
+        24
+      ]
+    },
+    {
+      "id": "Z08-P5",
+      "department": "Z08",
+      "deck": "habitat",
+      "rect": [
+        500,
+        430,
+        140,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P1",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1160,
+        350,
+        24,
+        292
+      ]
+    },
+    {
+      "id": "Z09-P2",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        450,
+        180,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P3",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        410,
+        80,
+        24
+      ]
+    },
+    {
+      "id": "Z09-P4",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1184,
+        462,
+        80,
+        12
+      ]
+    },
+    {
+      "id": "Z09-P5",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        1100,
+        474,
+        12,
+        168
+      ]
+    },
+    {
+      "id": "Z09-P6",
+      "department": "Z09",
+      "deck": "habitat",
+      "rect": [
+        980,
+        554,
+        180,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P1",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        750,
+        930,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z10-P2",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        994,
+        300,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P3",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        830,
+        1018,
+        24,
+        244
+      ]
+    },
+    {
+      "id": "Z10-P4",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        854,
+        1082,
+        96,
+        24
+      ]
+    },
+    {
+      "id": "Z10-P5",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        902,
+        1106,
+        12,
+        52
+      ]
+    },
+    {
+      "id": "Z10-P6",
+      "department": "Z10",
+      "deck": "habitat",
+      "rect": [
+        650,
+        1158,
+        204,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P1",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1180,
+        250,
+        12,
+        80
+      ]
+    },
+    {
+      "id": "Z11-P2",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        330,
+        232,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P3",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1108,
+        354,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-P4",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1204,
+        354,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-P5",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        402,
+        144,
+        24
+      ]
+    },
+    {
+      "id": "Z11-P6",
+      "department": "Z11",
+      "deck": "command",
+      "rect": [
+        1060,
+        474,
+        232,
+        24
+      ]
+    },
+    {
+      "id": "Z12-P1",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        384,
+        1020,
+        12,
+        48
+      ]
+    },
+    {
+      "id": "Z12-P2",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        476,
+        1020,
+        12,
+        48
+      ]
+    },
+    {
+      "id": "Z12-P3",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1068,
+        240,
+        24
+      ]
+    },
+    {
+      "id": "Z12-P4",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        420,
+        1092,
+        12,
+        152
+      ]
+    },
+    {
+      "id": "Z12-P5",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        480,
+        1092,
+        12,
+        64
+      ]
+    },
+    {
+      "id": "Z12-P6",
+      "department": "Z12",
+      "deck": "aviation",
+      "rect": [
+        320,
+        1156,
+        240,
+        24
+      ]
+    },
+    {
+      "id": "Z01-exit",
+      "deck": "command",
+      "rect": [
+        420,
+        712,
+        12,
+        34
+      ]
+    },
+    {
+      "id": "Z11-exit",
+      "deck": "command",
+      "rect": [
+        1292,
+        480,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "Z11-neck",
+      "deck": "command",
+      "rect": [
+        1280,
+        480,
+        24,
+        12
+      ]
+    },
+    {
+      "id": "Z02-hangar",
+      "deck": "aviation",
+      "rect": [
+        580,
+        560,
+        12,
+        40
+      ]
+    },
+    {
+      "id": "Z02-exit",
+      "deck": "aviation",
+      "rect": [
+        870,
+        600,
+        10,
+        12
+      ]
+    },
+    {
+      "id": "Z07-exit",
+      "deck": "aviation",
+      "rect": [
+        1354,
+        660,
+        26,
+        16
+      ]
+    },
+    {
+      "id": "Z04-exit",
+      "deck": "dock",
+      "rect": [
+        1250,
+        778,
+        20,
+        24
+      ]
+    },
+    {
+      "id": "Z05-exit",
+      "deck": "dock",
+      "rect": [
+        1780,
+        672,
+        120,
+        16
+      ]
+    },
+    {
+      "id": "H2-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        200,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H3-entry",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        400,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H4-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        620,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H5-entry",
+      "deck": "aviation",
+      "rect": [
+        1870,
+        1160,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "H6-entry",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        1100,
+        15,
+        12
+      ]
+    },
+    {
+      "id": "dock-L1-link0",
+      "deck": "dock",
+      "rect": [
+        300,
+        796.0,
+        220,
+        8
+      ]
+    },
+    {
+      "id": "dock-L1-link1",
+      "deck": "dock",
+      "rect": [
+        516.0,
+        704,
+        8,
+        96
+      ]
+    },
+    {
+      "id": "dock-L1-link2",
+      "deck": "dock",
+      "rect": [
+        520,
+        700.0,
+        80,
+        8
+      ]
+    },
+    {
+      "id": "dock-L1-landing",
+      "deck": "dock",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "dock-L2-landing",
+      "deck": "dock",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "dock-L3-link0",
+      "deck": "dock",
+      "rect": [
+        2216.0,
+        900,
+        8,
+        120
+      ]
+    },
+    {
+      "id": "dock-L3-link1",
+      "deck": "dock",
+      "rect": [
+        1880,
+        1016.0,
+        340,
+        8
+      ]
+    },
+    {
+      "id": "dock-L3-link2",
+      "deck": "dock",
+      "rect": [
+        1876.0,
+        940,
+        8,
+        80
+      ]
+    },
+    {
+      "id": "dock-L3-link3",
+      "deck": "dock",
+      "rect": [
+        1780,
+        936.0,
+        100,
+        8
+      ]
+    },
+    {
+      "id": "dock-L3-landing",
+      "deck": "dock",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L1-landing",
+      "deck": "aviation",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L2-link0",
+      "deck": "aviation",
+      "rect": [
+        1456.0,
+        800,
+        8,
+        20
+      ]
+    },
+    {
+      "id": "aviation-L2-landing",
+      "deck": "aviation",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "aviation-L3-link0",
+      "deck": "aviation",
+      "rect": [
+        1885,
+        896.0,
+        335,
+        8
+      ]
+    },
+    {
+      "id": "aviation-L3-landing",
+      "deck": "aviation",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L1-link0",
+      "deck": "habitat",
+      "rect": [
+        300,
+        796.0,
+        150,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L1-link1",
+      "deck": "habitat",
+      "rect": [
+        446.0,
+        660,
+        8,
+        140
+      ]
+    },
+    {
+      "id": "habitat-L1-landing",
+      "deck": "habitat",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L2-link0",
+      "deck": "habitat",
+      "rect": [
+        1460,
+        796.0,
+        40,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L2-landing",
+      "deck": "habitat",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "habitat-L3-link0",
+      "deck": "habitat",
+      "rect": [
+        2180,
+        896.0,
+        40,
+        8
+      ]
+    },
+    {
+      "id": "habitat-L3-landing",
+      "deck": "habitat",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L1-link0",
+      "deck": "command",
+      "rect": [
+        300,
+        796.0,
+        20,
+        8
+      ]
+    },
+    {
+      "id": "command-L1-link1",
+      "deck": "command",
+      "rect": [
+        316.0,
+        750,
+        8,
+        50
+      ]
+    },
+    {
+      "id": "command-L1-landing",
+      "deck": "command",
+      "rect": [
+        294,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L2-link0",
+      "deck": "command",
+      "rect": [
+        1456.0,
+        750,
+        8,
+        50
+      ]
+    },
+    {
+      "id": "command-L2-landing",
+      "deck": "command",
+      "rect": [
+        1454,
+        794,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "command-L3-link0",
+      "deck": "command",
+      "rect": [
+        2216.0,
+        750,
+        8,
+        150
+      ]
+    },
+    {
+      "id": "command-L3-link1",
+      "deck": "command",
+      "rect": [
+        1500,
+        746.0,
+        720,
+        8
+      ]
+    },
+    {
+      "id": "command-L3-landing",
+      "deck": "command",
+      "rect": [
+        2214,
+        894,
+        12,
+        12
+      ]
+    },
+    {
+      "id": "heavy-strip0",
+      "deck": "dock",
+      "rect": [
+        600,
+        274.0,
+        1180,
+        24
+      ]
+    },
+    {
+      "id": "heavy-strip1",
+      "deck": "dock",
+      "rect": [
+        1768.0,
+        286,
+        24,
+        654
+      ]
+    },
+    {
+      "id": "heavy-strip2",
+      "deck": "dock",
+      "rect": [
+        600,
+        928.0,
+        1180,
+        24
+      ]
+    },
+    {
+      "id": "supply-strip0",
+      "deck": "dock",
+      "rect": [
+        1270,
+        792.0,
+        510,
+        16
+      ]
+    },
+    {
+      "id": "supply-strip1",
+      "deck": "dock",
+      "rect": [
+        1262.0,
+        704,
+        16,
+        96
+      ]
+    },
+    {
+      "id": "supply-strip2",
+      "deck": "dock",
+      "rect": [
+        600,
+        696.0,
+        670,
+        16
+      ]
+    },
+    {
+      "id": "aviation-strip0",
+      "deck": "aviation",
+      "rect": [
+        300,
+        774.0,
+        580,
+        12
+      ]
+    },
+    {
+      "id": "aviation-strip1",
+      "deck": "aviation",
+      "rect": [
+        874.0,
+        580,
+        12,
+        200
+      ]
+    },
+    {
+      "id": "aviation-strip2",
+      "deck": "aviation",
+      "rect": [
+        880,
+        574.0,
+        500,
+        12
+      ]
+    },
+    {
+      "id": "aviation-strip3",
+      "deck": "aviation",
+      "rect": [
+        1374.0,
+        580,
+        12,
+        320
+      ]
+    },
+    {
+      "id": "aviation-strip4",
+      "deck": "aviation",
+      "rect": [
+        300,
+        894.0,
+        1080,
+        12
+      ]
+    },
+    {
+      "id": "aviation-strip5",
+      "deck": "aviation",
+      "rect": [
+        294.0,
+        780,
+        12,
+        120
+      ]
+    },
+    {
+      "id": "rescue-strip0",
+      "deck": "aviation",
+      "rect": [
+        1065.0,
+        480,
+        10,
+        90
+      ]
+    },
+    {
+      "id": "rescue-strip1",
+      "deck": "aviation",
+      "rect": [
+        1040,
+        565.0,
+        30,
+        10
+      ]
+    },
+    {
+      "id": "rescue-strip2",
+      "deck": "aviation",
+      "rect": [
+        1035.0,
+        570,
+        10,
+        30
+      ]
+    },
+    {
+      "id": "admission-strip0",
+      "deck": "aviation",
+      "rect": [
+        294.0,
+        900,
+        12,
+        180
+      ]
+    },
+    {
+      "id": "admission-strip1",
+      "deck": "aviation",
+      "rect": [
+        300,
+        1074.0,
+        20,
+        12
+      ]
+    },
+    {
+      "id": "living-strip0",
+      "deck": "habitat",
+      "rect": [
+        450,
+        652.0,
+        1050,
+        16
+      ]
+    },
+    {
+      "id": "living-strip1",
+      "deck": "habitat",
+      "rect": [
+        1492.0,
+        660,
+        16,
+        220
+      ]
+    },
+    {
+      "id": "living-strip2",
+      "deck": "habitat",
+      "rect": [
+        580,
+        872.0,
+        920,
+        16
+      ]
+    },
+    {
+      "id": "living-strip3",
+      "deck": "habitat",
+      "rect": [
+        572.0,
+        880,
+        16,
+        420
+      ]
+    },
+    {
+      "id": "living-strip4",
+      "deck": "habitat",
+      "rect": [
+        580,
+        1292.0,
+        960,
+        16
+      ]
+    },
+    {
+      "id": "living-strip5",
+      "deck": "habitat",
+      "rect": [
+        1532.0,
+        660,
+        16,
+        640
+      ]
+    },
+    {
+      "id": "residential-strip0",
+      "deck": "habitat",
+      "rect": [
+        646.0,
+        574,
+        12,
+        86
+      ]
+    },
+    {
+      "id": "mess-strip0",
+      "deck": "habitat",
+      "rect": [
+        1166.0,
+        642,
+        12,
+        18
+      ]
+    },
+    {
+      "id": "training-strip0",
+      "deck": "habitat",
+      "rect": [
+        836.0,
+        1262,
+        12,
+        38
+      ]
+    },
+    {
+      "id": "utility-strip0",
+      "deck": "habitat",
+      "rect": [
+        1540,
+        1112.0,
+        640,
+        16
+      ]
+    },
+    {
+      "id": "utility-strip1",
+      "deck": "habitat",
+      "rect": [
+        2172.0,
+        810,
+        16,
+        310
+      ]
+    },
+    {
+      "id": "utility-strip2",
+      "deck": "habitat",
+      "rect": [
+        1924,
+        802.0,
+        256,
+        16
+      ]
+    },
+    {
+      "id": "utility-strip3",
+      "deck": "habitat",
+      "rect": [
+        1916.0,
+        810,
+        16,
+        20
+      ]
+    },
+    {
+      "id": "command-strip0",
+      "deck": "command",
+      "rect": [
+        320,
+        744.0,
+        1180,
+        12
+      ]
+    },
+    {
+      "id": "command-strip1",
+      "deck": "command",
+      "rect": [
+        1494.0,
+        600,
+        12,
+        150
+      ]
+    },
+    {
+      "id": "command-strip2",
+      "deck": "command",
+      "rect": [
+        1050,
+        594.0,
+        450,
+        12
+      ]
+    },
+    {
+      "id": "command-strip3",
+      "deck": "command",
+      "rect": [
+        1044.0,
+        600,
+        12,
+        140
+      ]
+    },
+    {
+      "id": "command-strip4",
+      "deck": "command",
+      "rect": [
+        320,
+        734.0,
+        730,
+        12
+      ]
+    },
+    {
+      "id": "command-strip5",
+      "deck": "command",
+      "rect": [
+        314.0,
+        740,
+        12,
+        10
+      ]
+    },
+    {
+      "id": "aircraft-transfer-strip0",
+      "deck": "aviation",
+      "rect": [
+        860.0,
+        580,
+        20,
+        820
+      ]
+    },
+    {
+      "id": "aircraft-transfer-strip1",
+      "deck": "aviation",
+      "rect": [
+        870,
+        1390.0,
+        1015,
+        20
+      ]
+    },
+    {
+      "id": "aircraft-transfer-strip2",
+      "deck": "aviation",
+      "rect": [
+        1875.0,
+        200,
+        20,
+        1200
+      ]
+    },
+    {
+      "id": "aircraft-cross-strip0",
+      "deck": "aviation",
+      "rect": [
+        870,
+        810.0,
+        1015,
+        20
+      ]
+    }
+  ],
+  "portals": [
+    {
+      "id": "T01-01-door1",
+      "room": "T01-01",
+      "deck": "command",
+      "floor": "Z01-P1",
+      "axis": 1,
+      "point": [
+        450.0,
+        536
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-02-door1",
+      "room": "T01-02",
+      "deck": "command",
+      "floor": "Z01-P1",
+      "axis": 1,
+      "point": [
+        410.0,
+        548
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-03-door1",
+      "room": "T01-03",
+      "deck": "command",
+      "floor": "Z01-P4",
+      "axis": 1,
+      "point": [
+        390.0,
+        632
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-04-door1",
+      "room": "T01-04",
+      "deck": "command",
+      "floor": "Z01-P1",
+      "axis": 1,
+      "point": [
+        492.0,
+        548
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-05-door1",
+      "room": "T01-05",
+      "deck": "command",
+      "floor": "Z01-P3",
+      "axis": 0,
+      "point": [
+        524,
+        584.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-06-door1",
+      "room": "T01-06",
+      "deck": "command",
+      "floor": "Z01-P4",
+      "axis": 1,
+      "point": [
+        552.0,
+        632
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-07-door1",
+      "room": "T01-07",
+      "deck": "command",
+      "floor": "Z01-P4",
+      "axis": 1,
+      "point": [
+        472.0,
+        632
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T01-08-door1",
+      "room": "T01-08",
+      "deck": "command",
+      "floor": "Z01-P6",
+      "axis": 1,
+      "point": [
+        390.0,
+        684
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-01-door1",
+      "room": "T02-01",
+      "deck": "aviation",
+      "floor": "Z02-hangar",
+      "axis": 1,
+      "point": [
+        586.0,
+        560
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-02-door1",
+      "room": "T02-02",
+      "deck": "aviation",
+      "floor": "Z02-P1",
+      "axis": 1,
+      "point": [
+        460.0,
+        600
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-03-door1",
+      "room": "T02-03",
+      "deck": "aviation",
+      "floor": "Z02-P1",
+      "axis": 1,
+      "point": [
+        540.0,
+        600
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-04-door1",
+      "room": "T02-04",
+      "deck": "aviation",
+      "floor": "Z02-P1",
+      "axis": 1,
+      "point": [
+        480.0,
+        612
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-05-door1",
+      "room": "T02-05",
+      "deck": "aviation",
+      "floor": "Z02-P1",
+      "axis": 1,
+      "point": [
+        582.0,
+        612
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-06-door1",
+      "room": "T02-06",
+      "deck": "aviation",
+      "floor": "Z02-P3",
+      "axis": 1,
+      "point": [
+        500.0,
+        672
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-07-door1",
+      "room": "T02-07",
+      "deck": "aviation",
+      "floor": "Z02-P3",
+      "axis": 1,
+      "point": [
+        622.0,
+        672
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T02-08-door1",
+      "room": "T02-08",
+      "deck": "aviation",
+      "floor": "rescue-strip0",
+      "axis": 1,
+      "point": [
+        1070.0,
+        480
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-01-door1",
+      "room": "T03-01",
+      "deck": "dock",
+      "floor": "Z03-P5",
+      "axis": 1,
+      "point": [
+        680.0,
+        200
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-02-door1",
+      "room": "T03-02",
+      "deck": "dock",
+      "floor": "Z03-P2",
+      "axis": 1,
+      "point": [
+        871.0,
+        152
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-03-door1",
+      "room": "T03-03",
+      "deck": "dock",
+      "floor": "Z03-P2",
+      "axis": 1,
+      "point": [
+        993.0,
+        152
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-04-door1",
+      "room": "T03-04",
+      "deck": "dock",
+      "floor": "Z03-P2",
+      "axis": 1,
+      "point": [
+        850.0,
+        164
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-05-door1",
+      "room": "T03-05",
+      "deck": "dock",
+      "floor": "Z03-P2",
+      "axis": 1,
+      "point": [
+        930.0,
+        164
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-06-door1",
+      "room": "T03-06",
+      "deck": "dock",
+      "floor": "Z03-P2",
+      "axis": 1,
+      "point": [
+        1012.0,
+        164
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-07-door1",
+      "room": "T03-07",
+      "deck": "dock",
+      "floor": "Z03-P5",
+      "axis": 1,
+      "point": [
+        630.0,
+        224
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T03-08-door1",
+      "room": "T03-08",
+      "deck": "dock",
+      "floor": "Z03-P5",
+      "axis": 1,
+      "point": [
+        756.0,
+        224
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-01-door1",
+      "room": "T04-01",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        720.0,
+        778
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-02-door1",
+      "room": "T04-02",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        844.0,
+        778
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-03-door1",
+      "room": "T04-03",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        800.0,
+        802
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-04-door1",
+      "room": "T04-04",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        1038.0,
+        802
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-05-door1",
+      "room": "T04-05",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        1200.0,
+        802
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-06-door1",
+      "room": "T04-06",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        998.0,
+        778
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-07-door1",
+      "room": "T04-07",
+      "deck": "dock",
+      "floor": "Z04-P1",
+      "axis": 1,
+      "point": [
+        1076.0,
+        778
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T04-08-door1",
+      "room": "T04-08",
+      "deck": "dock",
+      "floor": "Z04-P3",
+      "axis": 0,
+      "point": [
+        894,
+        746.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-01-door1",
+      "room": "T05-01",
+      "deck": "dock",
+      "floor": "Z05-P1",
+      "axis": 1,
+      "point": [
+        2050.0,
+        660
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-02-door1",
+      "room": "T05-02",
+      "deck": "dock",
+      "floor": "Z05-P1",
+      "axis": 1,
+      "point": [
+        1980.0,
+        700
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-03-door1",
+      "room": "T05-03",
+      "deck": "dock",
+      "floor": "Z05-P1",
+      "axis": 1,
+      "point": [
+        2136.0,
+        700
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-04-door1",
+      "room": "T05-04",
+      "deck": "dock",
+      "floor": "Z05-P3",
+      "axis": 1,
+      "point": [
+        1990.0,
+        900
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-05-door1",
+      "room": "T05-05",
+      "deck": "dock",
+      "floor": "Z05-P3",
+      "axis": 1,
+      "point": [
+        2146.0,
+        900
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-06-door1",
+      "room": "T05-06",
+      "deck": "dock",
+      "floor": "Z05-P4",
+      "axis": 0,
+      "point": [
+        2080,
+        1130.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-07-door1",
+      "room": "T05-07",
+      "deck": "dock",
+      "floor": "Z05-P5",
+      "axis": 1,
+      "point": [
+        2146.0,
+        1040
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T05-08-door1",
+      "room": "T05-08",
+      "deck": "dock",
+      "floor": "Z05-P3",
+      "axis": 1,
+      "point": [
+        2136.0,
+        860
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-01-door1",
+      "room": "T06-01",
+      "deck": "habitat",
+      "floor": "Z06-P1",
+      "axis": 0,
+      "point": [
+        1780,
+        850.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-02-door1",
+      "room": "T06-02",
+      "deck": "habitat",
+      "floor": "Z06-P2",
+      "axis": 1,
+      "point": [
+        1852.0,
+        910
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-03-door1",
+      "room": "T06-03",
+      "deck": "habitat",
+      "floor": "Z06-P2",
+      "axis": 1,
+      "point": [
+        1762.0,
+        930
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-04-door1",
+      "room": "T06-04",
+      "deck": "habitat",
+      "floor": "Z06-P2",
+      "axis": 1,
+      "point": [
+        1864.0,
+        930
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-05-door1",
+      "room": "T06-05",
+      "deck": "habitat",
+      "floor": "Z06-P5",
+      "axis": 1,
+      "point": [
+        1770.0,
+        1026
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-06-door1",
+      "room": "T06-06",
+      "deck": "habitat",
+      "floor": "Z06-P4",
+      "axis": 0,
+      "point": [
+        1936,
+        916.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-07-door1",
+      "room": "T06-07",
+      "deck": "habitat",
+      "floor": "Z06-P5",
+      "axis": 1,
+      "point": [
+        1850.0,
+        1026
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T06-08-door1",
+      "room": "T06-08",
+      "deck": "habitat",
+      "floor": "Z06-P7",
+      "axis": 0,
+      "point": [
+        1880,
+        1066.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-01-door1",
+      "room": "T07-01",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1040.0,
+        660
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-01-door2",
+      "room": "T07-01",
+      "deck": "aviation",
+      "floor": "rescue-strip2",
+      "axis": 1,
+      "point": [
+        1040.0,
+        600
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-02-door1",
+      "room": "T07-02",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1014.0,
+        676
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-03-door1",
+      "room": "T07-03",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1136.0,
+        660
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-04-door1",
+      "room": "T07-04",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1226.0,
+        660
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-05-door1",
+      "room": "T07-05",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1162.0,
+        676
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-06-door1",
+      "room": "T07-06",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1322.0,
+        660
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-07-door1",
+      "room": "T07-07",
+      "deck": "aviation",
+      "floor": "Z07-P1",
+      "axis": 1,
+      "point": [
+        1070.0,
+        676
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T07-08-door1",
+      "room": "T07-08",
+      "deck": "aviation",
+      "floor": "Z07-P6",
+      "axis": 1,
+      "point": [
+        1040.0,
+        732
+      ],
+      "width": 3.2,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-01-door1",
+      "room": "T08-01",
+      "deck": "habitat",
+      "floor": "Z08-P5",
+      "axis": 1,
+      "point": [
+        570.0,
+        430
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-02-door1",
+      "room": "T08-02",
+      "deck": "habitat",
+      "floor": "Z08-P3",
+      "axis": 1,
+      "point": [
+        704.0,
+        398
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-03-door1",
+      "room": "T08-03",
+      "deck": "habitat",
+      "floor": "Z08-P3",
+      "axis": 1,
+      "point": [
+        794.0,
+        398
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-04-door1",
+      "room": "T08-04",
+      "deck": "habitat",
+      "floor": "Z08-P5",
+      "axis": 1,
+      "point": [
+        570.0,
+        454
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-05-door1",
+      "room": "T08-05",
+      "deck": "habitat",
+      "floor": "Z08-P3",
+      "axis": 1,
+      "point": [
+        704.0,
+        426
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-06-door1",
+      "room": "T08-06",
+      "deck": "habitat",
+      "floor": "Z08-P3",
+      "axis": 1,
+      "point": [
+        774.0,
+        426
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-07-door1",
+      "room": "T08-07",
+      "deck": "habitat",
+      "floor": "Z08-P4",
+      "axis": 1,
+      "point": [
+        704.0,
+        510
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T08-08-door1",
+      "room": "T08-08",
+      "deck": "habitat",
+      "floor": "Z08-P4",
+      "axis": 1,
+      "point": [
+        794.0,
+        510
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-01-door1",
+      "room": "T09-01",
+      "deck": "habitat",
+      "floor": "Z09-P2",
+      "axis": 1,
+      "point": [
+        1070.0,
+        450
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-02-door1",
+      "room": "T09-02",
+      "deck": "habitat",
+      "floor": "Z09-P3",
+      "axis": 1,
+      "point": [
+        1224.0,
+        410
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-03-door1",
+      "room": "T09-03",
+      "deck": "habitat",
+      "floor": "Z09-P2",
+      "axis": 1,
+      "point": [
+        1040.0,
+        474
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-04-door1",
+      "room": "T09-04",
+      "deck": "habitat",
+      "floor": "Z09-P1",
+      "axis": 0,
+      "point": [
+        1160,
+        498.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-05-door1",
+      "room": "T09-05",
+      "deck": "habitat",
+      "floor": "Z09-P4",
+      "axis": 1,
+      "point": [
+        1224.0,
+        474
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-06-door1",
+      "room": "T09-06",
+      "deck": "habitat",
+      "floor": "Z09-P3",
+      "axis": 1,
+      "point": [
+        1224.0,
+        434
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-07-door1",
+      "room": "T09-07",
+      "deck": "habitat",
+      "floor": "Z09-P6",
+      "axis": 1,
+      "point": [
+        1040.0,
+        578
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T09-08-door1",
+      "room": "T09-08",
+      "deck": "habitat",
+      "floor": "Z09-P6",
+      "axis": 1,
+      "point": [
+        1136.0,
+        578
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-01-door1",
+      "room": "T10-01",
+      "deck": "habitat",
+      "floor": "Z10-P2",
+      "axis": 1,
+      "point": [
+        700.0,
+        994
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-02-door1",
+      "room": "T10-02",
+      "deck": "habitat",
+      "floor": "Z10-P2",
+      "axis": 1,
+      "point": [
+        796.0,
+        994
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-03-door1",
+      "room": "T10-03",
+      "deck": "habitat",
+      "floor": "Z10-P2",
+      "axis": 1,
+      "point": [
+        740.0,
+        1018
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-04-door1",
+      "room": "T10-04",
+      "deck": "habitat",
+      "floor": "Z10-P2",
+      "axis": 1,
+      "point": [
+        894.0,
+        994
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-05-door1",
+      "room": "T10-05",
+      "deck": "habitat",
+      "floor": "Z10-P2",
+      "axis": 1,
+      "point": [
+        894.0,
+        1018
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-06-door1",
+      "room": "T10-06",
+      "deck": "habitat",
+      "floor": "Z10-P3",
+      "axis": 0,
+      "point": [
+        854,
+        1132.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-07-door1",
+      "room": "T10-07",
+      "deck": "habitat",
+      "floor": "Z10-P5",
+      "axis": 0,
+      "point": [
+        914,
+        1132.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T10-08-door1",
+      "room": "T10-08",
+      "deck": "habitat",
+      "floor": "Z10-P6",
+      "axis": 1,
+      "point": [
+        740.0,
+        1182
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-01-door1",
+      "room": "T11-01",
+      "deck": "command",
+      "floor": "Z11-P2",
+      "axis": 1,
+      "point": [
+        1120.0,
+        330
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-02-door1",
+      "room": "T11-02",
+      "deck": "command",
+      "floor": "Z11-P2",
+      "axis": 1,
+      "point": [
+        1242.0,
+        330
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-03-door1",
+      "room": "T11-03",
+      "deck": "command",
+      "floor": "Z11-P2",
+      "axis": 1,
+      "point": [
+        1084.0,
+        354
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-04-door1",
+      "room": "T11-04",
+      "deck": "command",
+      "floor": "Z11-P2",
+      "axis": 1,
+      "point": [
+        1162.0,
+        354
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-05-door1",
+      "room": "T11-05",
+      "deck": "command",
+      "floor": "Z11-P3",
+      "axis": 0,
+      "point": [
+        1108,
+        450.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-06-door1",
+      "room": "T11-06",
+      "deck": "command",
+      "floor": "Z11-P5",
+      "axis": 1,
+      "point": [
+        1162.0,
+        426
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-07-door1",
+      "room": "T11-07",
+      "deck": "command",
+      "floor": "Z11-P4",
+      "axis": 0,
+      "point": [
+        1216,
+        414.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T11-08-door1",
+      "room": "T11-08",
+      "deck": "command",
+      "floor": "Z11-P6",
+      "axis": 1,
+      "point": [
+        1176.0,
+        498
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-01-door1",
+      "room": "T12-01",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        352.0,
+        1068
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-02-door1",
+      "room": "T12-02",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        370.0,
+        1092
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-03-door1",
+      "room": "T12-03",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        456.0,
+        1092
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-04-door1",
+      "room": "T12-04",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        526.0,
+        1092
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-05-door1",
+      "room": "T12-05",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        436.0,
+        1068
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-06-door1",
+      "room": "T12-06",
+      "deck": "aviation",
+      "floor": "Z12-P3",
+      "axis": 1,
+      "point": [
+        524.0,
+        1068
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-07-door1",
+      "room": "T12-07",
+      "deck": "aviation",
+      "floor": "Z12-P6",
+      "axis": 1,
+      "point": [
+        370.0,
+        1180
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "T12-08-door1",
+      "room": "T12-08",
+      "deck": "aviation",
+      "floor": "Z12-P6",
+      "axis": 1,
+      "point": [
+        496.0,
+        1180
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "H2-door1",
+      "room": "H2",
+      "deck": "aviation",
+      "floor": "H2-entry",
+      "axis": 0,
+      "point": [
+        1870,
+        206.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "H3-door1",
+      "room": "H3",
+      "deck": "aviation",
+      "floor": "H3-entry",
+      "axis": 0,
+      "point": [
+        1900,
+        406.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "H4-door1",
+      "room": "H4",
+      "deck": "aviation",
+      "floor": "H4-entry",
+      "axis": 0,
+      "point": [
+        1870,
+        626.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "H5-door1",
+      "room": "H5",
+      "deck": "aviation",
+      "floor": "H5-entry",
+      "axis": 0,
+      "point": [
+        1870,
+        1166.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    },
+    {
+      "id": "H6-door1",
+      "room": "H6",
+      "deck": "aviation",
+      "floor": "H6-entry",
+      "axis": 0,
+      "point": [
+        1900,
+        1106.0
+      ],
+      "width": 2.4,
+      "kind": "personnel"
+    }
+  ],
   "limits": [
     "用途別の代表空間96種類。全乗員分の個室・定員を確定した図ではない。",
-    "居住棟内部の個室、扉、防火区画、全昇降機への接続支線は詳細未設計。",
+    "代表空間の人員扉と昇降機支線を座標化。棟内個室・防火・上下移動・搬送開口は未設計。",
     "幹線は計画経路。歩行・貨物移送・気密ゲート・階段の実装検証は未実施。",
     "旧762室の均一配置と灰箱は旧案。現案の品質や到達性の根拠には使わない。"
   ]
