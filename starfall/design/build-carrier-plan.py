@@ -1,59 +1,59 @@
-"""Generate the proposed carrier plan; never alters the playable interior."""
-import json, re, html
+"""Build the carrier-wide functional brief. No runtime geometry is changed."""
 from pathlib import Path
-root=Path(__file__).resolve().parents[1]
-src=(root/'index.html').read_text()
-base=re.search(r'const facilities=\[(.*?)\]\n',src,re.S).group(1)
-wing=re.search(r'const wingRooms=\[(.*?)\n\]',src,re.S).group(1)
-names=re.findall(r"\['([^']+)','([^']+)'",base+wing)
-assert len(names)==36
-byname={n:(i,label) for i,(n,label) in enumerate(names)}
-groups=[
-['飛行班控室','救難準備室','工廠','兵装整備室','電子工作室','推進器整備室','補給受付','物資倉庫','資材庫','冷却設備室','生命維持室','機関室'],
-['医務室','保養室','面会室','談話室','第一居住室','第二居住室','乗員浴室','洗濯室','食堂','炊事場','水耕栽培室','休憩ラウンジ'],
-['艦橋','航法室','作戦室','通信室','士官室','警備詰所','記録室','訓練室','士官食堂','追悼室','観測室','展望ラウンジ']]
-plan={'version':1,'status':'proposed-not-runtime','units':'game metres','envelope':[-60,0,60,240],'decks':[],'verticalCores':['forward','aft']}
-for level,group in enumerate(groups):
- d={'id':level,'name':['D1 航空・整備甲板','D2 生活・医療甲板','D3 指揮・観測甲板'][level],'floorY':[0,16,24][level],'corridors':[[-25,37,-19,203],[19,37,25,203],[-25,37,25,43],[-25,117,25,123],[-25,197,25,203]],'spaces':[],'cores':[{'id':'forward','rect':[-6,25,6,37],'door':[0,37]},{'id':'aft','rect':[-6,203,6,215],'door':[0,203]}]}
- for i,n in enumerate(group):
-  row=i//2;left=i%2==0;z=[44,68,94,124,150,178][row];depth=[20,22,22,22,24,18][row]
-  width=32 if n in ['工廠','物資倉庫','機関室','食堂','水耕栽培室','訓練室','作戦室'] else 26 if n in ['第一居住室','第二居住室','医務室','資材庫'] else 20
-  rect=[-25-width,z,-25,z+depth] if left else [25,z,25+width,z+depth]
-  door=[-25 if left else 25,z+depth/2]
-  if n=='艦橋':rect=[-19,0,19,25];door=[0,25] # directly connected to forward core
-  old,label=byname[n]
-  d['spaces'].append({'id':f'facility-{old}','legacyFacility':old,'name':n,'rect':rect,'doors':[door],'doorWidth':3,'kind':'room'})
- extra=[ [('格納・搭乗ホール',[-19,43,19,117],0),('整備甲板',[-19,123,19,197],1)], [('中央大広場',[-19,43,19,117],2),('生活区プロムナード',[-19,123,19,197],3)], [('展望回廊',[-19,43,19,117],4),('指揮区連絡ギャラリー',[-19,123,19,197],5)] ][level]
- for n,r,i in extra:
-  z=(r[1]+r[3])/2
-  d['spaces'].append({'id':f'public-{i}','name':n,'rect':r,'doors':[[-19,z],[19,z],[0,r[1]],[0,r[3]]],'doorWidth':6,'kind':'public'})
- plan['decks'].append(d)
-(root/'design/carrier-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
-# Static SVG is independently readable; no browser script or external asset required.
-svg=['<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="1000" viewBox="0 0 1320 1000"><rect width="1320" height="1000" fill="#101d2b"/><style>text{font-family:sans-serif;fill:#e6edf4} .minor{fill:#a9bdce}</style>', '<text x="36" y="46" font-size="26">STARFALL / 母艦再設計図 01</text><text x="36" y="75" font-size="15" class="minor">計画図・ゲーム未反映 ｜ 同一縮尺 / 単位 m（ゲーム内） ｜ 上＝艦首・下＝艦尾</text>']
-for d in plan['decks']:
- ox=46+d['id']*430;oy=132;scale=2.65
- def point(x,z):return ox+(x+60)*scale,oy+z*scale
- def rect(r,color,stroke='#7390a7'):
-  x,y=point(r[0],r[1]);svg.append(f'<rect x="{x}" y="{y}" width="{(r[2]-r[0])*scale}" height="{(r[3]-r[1])*scale}" fill="{color}" stroke="{stroke}"/>')
- def label(x,z,text,size=11):
-  px,py=point(x,z);svg.append(f'<text x="{px}" y="{py}" text-anchor="middle" font-size="{size}">{html.escape(text)}</text>')
- svg.append(f'<text x="{ox}" y="112" font-size="20">{d["name"]}</text>')
- rect(plan['envelope'],'#152838','#466071')
- for r in d['corridors']:rect(r,'#667885','#667885')
- for s in d['spaces']:
-  r=s['rect'];rect(r,'#26445d' if s['kind']=='room' else '#245449');cx=(r[0]+r[2])/2;cz=(r[1]+r[3])/2
-  name=s['name']; chunks=[name] if len(name)<=5 or s['kind']=='public' else [name[:3],name[3:]]
-  for k,chunk in enumerate(chunks):label(cx,cz-3+k*4,chunk,10)
-  label(cx,cz+4+4*(len(chunks)-1),f'{r[2]-r[0]} × {r[3]-r[1]}',8)
-  for x,z in s['doors']:
-   px,py=point(x,z);vertical=x in [r[0],r[2]];half=s['doorWidth']*scale/2
-   svg.append(f'<path d="M {px if vertical else px-half} {py-half if vertical else py} L {px if vertical else px+half} {py+half if vertical else py}" stroke="#9ceab9" stroke-width="4"/>')
- for c in d['cores']:
-  rect(c['rect'],'#705739');label(0,(c['rect'][1]+c['rect'][3])/2,'階段 / EV',9)
-  px,py=point(*c['door']);svg.append(f'<path d="M {px-4} {py} h 8" stroke="#9ceab9" stroke-width="4"/>')
- label(-46,225,'左舷');label(46,225,'右舷');label(0,232,f'床高 +{d["floorY"]} m',12)
- svg.append(f'<text x="{ox}" y="805" font-size="13">前後の階段・EVが全3層で同じ位置</text>')
-svg+=['<text x="36" y="855" font-size="17">凡例　青：居室・施設　緑：公共空間　灰：周回通路（幅6m）　茶：上下移動　明緑：扉</text>', '<text x="36" y="889" font-size="15" class="minor">暗い余白は設備・構造用の非歩行域。居室の扉は幅3m、公共空間は幅6m。図は床配置であり家具詳細図ではありません。</text>', '<text x="36" y="923" font-size="15" class="minor">D1は高天井の航空甲板。D2・D3はその上に積層。艦橋の入口は前部コアに接続。上下移動は2経路を確保。</text>', '<text x="36" y="957" font-size="15" class="minor">実装順：設計データ → 灰箱・経路検証 → 家具・案内 → セーブ移行 → 実機検証。完成・公開反映確認済みの表示ではありません。</text></svg>']
-(root/'design/carrier-plan.svg').write_text('\n'.join(svg))
-print('Generated 3 decks, 36 retained facilities, 6 public volumes and 6 vertical-core landings')
+import json,html
+root=Path(__file__).resolve().parent
+raw='''指揮・航行|艦橋:航行と艦全体の指揮;戦闘指揮所:艦外情報を統合し交戦判断;作戦立案室:複数部隊の作戦を組み立てる;航法室:航路と重力場を解析;通信管制室:艦隊と外部拠点の通信を整理;暗号通信室:機密通信の運用端末を管理;艦長執務室:命令と面談;当直引継室:交代要員へ状況を伝える
+航空運用|戦闘機格納庫:機体を収容し搭乗;発艦管制室:発艦順序と射出路を管理;着艦管制室:帰還機の誘導と収容;飛行班控室:搭乗直前の待機;装具室:飛行服とヘルメットを装着;飛行前説明室:任務と担当を確認;帰還報告室:戦闘記録と機体異常を聞き取る;救難艇格納庫:救助艇と搬送装備を収容
+整備・製造|機体整備工場:機体を固定して修理;推進器整備室:取り外した噴射器を点検;兵装整備室:機関砲と発射装置を整備;電子工作室:レーダーと制御基板を修理;精密加工室:交換部品を加工;材料試験室:部品の強度と品質を確認;塗装室:隔離された換気環境で機体を塗装;整備検査室:修理後の機体を検査し引き渡す
+補給・貨物|荷受け室:輸送艇から貨物を受け取る;検品室:数量と損傷を照合;一般資材庫:日用品と補修材を保管;機体部品庫:交換部品を整理;弾薬庫:居住区から分離して弾薬を保管;冷蔵庫:生鮮食料を低温保管;冷凍庫:長期保存食料を保管;配給窓口室:装備と物資を乗員へ払い出す
+機関・電力|主機関室:主推進設備を運転;補助機関室:主機停止時の補助動力;機関制御室:機関の状態を監視;主配電室:艦内の電力を分配;蓄電設備室:ピーク負荷と停電に備える;冷却機械室:機器の排熱を回収;推進剤管理室:貯槽と供給系を監視;非常電源室:避難と生命維持の電力を維持
+環境・保全|生命維持制御室:空気と水の循環を監視;空気再生室:呼吸環境を維持;浄水室:飲料水を処理;排水処理室:生活排水を回収処理;廃棄物処理室:廃棄物を分別圧縮;水耕栽培室:食料と植物を育成;清掃用具室:区画ごとの清掃機材を保管;保全工作室:扉や配管など艦内設備を修理
+医療・救護|救急処置室:帰還した負傷者を初期処置;診察室:日常の診療;手術室:負傷者の手術;集中治療室:重症者を継続監視;一般病室:入院と経過観察;隔離病室:感染疑いの患者を分離;薬剤室:薬品を管理調剤;リハビリ室:回復と任務復帰を支援
+居住・衛生|乗員寝室:小人数で休息する個室群;士官寝室:当直責任者の居住;来客宿泊室:外交使節や一時滞在者を収容;避難民居室:救助した人の生活場所;浴室:入浴と更衣;便所:各居住街区に分散配置;洗濯室:衣服を洗浄乾燥;リネン庫:清潔な寝具とタオルを保管
+食事・交流|大食堂:交代制で食事;士官食堂:部署間の打合せと食事;調理室:大量の食事を調理;製パン室:パンなどを製造;食器洗浄室:食器を洗浄し調理側へ戻す;喫茶室:短い休憩と立ち話;談話室:仲間と会話;面会室:救助者や来客から話を聞く
+教育・厚生|操縦シミュレーター室:操縦と任務を練習;座学教室:航法や装備の講習;体育室:運動と体力維持;図書室:資料閲覧と読書;娯楽室:乗員の余暇;音楽練習室:乗員の演奏や練習の場所;相談室:悩みや生活上の相談;多目的集会室:説明会や乗員行事
+観測・研究|天体観測室:星と宙域を観測;センサー解析室:探知情報を分析;試料保管室:回収した物品を保管;分析実験室:試料を調査;検疫検査室:艦外からの物品を検査;探査準備室:観測機材を準備;記録保管室:航海と作戦の原記録を保管;展望ラウンジ:外の景色を眺める静かな場所
+警備・管理|警備詰所:巡回と当直を調整;入艦審査室:乗艦者を確認;保安面談室:事件や不審情報を聞き取る;一時保護室:安全確保が必要な人を保護;人事室:階級と配属を管理;庶務室:艦内事務と申請;防災指揮室:火災や減圧に対処;追悼室:帰還しなかった人を記憶する'''
+sections=[]
+for i,line in enumerate(raw.splitlines()):
+ name,items=line.split('|');rooms=[]
+ for j,item in enumerate(items.split(';')):
+  title,purpose=item.split(':');rooms.append({'id':f'T{i+1:02}-{j+1:02}','name':title,'purpose':purpose})
+ sections.append({'id':f'Z{i+1:02}','name':name,'roomTypes':rooms})
+plan={'version':2,'status':'functional-masterplan-not-runtime','ship':{'length':1800,'beam':600,'height':240,'units':'game metres','note':'provisional design envelope, not measured runtime size'},'sections':sections,'fighterHangars':[{'id':f'H{i+1}','rect':[220+(i//2)*230,60 if i%2==0 else 420,180,120],'clearHeight':40} for i in range(6)],'transport':{'passengerSpine':[160,280,1420,16],'freightSpine':[160,310,1420,20],'stations':[200,520,850,1180,1500]},'publicSpaces':['中央広場','商店通り','居住街区の路地','食堂前テラス','展望回廊','吹抜けロビー','乗換コンコース','貨物搬送甲板','整備キャットウォーク','機関点検通路','階段ホール','退避集合場所'],'legacyPlan':'version 1 withdrawn; 36 facilities are not a complete carrier room program'}
+(root/'carrier-plan.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
+s=['<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1680" viewBox="0 0 1600 1680"><rect width="1600" height="1680" fill="#101e2c"/><style>text{font-family:sans-serif;fill:#e6edf3}.muted{fill:#adc2d1}</style>']
+def text(x,y,t,size=16,color=None):s.append(f'<text x="{x}" y="{y}" font-size="{size}"'+(f' fill="{color}"' if color else '')+f'>{html.escape(t)}</text>')
+def rect(x,y,w,h,fill,stroke='#718b9c'):s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{fill}" stroke="{stroke}"/>')
+text(36,44,'STARFALL  巨大母艦 / 全艦構成・必要室一覧 02',28)
+text(36,77,'計画規模：全長1,800m × 最大幅600m × 高さ240m ｜ 96種類の室用途 ＋ 公共空間・交通網',19)
+text(36,108,'前案の「36室・3層で母艦全体」は撤回。以下は全艦の用途計画であり、個々の部屋の施工図・実装済み地図ではない。',16)
+text(36,150,'航空甲板の配置計画　　左＝艦首 / 右＝艦尾',21)
+ox,oy,k=65,175,.77
+rect(ox,oy,1800*k,600*k,'#182f41')
+for h in plan['fighterHangars']:
+ x,z,w,d=h['rect'];rect(ox+x*k,oy+z*k,w*k,d*k,'#315c66');text(ox+x*k+9,oy+z*k+38,h['id']+' 戦闘機格納庫',14);text(ox+x*k+9,oy+z*k+63,'180 × 120 × 高40m',13)
+for field,label,color in [('passengerSpine','乗員交通幹線 / 徒歩＋艦内鉄道','#786241'),('freightSpine','貨物幹線 / 搬送車・機体輸送','#425f80')]:
+ x,z,w,d=plan['transport'][field];rect(ox+x*k,oy+z*k,w*k,d*k,color);text(ox+850*k,oy+(z-5)*k,label,13)
+for x in plan['transport']['stations']:
+ s.append(f'<circle cx="{ox+x*k}" cy="{oy+288*k}" r="6" fill="#efcf8e"/>')
+rect(ox+960*k,oy+60*k,330*k,180*k,'#345149');text(ox+980*k,oy+125*k,'重整備・製造街区',18)
+rect(ox+960*k,oy+390*k,330*k,150*k,'#345149');text(ox+980*k,oy+450*k,'貨物港・救難艇区画',18)
+rect(ox+1340*k,oy+60*k,400*k,180*k,'#5a4147');text(ox+1370*k,oy+125*k,'主機関・推進設備',18)
+rect(ox+1340*k,oy+390*k,400*k,150*k,'#5a4147');text(ox+1370*k,oy+450*k,'動力・貯槽区画',18)
+text(36,674,'上下構成：上部＝指揮・観測 ／ 中部＝複数の居住街区・病院・食事・教育 ／ 下部＝航空・貨物・機関',18)
+text(36,705,'居住街区は複数階を積層。格納庫は40mの吹抜け。全艦を同じ階高・同じ廊下・同じ部屋形状にはしない。',16)
+text(36,748,'必要室96種類 — 1種類1室ではない。寝室・便所・食堂・詰所などは街区ごとに複数配置する。',20)
+for i,sec in enumerate(sections):
+ x=36+(i%4)*390;y=778+(i//4)*280
+ rect(x,y,374,264,'#1a3042');text(x+14,y+29,sec['id']+' '+sec['name'],20)
+ for j,r in enumerate(sec['roomTypes']):text(x+16,y+58+j*25,r['name'],16)
+text(36,1650,'次の詳細設計：街区別平面・出入口・上下移動・室寸法・家具・防災経路。巨大化だけでなく、役割と生活のある母艦にする。',17)
+s.append('</svg>');(root/'carrier-plan.svg').write_text('\n'.join(s))
+md=['# 巨大母艦の用途計画 02','', '**前案撤回：36室を3層に並べた図は、巨大母艦の全体設計として採用しない。ゲーム内はまだ変更していない。**','', '![全艦構成と必要室一覧](carrier-plan.svg)','', '## 規模と構成','', '全長1,800m、最大幅600m、高さ240mを新しい計画値とする。6つの戦闘機格納庫（各180×120×有効高40m）に加え、救難艇区画、貨物港、重整備工場、複数の居住街区、病院区画、観測・指揮区を構成する。これは創作上の設計値であり、完成済みの面積・収容数ではない。搭載機数や乗員数は機体駐機・居住室の詳細設計後に決める。','', '96種類は室の用途数。実際の室数はさらに多く、寝室・衛生室・食堂・詰所は街区ごとに配置する。部屋自体は人間の寸法で設計し、巨大さは街区・設備・交通網・生活の集積で表現する。全施設を初日から開放するという意味ではなく、初期配置と物語による立入り条件を別に設計する。','', '## 隣接・分離の原則','', '| 系統 | 必要なつながり |','|---|---|','| 出撃 | 控室 → 装具室 → 飛行前説明 → 搭乗口 → 格納庫。帰還後は報告室・整備へ分岐 |','| 救護 | 救難艇 → 専用搬送EV → 救急処置 → 手術・集中治療。一般面会や食料搬送とは分離 |','| 食事 | 荷受け → 検品 → 冷蔵・冷凍 → 調理・製パン → 配膳 → 食堂 → 食器洗浄。汚れた食器の逆流を避ける |','| 整備 | 格納庫 → 整備 → 部品・加工・電子工作 → 検査 → 機体返却。塗装は独立換気 |','| 居住 | 寝室群に便所・浴室・洗濯・リネンを分散配置。食堂や談話室は街区の中心へ |','| 危険物 | 弾薬・推進剤・主機は居住や医療から隔壁と距離で分離。乗員の通勤経路にしない |','| 艦内交通 | 乗員幹線と貨物幹線を分離。5駅の幹線交通と各街区の徒歩網・複数の縦移動コアを接続 |','', '## 全室用途一覧','']
+for sec in sections:
+ md+=['### '+sec['name'],'','| ID | 部屋の種類 | 役割 |','|---|---|---|']
+ md += [f"| {r['id']} | {r['name']} | {r['purpose']} |" for r in sec['roomTypes']];md+=['']
+md+=['## 部屋以外に必要な場所','', '、'.join(plan['publicSpaces'])+'。これらは96種類とは別枠。中央広場に出れば複数の目的地が見え、居住区には路地と小広場、航空区には巨大な吹抜けと整備足場がある構成にする。','', '## 次の設計と実装条件','', '1. 全艦用途図（今回）から、各街区の必要室数・隣接・入退室経路を割り当てる。96種類を一覧に書いただけで配置完了としない。','2. 主人公の初期生活街区・所属飛行隊格納庫・移動駅を最初の詳細平面にする。部屋ごとの寸法、扉、家具、階段、EV、避難経路を同じデータで管理する。','3. 長距離移動は艦内交通を使えるようにし、1.8kmの往復を強制する時間稼ぎを避ける。乗員の生活動線や任意の寄り道を作る。','4. 区画単位で3Dを読み込み、見えない巨大船の全室を常時描画しない。既存36施設の役割・会話・ショップは対応先へ引き継ぎ、旧位置と探索はレイアウト版で区別して移行する。','5. まず歩ける灰箱で検証し、その後に内装を変更する。既存の立ち絵、独立アカウント、4〜6任務の章進行は維持する。','', '**未完事項**：街区ごとの詳細平面、全室数、扉・家具・階段、交通の実装、旧セーブ移行、実ブラウザ・性能・Firebaseの実検証。前案の扉接続テストは新しい全艦図の検証根拠に流用しない。','', '生成：`python3 starfall/design/build-carrier-plan.py` ／ 用途・配置データ検証：`node starfall/tests/carrier-plan.mjs`']
+(root/'README.md').write_text('\n'.join(md)+'\n')
+print('Generated masterplan v2: 96 distinct room types, 12 departments, 6 fighter hangars')
