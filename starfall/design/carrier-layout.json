@@ -1,0 +1,1314 @@
+{
+  "version": 3,
+  "status": "whole-vessel-zoning-not-room-complete",
+  "ship": {
+    "length": 1800,
+    "beam": 600,
+    "height": 240,
+    "units": "game metres",
+    "note": "provisional design envelope, not measured runtime size",
+    "verticalDatum": "lower main floor = 0; aviation subdeck = 40; living decks start at 80; upper top=220"
+  },
+  "zones": [
+    {
+      "id": "Z01",
+      "layer": "upper",
+      "rect": [
+        150,
+        100,
+        360,
+        330
+      ],
+      "height": [
+        160,
+        220
+      ],
+      "name": "指揮・航行",
+      "reason": "艦首側に航行・戦闘指揮を集約。外部観測と指揮系統を短くする。",
+      "roomTypeIds": [
+        "T01-01",
+        "T01-02",
+        "T01-03",
+        "T01-04",
+        "T01-05",
+        "T01-06",
+        "T01-07",
+        "T01-08"
+      ]
+    },
+    {
+      "id": "Z11",
+      "layer": "upper",
+      "rect": [
+        990,
+        70,
+        500,
+        460
+      ],
+      "height": [
+        160,
+        220
+      ],
+      "name": "観測・研究",
+      "reason": "観測設備を外舷側、回収試料の検疫を専用搬送コア側へ分ける。",
+      "roomTypeIds": [
+        "T11-01",
+        "T11-02",
+        "T11-03",
+        "T11-04",
+        "T11-05",
+        "T11-06",
+        "T11-07",
+        "T11-08"
+      ]
+    },
+    {
+      "id": "Z12",
+      "layer": "upper",
+      "rect": [
+        570,
+        100,
+        330,
+        330
+      ],
+      "height": [
+        160,
+        220
+      ],
+      "name": "警備・管理",
+      "reason": "人事・警備・防災を指揮区に隣接。入艦審査は貨物港側に分置。",
+      "roomTypeIds": [
+        "T12-01",
+        "T12-02",
+        "T12-03",
+        "T12-04",
+        "T12-05",
+        "T12-06",
+        "T12-07",
+        "T12-08"
+      ]
+    },
+    {
+      "id": "Z07",
+      "layer": "middle",
+      "rect": [
+        160,
+        340,
+        360,
+        220
+      ],
+      "height": [
+        80,
+        140
+      ],
+      "name": "医療・救護",
+      "reason": "救難艇区画の直上。専用搬送コアから救急・手術へつなぎ、居住通路を横断しない。",
+      "roomTypeIds": [
+        "T07-01",
+        "T07-02",
+        "T07-03",
+        "T07-04",
+        "T07-05",
+        "T07-06",
+        "T07-07",
+        "T07-08"
+      ]
+    },
+    {
+      "id": "Z08",
+      "layer": "middle",
+      "rect": [
+        600,
+        60,
+        440,
+        220
+      ],
+      "height": [
+        80,
+        140
+      ],
+      "name": "居住・衛生",
+      "reason": "複数の居住デッキ。便所・浴室・洗濯を各寝室群に分散。主機・弾薬から距離を取る。",
+      "roomTypeIds": [
+        "T08-01",
+        "T08-02",
+        "T08-03",
+        "T08-04",
+        "T08-05",
+        "T08-06",
+        "T08-07",
+        "T08-08"
+      ]
+    },
+    {
+      "id": "Z09",
+      "layer": "middle",
+      "rect": [
+        620,
+        350,
+        360,
+        200
+      ],
+      "height": [
+        80,
+        140
+      ],
+      "name": "食事・交流",
+      "reason": "居住区の反対側に食堂・厨房。貨物リフトで食料を受け、廃棄物は別系統へ。",
+      "roomTypeIds": [
+        "T09-01",
+        "T09-02",
+        "T09-03",
+        "T09-04",
+        "T09-05",
+        "T09-06",
+        "T09-07",
+        "T09-08"
+      ]
+    },
+    {
+      "id": "Z10",
+      "layer": "middle",
+      "rect": [
+        170,
+        70,
+        350,
+        210
+      ],
+      "height": [
+        80,
+        140
+      ],
+      "name": "教育・厚生",
+      "reason": "飛行隊と居住区の間に訓練・厚生施設。出撃準備と日常訓練を別の部屋で扱う。",
+      "roomTypeIds": [
+        "T10-01",
+        "T10-02",
+        "T10-03",
+        "T10-04",
+        "T10-05",
+        "T10-06",
+        "T10-07",
+        "T10-08"
+      ]
+    },
+    {
+      "id": "Z06",
+      "layer": "middle",
+      "rect": [
+        1120,
+        80,
+        430,
+        450
+      ],
+      "height": [
+        80,
+        140
+      ],
+      "name": "環境・保全",
+      "reason": "生命維持・水処理は設備側へ。空気・水の幹線を各生活デッキへ分配する。",
+      "roomTypeIds": [
+        "T06-01",
+        "T06-02",
+        "T06-03",
+        "T06-04",
+        "T06-05",
+        "T06-06",
+        "T06-07",
+        "T06-08"
+      ]
+    },
+    {
+      "id": "Z02",
+      "layer": "lower",
+      "rect": [
+        160,
+        230,
+        730,
+        140
+      ],
+      "height": [
+        0,
+        60
+      ],
+      "name": "航空運用",
+      "reason": "格納庫を中心に飛行前準備・管制・帰還報告を付属させる。乗員の集合広場は置かない。",
+      "roomTypeIds": [
+        "T02-01",
+        "T02-02",
+        "T02-03",
+        "T02-04",
+        "T02-05",
+        "T02-06",
+        "T02-07",
+        "T02-08"
+      ]
+    },
+    {
+      "id": "Z03",
+      "layer": "lower",
+      "rect": [
+        960,
+        50,
+        330,
+        220
+      ],
+      "height": [
+        0,
+        60
+      ],
+      "name": "整備・製造",
+      "reason": "格納庫後方に機体工場、機体搬送側に検査、外舷側に隔離換気の塗装室。",
+      "roomTypeIds": [
+        "T03-01",
+        "T03-02",
+        "T03-03",
+        "T03-04",
+        "T03-05",
+        "T03-06",
+        "T03-07",
+        "T03-08"
+      ]
+    },
+    {
+      "id": "Z04",
+      "layer": "lower",
+      "rect": [
+        960,
+        350,
+        330,
+        200
+      ],
+      "height": [
+        0,
+        60
+      ],
+      "name": "補給・貨物",
+      "reason": "貨物港から荷受け・検品・保管・払出を順につなぐ。食料は生活区直通リフトへ。",
+      "roomTypeIds": [
+        "T04-01",
+        "T04-02",
+        "T04-03",
+        "T04-04",
+        "T04-05",
+        "T04-06",
+        "T04-07",
+        "T04-08"
+      ]
+    },
+    {
+      "id": "Z05",
+      "layer": "lower",
+      "rect": [
+        1370,
+        70,
+        310,
+        460
+      ],
+      "height": [
+        0,
+        60
+      ],
+      "name": "機関・電力",
+      "reason": "艦尾の推進器に直結。主機と非常電源は独立区画とし、生活通路を通さない。",
+      "roomTypeIds": [
+        "T05-01",
+        "T05-02",
+        "T05-03",
+        "T05-04",
+        "T05-05",
+        "T05-06",
+        "T05-07",
+        "T05-08"
+      ]
+    }
+  ],
+  "roomAssignments": [
+    {
+      "typeId": "T01-01",
+      "name": "艦橋",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-02",
+      "name": "戦闘指揮所",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-03",
+      "name": "作戦立案室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-04",
+      "name": "航法室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-05",
+      "name": "通信管制室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-06",
+      "name": "暗号通信室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-07",
+      "name": "艦長執務室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T01-08",
+      "name": "当直引継室",
+      "zone": "Z01",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-01",
+      "name": "天体観測室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-02",
+      "name": "センサー解析室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-03",
+      "name": "試料保管室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-04",
+      "name": "分析実験室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-05",
+      "name": "検疫検査室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-06",
+      "name": "探査準備室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-07",
+      "name": "記録保管室",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T11-08",
+      "name": "展望ラウンジ",
+      "zone": "Z11",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-01",
+      "name": "警備詰所",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T12-02",
+      "name": "入艦審査室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false,
+      "locationOverride": {
+        "layer": "lower",
+        "rect": [
+          1310,
+          400,
+          50,
+          90
+        ],
+        "height": [
+          0,
+          20
+        ]
+      }
+    },
+    {
+      "typeId": "T12-03",
+      "name": "保安面談室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-04",
+      "name": "一時保護室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-05",
+      "name": "人事室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-06",
+      "name": "庶務室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-07",
+      "name": "防災指揮室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T12-08",
+      "name": "追悼室",
+      "zone": "Z12",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-01",
+      "name": "救急処置室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-02",
+      "name": "診察室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-03",
+      "name": "手術室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-04",
+      "name": "集中治療室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-05",
+      "name": "一般病室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-06",
+      "name": "隔離病室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-07",
+      "name": "薬剤室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T07-08",
+      "name": "リハビリ室",
+      "zone": "Z07",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T08-01",
+      "name": "乗員寝室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T08-02",
+      "name": "士官寝室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T08-03",
+      "name": "来客宿泊室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T08-04",
+      "name": "避難民居室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T08-05",
+      "name": "浴室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T08-06",
+      "name": "便所",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T08-07",
+      "name": "洗濯室",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T08-08",
+      "name": "リネン庫",
+      "zone": "Z08",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-01",
+      "name": "大食堂",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-02",
+      "name": "士官食堂",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-03",
+      "name": "調理室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-04",
+      "name": "製パン室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-05",
+      "name": "食器洗浄室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-06",
+      "name": "喫茶室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-07",
+      "name": "談話室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T09-08",
+      "name": "面会室",
+      "zone": "Z09",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-01",
+      "name": "操縦シミュレーター室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-02",
+      "name": "座学教室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-03",
+      "name": "体育室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-04",
+      "name": "図書室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-05",
+      "name": "娯楽室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-06",
+      "name": "音楽練習室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-07",
+      "name": "相談室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T10-08",
+      "name": "多目的集会室",
+      "zone": "Z10",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-01",
+      "name": "生命維持制御室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-02",
+      "name": "空気再生室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-03",
+      "name": "浄水室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-04",
+      "name": "排水処理室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-05",
+      "name": "廃棄物処理室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-06",
+      "name": "水耕栽培室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T06-07",
+      "name": "清掃用具室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": true
+    },
+    {
+      "typeId": "T06-08",
+      "name": "保全工作室",
+      "zone": "Z06",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-01",
+      "name": "戦闘機格納庫",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-02",
+      "name": "発艦管制室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-03",
+      "name": "着艦管制室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-04",
+      "name": "飛行班控室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-05",
+      "name": "装具室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-06",
+      "name": "飛行前説明室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-07",
+      "name": "帰還報告室",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T02-08",
+      "name": "救難艇格納庫",
+      "zone": "Z02",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false,
+      "locationOverride": {
+        "layer": "lower",
+        "rect": [
+          220,
+          440,
+          170,
+          120
+        ],
+        "height": [
+          0,
+          60
+        ]
+      }
+    },
+    {
+      "typeId": "T03-01",
+      "name": "機体整備工場",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-02",
+      "name": "推進器整備室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-03",
+      "name": "兵装整備室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-04",
+      "name": "電子工作室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-05",
+      "name": "精密加工室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-06",
+      "name": "材料試験室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-07",
+      "name": "塗装室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T03-08",
+      "name": "整備検査室",
+      "zone": "Z03",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-01",
+      "name": "荷受け室",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-02",
+      "name": "検品室",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-03",
+      "name": "一般資材庫",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-04",
+      "name": "機体部品庫",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-05",
+      "name": "弾薬庫",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false,
+      "locationOverride": {
+        "layer": "lower",
+        "rect": [
+          100,
+          450,
+          90,
+          90
+        ],
+        "height": [
+          0,
+          40
+        ]
+      }
+    },
+    {
+      "typeId": "T04-06",
+      "name": "冷蔵庫",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-07",
+      "name": "冷凍庫",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T04-08",
+      "name": "配給窓口室",
+      "zone": "Z04",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-01",
+      "name": "主機関室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-02",
+      "name": "補助機関室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-03",
+      "name": "機関制御室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-04",
+      "name": "主配電室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-05",
+      "name": "蓄電設備室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-06",
+      "name": "冷却機械室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-07",
+      "name": "推進剤管理室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    },
+    {
+      "typeId": "T05-08",
+      "name": "非常電源室",
+      "zone": "Z05",
+      "placement": "区画内配置・扉寸法は次段階",
+      "repeat": false
+    }
+  ],
+  "flows": [
+    {
+      "kind": "security",
+      "nodes": [
+        "dock",
+        "Z12",
+        "Z08"
+      ],
+      "description": "乗艦審査と身元確認を終えてから生活区へ。"
+    },
+    {
+      "kind": "training",
+      "nodes": [
+        "Z08",
+        "Z10",
+        "Z02"
+      ],
+      "description": "居住から日常訓練、必要時に飛行隊へ。"
+    },
+    {
+      "kind": "crew",
+      "nodes": [
+        "Z08",
+        "Z02"
+      ],
+      "description": "居住 → 控室・説明・装具 → 搭乗。乗員幹線と航空甲板通路を使用。"
+    },
+    {
+      "kind": "aircraft",
+      "nodes": [
+        "hangars",
+        "Z03",
+        "launch"
+      ],
+      "description": "帰還収容 → 点検・修理 → 格納 → 射出。機体搬送甲板を使用。"
+    },
+    {
+      "kind": "cargo",
+      "nodes": [
+        "dock",
+        "Z04",
+        "Z03"
+      ],
+      "description": "荷受け → 検品 → 部品庫 → 整備工場。旅客経路と分離。"
+    },
+    {
+      "kind": "food",
+      "nodes": [
+        "dock",
+        "Z04",
+        "Z09",
+        "Z08"
+      ],
+      "description": "検品 → 冷蔵冷凍 → 専用リフト → 調理・食堂。汚れた食器・廃棄物は逆側へ。"
+    },
+    {
+      "kind": "medical",
+      "nodes": [
+        "rescue",
+        "Z07"
+      ],
+      "description": "救難艇 → 専用搬送コア → 救急処置・手術。見舞客の経路とは分離。"
+    },
+    {
+      "kind": "command",
+      "nodes": [
+        "Z01",
+        "Z02",
+        "Z03"
+      ],
+      "description": "指揮命令と整備状況の連絡。乗員の通行経路と命令系統を混同しない。"
+    },
+    {
+      "kind": "quarantine",
+      "nodes": [
+        "dock",
+        "Z11"
+      ],
+      "description": "回収試料を専用搬送。食料・病院・居住の経路へ流さない。"
+    },
+    {
+      "kind": "environment",
+      "nodes": [
+        "Z06",
+        "Z08",
+        "Z09",
+        "Z07"
+      ],
+      "description": "空気・水・排水の設備幹線。旅客の通行路ではない。"
+    },
+    {
+      "kind": "maintenance",
+      "nodes": [
+        "Z05",
+        "Z06",
+        "Z03"
+      ],
+      "description": "点検通路で機関・冷却・保全を接続。非常時は隔壁で区切れる。"
+    }
+  ],
+  "exceptions": [
+    {
+      "typeId": "T04-05",
+      "name": "弾薬庫",
+      "layer": "lower",
+      "rect": [
+        100,
+        450,
+        90,
+        90
+      ],
+      "height": [
+        0,
+        40
+      ],
+      "reason": "生活区から離した独立保護区画。危険物搬入口と兵装準備への専用経路。"
+    },
+    {
+      "typeId": "T02-08",
+      "name": "救難艇収容区画",
+      "layer": "lower",
+      "rect": [
+        220,
+        440,
+        170,
+        120
+      ],
+      "height": [
+        0,
+        60
+      ],
+      "reason": "病院直下。旅客駅を経由しない搬送コア。"
+    },
+    {
+      "typeId": "T12-02",
+      "name": "入艦審査",
+      "layer": "lower",
+      "rect": [
+        1310,
+        400,
+        50,
+        90
+      ],
+      "height": [
+        0,
+        20
+      ],
+      "reason": "入艦者を生活区に入れる前に貨物港側で確認する。"
+    }
+  ],
+  "hangars": [
+    {
+      "id": "H1",
+      "rect": [
+        220,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H3",
+      "rect": [
+        450,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H5",
+      "rect": [
+        680,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H2",
+      "rect": [
+        420,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H4",
+      "rect": [
+        650,
+        420,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "H6",
+      "rect": [
+        680,
+        60,
+        180,
+        120
+      ],
+      "clearHeight": 40,
+      "height": [
+        40,
+        80
+      ],
+      "note": "H5上方の独立航空サブデッキ。専用機体リフトで整備甲板に接続。"
+    }
+  ],
+  "cores": [
+    {
+      "id": "A",
+      "x": 200,
+      "role": "指揮・訓練"
+    },
+    {
+      "id": "B",
+      "x": 520,
+      "role": "乗員・出撃"
+    },
+    {
+      "id": "C",
+      "x": 850,
+      "role": "生活・食料（別シャフト）"
+    },
+    {
+      "id": "D",
+      "x": 1180,
+      "role": "整備・物資"
+    },
+    {
+      "id": "E",
+      "x": 1500,
+      "role": "機関・研究（別シャフト）"
+    }
+  ],
+  "medicalCore": {
+    "x": 400,
+    "z": 450,
+    "from": "lower",
+    "to": "middle"
+  },
+  "limitations": [
+    "機能区画の容積と96種類の所属を確定する計画。96種類の個別の壁・扉・家具配置は未完。",
+    "格納庫の整備待機・発艦移送・着艦収容の細部と隔壁開閉は未実装。",
+    "全船を常時描画せず区画単位で読み込む。実性能未検証。"
+  ]
+}
