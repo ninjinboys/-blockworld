@@ -1053,6 +1053,9 @@ function epilogue(){
  panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f].at(-1)[0]+'</h2><p>'+scripts[s.f].at(-1)[3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+decisionHistory()+btn('continue','自由任務を続ける','primary'))
  on('continue',board)
 }
+function captureControlPointer(element,id){
+ try{element.setPointerCapture(id);return true}catch{return false}
+}
 function controls(battle){
  view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+btn('boost',battle?'加速':'走る','action'))
  if(battle){
@@ -1063,12 +1066,12 @@ function controls(battle){
  on('pov',toggle);on('menu',()=>pause(false));on('map',()=>pause(true))
  let st=$('stick'),stickPointer=null
  const resetStick=e=>{if(e&&e.pointerId!==stickPointer)return;stickPointer=null;stick=[0,0];$('knob').style.transform=''}
- st.onpointerdown=e=>{if(stickPointer!==null)return;e.preventDefault();stickPointer=e.pointerId;st.setPointerCapture(e.pointerId);drag(e)}
+ st.onpointerdown=e=>{if(stickPointer!==null)return;e.preventDefault();if(!captureControlPointer(st,e.pointerId))return;stickPointer=e.pointerId;drag(e)}
  function drag(e){if(e.pointerId!==stickPointer)return;let r=st.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,d=Math.max(40,Math.hypot(x,y));stick=[x/d,y/d];$('knob').style.transform='translate('+stick[0]*40+'px,'+stick[1]*40+'px)'}
  st.onpointermove=drag;st.onpointerup=st.onpointercancel=st.onlostpointercapture=resetStick
  for(let id of ['act','boost']){
  let b=$(id),pointer=null
- b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();pointer=e.pointerId;b.setPointerCapture(pointer);if(id==='act'){if(!battle&&(near||nearbyFacility!==null||nearbyPublic!==null))return interact();fire=true}else boost=true}
+ b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();if(!captureControlPointer(b,e.pointerId))return;pointer=e.pointerId;if(id==='act'){if(!battle&&(near||nearbyFacility!==null||nearbyPublic!==null))return interact();fire=true}else boost=true}
  const release=e=>{if(e.pointerId!==pointer)return;pointer=null;if(id==='act')fire=false;else boost=false}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
  }
@@ -1144,7 +1147,7 @@ hud.onpointerdown=e=>{
  // Walking touch gestures on the movement side must never become camera gestures.
  // Ownership is decided at pointer-down and remains fixed until release.
  if(e.target?.closest?.('#ui')||(mode==='deck'&&e.pointerType==='touch'&&e.clientX<w/2))return
- e.preventDefault?.();lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY;hud.setPointerCapture(e.pointerId)
+ e.preventDefault?.();if(!captureControlPointer(hud,e.pointerId))return;lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY
 }
 hud.onpointermove=e=>{
  if(e.pointerId!==lookPointer||!['battle','deck'].includes(mode))return
