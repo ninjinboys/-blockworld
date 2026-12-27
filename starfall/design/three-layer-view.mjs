@@ -1,5 +1,6 @@
+import {threeLayerCores} from './three-layer-transit.mjs';
 import {threeLayerGeometry,walkable} from './carrier-navigation.mjs';
-// Presentation-only floor elevations. No physical vertical connection is implied.
+// Prototype elevations; boarding-pad transfers do not model lift shafts or cabin motion.
 export function threeLayerView(plan){
  const levels={lower:0,middle:360,upper:680},geometries={},portals=[];
  for(const [deck,elevation] of Object.entries(levels)){
@@ -11,5 +12,5 @@ export function threeLayerView(plan){
   geometries[deck]={...geo,elevation,spawn};
   for(const door of geo.doors)portals.push({...door,deck});
  }
- return {levels,geometries,portals,cores:[]};
+ return {levels,geometries,portals,cores:threeLayerCores(geometries)};
 }
