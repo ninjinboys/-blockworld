@@ -1,112 +1,116 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1300" viewBox="0 0 1800 1300">
-<rect width="1800" height="1300" fill="#101c29"/>
-<style>text{font-family:sans-serif;fill:#edf2f5} .small{fill:#b9c9d6}</style>
-<text x="60" y="58" font-size="34">STARFALL  /  巨大母艦・三層構成案 06</text>
-<text x="60" y="96" font-size="23">下層＝働く場所　中層＝暮らす場所・中央広場　上層＝指揮する場所</text>
-<text x="60" y="132" font-size="18">計画寸法：全長3,200m × 全幅2,400m × 全高900m ／ 上が艦首・下が艦尾 ／ 各層は複数階で構成</text>
-<text x="60" y="181" font-size="25">下層：運用・生産</text>
-<text x="60" y="210" font-size="18">高さ帯 0–360m</text>
-<path d="M200,240 L400,240 L540,340 L540,780 L470,880 L130,880 L60,780 L60,340 Z" fill="#203344" stroke="#b8cad7" stroke-width="2"/>
-<rect x="205" y="260" width="190" height="65" rx="4" fill="#40586b" stroke="#a2b7c5"/>
-<text x="213" y="285" font-size="16">航空運用・発着艦管制</text>
-<rect x="100" y="350" width="150" height="80" rx="4" fill="#3c647a" stroke="#a2b7c5"/>
-<text x="108" y="375" font-size="16">戦闘機格納庫群</text>
-<text x="108" y="397" font-size="11">複数の格納庫・発艦口</text>
-<rect x="350" y="350" width="150" height="80" rx="4" fill="#3c647a" stroke="#a2b7c5"/>
-<text x="358" y="375" font-size="16">救難艇・帰還整備</text>
-<rect x="80" y="470" width="66" height="270" rx="4" fill="#826548" stroke="#a2b7c5"/>
-<text x="88" y="495" font-size="16">重整備</text>
-<rect x="454" y="470" width="66" height="190" rx="4" fill="#826548" stroke="#a2b7c5"/>
-<text x="462" y="495" font-size="16">荷受け</text>
-<rect x="454" y="675" width="66" height="65" rx="4" fill="#826548" stroke="#a2b7c5"/>
-<text x="462" y="700" font-size="16">検品</text>
-<rect x="160" y="450" width="125" height="330" rx="4" fill="#315870" stroke="#a2b7c5"/>
-<text x="168" y="475" font-size="16">大型艦ドックA</text>
-<text x="168" y="497" font-size="11">収容艦 約1,200m級</text>
-<rect x="315" y="450" width="125" height="330" rx="4" fill="#315870" stroke="#a2b7c5"/>
-<text x="323" y="475" font-size="16">大型艦ドックB</text>
-<text x="323" y="497" font-size="11">収容艦 約1,200m級</text>
-<path d="M223,485 l32,45 v205 h-64 V530 Z" fill="#9aa9ae" stroke="#d9e2e5"/>
-<path d="M378,485 l32,45 v205 h-64 V530 Z" fill="#9aa9ae" stroke="#d9e2e5"/>
-<rect x="155" y="795" width="130" height="50" rx="4" fill="#2a7185" stroke="#a2b7c5"/>
-<text x="163" y="820" font-size="16">艦尾進入口 A</text>
-<rect x="315" y="795" width="130" height="50" rx="4" fill="#2a7185" stroke="#a2b7c5"/>
-<text x="323" y="820" font-size="16">艦尾進入口 B</text>
-<rect x="260" y="340" width="80" height="90" rx="4" fill="#826548" stroke="#a2b7c5"/>
-<text x="268" y="365" font-size="16">部品・資材</text>
-<text x="100" y="867" font-size="15">機関・推進・冷却：ドック下の機械階</text>
-<text x="60" y="915" font-size="16">細部の個室・通路・構造は次の詳細設計で確定</text>
-<text x="660" y="181" font-size="25">中層：生活・休息</text>
-<text x="660" y="210" font-size="18">高さ帯 360–680m</text>
-<path d="M800,240 L1000,240 L1140,340 L1140,780 L1070,880 L730,880 L660,780 L660,340 Z" fill="#203344" stroke="#b8cad7" stroke-width="2"/>
-<rect x="805" y="260" width="190" height="65" rx="4" fill="#417b78" stroke="#a2b7c5"/>
-<text x="813" y="285" font-size="16">医療・保健区画</text>
-<text x="813" y="307" font-size="11">病室・診療・救急・リハビリ</text>
-<rect x="685" y="355" width="175" height="95" rx="4" fill="#526889" stroke="#a2b7c5"/>
-<text x="693" y="380" font-size="16">西側居住街区</text>
-<text x="693" y="402" font-size="11">複数の棟・個室・浴室・洗濯</text>
-<rect x="935" y="350" width="180" height="100" rx="4" fill="#526889" stroke="#a2b7c5"/>
-<text x="943" y="375" font-size="16">東側居住街区</text>
-<text x="943" y="397" font-size="11">士官・乗員・来客の居住棟</text>
-<rect x="810" y="470" width="180" height="200" rx="4" fill="#487b60" stroke="#a2b7c5"/>
-<text x="818" y="495" font-size="16">中央大広場</text>
-<text x="818" y="517" font-size="11">約900m × 1,000m・吹き抜け</text>
-<rect x="850" y="535" width="100" height="75" rx="4" fill="#759066" stroke="#a2b7c5"/>
-<text x="860" y="565" font-size="14">庭園・木陰</text>
-<text x="860" y="589" font-size="14">ベンチ・休憩</text>
-<rect x="680" y="485" width="110" height="90" rx="4" fill="#89734b" stroke="#a2b7c5"/>
-<text x="688" y="510" font-size="16">大食堂</text>
-<text x="688" y="532" font-size="11">広場西側に面する</text>
-<rect x="680" y="590" width="110" height="80" rx="4" fill="#786348" stroke="#a2b7c5"/>
-<text x="688" y="615" font-size="16">厨房・食品庫</text>
-<rect x="1010" y="480" width="110" height="90" rx="4" fill="#89734b" stroke="#a2b7c5"/>
-<text x="1018" y="505" font-size="16">喫茶・商店</text>
-<text x="1018" y="527" font-size="11">広場に向くテラス</text>
-<rect x="1010" y="585" width="110" height="85" rx="4" fill="#676083" stroke="#a2b7c5"/>
-<text x="1018" y="610" font-size="16">図書・談話</text>
-<rect x="700" y="705" width="150" height="95" rx="4" fill="#676083" stroke="#a2b7c5"/>
-<text x="708" y="730" font-size="16">運動・娯楽</text>
-<text x="708" y="752" font-size="11">体育・遊戯・集会</text>
-<rect x="945" y="710" width="155" height="90" rx="4" fill="#676083" stroke="#a2b7c5"/>
-<text x="953" y="735" font-size="16">教育・訓練</text>
-<text x="953" y="757" font-size="11">教室・操縦訓練</text>
-<rect x="810" y="820" width="180" height="40" rx="4" fill="#417b78" stroke="#a2b7c5"/>
-<text x="818" y="845" font-size="16">生活環境・保全設備</text>
-<text x="811" y="685" font-size="14">広場外周：回遊歩廊</text>
-<text x="660" y="915" font-size="16">細部の個室・通路・構造は次の詳細設計で確定</text>
-<text x="1260" y="181" font-size="25">上層：指揮・管制</text>
-<text x="1260" y="210" font-size="18">高さ帯 680–900m</text>
-<path d="M1400,240 L1600,240 L1740,340 L1740,780 L1670,880 L1330,880 L1260,780 L1260,340 Z" fill="#203344" stroke="#b8cad7" stroke-width="2"/>
-<rect x="1410" y="260" width="180" height="65" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1418" y="285" font-size="16">艦橋</text>
-<text x="1418" y="307" font-size="11">艦首・航行指揮</text>
-<rect x="1370" y="355" width="260" height="100" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1378" y="380" font-size="16">戦闘指揮所</text>
-<text x="1378" y="402" font-size="11">船体内部に保護・主指揮卓</text>
-<rect x="1280" y="485" width="150" height="90" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1288" y="510" font-size="16">作戦立案・会議</text>
-<rect x="1550" y="485" width="170" height="90" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1558" y="510" font-size="16">通信・航法</text>
-<text x="1558" y="532" font-size="11">暗号・管制・監視</text>
-<rect x="1290" y="610" width="140" height="75" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1298" y="635" font-size="16">司令官・執務</text>
-<rect x="1550" y="610" width="150" height="75" rx="4" fill="#4b7894" stroke="#a2b7c5"/>
-<text x="1558" y="635" font-size="16">観測・解析</text>
-<rect x="1445" y="470" width="90" height="240" rx="4" fill="#14212d" stroke="#a2b7c5"/>
-<text x="1454" y="500" font-size="14">広場上部</text>
-<text x="1454" y="523" font-size="14">構造帯</text>
-<rect x="1310" y="730" width="120" height="80" rx="4" fill="#526889" stroke="#a2b7c5"/>
-<text x="1318" y="755" font-size="16">当直・休憩</text>
-<rect x="1550" y="730" width="140" height="80" rx="4" fill="#5e749d" stroke="#a2b7c5"/>
-<text x="1558" y="755" font-size="16">予備指揮所</text>
-<text x="1260" y="915" font-size="16">細部の個室・通路・構造は次の詳細設計で確定</text>
-<text x="60" y="980" font-size="24">側面の構成  /  各層は一枚の床ではなく、複数階・吹き抜けを含む高さ帯</text>
-<rect x="60" y="1010" width="1680" height="60" rx="4" fill="#536689" stroke="#a2b7c5"/>
-<text x="80" y="1047" font-size="21">上層：指揮・通信・航法・作戦 ／ 広場上方は構造・設備帯</text>
-<rect x="60" y="1070" width="1680" height="85" rx="4" fill="#3d6359" stroke="#a2b7c5"/>
-<text x="80" y="1105" font-size="21">中層：居住棟 ─ 大食堂 ─ 中央大広場 ─ 喫茶・図書 ─ 居住棟</text>
-<text x="80" y="1137" font-size="18">広場の吹き抜け高さは暫定60m。上下の階は外周に設け、中央の開放感を残す。</text>
-<rect x="60" y="1155" width="1680" height="70" rx="4" fill="#39576b" stroke="#a2b7c5"/>
-<text x="80" y="1195" font-size="21">下層：大型艦ドック・戦闘機格納庫・整備・物流 ／ 最下部：機関・冷却・推進</text>
-<text x="60" y="1268" font-size="18">配置のたたき台。室数・収容人数・避難・貨物動線・昇降機・構造は未確定。本編や3D検証モデルへは未反映。</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1500" viewBox="0 0 1800 1500">
+<rect width="1800" height="1500" fill="#101c29"/>
+<style>text{font-family:sans-serif;fill:#edf2f5}</style>
+<text x="60" y="55" font-size="30">STARFALL / 母艦配置 06・改訂：小さな上層と連続した間取り</text>
+<text x="60" y="94" font-size="23">下層＝働く　中層＝中央広場と居住　上層＝船体後方に載る指揮区画</text>
+<text x="60" y="130" font-size="18">計画寸法 3,200m × 2,400m ／ 平面は同縮尺：上が艦首、下が艦尾 ／ 各層は複数階を含む</text>
+<text x="60" y="185" font-size="24">下層：大型艦の運用・労働</text>
+<polygon points="210,230 390,230 540,330 540,760 470,870 130,870 60,760 60,330" fill="#263746" stroke="#abc0cc" stroke-width="2"/>
+<rect x="80" y="330" width="440" height="430" fill="#9b895d" stroke="#abc0cc"/>
+<text x="190" y="312" font-size="15">艦首構造・センサー設備</text>
+<text x="165" y="865" font-size="15">艦尾構造・配管・保全帯</text>
+<rect x="80" y="330" width="200" height="90" fill="#3c647a" stroke="#abc0cc"/>
+<text x="87" y="353" font-size="15">戦闘機格納庫群</text>
+<text x="87" y="373" font-size="12">発艦口・整備・装具を内包</text>
+<rect x="300" y="330" width="220" height="90" fill="#3c647a" stroke="#abc0cc"/>
+<text x="307" y="353" font-size="15">帰還・救難艇格納庫</text>
+<rect x="80" y="440" width="80" height="300" fill="#826548" stroke="#abc0cc"/>
+<text x="87" y="463" font-size="15">重整備工場</text>
+<rect x="160" y="440" width="120" height="300" fill="#315870" stroke="#abc0cc"/>
+<text x="167" y="463" font-size="15">大型艦ドックA</text>
+<text x="167" y="483" font-size="12">1,200m級収容艦</text>
+<rect x="300" y="440" width="120" height="300" fill="#315870" stroke="#abc0cc"/>
+<text x="307" y="463" font-size="15">大型艦ドックB</text>
+<text x="307" y="483" font-size="12">1,200m級収容艦</text>
+<rect x="420" y="440" width="100" height="130" fill="#826548" stroke="#abc0cc"/>
+<text x="427" y="463" font-size="15">荷受け・検品</text>
+<rect x="420" y="570" width="100" height="110" fill="#826548" stroke="#abc0cc"/>
+<text x="427" y="593" font-size="15">部品・資材庫</text>
+<rect x="420" y="680" width="100" height="60" fill="#826548" stroke="#abc0cc"/>
+<text x="427" y="703" font-size="15">整備検査</text>
+<polygon points="220,470 245,515 245,715 195,715 195,515" fill="#95a8af" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="360,470 385,515 385,715 335,715 335,515" fill="#95a8af" stroke="#abc0cc" stroke-width="2"/>
+<rect x="160" y="760" width="120" height="70" fill="#2a7185" stroke="#abc0cc"/>
+<text x="167" y="783" font-size="15">進入口 A</text>
+<rect x="300" y="760" width="120" height="70" fill="#2a7185" stroke="#abc0cc"/>
+<text x="307" y="783" font-size="15">進入口 B</text>
+<text x="82" y="435" font-size="14">搬送幹線・昇降接続</text>
+<text x="60" y="906" font-size="15">黄土色＝接続通路　濃灰＝船殻・構造・設備帯</text>
+<text x="660" y="185" font-size="24">中層：広場・居住・生活</text>
+<polygon points="810,230 990,230 1140,330 1140,760 1070,870 730,870 660,760 660,330" fill="#263746" stroke="#abc0cc" stroke-width="2"/>
+<rect x="680" y="330" width="440" height="430" fill="#9b895d" stroke="#abc0cc"/>
+<text x="790" y="312" font-size="15">艦首構造・センサー設備</text>
+<text x="765" y="865" font-size="15">艦尾構造・配管・保全帯</text>
+<rect x="680" y="330" width="200" height="110" fill="#526889" stroke="#abc0cc"/>
+<text x="687" y="353" font-size="15">西側居住街区</text>
+<text x="687" y="373" font-size="12">個室群・浴室・洗濯・内部廊下</text>
+<rect x="900" y="330" width="220" height="110" fill="#526889" stroke="#abc0cc"/>
+<text x="907" y="353" font-size="15">東側居住街区</text>
+<text x="907" y="373" font-size="12">乗員・士官・来客の居住棟</text>
+<rect x="680" y="460" width="130" height="100" fill="#89734b" stroke="#abc0cc"/>
+<text x="687" y="483" font-size="15">大食堂</text>
+<text x="687" y="503" font-size="12">広場へ直接出入口</text>
+<rect x="680" y="560" width="130" height="100" fill="#786348" stroke="#abc0cc"/>
+<text x="687" y="583" font-size="15">厨房・食品庫</text>
+<rect x="810" y="460" width="180" height="200" fill="#487b60" stroke="#abc0cc"/>
+<text x="817" y="483" font-size="15">中央大広場</text>
+<text x="817" y="503" font-size="12">900m × 1,000m・吹き抜け</text>
+<rect x="990" y="460" width="130" height="100" fill="#89734b" stroke="#abc0cc"/>
+<text x="997" y="483" font-size="15">喫茶・商店</text>
+<text x="997" y="503" font-size="12">広場に面するテラス</text>
+<rect x="990" y="560" width="130" height="100" fill="#676083" stroke="#abc0cc"/>
+<text x="997" y="583" font-size="15">図書・談話</text>
+<rect x="850" y="530" width="100" height="90" fill="#759066" stroke="#abc0cc"/>
+<text x="857" y="553" font-size="15">庭園・木陰</text>
+<text x="857" y="573" font-size="12">ベンチ・休憩場所</text>
+<rect x="680" y="680" width="130" height="80" fill="#676083" stroke="#abc0cc"/>
+<text x="687" y="703" font-size="15">運動・娯楽</text>
+<rect x="810" y="680" width="180" height="80" fill="#417b78" stroke="#abc0cc"/>
+<text x="817" y="703" font-size="15">病院・保健</text>
+<text x="817" y="723" font-size="12">救急・病室・リハビリ</text>
+<rect x="990" y="680" width="130" height="80" fill="#676083" stroke="#abc0cc"/>
+<text x="997" y="703" font-size="15">教育・訓練</text>
+<rect x="870" y="760" width="60" height="20" fill="#9b895d" stroke="#abc0cc"/>
+<rect x="760" y="780" width="280" height="60" fill="#417b78" stroke="#abc0cc"/>
+<text x="767" y="803" font-size="15">環境設備・保全・生活物資</text>
+<text x="685" y="454" font-size="14">生活幹線・昇降接続</text>
+<path d="M810,495 v22" stroke="#e9e1bc" stroke-width="5"/>
+<path d="M810,595 v22" stroke="#e9e1bc" stroke-width="5"/>
+<path d="M990,495 v22" stroke="#e9e1bc" stroke-width="5"/>
+<path d="M990,595 v22" stroke="#e9e1bc" stroke-width="5"/>
+<text x="660" y="906" font-size="15">黄土色＝接続通路　濃灰＝船殻・構造・設備帯</text>
+<text x="1260" y="185" font-size="24">上層：後方の小型指揮塔</text>
+<polygon points="1410,230 1590,230 1740,330 1740,760 1670,870 1330,870 1260,760 1260,330" fill="#152332" stroke="#abc0cc" stroke-width="2"/>
+<text x="1360" y="330" font-size="19">下の船体外形（比較用）</text>
+<text x="1350" y="365" font-size="17">ここ全体が上層の床ではない</text>
+<text x="1370" y="405" font-size="17">中央広場の屋根・構造</text>
+<polygon points="1400,630 1430,600 1570,600 1600,630 1600,780 1400,780" fill="#9b895d" stroke="#abc0cc" stroke-width="2"/>
+<rect x="1430" y="600" width="140" height="50" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1437" y="623" font-size="15">艦橋</text>
+<rect x="1400" y="650" width="90" height="65" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1407" y="673" font-size="15">作戦・会議</text>
+<rect x="1510" y="650" width="90" height="65" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1517" y="673" font-size="15">通信・航法</text>
+<rect x="1400" y="735" width="90" height="45" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1407" y="758" font-size="15">司令執務</text>
+<rect x="1510" y="735" width="90" height="45" fill="#526889" stroke="#abc0cc"/>
+<text x="1517" y="758" font-size="15">当直・休憩</text>
+<text x="1375" y="824" font-size="17">上層：約1,000m幅 × 900m長</text>
+<text x="1345" y="855" font-size="16">戦闘指揮所は塔の基部・船体内部</text>
+<text x="1260" y="906" font-size="15">黄土色＝接続通路　濃灰＝船殻・構造・設備帯</text>
+<text x="60" y="965" font-size="21">側面：艦首 ←　　　　　　　　　広場の吹き抜け　　　　　　後方の指揮塔　　　　　→ 艦尾</text>
+<polygon points="80,1140 280,1080 650,1060 1230,1070 1550,1090 1710,1140 1580,1230 340,1220" fill="#39576b" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="280,1080 650,1060 1230,1070 1550,1090 1580,1140 200,1140" fill="#486d60" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="1140,1070 1160,1020 1210,1020 1230,990 1390,990 1410,1020 1470,1020 1500,1086" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
+<text x="1190" y="1012" font-size="17">小型の指揮上層</text>
+<text x="590" y="1108" font-size="20">中層：居住・中央広場（吹き抜け60m案）</text>
+<text x="530" y="1182" font-size="21">下層：ドック・整備・物流 ／ 底部：機関・冷却</text>
+<text x="60" y="1290" font-size="22">正面断面：幅のある船体に、小さな上層を載せる</text>
+<polygon points="90,1390 170,1345 620,1345 700,1390 610,1450 180,1450" fill="#39576b" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="170,1345 620,1345 670,1380 120,1380" fill="#486d60" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="320,1345 335,1310 460,1310 480,1345" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
+<text x="760" y="1340" font-size="19">壁を共有する区画＋幅を決めた接続通路に変更。</text>
+<text x="760" y="1375" font-size="19">大食堂・喫茶・図書は広場へ直接つながる。</text>
+<text x="760" y="1410" font-size="18">各街区の個室・防災・貨物開口・詳細設備は未設計。</text>
+<text x="760" y="1445" font-size="18">配置図の改訂。本編・3D検証モデルへの反映ではない。</text>
 </svg>
