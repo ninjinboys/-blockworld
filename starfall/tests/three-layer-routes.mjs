@@ -15,6 +15,7 @@ for(const deck of Object.keys(presentation.levels)){
  const centres=floors.map(f=>node(f.rect[0]+f.rect[2]/2,f.rect[1]+f.rect[3]/2));
  const start=node(g.spawn.x,g.spawn.z);assert(start>=0);
  const goals=g.rooms.map(r=>({id:r.id,node:node(r.rect[0]+r.rect[2]/2,r.rect[1]+r.rect[3]/2)}));
+ for(const core of presentation.cores.filter(c=>c.decks.includes(deck)))goals.push({id:core.id,node:node(...core.point)});
  // Junctions come from actual floor overlap; corner-only contact is excluded.
  for(let i=0;i<floors.length;i++)for(let j=i+1;j<floors.length;j++){
   const a=floors[i].rect,b=floors[j].rect,x=Math.max(a[0],b[0]),z=Math.max(a[1],b[1]);
@@ -60,8 +61,8 @@ for(const deck of Object.keys(presentation.levels)){
   }
   assert(distance(pos,g.spawn)<1e-6);tested++;
  }
- console.log(`PASS ${deck}: ${g.rooms.length} room centres reached from the configured passage start and returned with the movement kernel.`);
+ console.log(`PASS ${deck}: ${goals.length} room centres / boarding pads reached from the configured passage start and returned with the movement kernel.`);
 }
-assert.equal(tested,26);
+assert.equal(tested,30);
 assert.equal(JSON.stringify(plan),original);
 console.log(`PASS ${tested} round trips; ${Math.round(totalDistance)} simulated metres. No timing/play-duration, rendering, furniture or vertical travel claims.`);
