@@ -214,6 +214,26 @@ console.log('PASS: single-owner look gesture, cancellation, pause reset and touc
 dragUntil=0;start({...sample});
 console.log('PASS: walking touch movement area cannot own gaze in either perspective; right-side look retained');
 
+// Pointer capture may fail when a touch has already ended or its element detached.
+{
+ deck();near=false;nearbyFacility=nearbyPublic=null;
+ for(const id of ['stick','act','boost']){
+  const b=$(id);b.setPointerCapture=()=>{throw Error('inactive pointer')};
+  let escaped=false;try{b.onpointerdown(pointer(70))}catch{escaped=true}
+  assert(!escaped,'capture failure escaped from '+id);
+  assert(!fire&&!boost&&stick.every(v=>v===0),'capture failure activated '+id);
+  b.setPointerCapture=()=>{};b.onpointerdown(pointer(71));
+  assert(id==='stick'?stick[1]===-1:id==='act'?fire:boost,'capture failure blocked next '+id);
+  b.onpointercancel(pointer(71));
+ }
+ hud.setPointerCapture=()=>{throw Error('inactive pointer')};const before=heading;
+ let escaped=false;try{hud.onpointerdown(pointer(72,w*.75,100))}catch{escaped=true}
+ assert(!escaped,'look capture failure escaped');hud.onpointermove(pointer(72,w*.8,100));assert(heading===before,'failed capture changed gaze');
+ hud.setPointerCapture=()=>{};hud.onpointerdown(pointer(73,w*.75,100));hud.onpointermove(pointer(73,w*.8,100));assert(heading!==before,'look did not recover');hud.onpointercancel(pointer(73));
+ dragUntil=0;start({...sample});
+}
+console.log('PASS: failed touch capture cancels cleanly and subsequent movement/action/look gestures recover');
+
 // Public-space stories are faction-specific, choice-aware and do not grant repeatable rewards.
 for(let faction=0;faction<3;faction++)for(let place=0;place<3;place++)for(let answer=0;answer<2;answer++){
  start({...sample,f:faction,chapter:0,carrierLog:{}});const r=publicDecks[place];hero.position.set(r.x,0,r.z);
