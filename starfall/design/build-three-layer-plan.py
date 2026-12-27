@@ -1,6 +1,7 @@
 from pathlib import Path
 from html import escape
 import json
+import runpy
 P=Path(__file__).parent
 spaces=[]
 s=['<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1500" viewBox="0 0 1800 1500">','<rect width="1800" height="1500" fill="#101c29"/>','<style>text{font-family:sans-serif;fill:#edf2f5}</style>']
@@ -49,9 +50,7 @@ for ox,title in [(60,'下層：大型艦の運用・労働'),(660,'中層：広�
   rect(ox+210,760,60,20,'#9b895d')
   box(100,550,280,60,'環境設備・保全・生活物資','#417b78')
   text(ox+25,454,'生活幹線・昇降接続',14)
-  # Doors face the plaza, opening the shared wall rather than leaving empty strips.
-  for x in [150,330]:
-   for y in [265,365]:s.append(f'<path d="M{ox+x},{230+y} v22" stroke="#e9e1bc" stroke-width="5"/>')
+
  else:
   text(ox+100,330,'下の船体外形（比較用）',19)
   text(ox+90,365,'ここ全体が上層の床ではない',17)
@@ -78,7 +77,7 @@ poly([(170,1345),(620,1345),(670,1380),(120,1380)],'#486d60')
 poly([(320,1345),(335,1310),(460,1310),(480,1345)],'#657b9e')
 text(760,1340,'壁を共有する区画＋幅を決めた接続通路に変更。',19)
 text(760,1375,'大食堂・喫茶・図書は広場へ直接つながる。',19)
-text(760,1410,'各街区の個室・防災・貨物開口・詳細設備は未設計。',18)
+text(760,1410,'淡黄点＝人員扉候補（位置記号）。貨物開口・上下移動は未設計。',18)
 text(760,1445,'配置図の改訂。本編・3D検証モデルへの反映ではない。',18)
 s.append('</svg>');(P/'carrier-three-layer.svg').write_text('\n'.join(s)+'\n')
 
@@ -87,4 +86,10 @@ plan={'version':6,'status':'concept-not-runtime','units':'m','orientation':'bow-
  'upperOutline':[[700,2000],[850,1850],[1550,1850],[1700,2000],[1700,2750],[700,2750]],
  'spaces':spaces,
  'limits':['部門単位の概略配置。個室と全乗員定員は未確定。','通路の詳細幅・扉・昇降・貨物開口・構造成立は未検証。','本編と配置05の歩行モデルへ未反映。']}
+plan=runpy.run_path(str(P/'three-layer-connections.py'))['connect'](plan)
+for door in plan['circulation']['links']:
+ if door['kind']!='personnel-door':continue
+ ox={'lower':60,'middle':660,'upper':1260}[door['deck']];x,y=door['point'];x=ox+x/5;y=230+y/5
+ s.insert(-1,f'<circle cx="{x}" cy="{y}" r="3" fill="#fff1aa"/>')
+(P/'carrier-three-layer.svg').write_text('\n'.join(s)+'\n')
 (P/'carrier-three-layer.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
