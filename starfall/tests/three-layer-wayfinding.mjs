@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {threeLayerView} from '../design/three-layer-view.mjs';
 import {routeGraph,findRoute,clearSegment} from '../design/three-layer-wayfinding.mjs';
-import {move} from '../design/carrier-navigation.mjs';
+import {move,walkable} from '../design/carrier-navigation.mjs';
 const plan=JSON.parse(await readFile(new URL('../design/carrier-three-layer.json',import.meta.url))),view=threeLayerView(plan),original=JSON.stringify(plan);
-let total=0;
+let total=0,replanned=0;
 for(const deck of Object.keys(view.geometries)){
  const g=view.geometries[deck],graph=routeGraph(plan,view,deck);
  for(const goal of Object.keys(graph.goals)){
@@ -13,6 +13,23 @@ for(const deck of Object.keys(view.geometries)){
   const back=findRoute(graph,pos,Object.keys(graph.goals)[0]);assert(back);
   for(const point of back.points.slice(1)){pos=move(g,pos,point.x-pos.x,point.z-pos.z);assert(Math.hypot(pos.x-point.x,pos.z-point.z)<1e-6,'return route collision');}total++;
  }
+ // Reselect a destination while standing in openings and midway along an existing route.
+ const origins=[];
+ for(const door of g.doors){
+  for(const offset of [-.5,0,.5]){const p=[...door.point];p[door.axis]+=offset;if(walkable(g,...p))origins.push({x:p[0],z:p[1]});}
+ }
+ const goals=Object.keys(graph.goals);
+ for(let i=0;i<origins.length;i++){
+  const origin=origins[i],goal=goals[i%goals.length],route=findRoute(graph,origin,goal);assert(route,deck+' opening replan '+i);
+  let pos={...origin};
+  for(const point of route.points.slice(1)){pos=move(g,pos,point.x-pos.x,point.z-pos.z);assert(Math.hypot(pos.x-point.x,pos.z-point.z)<1e-6,'opening route collision');}
+  const first=route.points[1];if(first){
+   const middle=move(g,origin,(first.x-origin.x)/2,(first.z-origin.z)/2);
+   const changed=findRoute(graph,middle,goals[(i+1)%goals.length]);assert(changed,'mid-route destination change failed');
+   pos=middle;for(const point of changed.points.slice(1)){pos=move(g,pos,point.x-pos.x,point.z-pos.z);assert(Math.hypot(pos.x-point.x,pos.z-point.z)<1e-6,'changed route collision');}
+  }
+  replanned++;
+ }
  assert.equal(findRoute(graph,{x:NaN,z:0},'unknown'),null);assert.equal(findRoute(graph,g.spawn,'unknown'),null);
 }
 // Never accept a line through a narrow wall or unsupported gap, including endpoints on the edge.
@@ -20,3 +37,5 @@ assert(!clearSegment({floor:[[0,0,20,20]],walls:[[9,0,.2,20]]},{x:2,z:10},{x:18,
 assert(!clearSegment({floor:[[0,0,9,20],[10,0,10,20]],walls:[]},{x:2,z:10},{x:18,z:10}));
 assert.equal(total,30);assert.equal(JSON.stringify(plan),original);
 console.log('PASS: 30 generated routes replayed with the movement kernel, invalid goals, narrow walls/gaps, immutable plan. Not browser performance or globally shortest routes.');
+
+console.log('PASS:',replanned,'opening origins and mid-route destination changes replayed without teleporting.');
