@@ -366,5 +366,1125 @@
     "部門単位の概略配置。個室と全乗員定員は未確定。",
     "通路の詳細幅・扉・昇降・貨物開口・構造成立は未検証。",
     "本編と配置05の歩行モデルへ未反映。"
-  ]
+  ],
+  "circulation": {
+    "nodes": [
+      {
+        "deck": "lower",
+        "name": "戦闘機格納庫群",
+        "rect": [
+          100,
+          500,
+          1000,
+          450
+        ],
+        "kind": "space",
+        "id": "room-0"
+      },
+      {
+        "deck": "lower",
+        "name": "帰還・救難艇格納庫",
+        "rect": [
+          1200,
+          500,
+          1100,
+          450
+        ],
+        "kind": "space",
+        "id": "room-1"
+      },
+      {
+        "deck": "lower",
+        "name": "重整備工場",
+        "rect": [
+          100,
+          1050,
+          400,
+          1500
+        ],
+        "kind": "space",
+        "id": "room-2"
+      },
+      {
+        "deck": "lower",
+        "name": "大型艦ドックA",
+        "rect": [
+          500,
+          1050,
+          600,
+          1500
+        ],
+        "kind": "space",
+        "id": "room-3"
+      },
+      {
+        "deck": "lower",
+        "name": "大型艦ドックB",
+        "rect": [
+          1200,
+          1050,
+          600,
+          1500
+        ],
+        "kind": "space",
+        "id": "room-4"
+      },
+      {
+        "deck": "lower",
+        "name": "荷受け・検品",
+        "rect": [
+          1800,
+          1050,
+          500,
+          650
+        ],
+        "kind": "space",
+        "id": "room-5"
+      },
+      {
+        "deck": "lower",
+        "name": "部品・資材庫",
+        "rect": [
+          1800,
+          1700,
+          500,
+          550
+        ],
+        "kind": "space",
+        "id": "room-6"
+      },
+      {
+        "deck": "lower",
+        "name": "整備検査",
+        "rect": [
+          1800,
+          2250,
+          500,
+          300
+        ],
+        "kind": "space",
+        "id": "room-7"
+      },
+      {
+        "deck": "lower",
+        "name": "進入口 A",
+        "rect": [
+          500,
+          2650,
+          600,
+          350
+        ],
+        "kind": "space",
+        "id": "room-8"
+      },
+      {
+        "deck": "lower",
+        "name": "進入口 B",
+        "rect": [
+          1200,
+          2650,
+          600,
+          350
+        ],
+        "kind": "space",
+        "id": "room-9"
+      },
+      {
+        "deck": "middle",
+        "name": "西側居住街区",
+        "rect": [
+          100,
+          500,
+          1000,
+          550
+        ],
+        "kind": "space",
+        "id": "room-10"
+      },
+      {
+        "deck": "middle",
+        "name": "東側居住街区",
+        "rect": [
+          1200,
+          500,
+          1100,
+          550
+        ],
+        "kind": "space",
+        "id": "room-11"
+      },
+      {
+        "deck": "middle",
+        "name": "大食堂",
+        "rect": [
+          100,
+          1150,
+          650,
+          500
+        ],
+        "kind": "space",
+        "id": "room-12"
+      },
+      {
+        "deck": "middle",
+        "name": "厨房・食品庫",
+        "rect": [
+          100,
+          1650,
+          650,
+          500
+        ],
+        "kind": "space",
+        "id": "room-13"
+      },
+      {
+        "deck": "middle",
+        "name": "中央大広場",
+        "rect": [
+          750,
+          1150,
+          900,
+          1000
+        ],
+        "kind": "space",
+        "id": "room-14"
+      },
+      {
+        "deck": "middle",
+        "name": "喫茶・商店",
+        "rect": [
+          1650,
+          1150,
+          650,
+          500
+        ],
+        "kind": "space",
+        "id": "room-15"
+      },
+      {
+        "deck": "middle",
+        "name": "図書・談話",
+        "rect": [
+          1650,
+          1650,
+          650,
+          500
+        ],
+        "kind": "space",
+        "id": "room-16"
+      },
+      {
+        "deck": "middle",
+        "name": "運動・娯楽",
+        "rect": [
+          100,
+          2250,
+          650,
+          400
+        ],
+        "kind": "space",
+        "id": "room-18"
+      },
+      {
+        "deck": "middle",
+        "name": "病院・保健",
+        "rect": [
+          750,
+          2250,
+          900,
+          400
+        ],
+        "kind": "space",
+        "id": "room-19"
+      },
+      {
+        "deck": "middle",
+        "name": "教育・訓練",
+        "rect": [
+          1650,
+          2250,
+          650,
+          400
+        ],
+        "kind": "space",
+        "id": "room-20"
+      },
+      {
+        "deck": "middle",
+        "name": "環境設備・保全・生活物資",
+        "rect": [
+          500,
+          2750,
+          1400,
+          300
+        ],
+        "kind": "space",
+        "id": "room-21"
+      },
+      {
+        "deck": "upper",
+        "name": "艦橋",
+        "rect": [
+          850,
+          1850,
+          700,
+          250
+        ],
+        "kind": "space",
+        "id": "room-22"
+      },
+      {
+        "deck": "upper",
+        "name": "作戦・会議",
+        "rect": [
+          700,
+          2100,
+          450,
+          325
+        ],
+        "kind": "space",
+        "id": "room-23"
+      },
+      {
+        "deck": "upper",
+        "name": "通信・航法",
+        "rect": [
+          1250,
+          2100,
+          450,
+          325
+        ],
+        "kind": "space",
+        "id": "room-24"
+      },
+      {
+        "deck": "upper",
+        "name": "司令執務",
+        "rect": [
+          700,
+          2525,
+          450,
+          225
+        ],
+        "kind": "space",
+        "id": "room-25"
+      },
+      {
+        "deck": "upper",
+        "name": "当直・休憩",
+        "rect": [
+          1250,
+          2525,
+          450,
+          225
+        ],
+        "kind": "space",
+        "id": "room-26"
+      },
+      {
+        "id": "lower-passage-0",
+        "deck": "lower",
+        "rect": [
+          100,
+          950,
+          2200,
+          100
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "lower-passage-1",
+        "deck": "lower",
+        "rect": [
+          1100,
+          500,
+          100,
+          2150
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "lower-passage-2",
+        "deck": "lower",
+        "rect": [
+          100,
+          2550,
+          2200,
+          100
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "middle-passage-0",
+        "deck": "middle",
+        "rect": [
+          100,
+          1050,
+          2200,
+          100
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "middle-passage-1",
+        "deck": "middle",
+        "rect": [
+          1100,
+          500,
+          100,
+          550
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "middle-passage-2",
+        "deck": "middle",
+        "rect": [
+          100,
+          2150,
+          2200,
+          100
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "middle-passage-3",
+        "deck": "middle",
+        "rect": [
+          1050,
+          2650,
+          300,
+          100
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "upper-passage-0",
+        "deck": "upper",
+        "rect": [
+          1150,
+          2100,
+          100,
+          650
+        ],
+        "kind": "passage"
+      },
+      {
+        "id": "upper-passage-1",
+        "deck": "upper",
+        "rect": [
+          700,
+          2425,
+          1000,
+          100
+        ],
+        "kind": "passage"
+      }
+    ],
+    "links": [
+      {
+        "a": "room-0",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          600.0,
+          950
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-0",
+        "b": "lower-passage-1",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1100,
+          725.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-1",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1750.0,
+          950
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-1",
+        "b": "lower-passage-1",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1200,
+          725.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-2",
+        "b": "room-3",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          500,
+          1800.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-2",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          300.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-2",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          300.0,
+          2550
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-3",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          800.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-3",
+        "b": "lower-passage-1",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1100,
+          1800.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-3",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          800.0,
+          2550
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "room-5",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1800,
+          1375.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "room-6",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1800,
+          1975.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "room-7",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1800,
+          2400.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1500.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "lower-passage-1",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1200,
+          1800.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-4",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1500.0,
+          2550
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-5",
+        "b": "room-6",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          2050.0,
+          1700
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-5",
+        "b": "lower-passage-0",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          2050.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-6",
+        "b": "room-7",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          2050.0,
+          2250
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-7",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          2050.0,
+          2550
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-8",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          800.0,
+          2650
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-9",
+        "b": "lower-passage-2",
+        "deck": "lower",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1500.0,
+          2650
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-10",
+        "b": "middle-passage-0",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          600.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-10",
+        "b": "middle-passage-1",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1100,
+          775.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-11",
+        "b": "middle-passage-0",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1750.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-11",
+        "b": "middle-passage-1",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1200,
+          775.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-12",
+        "b": "room-13",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          425.0,
+          1650
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-12",
+        "b": "room-14",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          750,
+          1400.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-12",
+        "b": "middle-passage-0",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          425.0,
+          1150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-13",
+        "b": "room-14",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          750,
+          1900.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-13",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          425.0,
+          2150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-14",
+        "b": "room-15",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1650,
+          1400.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-14",
+        "b": "room-16",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1650,
+          1900.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-14",
+        "b": "middle-passage-0",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          1150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-14",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          2150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-15",
+        "b": "room-16",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1975.0,
+          1650
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-15",
+        "b": "middle-passage-0",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1975.0,
+          1150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-16",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1975.0,
+          2150
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-18",
+        "b": "room-19",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          750,
+          2450.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-18",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          425.0,
+          2250
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-19",
+        "b": "room-20",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1650,
+          2450.0
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-19",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          2250
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-19",
+        "b": "middle-passage-3",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          2650
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-20",
+        "b": "middle-passage-2",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1975.0,
+          2250
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-21",
+        "b": "middle-passage-3",
+        "deck": "middle",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          2750
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-22",
+        "b": "room-23",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1000.0,
+          2100
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-22",
+        "b": "room-24",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1400.0,
+          2100
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-22",
+        "b": "upper-passage-0",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1200.0,
+          2100
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-23",
+        "b": "upper-passage-0",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1150,
+          2262.5
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-23",
+        "b": "upper-passage-1",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          925.0,
+          2425
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-24",
+        "b": "upper-passage-0",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1250,
+          2262.5
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-24",
+        "b": "upper-passage-1",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1475.0,
+          2425
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-25",
+        "b": "upper-passage-0",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1150,
+          2637.5
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-25",
+        "b": "upper-passage-1",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          925.0,
+          2525
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-26",
+        "b": "upper-passage-0",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 0,
+        "point": [
+          1250,
+          2637.5
+        ],
+        "width": 3
+      },
+      {
+        "a": "room-26",
+        "b": "upper-passage-1",
+        "deck": "upper",
+        "kind": "personnel-door",
+        "axis": 1,
+        "point": [
+          1475.0,
+          2525
+        ],
+        "width": 3
+      },
+      {
+        "a": "lower-passage-0",
+        "b": "lower-passage-1",
+        "kind": "junction",
+        "deck": "lower"
+      },
+      {
+        "a": "lower-passage-1",
+        "b": "lower-passage-2",
+        "kind": "junction",
+        "deck": "lower"
+      },
+      {
+        "a": "middle-passage-0",
+        "b": "middle-passage-1",
+        "deck": "middle",
+        "kind": "junction",
+        "axis": 1,
+        "point": [
+          1150.0,
+          1050
+        ],
+        "width": 3
+      },
+      {
+        "a": "upper-passage-0",
+        "b": "upper-passage-1",
+        "kind": "junction",
+        "deck": "upper"
+      }
+    ],
+    "note": "人員用3m開口の計画。貨物・艦艇開口、扉機構、上下移動は別設計。100m幹線帯の歩道・設備分割は未確定。"
+  }
 }
