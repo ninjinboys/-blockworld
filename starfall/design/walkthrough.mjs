@@ -1,3 +1,4 @@
+import {createRouteGuide} from './route-guide.mjs';
 import {routeGraph,findRoute} from './three-layer-wayfinding.mjs';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
 import {move,locateRoom,destinationInfo} from './carrier-navigation.mjs';
@@ -33,11 +34,12 @@ try{
  if(garden)instances(groups.middle,[garden.rect],.02,mat(0x7b9069),.12);
  const marker=new T.Mesh(new T.RingGeometry(.7,1,24),new T.MeshBasicMaterial({color:0xffd46c,side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;scene.add(marker);
  const pilot=new T.Mesh(new T.CapsuleGeometry(.3,1.1,3,6),gold);scene.add(pilot);
- let destination='',lastGuide=-Infinity,route=null,routeKey='',routeTime=-Infinity;
+ let destination='',lastGuide=-Infinity,route=null;
  const routeGraphs={};
+ const guideRoute=createRouteGuide((deck,position,goal)=>{routeGraphs[deck]??=routeGraph(data,p,deck);return findRoute(routeGraphs[deck],position,goal);});
  let mode='middle',geo=geometries.middle,walking=false,first=false,yaw=0,pitch=.9,distance=3300,pos={...geo.spawn};
  const input=bindWalkthroughInput({surface:renderer.domElement,buttons:[...document.querySelectorAll('[data-key]')],host:window,doc:document,canWalk:()=>walking,onLook:(dx,dy)=>{yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch+dy*.004,walking?-.8:.15,1.4);}});
- function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;routeKey='';routeTime=-Infinity;$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}for(const core of p.cores.filter(c=>c.decks.includes(next))){const option=document.createElement('option');option.value=core.id;option.textContent='乗降地点：'+core.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';distance=3300;pitch=.9;}
+ function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;guideRoute(0,next,'',false,pos);$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}for(const core of p.cores.filter(c=>c.decks.includes(next))){const option=document.createElement('option');option.value=core.id;option.textContent='乗降地点：'+core.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';distance=3300;pitch=.9;}
  for(const button of document.querySelectorAll('[data-transit]'))button.onclick=()=>{
   if(!walking)return;
   const core=nearbyCore(p,mode,pos),arrival=core&&transit(p,mode,pos,core.id,button.dataset.transit);
@@ -57,16 +59,12 @@ try{
   if(now-lastGuide<200)return;lastGuide=now;
   const selectedCore=p.cores.find(c=>c.id===destination&&c.decks.includes(mode));
   const target=selectedCore?{room:{name:selectedCore.name},point:selectedCore.point,distance:Math.hypot(pos.x-selectedCore.point[0],pos.z-selectedCore.point[1]),arrived:nearbyCore(p,mode,pos)?.id===selectedCore.id}:destinationInfo(p,geo,destination,pos),room=walking?locateRoom(geo,pos):null;
-  const key=mode+'/'+destination;
-  if(key!==routeKey||now-routeTime>=1000){
-   routeKey=key;routeTime=now;
-   if(destination&&walking){routeGraphs[mode]??=routeGraph(data,p,mode);route=findRoute(routeGraphs[mode],pos,destination);}else route=null;
-  }
+  route=guideRoute(now,mode,destination,walking,pos);
   const boarding=walking?nearbyCore(p,mode,pos):null;
   $('transitStatus').textContent=boarding?boarding.name+'：行き先を選択（仮の即時移送）':'水色の乗降地点の中心から4m以内で層を移動できます。';
   for(const button of document.querySelectorAll('[data-transit]'))button.disabled=!boarding||button.dataset.transit===mode||!boarding.decks.includes(button.dataset.transit);
   $('location').textContent=walking?(room?`現在地：${room.name} (${room.id})`:'現在地：連絡通路'):'甲板全体を表示中';
-  $('target').textContent=target?(walking?(target.arrived?(selectedCore?'乗降地点に到着しました':'目的地の室内です'):(route?`${target.room.name} まで案内経路 約${Math.round(route.distance)}m`:'通行できる案内経路を見つけられません。壁や通路を確認してください。')):`目的地：${target.room.name}`):'目的地を選ぶと入口を黄色で示します。';
+  $('target').textContent=target?(walking?(target.arrived?(selectedCore?'乗降地点に到着しました':'目的地の室内です'):(route?`${target.room.name} まで案内経路 約${Math.round(route.distance)}m`:'通行できる案内経路を見つけられません。壁や通路を確認してください。')):`目的地：${target.room.name}`):'目的地を選ぶと部門の中心・乗降地点を黄色で示します。';
   const goal=route?.points.at(-1);marker.visible=!!target;if(target)marker.position.set(goal?.x??target.point[0],geo.elevation+.2,goal?.z??target.point[1]);
   if(!map)return;
   map.clearRect(0,0,240,320);map.fillStyle='#07111a';map.fillRect(0,0,240,320);
