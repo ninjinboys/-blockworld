@@ -55,6 +55,20 @@ assert(sync.includes('保存できませんでした'),'failed local backup fals
 user=null;localStorage.starfall='{broken';title();click('local');save();assert(mode==='save-error'&&localStorage.starfall==='{broken'&&s===null,'invalid guest save overwritten')
 for(const raw of ['{}','[]',JSON.stringify({...sample,lv:[-1,0,0]})]){let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'malformed save accepted')}
 assert(parseSave(JSON.stringify(sample)).coins===123,'legacy save rejected')
+// Older accepted records may omit counters. Migration must create finite derived values.
+for(let f=0;f<3;f++)for(const counters of [{},{won:7},{sorties:11},{won:7,sorties:11}]){
+ const old={...sample,f,...counters};if(counters.won===undefined)delete old.won;if(counters.sorties===undefined)delete old.sorties;
+ user=null;start(parseSave(JSON.stringify(old)));
+ assert(s.won===(counters.won??0)&&s.sorties===(counters.sorties??0),'legacy counters not initialized');
+ assert(s.xp===(counters.won??0)*120&&s.nextRaid===(counters.sorties??0)+3,'legacy derived progress is invalid');
+ const expected=JSON.stringify([s.won,s.sorties,s.xp,s.nextRaid,s.chapter,s.mission,s.coins]);
+ save();start(parseSave(localStorage.starfall));
+ assert(JSON.stringify([s.won,s.sorties,s.xp,s.nextRaid,s.chapter,s.mission,s.coins])===expected,'legacy migration failed save roundtrip');
+}
+start(parseSave(JSON.stringify({...sample,won:7,sorties:11,xp:250,nextRaid:20})));
+assert(s.xp===250&&s.nextRaid===20,'migration replaced existing progress');
+console.log('PASS: missing legacy counters and derived progress across all factions, roundtrip and explicit-value preservation');
+
 // Invalid optional progress/equipment must fail before guest/cloud recovery can autosave.
 const brokenFields=[{chapter:31},{chapter:-1},{chapter:0,mission:99},{chapter:30,mission:1},{weapon:99},{weapon:1,owned:[0]},{parts:[999]},{parts:[0],fit:{推進:0}},{parts:[],fit:{装甲:0}},{difficulty:9},{sensitivity:0},{sorties:-1},{map:[42]},{decks:['bad']},{records:[null]},{event:{title:'bad',kind:99,stage:0}},{decisions:{6:9}}];
 for(const fields of brokenFields){const raw=JSON.stringify({...sample,...fields});let rejected=false;try{parseSave(raw)}catch{rejected=true}assert(rejected,'invalid optional fields accepted '+JSON.stringify(fields));localStorage.starfall=raw;title();click('local');save();assert(s===null&&localStorage.starfall===raw,'invalid optional fields overwritten')}
