@@ -65,3 +65,16 @@ export function destinationInfo(plan,geo,roomId,position){
  const door=doors.reduce((best,d)=>Math.hypot(d.point[0]-position.x,d.point[1]-position.z)<Math.hypot(best.point[0]-position.x,best.point[1]-position.z)?d:best);
  return {room,point:[...door.point],distance:Math.hypot(door.point[0]-position.x,door.point[1]-position.z),arrived:locateRoom(geo,position)?.id===room.id};
 }
+
+// Concept 06 planar collision adapter. No elevation, lifts, save migration or permissions.
+// Shared-wall openings must be cut on BOTH room boundaries.
+export function threeLayerGeometry(plan,deck){
+ if(plan.version!==6||!['lower','middle','upper'].includes(deck))throw Error('Unknown three-layer deck');
+ const nodes=plan.circulation.nodes.filter(n=>n.deck===deck),rooms=nodes.filter(n=>n.kind==='space'),corridors=nodes.filter(n=>n.kind==='passage');
+ const ids=new Set(rooms.map(r=>r.id)),doors=[];
+ for(const link of plan.circulation.links){
+  if(link.deck!==deck||link.kind!=='personnel-door')continue;
+  for(const room of [link.a,link.b])if(ids.has(room))doors.push({room,axis:link.axis,point:[...link.point],width:link.width});
+ }
+ return {...serviceGeometry({rooms,corridors,doors}),rooms,deck,doors};
+}
