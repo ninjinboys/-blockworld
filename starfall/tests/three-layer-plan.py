@@ -28,3 +28,21 @@ for name in ['大食堂','喫茶・商店','図書・談話']:
  x,y,w,h=names[name]['rect'];px,py,pw,ph=plaza['rect']
  assert (x+w==px or x==px+pw) and min(y+h,py+ph)>max(y,py),name
 print(f'PASS: {len(spaces)} concept spaces; hull containment, no room overlaps, small upper footprint, three-layer roles, direct plaza adjacency. No runtime/route validation.')
+
+nodes=p['circulation']['nodes'];links=p['circulation']['links'];byid={n['id']:n for n in nodes}
+for link in links:
+ a,b=byid[link['a']],byid[link['b']];assert a['deck']==b['deck']==link['deck']
+ if link['kind']=='personnel-door':
+  q=link['point'];axis=link['axis'];assert link['width']==3
+  for r in [a,b]:
+   x,y,w,h=r['rect'];assert q[axis] in ([x,x+w] if axis==0 else [y,y+h])
+   low,high=(y,y+h) if axis==0 else (x,x+w)
+   assert low<=q[1-axis]-1.5 and q[1-axis]+1.5<=high
+for deck in ['lower','middle','upper']:
+ selected={n['id'] for n in nodes if n['deck']==deck};seen={next(iter(selected))}
+ while True:
+  more={v for e in links if e['a'] in seen or e['b'] in seen for v in [e['a'],e['b']]}
+  if more<=seen:break
+  seen|=more
+ assert selected<=seen,(deck,selected-seen)
+print('PASS: three independent connected floor graphs; personnel openings share boundaries with full width. Not runtime traversal.')
