@@ -2,6 +2,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import {move,locateRoom,destinationInfo} from './carrier-navigation.mjs';
 import {bindWalkthroughInput} from './walkthrough-input.mjs';
 import {threeLayerView} from './three-layer-view.mjs';
+import {nearbyCore,transit} from './three-layer-transit.mjs';
 import {threeLayerVolumes} from './three-layer-volumes.mjs';
 const $=id=>document.getElementById(id);
 try{
@@ -21,6 +22,10 @@ try{
    if(volume.headers.length)instances(group,volume.headers.map(h=>h.rect),volume.height-volume.doorwayHeight,wallMat,(volume.height+volume.doorwayHeight)/2);
   }
  }
+ for(const core of p.cores)for(const deck of core.decks){
+  const pad=new T.Mesh(new T.RingGeometry(3.6,4,32),new T.MeshBasicMaterial({color:0x8fd8ed,side:T.DoubleSide}));
+  pad.rotation.x=-Math.PI/2;pad.position.set(core.point[0],.18,core.point[1]);groups[deck].add(pad);
+ }
  // Floor tints identify the plaza and garden footprint; furnishings are not collision objects yet.
  const plaza=data.spaces.find(r=>r.name==='中央大広場'),garden=data.spaces.find(r=>r.kind==='garden');
  if(plaza)instances(groups.middle,[plaza.rect],.02,mat(0x53745e),.09);
@@ -30,7 +35,15 @@ try{
  let destination='',lastGuide=-Infinity;
  let mode='middle',geo=geometries.middle,walking=false,first=false,yaw=0,pitch=.9,distance=3300,pos={...geo.spawn};
  const input=bindWalkthroughInput({surface:renderer.domElement,buttons:[...document.querySelectorAll('[data-key]')],host:window,doc:document,canWalk:()=>walking,onLook:(dx,dy)=>{yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch+dy*.004,walking?-.8:.15,1.4);}});
- function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';distance=3300;pitch=.9;}
+ function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}for(const core of p.cores.filter(c=>c.decks.includes(next))){const option=document.createElement('option');option.value=core.id;option.textContent='乗降地点：'+core.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';distance=3300;pitch=.9;}
+ for(const button of document.querySelectorAll('[data-transit]'))button.onclick=()=>{
+  if(!walking)return;
+  const core=nearbyCore(p,mode,pos),arrival=core&&transit(p,mode,pos,core.id,button.dataset.transit);
+  if(!arrival)return;
+  const orientation={yaw,pitch};choose(arrival.deck);pos=arrival.pos;walking=true;yaw=orientation.yaw;pitch=orientation.pitch;
+  $('pad').style.display='grid';$('help').textContent='乗降地点に到着。WASD／矢印ボタン：移動　ドラッグ：視線';
+  renderer.domElement.focus({preventScroll:true});
+ };
  $('destination').onchange=()=>{destination=$('destination').value;lastGuide=-Infinity;};
  for(const button of document.querySelectorAll('[data-deck]'))button.onclick=()=>choose(button.dataset.deck);
  $('walk').onclick=()=>{const selected=destination;choose(mode);destination=selected;$('destination').value=selected;walking=true;pos={...geo.spawn};yaw=0;pitch=.12;$('pad').style.display='grid';$('help').textContent='WASD／矢印ボタン：移動　画面ドラッグ：視線　Shift：走る';renderer.domElement.focus({preventScroll:true});};$('view').onclick=()=>{first=!first;renderer.domElement.focus({preventScroll:true});};
@@ -40,16 +53,20 @@ try{
  const map=$('deckmap').getContext('2d');
  function updateGuide(now){
   if(now-lastGuide<200)return;lastGuide=now;
-  const target=destinationInfo(p,geo,destination,pos),room=walking?locateRoom(geo,pos):null;
+  const selectedCore=p.cores.find(c=>c.id===destination&&c.decks.includes(mode));
+  const target=selectedCore?{room:{name:selectedCore.name},point:selectedCore.point,distance:Math.hypot(pos.x-selectedCore.point[0],pos.z-selectedCore.point[1]),arrived:nearbyCore(p,mode,pos)?.id===selectedCore.id}:destinationInfo(p,geo,destination,pos),room=walking?locateRoom(geo,pos):null;
+  const boarding=walking?nearbyCore(p,mode,pos):null;
+  $('transitStatus').textContent=boarding?boarding.name+'：行き先を選択（仮の即時移送）':'水色の乗降地点の中心から4m以内で層を移動できます。';
+  for(const button of document.querySelectorAll('[data-transit]'))button.disabled=!boarding||button.dataset.transit===mode||!boarding.decks.includes(button.dataset.transit);
   $('location').textContent=walking?(room?`現在地：${room.name} (${room.id})`:'現在地：連絡通路'):'甲板全体を表示中';
-  $('target').textContent=target?(walking?(target.arrived?'目的地の室内です':`${target.room.name} 入口まで直線 ${Math.round(target.distance)}m（経路距離ではありません）`):`目的地：${target.room.name}`):'目的地を選ぶと入口を黄色で示します。';
+  $('target').textContent=target?(walking?(target.arrived?(selectedCore?'乗降地点に到着しました':'目的地の室内です'):`${target.room.name} 入口まで直線 ${Math.round(target.distance)}m（経路距離ではありません）`):`目的地：${target.room.name}`):'目的地を選ぶと入口を黄色で示します。';
   marker.visible=!!target;if(target)marker.position.set(target.point[0],geo.elevation+.2,target.point[1]);
   if(!map)return;
   map.clearRect(0,0,240,320);map.fillStyle='#07111a';map.fillRect(0,0,240,320);
   const draw=(r,color)=>{map.fillStyle=color;map.fillRect(r[0]*.1,r[1]*.1,Math.max(.7,r[2]*.1),Math.max(.7,r[3]*.1));};
   for(const r of geo.floor)draw(r,'#385364');
   for(const r of geo.rooms)draw(r.rect,r.id===destination?'#aa8644':'#6b8797');
-  for(const core of p.cores){map.fillStyle='#cbd7df';map.fillRect(core.point[0]*.1-2,core.point[1]*.1-2,4,4);}
+  for(const core of p.cores.filter(c=>c.decks.includes(mode))){map.fillStyle='#cbd7df';map.fillRect(core.point[0]*.1-2,core.point[1]*.1-2,4,4);}
   if(target){map.strokeStyle='#ffd46c';map.beginPath();map.arc(target.point[0]*.1,target.point[1]*.1,5,0,Math.PI*2);map.stroke();}
   if(walking){map.save();map.translate(pos.x*.1,pos.z*.1);map.rotate(-yaw);map.fillStyle='#64e4ef';map.beginPath();map.moveTo(0,-6);map.lineTo(-4,4);map.lineTo(4,4);map.closePath();map.fill();map.restore();}
  }
