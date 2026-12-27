@@ -46,3 +46,18 @@ for deck in ['lower','middle','upper']:
   seen|=more
  assert selected<=seen,(deck,selected-seen)
 print('PASS: three independent connected floor graphs; personnel openings share boundaries with full width. Not runtime traversal.')
+# Public circulation must not depend on cutting through kitchens or unrelated departments.
+forbidden=[{'厨房・食品庫','中央大広場'},{'運動・娯楽','病院・保健'},{'病院・保健','教育・訓練'},{'喫茶・商店','図書・談話'},{'艦橋','作戦・会議'},{'艦橋','通信・航法'}]
+for e in links:
+ pair={byid[e['a']].get('name'),byid[e['b']].get('name')}
+ assert pair not in forbidden,('unnecessary shortcut',pair)
+public={n['id'] for n in nodes if n['deck']=='middle' and n.get('name') not in ['厨房・食品庫','環境設備・保全・生活物資'] and n['id']!='middle-passage-3'}
+start=next(n['id'] for n in nodes if n.get('name')=='中央大広場');seen={start}
+while True:
+ more={v for e in links if e['access']=='crew' and (e['a'] in seen or e['b'] in seen) for v in [e['a'],e['b']]}
+ if more<=seen:break
+ seen|=more
+assert public<=seen,public-seen
+for e in links:
+ if any(byid[e[k]].get('name')=='厨房・食品庫' for k in ['a','b']):assert e['access']=='service'
+print('PASS: crew destinations reachable without kitchen/environment service links; unrelated shared-wall shortcuts removed. Access labels are design intent, not implemented authorization.')
