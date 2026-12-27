@@ -234,6 +234,26 @@ console.log('PASS: walking touch movement area cannot own gaze in either perspec
 }
 console.log('PASS: failed touch capture cancels cleanly and subsequent movement/action/look gestures recover');
 
+// Detached dialogue buttons must not finish abandoned scenes or skip the replacement line.
+{
+ start({...sample});let completed=0;
+ movie(['first','second','third'],()=>{completed++});
+ const oldNext=$('next').onclick,oldSkip=$('skip').onclick;
+ oldNext();oldNext();assert(ui.innerHTML.includes('second')&&!ui.innerHTML.includes('third'),'detached next skipped a dialogue line');
+ oldSkip();assert(completed===0,'detached skip completed a later line');
+ click('next');const finishNext=$('next').onclick,finishSkip=$('skip').onclick;
+ finishNext();finishSkip();finishNext();assert(completed===1,'movie completed more than once');
+ movie(['abandoned'],()=>{completed++});const abandoned=$('skip').onclick;
+ deck(true);abandoned();assert(mode==='deck'&&completed===1,'abandoned movie changed deck state');
+ start({...sample,f:0,chapter:15,carrierLog:{'0-0-0':0,'0-0-1':0}});
+ carrierEpisode(0,2);const oldCarrierSkip=$('skip').onclick;
+ movie(['replacement'],()=>deck(true),'movie',null,1);oldCarrierSkip();
+ assert(mode==='movie'&&carrierScene===1&&s.carrierLog['0-0-2']===undefined,'abandoned carrier movie marked read or replaced the current scene');
+ const oldPilotNext=$('next').onclick;start({...sample,f:1});oldPilotNext();
+ assert(mode==='deck'&&s.f===1,'old movie continued in a different pilot save');
+}
+console.log('PASS: stale dialogue buttons, completion exactly once, abandoned carrier scenes and pilot replacement');
+
 // Public-space stories are faction-specific, choice-aware and do not grant repeatable rewards.
 for(let faction=0;faction<3;faction++)for(let place=0;place<3;place++)for(let answer=0;answer<2;answer++){
  start({...sample,f:faction,chapter:0,carrierLog:{}});const r=publicDecks[place];hero.position.set(r.x,0,r.z);
