@@ -2,6 +2,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.modul
 import {move,locateRoom,destinationInfo} from './carrier-navigation.mjs';
 import {bindWalkthroughInput} from './walkthrough-input.mjs';
 import {threeLayerView} from './three-layer-view.mjs';
+import {threeLayerVolumes} from './three-layer-volumes.mjs';
 const $=id=>document.getElementById(id);
 try{
  const response=await fetch('./carrier-three-layer.json');if(!response.ok)throw Error('配置を取得できません: '+response.status);
@@ -14,7 +15,11 @@ try{
  function instances(group,rects,height,m,y){const mesh=new T.InstancedMesh(new T.BoxGeometry(1,1,1),m,rects.length),matrix=new T.Matrix4();rects.forEach((r,i)=>{matrix.compose(new T.Vector3(r[0]+r[2]/2,y,r[1]+r[3]/2),new T.Quaternion(),new T.Vector3(r[2],height,r[3]));mesh.setMatrixAt(i,matrix);});group.add(mesh);}
  for(const [deck,g] of Object.entries(geometries)){
   const group=new T.Group();group.position.y=g.elevation;scene.add(group);groups[deck]=group;
-  instances(group,g.floor,.15,floorMat,0);instances(group,g.walls,3,wallMat,1.5);
+  instances(group,g.floor,.15,floorMat,0);
+  for(const volume of threeLayerVolumes(g)){
+   instances(group,volume.walls,volume.height,wallMat,volume.height/2);
+   if(volume.headers.length)instances(group,volume.headers.map(h=>h.rect),volume.height-volume.doorwayHeight,wallMat,(volume.height+volume.doorwayHeight)/2);
+  }
  }
  // Floor tints identify the plaza and garden footprint; furnishings are not collision objects yet.
  const plaza=data.spaces.find(r=>r.name==='中央大広場'),garden=data.spaces.find(r=>r.kind==='garden');
@@ -36,7 +41,7 @@ try{
  function updateGuide(now){
   if(now-lastGuide<200)return;lastGuide=now;
   const target=destinationInfo(p,geo,destination,pos),room=walking?locateRoom(geo,pos):null;
-  $('location').textContent=walking?(room?`現在地：${room.name} (${room.id})`:'現在地：連絡通路／昇降機前'):'甲板全体を表示中';
+  $('location').textContent=walking?(room?`現在地：${room.name} (${room.id})`:'現在地：連絡通路'):'甲板全体を表示中';
   $('target').textContent=target?(walking?(target.arrived?'目的地の室内です':`${target.room.name} 入口まで直線 ${Math.round(target.distance)}m（経路距離ではありません）`):`目的地：${target.room.name}`):'目的地を選ぶと入口を黄色で示します。';
   marker.visible=!!target;if(target)marker.position.set(target.point[0],geo.elevation+.2,target.point[1]);
   if(!map)return;
@@ -54,7 +59,7 @@ try{
    pilot.position.set(pos.x,geo.elevation+.9,pos.z);const eye=new T.Vector3(pos.x,geo.elevation+1.7,pos.z),dir=new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.position.copy(eye);
    if(!first){const delta=dir.clone().multiplyScalar(-4);delta.y+=1;const ray=new T.Raycaster(eye,delta.clone().normalize(),0,delta.length());groups[mode].updateWorldMatrix(true,true);const hits=ray.intersectObjects(groups[mode].children,false);camera.position.addScaledVector(delta,hits.length?Math.max(0,(hits[0].distance-.2)/delta.length()):1);}
    camera.lookAt(eye.clone().addScaledVector(dir,15));$('status').textContent=`甲板 +${geo.elevation}m / x ${pos.x.toFixed(1)} / z ${pos.z.toFixed(1)} / ${first?'一人称':'三人称'}`;
-  }else{const centre=new T.Vector3(1200,geo.elevation+40,1600);camera.position.copy(centre).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance));camera.lookAt(centre);$('status').textContent=`${geo.rooms.length}代表空間 / +${geo.elevation}m / 人員扉・通路は配置06 / 高さ・家具は簡易表示`;}
+  }else{const centre=new T.Vector3(1200,geo.elevation+40,1600);camera.position.copy(centre).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance));camera.lookAt(centre);$('status').textContent=`${geo.rooms.length}代表空間 / +${geo.elevation}m / 配置06 / 用途別の仮高さ・屋根なし`;}
   updateGuide(now);renderer.render(scene,camera);requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }catch(error){$('error').textContent='3D検証モデルを起動できませんでした。'+error.message;}
