@@ -448,6 +448,20 @@ console.log('PASS: visible power-deficit explanation and preserved name/equipmen
  const purchase=$('gun2').onclick,upgrade=$('l1').onclick;deck();const state=JSON.stringify(s);purchase();upgrade();assert(JSON.stringify(s)===state,'closed workshop callback mutated save');
 }
 console.log('PASS: shop balance/cap checks, stale upgrade suppression, current prices and free owned-weapon swaps');
+{
+ start({...sample,coins:10000,parts:[],fit:{}});fitting();
+ const oldBuy=$('part3').onclick;click('part0');const after=JSON.stringify(s);oldBuy();
+ assert(JSON.stringify(s)===after,'stale fitting callback replaced current equipment');
+ click('part3');assert(s.fit[parts[0][0]]===0&&s.fit[parts[3][0]]===3,'fresh fitting lost other category');
+ const oldRemove=$('remove0').onclick;click('part6');const equipped=JSON.stringify(s);oldRemove();
+ assert(JSON.stringify(s)===equipped,'stale removal mutated equipment');
+ const buy=$('part9').onclick,remove=$('remove0').onclick;deck();const closed=JSON.stringify(s);buy();remove();
+ assert(JSON.stringify(s)===closed,'closed fitting callbacks mutated save');
+ fitting();const coins=s.coins;click('part0');assert(s.coins===coins,'owned module charged twice');
+ click('remove0');assert(s.fit[parts[0][0]]===undefined,'fresh removal failed');
+}
+console.log('PASS: fitting revision guards, stale purchase/removal, closed screen, category preservation and free owned fitting');
+
 
 {
  start({...sample});s.decks=['2,4'];const before=JSON.stringify(s.decks),labels=[];
