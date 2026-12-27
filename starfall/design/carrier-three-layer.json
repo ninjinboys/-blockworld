@@ -792,7 +792,9 @@
           600.0,
           950
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-0",
@@ -804,7 +806,9 @@
           1100,
           725.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-1",
@@ -816,7 +820,9 @@
           1750.0,
           950
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-1",
@@ -828,7 +834,9 @@
           1200,
           725.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-2",
@@ -840,7 +848,9 @@
           500,
           1800.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-2",
@@ -852,7 +862,9 @@
           300.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-2",
@@ -864,7 +876,9 @@
           300.0,
           2550
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-3",
@@ -876,7 +890,9 @@
           800.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-3",
@@ -888,7 +904,9 @@
           1100,
           1800.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-3",
@@ -900,7 +918,9 @@
           800.0,
           2550
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-4",
@@ -912,19 +932,9 @@
           1800,
           1375.0
         ],
-        "width": 3
-      },
-      {
-        "a": "room-4",
-        "b": "room-6",
-        "deck": "lower",
-        "kind": "personnel-door",
-        "axis": 0,
-        "point": [
-          1800,
-          1975.0
-        ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-4",
@@ -936,7 +946,9 @@
           1800,
           2400.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-4",
@@ -948,7 +960,9 @@
           1500.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-4",
@@ -960,7 +974,9 @@
           1200,
           1800.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-4",
@@ -972,7 +988,9 @@
           1500.0,
           2550
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-5",
@@ -984,7 +1002,9 @@
           2050.0,
           1700
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-5",
@@ -996,7 +1016,9 @@
           2050.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-6",
@@ -1008,7 +1030,9 @@
           2050.0,
           2250
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-7",
@@ -1020,7 +1044,9 @@
           2050.0,
           2550
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-8",
@@ -1032,7 +1058,9 @@
           800.0,
           2650
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-9",
@@ -1044,7 +1072,9 @@
           1500.0,
           2650
         ],
-        "width": 3
+        "width": 3,
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-10",
@@ -1056,7 +1086,9 @@
           600.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-10",
@@ -1068,7 +1100,9 @@
           1100,
           775.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-11",
@@ -1080,7 +1114,9 @@
           1750.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-11",
@@ -1092,7 +1128,9 @@
           1200,
           775.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-12",
@@ -1104,7 +1142,9 @@
           425.0,
           1650
         ],
-        "width": 3
+        "width": 3,
+        "access": "service",
+        "purpose": "部門間の作業連絡"
       },
       {
         "a": "room-12",
@@ -1116,7 +1156,9 @@
           750,
           1400.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-12",
@@ -1128,19 +1170,9 @@
           425.0,
           1150
         ],
-        "width": 3
-      },
-      {
-        "a": "room-13",
-        "b": "room-14",
-        "deck": "middle",
-        "kind": "personnel-door",
-        "axis": 0,
-        "point": [
-          750,
-          1900.0
-        ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-13",
@@ -1152,7 +1184,9 @@
           425.0,
           2150
         ],
-        "width": 3
+        "width": 3,
+        "access": "service",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-14",
@@ -1164,7 +1198,9 @@
           1650,
           1400.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-14",
@@ -1176,7 +1212,9 @@
           1650,
           1900.0
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-14",
@@ -1188,7 +1226,9 @@
           1200.0,
           1150
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-14",
@@ -1200,19 +1240,9 @@
           1200.0,
           2150
         ],
-        "width": 3
-      },
-      {
-        "a": "room-15",
-        "b": "room-16",
-        "deck": "middle",
-        "kind": "personnel-door",
-        "axis": 1,
-        "point": [
-          1975.0,
-          1650
-        ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-15",
@@ -1224,7 +1254,9 @@
           1975.0,
           1150
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-16",
@@ -1236,19 +1268,9 @@
           1975.0,
           2150
         ],
-        "width": 3
-      },
-      {
-        "a": "room-18",
-        "b": "room-19",
-        "deck": "middle",
-        "kind": "personnel-door",
-        "axis": 0,
-        "point": [
-          750,
-          2450.0
-        ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-18",
@@ -1260,19 +1282,9 @@
           425.0,
           2250
         ],
-        "width": 3
-      },
-      {
-        "a": "room-19",
-        "b": "room-20",
-        "deck": "middle",
-        "kind": "personnel-door",
-        "axis": 0,
-        "point": [
-          1650,
-          2450.0
-        ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-19",
@@ -1284,7 +1296,9 @@
           1200.0,
           2250
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-19",
@@ -1296,7 +1310,9 @@
           1200.0,
           2650
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-20",
@@ -1308,7 +1324,9 @@
           1975.0,
           2250
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "room-21",
@@ -1320,31 +1338,9 @@
           1200.0,
           2750
         ],
-        "width": 3
-      },
-      {
-        "a": "room-22",
-        "b": "room-23",
-        "deck": "upper",
-        "kind": "personnel-door",
-        "axis": 1,
-        "point": [
-          1000.0,
-          2100
-        ],
-        "width": 3
-      },
-      {
-        "a": "room-22",
-        "b": "room-24",
-        "deck": "upper",
-        "kind": "personnel-door",
-        "axis": 1,
-        "point": [
-          1400.0,
-          2100
-        ],
-        "width": 3
+        "width": 3,
+        "access": "service",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-22",
@@ -1356,7 +1352,9 @@
           1200.0,
           2100
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-23",
@@ -1368,7 +1366,9 @@
           1150,
           2262.5
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-23",
@@ -1380,7 +1380,9 @@
           925.0,
           2425
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-24",
@@ -1392,7 +1394,9 @@
           1250,
           2262.5
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-24",
@@ -1404,7 +1408,9 @@
           1475.0,
           2425
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-25",
@@ -1416,7 +1422,9 @@
           1150,
           2637.5
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-25",
@@ -1428,7 +1436,9 @@
           925.0,
           2525
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-26",
@@ -1440,7 +1450,9 @@
           1250,
           2637.5
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "room-26",
@@ -1452,19 +1464,25 @@
           1475.0,
           2525
         ],
-        "width": 3
+        "width": 3,
+        "access": "command",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "lower-passage-0",
         "b": "lower-passage-1",
         "kind": "junction",
-        "deck": "lower"
+        "deck": "lower",
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "lower-passage-1",
         "b": "lower-passage-2",
         "kind": "junction",
-        "deck": "lower"
+        "deck": "lower",
+        "access": "operations",
+        "purpose": "担当区画への出入り"
       },
       {
         "a": "middle-passage-0",
@@ -1476,13 +1494,17 @@
           1150.0,
           1050
         ],
-        "width": 3
+        "width": 3,
+        "access": "crew",
+        "purpose": "乗員動線"
       },
       {
         "a": "upper-passage-0",
         "b": "upper-passage-1",
         "kind": "junction",
-        "deck": "upper"
+        "deck": "upper",
+        "access": "command",
+        "purpose": "担当区画への出入り"
       }
     ],
     "note": "人員用3m開口の計画。貨物・艦艇開口、扉機構、上下移動は別設計。100m幹線帯の歩道・設備分割は未確定。"
