@@ -255,6 +255,26 @@ start({...sample,f:0,carrierLog:{'0-0-0':1,'0-0-1':0,'0-1-1':0,'1-0-0':0,'0-9-0'
 assert(JSON.stringify(s.carrierLog)===JSON.stringify({'0-0-0':1,'0-0-1':0}),'invalid carrier story flags survived migration');
 start({...sample});assert(Object.keys(s.carrierLog).length===0,'legacy save gained read scenes');
 console.log('PASS: 18 public-space scenes, both choices, follow-up gates, replay, local cameras, save migration and no rewards');
+
+for(let faction=0;faction<3;faction++)for(let place=0;place<3;place++)for(let answer=0;answer<2;answer++){
+ start({...sample,f:faction,chapter:15,carrierLog:{}});
+ assert(!carrierStoryOpen(place,2),'late scene accepted missing earlier episodes');
+ s.carrierLog[carrierKey(place,0)]=answer;assert(!carrierStoryOpen(place,2),'late scene skipped follow-up');
+ s.carrierLog[carrierKey(place,1)]=0;s.chapter=14;assert(!carrierStoryOpen(place,2),'late scene unlocked before chapter 16');
+ s.chapter=15;assert(carrierStoryOpen(place,2)&&carrierUnread(place),'late scene not announced');
+ const before=JSON.stringify([s.coins,s.xp,s.chapter,s.mission,s.fit]);
+ publicDeckMenu(place);click('carrierEpisode2');frame(time*1000+16);
+ assert(carrierScene===place&&bay.visible&&!fleet.visible,'late scene camera escaped carrier');
+ click('next');click('next');click('next');assert(ui.innerHTML.includes(carrierLateStories[faction][place][2][answer]),'late scene lost choice callback');click('skip');
+ assert(s.carrierLog[carrierKey(place,2)]===0&&!carrierUnread(place),'late read marker missing');
+ save();start(parseSave(localStorage.starfall));assert(s.carrierLog[carrierKey(place,2)]===0,'late read marker lost on restore');
+ publicDeckMenu(place);click('carrierEpisode2');click('skip');assert(mode==='facility','late replay failed');
+ assert(JSON.stringify([s.coins,s.xp,s.chapter,s.mission,s.fit])===before,'late scene changed progression/rewards');
+}
+start({...sample,f:0,chapter:15,carrierLog:{'0-0-2':0,'0-1-0':1,'0-1-2':0,'0-2-0':1,'0-2-1':0,'0-2-2':1}});
+assert(s.carrierLog['0-0-2']===undefined&&s.carrierLog['0-1-2']===undefined&&s.carrierLog['0-2-2']===undefined,'orphan or invalid late flags survived migration');
+start({...sample});
+console.log('PASS: nine chapter-16 carrier episodes, both historical choices, gates, local camera, save/replay and no rewards');
 // Rendering pause/map/settings must not replace the live flight pose with the menu preview pose.
 {
  const pose=()=>JSON.stringify([pos.toArray(),ship.quaternion.toArray(),cam.position.toArray(),cam.quaternion.toArray(),hp,elapsed,guard,enemies.map(e=>e.o.position.toArray()),bay.visible,space.visible,cockpit.visible]);
