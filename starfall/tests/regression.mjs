@@ -425,6 +425,28 @@ console.log('PASS: rail penetration affects nearby structures and excludes out-o
 }
 console.log('PASS: Escape pause/map resume, repeat suppression, cleared input and unchanged sortie');
 
+// Browser shortcuts/IME must not steer; resuming must not re-arm a held key.
+{
+ const key=(code,extra={})=>({code,repeat:false,preventDefault(){this.prevented=true},...extra});
+ for(const battle of [false,true]){
+  start({...sample});battle?launch(0,0):deck();
+  for(const extra of [{ctrlKey:true},{metaKey:true},{altKey:true},{isComposing:true},{keyCode:229},{target:{isContentEditable:true}},{target:{closest:()=>({})}}]){
+   const event=key('KeyW',extra);onkeydown(event);
+   assert(!keys.KeyW&&!event.prevented,'non-game typing or shortcut consumed');
+  }
+  const normal=key('KeyW');onkeydown(normal);assert(keys.KeyW&&normal.prevented,'normal movement rejected');
+  onkeydown(key('KeyW',{repeat:true}));assert(keys.KeyW,'held movement stopped');
+  pause(false);click('resume');onkeydown(key('KeyW',{repeat:true}));assert(!keys.KeyW,'held key re-armed after pause');
+  onkeyup(key('KeyW'));onkeydown(key('KeyW'));assert(keys.KeyW,'fresh movement after resume rejected');
+  onkeyup(key('KeyW'));assert(!keys.KeyW,'movement release ignored');
+  const pov=first;onkeydown(key('KeyV',{ctrlKey:true}));assert(first===pov,'shortcut changed perspective');
+  onkeydown(key('KeyV'));assert(first!==pov,'normal perspective switch rejected');
+  onblur();assert(mode==='pause','blur failed to pause');click('resume');
+  for(const code of ['KeyW','Space','ShiftLeft','KeyQ','KeyR']){onkeydown(key(code,{repeat:true}));assert(!keys[code],'blur-resume inherited '+code);}
+ }
+}
+console.log('PASS: shortcuts/IME/editable targets isolated, held repeats do not re-arm after pause/blur, normal controls preserved');
+
 {
  start({...sample,type:0,parts:[1,4,7,10],fit:{装甲:1,推進:4,索敵:7,防壁:10}});
  outfit();$('callsign').value='入力中の機体名';const before=JSON.stringify(s.fit),coins=s.coins;
