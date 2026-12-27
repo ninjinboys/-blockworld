@@ -610,7 +610,8 @@ function sound(freq,d=.09,end=freq){if(!audio)return;let o=audio.createOscillato
 const btn=(id,t,cls='')=>'<button id="'+id+'" class="'+cls+'">'+t+'</button>',on=(id,fn)=>$(id).onclick=fn
 document.addEventListener('pointerdown',e=>{if(!audio&&window.AudioContext)audio=new AudioContext();if(e.target.closest('button'))sound(650,.05,950)})
 let pausedScene=null
-function view(m,html){if(m==='pause')pausedScene=['deck','battle'].includes(mode)?mode:pausedScene;else if(m!=='settings')pausedScene=null;resetLook();mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
+let viewRevision=0
+function view(m,html){viewRevision++;if(m==='pause')pausedScene=['deck','battle'].includes(mode)?mode:pausedScene;else if(m!=='settings')pausedScene=null;resetLook();mode=m;ui.innerHTML=html;stick=[0,0];keys={};fire=boost=false;angle=0}
 function panel(m,t,html){view(m,'<section class=panel><small>STARFALL　 /　 '+m.toUpperCase()+'</small><h2>'+t+'</h2>'+html+'</section>')}
 function readGuest(){
  return parseSave(localStorage.starfall||'null')
@@ -711,11 +712,15 @@ function start(data){
 }
 function movie(lines,done,m='movie',caption=null,scenePlace=null){
  carrierScene=scenePlace
- let idx=0
+ let idx=0,finished=false
+ const owner=s
  function show(){
  let line=lines[idx]
  view(m,'<div id=face style="background-position:'+s.f*50+'% 50%"></div>'+btn('next','<small>'+(caption||fac()[2]+'　//　'+fac()[1])+'　 '+(idx+1)+' / '+lines.length+'</small><br>'+line+'　<b>▸</b>','talk')+'<div class=corner>'+btn('skip','スキップ')+'</div>')
- on('next',()=>++idx<lines.length?show():done());on('skip',done)
+ const revision=viewRevision
+ const current=()=>!finished&&s===owner&&viewRevision===revision&&mode===m
+ const finish=()=>{if(!current())return;finished=true;done()}
+ on('next',()=>{if(!current())return;if(idx+1<lines.length){idx++;show()}else finish()});on('skip',finish)
  }show()
 }
 function intro(){movie(['ようこそ、空母'+fac()[1]+'へ。推薦入隊の新人だな。君の配属は第七飛行隊だ。',fac()[6],'まずは青い誘導灯に沿って進んで。奥の格納庫で君の機体を選ぼう。'],deck)}
