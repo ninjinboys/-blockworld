@@ -193,6 +193,27 @@ console.log('PASS: view-independent movement in both perspectives, normalized st
 }
 console.log('PASS: single-owner look gesture, cancellation, pause reset and touch public-space guide');
 
+// On foot, the left touch half belongs to movement, never to camera dragging.
+{
+ for(const perspective of [false,true]){
+  deck();first=perspective;heading=.4;hero.position.set(0,0,204);walk(0,0,0);
+  const rotation=cam.quaternion.clone();
+  hud.onpointerdown({...pointer(61,w*.25,200),pointerType:'touch'});
+  hud.onpointermove({...pointer(61,w*.4,250),pointerType:'touch'});
+  walk(.1,1,-1);
+  assert(heading===.4&&cam.quaternion.angleTo(rotation)<1e-6,'movement-side touch rotated walking view');
+  hud.onpointerup(pointer(61));
+  hud.onpointerdown({...pointer(62,w*.75,200),pointerType:'touch'});
+  hud.onpointermove({...pointer(62,w*.8,200),pointerType:'touch'});
+  assert(heading!==.4,'right-side walking look disabled');hud.onpointerup(pointer(62));
+  const before=heading;
+  hud.onpointerdown({...pointer(63,w*.8,200),pointerType:'touch',target:{closest:()=>({})}});
+  hud.onpointermove(pointer(63,w*.9,200));assert(heading===before,'UI touch became look');hud.onpointerup(pointer(63));
+ }
+}
+dragUntil=0;start({...sample});
+console.log('PASS: walking touch movement area cannot own gaze in either perspective; right-side look retained');
+
 // Public-space stories are faction-specific, choice-aware and do not grant repeatable rewards.
 for(let faction=0;faction<3;faction++)for(let place=0;place<3;place++)for(let answer=0;answer<2;answer++){
  start({...sample,f:faction,chapter:0,carrierLog:{}});const r=publicDecks[place];hero.position.set(r.x,0,r.z);
