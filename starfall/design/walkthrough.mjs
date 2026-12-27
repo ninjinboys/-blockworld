@@ -1,3 +1,4 @@
+import {mapViewport} from './map-viewport.mjs';
 import {createRouteGuide} from './route-guide.mjs';
 import {routeGraph,findRoute} from './three-layer-wayfinding.mjs';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
@@ -34,7 +35,7 @@ try{
  if(garden)instances(groups.middle,[garden.rect],.02,mat(0x7b9069),.12);
  const marker=new T.Mesh(new T.RingGeometry(.7,1,24),new T.MeshBasicMaterial({color:0xffd46c,side:T.DoubleSide}));marker.rotation.x=-Math.PI/2;scene.add(marker);
  const pilot=new T.Mesh(new T.CapsuleGeometry(.3,1.1,3,6),gold);scene.add(pilot);
- let destination='',lastGuide=-Infinity,route=null;
+ let destination='',lastGuide=-Infinity,route=null,mapZoom=1;
  const routeGraphs={};
  const guideRoute=createRouteGuide((deck,position,goal)=>{routeGraphs[deck]??=routeGraph(data,p,deck);return findRoute(routeGraphs[deck],position,goal);});
  let mode='middle',geo=geometries.middle,walking=false,first=false,yaw=0,pitch=.9,distance=3300,pos={...geo.spawn};
@@ -53,6 +54,7 @@ try{
  $('walk').onclick=()=>{const selected=destination;choose(mode);destination=selected;$('destination').value=selected;walking=true;pos={...geo.spawn};yaw=0;pitch=.12;$('pad').style.display='grid';$('help').textContent='WASD／矢印ボタン：移動　画面ドラッグ：視線　Shift：走る';renderer.domElement.focus({preventScroll:true});};$('view').onclick=()=>{first=!first;renderer.domElement.focus({preventScroll:true});};
  renderer.domElement.onwheel=e=>{if(!walking){distance=T.MathUtils.clamp(distance+e.deltaY,100,4000);e.preventDefault();}};
  function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();choose('middle');
+ for(const button of document.querySelectorAll('[data-mapzoom]'))button.onclick=()=>{mapZoom=button.dataset.mapzoom==='reset'?1:T.MathUtils.clamp(mapZoom*Number(button.dataset.mapzoom),1,8);lastGuide=-Infinity;};
  const down=input.down;
  const map=$('deckmap').getContext('2d');
  function updateGuide(now){
@@ -68,13 +70,17 @@ try{
   const goal=route?.points.at(-1);marker.visible=!!target;if(target)marker.position.set(goal?.x??target.point[0],geo.elevation+.2,goal?.z??target.point[1]);
   if(!map)return;
   map.clearRect(0,0,240,320);map.fillStyle='#07111a';map.fillRect(0,0,240,320);
+  const viewport=mapViewport(mapZoom,walking?pos:{x:1200,z:1600});
+  $('mapScale').textContent=`地図 ${mapZoom}倍 / 横幅 ${Math.round(2400/mapZoom)}m`;
+  map.save();map.translate(viewport.x,viewport.y);map.scale(viewport.scale,viewport.scale);
   const draw=(r,color)=>{map.fillStyle=color;map.fillRect(r[0]*.1,r[1]*.1,Math.max(.7,r[2]*.1),Math.max(.7,r[3]*.1));};
   for(const r of geo.floor)draw(r,'#385364');
   for(const r of geo.rooms)draw(r.rect,r.id===destination?'#aa8644':'#6b8797');
   for(const core of p.cores.filter(c=>c.decks.includes(mode))){map.fillStyle='#cbd7df';map.fillRect(core.point[0]*.1-2,core.point[1]*.1-2,4,4);}
-  if(walking&&route){map.strokeStyle='#f5d780';map.lineWidth=1.5;map.beginPath();route.points.forEach((point,i)=>i?map.lineTo(point.x*.1,point.z*.1):map.moveTo(point.x*.1,point.z*.1));map.stroke();}
-  if(target){map.strokeStyle='#ffd46c';map.beginPath();map.arc((goal?.x??target.point[0])*.1,(goal?.z??target.point[1])*.1,5,0,Math.PI*2);map.stroke();}
-  if(walking){map.save();map.translate(pos.x*.1,pos.z*.1);map.rotate(-yaw);map.fillStyle='#64e4ef';map.beginPath();map.moveTo(0,-6);map.lineTo(-4,4);map.lineTo(4,4);map.closePath();map.fill();map.restore();}
+  if(walking&&route){map.strokeStyle='#f5d780';map.lineWidth=1.5/mapZoom;map.beginPath();route.points.forEach((point,i)=>i?map.lineTo(point.x*.1,point.z*.1):map.moveTo(point.x*.1,point.z*.1));map.stroke();}
+  if(target){map.strokeStyle='#ffd46c';map.beginPath();map.arc((goal?.x??target.point[0])*.1,(goal?.z??target.point[1])*.1,5/mapZoom,0,Math.PI*2);map.stroke();}
+  if(walking){map.save();map.translate(pos.x*.1,pos.z*.1);map.rotate(-yaw);map.scale(1/mapZoom,1/mapZoom);map.fillStyle='#64e4ef';map.beginPath();map.moveTo(0,-6);map.lineTo(-4,4);map.lineTo(4,4);map.closePath();map.fill();map.restore();}
+  map.restore();
  }
  let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;pilot.visible=walking&&!first;
   if(walking){let side=Number(down('KeyD'))-Number(down('KeyA')),forward=Number(down('KeyW'))-Number(down('KeyS')),norm=Math.max(1,Math.hypot(side,forward)),speed=(down('ShiftLeft')||down('ShiftRight')?12:6)*dt/norm;
