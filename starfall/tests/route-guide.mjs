@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createRouteGuide} from '../design/route-guide.mjs';
+let calls=0;const guide=createRouteGuide((deck,pos,destination)=>({deck,pos:{...pos},destination,call:++calls}));
+const pos={x:1,z:2},first=guide(0,'middle','room',true,pos);
+for(let t=200;t<=5000;t+=200)assert.equal(guide(t,'middle','room',true,pos),first);
+assert.equal(calls,1,'standing still must not recalculate');
+pos.x=2;const moved=guide(5200,'middle','room',true,pos);assert.equal(calls,2);assert.equal(first.pos.x,1);
+pos.x=3;assert.equal(guide(5400,'middle','room',true,pos),moved);
+assert.equal(guide(6200,'middle','room',true,pos).pos.x,3);assert.equal(calls,3);
+assert.equal(guide(6300,'middle','lift',true,pos).destination,'lift');
+assert.equal(guide(6400,'upper','lift',true,pos).deck,'upper');
+assert.equal(guide(6500,'upper','',true,pos),null);
+assert(guide(6600,'upper','lift',true,pos));assert.equal(calls,6);
+assert.equal(guide(6700,'upper','lift',false,pos),null);
+assert(guide(6800,'upper','lift',true,pos));assert.equal(calls,7);
+assert.equal(guide(6900,'upper','lift',true,{x:NaN,z:2}),null);
+assert(guide(7000,'upper','lift',true,pos));assert.equal(calls,8);
+console.log('PASS: stationary route reuse, movement throttle, immediate destination/deck invalidation, clear/overview/restart, invalid positions. No browser performance claim.');
