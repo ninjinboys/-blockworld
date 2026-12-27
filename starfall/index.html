@@ -763,10 +763,12 @@ function loadouts(){
  on('back',fitting)
 }
 
+let fittingRevision=0
 function fitting(){
+ const revision=++fittingRevision
  panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+({hp:'HP',speed:'速度',range:'索敵距離',shield:'シールド',cool:'連射間隔短縮',missile:'誘導弾威力倍率'}[p[5]])+' +'+p[6]+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
- parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]);on('part'+i,()=>{if(loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
- Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
+ parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]);on('part'+i,()=>{if(mode!=='fitting'||revision!==fittingRevision)return;if(loadoutLoad(fit)>capacity()||(!s.parts.includes(i)&&s.coins<p[2]))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
+ Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(mode!=='fitting'||revision!==fittingRevision)return;delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
 }
 let nearbyFacility=null,nearbyPublic=null,raidOp=false
 function personnel(){panel('personnel','軍歴と階級','<h2>'+ranks[rankLevel()]+'</h2><p>功績 '+s.xp+' XP<br>次の昇格 '+(rankLimits[rankLevel()+1]||'最高階級')+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
