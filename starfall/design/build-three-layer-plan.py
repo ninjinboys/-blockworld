@@ -1,6 +1,8 @@
 from pathlib import Path
 from html import escape
+import json
 P=Path(__file__).parent
+spaces=[]
 s=['<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1500" viewBox="0 0 1800 1500">','<rect width="1800" height="1500" fill="#101c29"/>','<style>text{font-family:sans-serif;fill:#edf2f5}</style>']
 def text(x,y,t,n=18):s.append(f'<text x="{x}" y="{y}" font-size="{n}">{escape(t)}</text>')
 def rect(x,y,w,h,c):s.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}" stroke="#abc0cc"/>')
@@ -13,6 +15,7 @@ for ox,title in [(60,'下層：大型艦の運用・労働'),(660,'中層：広�
  text(ox,185,title,24)
  poly([(ox+x,230+y) for x,y in hull],'#263746' if ox<1260 else '#152332')
  def box(x,y,w,h,t,c,sub=None):
+  spaces.append({'deck':{60:'lower',660:'middle',1260:'upper'}[ox],'name':t,'rect':[x*5,y*5,w*5,h*5],'kind':'garden' if t=='庭園・木陰' else 'space'})
   rect(ox+x,230+y,w,h,c);text(ox+x+7,230+y+23,t,15)
   if sub:text(ox+x+7,230+y+43,sub,12)
  if ox<1260:
@@ -78,3 +81,10 @@ text(760,1375,'大食堂・喫茶・図書は広場へ直接つながる。',19)
 text(760,1410,'各街区の個室・防災・貨物開口・詳細設備は未設計。',18)
 text(760,1445,'配置図の改訂。本編・3D検証モデルへの反映ではない。',18)
 s.append('</svg>');(P/'carrier-three-layer.svg').write_text('\n'.join(s)+'\n')
+
+plan={'version':6,'status':'concept-not-runtime','units':'m','orientation':'bow-north',
+ 'hull':[[x*5,y*5] for x,y in hull],
+ 'upperOutline':[[700,2000],[850,1850],[1550,1850],[1700,2000],[1700,2750],[700,2750]],
+ 'spaces':spaces,
+ 'limits':['部門単位の概略配置。個室と全乗員定員は未確定。','通路の詳細幅・扉・昇降・貨物開口・構造成立は未検証。','本編と配置05の歩行モデルへ未反映。']}
+(P/'carrier-three-layer.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2)+'\n')
