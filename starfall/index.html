@@ -652,8 +652,10 @@ const survivalSeconds=()=>[30,35,50][s.difficulty]
 const damageScale=()=>[.6,1,1.35][s.difficulty]
 function title(){
  dirty=false;s=null;saveOwner=null;seq++;fighter(ship,0xff672c)
- view('title','<div class=hero><div class=tag>◈　ORBITAL FLIGHT COMMAND　/　01</div><h1>STARFALL</h1><p>星環の残響</p>'+btn('login','クラウドで始める　　 ›','primary')+btn('local',localStorage.starfall?'端末セーブから続ける':'ゲストで遊ぶ')+'<small>3D SPACE COMBAT　 •　 SOLO</small></div>')
- on('local',()=>{user=null;sync='端末保存';try{start(readGuest())}catch{panel('save-error','端末セーブを読み込めません','<p>元の記録を保護するため、新しいゲームでの上書きを停止しました。保存データはこの端末に残っています。</p>'+btn('back','タイトルへ'));on('back',title)}});on('login',login)
+ let guestLabel='ゲストで遊ぶ'
+ try{if(localStorage.starfall)guestLabel='端末セーブから続ける'}catch{guestLabel='端末保存を確認できません'}
+ view('title','<div class=hero><div class=tag>◈　ORBITAL FLIGHT COMMAND　/　01</div><h1>STARFALL</h1><p>星環の残響</p>'+btn('login','クラウドで始める　　 ›','primary')+btn('local',guestLabel)+'<small>3D SPACE COMBAT　 •　 SOLO</small></div>')
+ on('local',()=>{user=null;sync='端末保存';try{start(readGuest())}catch{panel('save-error','端末セーブを読み込めません','<p>端末保存へのアクセスが制限されているか、記録の形式を読み取れません。新しいゲームでの上書きは行っていません。ブラウザの保存設定を確認してから、タイトルで再試行してください。</p>'+btn('back','タイトルへ'));on('back',title)}});on('login',login)
 }
 function login(){
  panel('account','パイロット認証','<p>STARFALL 専用アカウント（NexaCraftとは別登録）<br>名前とパスワードは大切に保管してください。メールでの再発行はできません。</p><p>旧共通アカウントの記録は保管されます。新規登録は別の記録となり、自動移行されません。</p><input id=name placeholder="ユーザー名（2〜20文字）" autocomplete=username><div class=row><input id=pw placeholder="パスワード（6文字以上）" type=password autocomplete=current-password></div><div class=row>'+btn('in','ログイン','primary')+btn('new','新規作成')+'</div>'+btn('back','戻る')+'<p id=err></p>')
