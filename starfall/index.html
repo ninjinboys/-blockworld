@@ -1065,11 +1065,16 @@ function chapterMissions(f,ch){
  const branch=crossroads[ch]?.options[s?.decisions?.[ch]],plan=[...missionPlans[chapter[1]]];if(branch)plan.splice(0,branch.rules.length,...branch.rules)
  return plan.map((rule,i,all)=>openingMission(f,ch,i,{rule,title:i===all.length-1?'決着：'+chapter[0]:missionNames[rule],brief:i===0&&branch?branch.brief:i===all.length-1?chapter[2]:'「'+chapter[0]+'」作戦 '+(i+1)+'。'+missionBriefs[rule],after:i===all.length-1?chapter[3]+(branch?'　'+branch.after:''):missionDebriefs[rule]}))
 }
+function missionGoal(m){
+ if(m.rule===4&&m.escortName)return m.escortName+'を30秒守る'
+ if(m.rule===2&&m.survey?.length)return '調査地点を順に通過：'+m.survey.map((p,i)=>(i+1)+'. '+p.label).join(' → ')
+ return goal(m.rule)
+}
 function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+ (i<s.mission?'✓':i===s.mission?'▶':'・')+' '+(i+1)+'　'+m.title+'</p>').join('')}
 
 function logbook(back=board){
  const owner=s,missions=chapterMissions(s.f,s.chapter),current=missions[s.mission]
- const progress=current?'<h2>進行中：第'+(s.chapter+1)+'章</h2><p>'+esc(current.title)+'<br>'+esc(current.brief)+'</p><p>目標：'+esc(goal(current.rule))+'</p>'+missions.slice(0,s.mission).map((m,i)=>btn('missionRec'+i,'✓ '+esc(m.title)+'<span>'+esc(m.after)+'</span>','card')).join(''):''
+ const progress=current?'<h2>進行中：第'+(s.chapter+1)+'章</h2><p>'+esc(current.title)+'<br>'+esc(current.brief)+'</p><p>目標：'+esc(missionGoal(current))+'</p>'+missions.slice(0,s.mission).map((m,i)=>btn('missionRec'+i,'✓ '+esc(m.title)+'<span>'+esc(m.after)+'</span>','card')).join(''):''
  panel('archive','航海日誌',decisionHistory()+progress+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
  const revision=viewRevision
  missions.slice(0,s.mission).forEach((m,i)=>on('missionRec'+i,()=>{if(mode!=='archive'||viewRevision!==revision||s!==owner)return;movie([m.title+'：'+m.brief,m.after],()=>logbook(back))}))
@@ -1078,9 +1083,9 @@ function logbook(back=board){
 function board(){
  checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],missions=chapterMissions(s.f,ch),mission=missions[s.mission],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==mission?.rule)
  let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
- let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+goal(mission.rule)+'　 /　 '+storyPay(ch,s.mission)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
+ let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+missionGoal(mission)+'　 /　 '+storyPay(ch,s.mission)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
  panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(ch>=6&&s.lv[2]<1?'<p>強行突破が難しいときは機関砲を改造し、談話室で出撃支援を確認してください。</p>':'')+operationList()+(s.event?btn('raid','緊急：'+esc(s.event.title)+'<span>'+esc(incidentMission().title)+' / '+(s.event.stage===1?'2':'1')+' / '+(incidents[s.event.kind]?2:1)+'段階<br>全段階完了で追加 450 C</span>','card'):'')+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
- if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie([incidentMission().brief],()=>launch(1,incidentMission().rule),'launch')});if(op)on('story',()=>chooseOperation(ch,()=>{const selected=chapterMissions(s.f,ch)[s.mission];mainOp=true;movie([selected.brief,goal(selected.rule)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),selected.rule),'launch')}))
+ if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie([incidentMission().brief],()=>launch(1,incidentMission().rule),'launch')});if(op)on('story',()=>chooseOperation(ch,()=>{const selected=chapterMissions(s.f,ch)[s.mission];mainOp=true;movie([selected.brief,missionGoal(selected)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),selected.rule),'launch')}))
  fronts.forEach((n,i)=>on('a'+i,()=>{mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
  on('shop',shop);on('log',()=>logbook());on('back',()=>deck(true))
 }
