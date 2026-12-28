@@ -39,3 +39,11 @@ assert.equal(total,30);assert.equal(JSON.stringify(plan),original);
 console.log('PASS: 30 generated routes replayed with the movement kernel, invalid goals, narrow walls/gaps, immutable plan. Not browser performance or globally shortest routes.');
 
 console.log('PASS:',replanned,'opening origins and mid-route destination changes replayed without teleporting.');
+
+// Furniture must be bypassable even when it hides every room/door waypoint.
+const obstacle=[40,20,20,60],furnitureGeo={floor:[[0,0,100,100]],walls:[obstacle],rooms:[{id:'goal',rect:[80,40,10,10]}],doors:[],furniture:[{kind:'planter',rect:obstacle}]};
+const furnitureGraph=routeGraph({circulation:{nodes:[]}}, {geometries:{middle:furnitureGeo},cores:[]},'middle');
+const detour=findRoute(furnitureGraph,{x:10,z:45},'goal');
+assert(detour,'furniture blocks guidance despite open space around it');
+for(let i=1;i<detour.points.length;i++)assert(clearSegment(furnitureGeo,detour.points[i-1],detour.points[i]));
+assert(detour.distance>75);console.log('PASS: furniture detour without visible room/door waypoints.');
