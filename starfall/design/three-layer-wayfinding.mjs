@@ -22,6 +22,9 @@ export function routeGraph(plan,view,deck){
  for(const n of passages)add(n.rect[0]+n.rect[2]/2,n.rect[1]+n.rect[3]/2);
  for(const a of passages)for(const b of passages){const x=Math.max(a.rect[0],b.rect[0]),z=Math.max(a.rect[1],b.rect[1]),right=Math.min(a.rect[0]+a.rect[2],b.rect[0]+b.rect[2]),bottom=Math.min(a.rect[1]+a.rect[3],b.rect[1]+b.rect[3]);if(right>=x&&bottom>=z)add((x+right)/2,(z+bottom)/2);}
  for(const d of g.doors){const a=[...d.point],b=[...d.point];a[d.axis]-=1;b[d.axis]+=1;add(...a);add(...b);}
+ // Room centers and doors alone cannot route around intervening furniture.
+ // Keep the body radius (.3m) plus .1m clearance; add rejects walls and voids.
+ for(const item of g.furniture??[]){const [x,z,w,h]=item.rect;for(const px of [x-.4,x+w+.4])for(const pz of [z-.4,z+h+.4])add(px,pz);}
  for(let a=0;a<nodes.length;a++)for(let b=a+1;b<nodes.length;b++)if(clearSegment(g,nodes[a],nodes[b])){const cost=distance(nodes[a],nodes[b]);edges[a].push({to:b,cost});edges[b].push({to:a,cost});}
  return {nodes,edges,goals,geometry:g};
 }
@@ -39,3 +42,4 @@ export function findRoute(graph,position,destination){
  const points=[];for(let i=target;i!==-1;i=previous[i])points.push({...nodes[i]});points.push({...position});points.reverse();
  return {points,distance:dist[target]};
 }
+
