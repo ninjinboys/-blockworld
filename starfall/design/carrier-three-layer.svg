@@ -76,39 +76,37 @@
 <text x="685" y="454" font-size="14">生活幹線・昇降接続</text>
 <text x="660" y="906" font-size="15">黄土色＝接続通路　濃灰＝船殻・構造・設備帯</text>
 <text x="1260" y="185" font-size="24">上層：後方の小型指揮塔</text>
-<polygon points="1410,230 1590,230 1740,330 1740,760 1670,870 1330,870 1260,760 1260,330" fill="#152332" stroke="#abc0cc" stroke-width="2"/>
-<text x="1360" y="330" font-size="19">下の船体外形（比較用）</text>
-<text x="1350" y="365" font-size="17">ここ全体が上層の床ではない</text>
-<text x="1370" y="405" font-size="17">中央広場の屋根・構造</text>
-<polygon points="1400,630 1430,600 1570,600 1600,630 1600,780 1400,780" fill="#9b895d" stroke="#abc0cc" stroke-width="2"/>
-<rect x="1430" y="600" width="140" height="50" fill="#5e749d" stroke="#abc0cc"/>
-<text x="1437" y="623" font-size="15">艦橋</text>
-<rect x="1400" y="650" width="90" height="65" fill="#5e749d" stroke="#abc0cc"/>
-<text x="1407" y="673" font-size="15">作戦・会議</text>
-<rect x="1510" y="650" width="90" height="65" fill="#5e749d" stroke="#abc0cc"/>
-<text x="1517" y="673" font-size="15">通信・航法</text>
-<rect x="1400" y="735" width="90" height="45" fill="#5e749d" stroke="#abc0cc"/>
-<text x="1407" y="758" font-size="15">司令執務</text>
-<rect x="1510" y="735" width="90" height="45" fill="#526889" stroke="#abc0cc"/>
-<text x="1517" y="758" font-size="15">当直・休憩</text>
-<text x="1375" y="824" font-size="17">上層：約1,000m幅 × 900m長</text>
+<text x="1285" y="330" font-size="17">上層の外周・床・通路を一体で縮小</text>
+<text x="1285" y="365" font-size="17">周囲に下層の船体・床を描かない</text>
+<polygon points="1450.0,650.0 1465.0,635.0 1535.0,635.0 1550.0,650.0 1550.0,725.0 1450.0,725.0" fill="#9b895d" stroke="#abc0cc" stroke-width="2"/>
+<rect x="1465.0" y="635.0" width="70.0" height="25.0" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1468.0" y="655.0" font-size="9">艦橋</text>
+<rect x="1450.0" y="660.0" width="45.0" height="32.5" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1453.0" y="683.0" font-size="9">作戦会議</text>
+<rect x="1505.0" y="660.0" width="45.0" height="32.5" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1508.0" y="683.0" font-size="9">通信航法</text>
+<rect x="1450.0" y="702.5" width="45.0" height="22.5" fill="#5e749d" stroke="#abc0cc"/>
+<text x="1453.0" y="720.0" font-size="9">司令室</text>
+<rect x="1505.0" y="702.5" width="45.0" height="22.5" fill="#526889" stroke="#abc0cc"/>
+<text x="1508.0" y="720.0" font-size="9">当直休憩</text>
+<text x="1375" y="824" font-size="17">上層：500m幅 × 450m長</text>
 <text x="1345" y="855" font-size="16">戦闘指揮所は塔の基部・船体内部</text>
 <text x="1260" y="906" font-size="15">黄土色＝接続通路　濃灰＝船殻・構造・設備帯</text>
 <text x="60" y="965" font-size="21">側面：艦首 ←　　　　　　　　　広場の吹き抜け　　　　　　後方の指揮塔　　　　　→ 艦尾</text>
 <polygon points="80,1140 280,1080 650,1060 1230,1070 1550,1090 1710,1140 1580,1230 340,1220" fill="#39576b" stroke="#abc0cc" stroke-width="2"/>
 <polygon points="280,1080 650,1060 1230,1070 1550,1090 1580,1140 200,1140" fill="#486d60" stroke="#abc0cc" stroke-width="2"/>
-<polygon points="1140,1070 1160,1020 1210,1020 1230,990 1390,990 1410,1020 1470,1020 1500,1086" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="1230.0,1070 1240.0,1020 1265.0,1020 1275.0,990 1355.0,990 1365.0,1020 1395.0,1020 1410.0,1086" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
 <text x="1190" y="1012" font-size="17">小型の指揮上層</text>
 <text x="590" y="1108" font-size="20">中層：居住・中央広場（吹き抜け60m案）</text>
 <text x="530" y="1182" font-size="21">下層：ドック・整備・物流 ／ 底部：機関・冷却</text>
 <text x="60" y="1290" font-size="22">正面断面：幅のある船体に、小さな上層を載せる</text>
 <polygon points="90,1390 170,1345 620,1345 700,1390 610,1450 180,1450" fill="#39576b" stroke="#abc0cc" stroke-width="2"/>
 <polygon points="170,1345 620,1345 670,1380 120,1380" fill="#486d60" stroke="#abc0cc" stroke-width="2"/>
-<polygon points="320,1345 335,1310 460,1310 480,1345" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
+<polygon points="360.0,1345 367.5,1310 430.0,1310 440.0,1345" fill="#657b9e" stroke="#abc0cc" stroke-width="2"/>
 <text x="760" y="1340" font-size="19">壁を共有する区画＋幅を決めた接続通路に変更。</text>
 <text x="760" y="1375" font-size="19">大食堂・喫茶・図書は広場へ直接つながる。</text>
 <text x="760" y="1410" font-size="18">淡黄点＝人員扉候補（位置記号）。貨物開口・上下移動は未設計。</text>
-<text x="760" y="1445" font-size="18">配置図の改訂。本編・3D検証モデルへの反映ではない。</text>
+<text x="760" y="1445" font-size="18">配置図と3D検証モデルに反映。本編の母艦は未移設。</text>
 <circle cx="180.0" cy="420.0" r="3" fill="#fff1aa"/>
 <circle cx="280.0" cy="375.0" r="3" fill="#fff1aa"/>
 <circle cx="410.0" cy="420.0" r="3" fill="#fff1aa"/>
@@ -149,13 +147,13 @@
 <circle cx="900.0" cy="760.0" r="3" fill="#fff1aa"/>
 <circle cx="1055.0" cy="680.0" r="3" fill="#fff1aa"/>
 <circle cx="900.0" cy="780.0" r="3" fill="#fff1aa"/>
-<circle cx="1500.0" cy="650.0" r="3" fill="#fff1aa"/>
-<circle cx="1490.0" cy="682.5" r="3" fill="#fff1aa"/>
-<circle cx="1445.0" cy="715.0" r="3" fill="#fff1aa"/>
-<circle cx="1510.0" cy="682.5" r="3" fill="#fff1aa"/>
-<circle cx="1555.0" cy="715.0" r="3" fill="#fff1aa"/>
-<circle cx="1490.0" cy="757.5" r="3" fill="#fff1aa"/>
-<circle cx="1445.0" cy="735.0" r="3" fill="#fff1aa"/>
-<circle cx="1510.0" cy="757.5" r="3" fill="#fff1aa"/>
-<circle cx="1555.0" cy="735.0" r="3" fill="#fff1aa"/>
+<circle cx="1500.0" cy="660.0" r="3" fill="#fff1aa"/>
+<circle cx="1495.0" cy="676.25" r="3" fill="#fff1aa"/>
+<circle cx="1472.5" cy="692.5" r="3" fill="#fff1aa"/>
+<circle cx="1505.0" cy="676.25" r="3" fill="#fff1aa"/>
+<circle cx="1527.5" cy="692.5" r="3" fill="#fff1aa"/>
+<circle cx="1495.0" cy="713.75" r="3" fill="#fff1aa"/>
+<circle cx="1472.5" cy="702.5" r="3" fill="#fff1aa"/>
+<circle cx="1505.0" cy="713.75" r="3" fill="#fff1aa"/>
+<circle cx="1527.5" cy="702.5" r="3" fill="#fff1aa"/>
 </svg>
