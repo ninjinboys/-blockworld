@@ -42,3 +42,12 @@ doc.hidden=true;press('KeyD');d.emit('pointerdown');surface.emit('pointerdown');
 doc.hidden=false;w.setPointerCapture=()=>{throw Error('inactive pointer');};w.emit('pointerdown');assert(!input.down('KeyW'));
 d.emit('pointerdown',{button:2});assert(!input.down('KeyD'));
 console.log('PASS prototype input: UI focus, modifiers, capture ownership, simultaneous touch/keyboard/look, cancellation, held-key repeat, hidden document');
+
+// Walking touch look belongs to the right half, including when a canvas is offset.
+input.reset();surface.getBoundingClientRect=()=>({left:100,width:800});
+const baseline=look.length;
+for(const x of [100,499]){surface.emit('pointerdown',{pointerId:40,pointerType:'touch',clientX:x});surface.emit('pointermove',{pointerId:40,clientX:x+60});surface.emit('pointerup',{pointerId:40});}
+assert.equal(look.length,baseline,'left movement-side touch rotates walking view');
+surface.emit('pointerdown',{pointerId:41,pointerType:'touch',clientX:500});surface.emit('pointermove',{pointerId:41,clientX:520});surface.emit('pointerup',{pointerId:41});assert.equal(look.length,baseline+1);
+walking=false;surface.emit('pointerdown',{pointerId:42,pointerType:'touch',clientX:110});surface.emit('pointermove',{pointerId:42,clientX:130});surface.emit('pointerup',{pointerId:42});assert.equal(look.length,baseline+2,'overview touch orbit disabled');
+console.log('PASS: left touch excluded while walking, right boundary accepted, overview orbit retained. Event substitutes only.');
