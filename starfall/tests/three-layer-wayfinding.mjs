@@ -47,3 +47,23 @@ const detour=findRoute(furnitureGraph,{x:10,z:45},'goal');
 assert(detour,'furniture blocks guidance despite open space around it');
 for(let i=1;i<detour.points.length;i++)assert(clearSegment(furnitureGeo,detour.points[i-1],detour.points[i]));
 assert(detour.distance>75);console.log('PASS: furniture detour without visible room/door waypoints.');
+
+// Replan from all sides of the real plaza furniture, not only synthetic obstacles.
+const plazaGeo=view.geometries.middle,plazaGraph=routeGraph(plan,view,'middle');
+let furnitureStarts=0;
+const plazaGoals=['command-lift','crew-lift'];
+for(const item of plazaGeo.furniture){
+ const [x,z,w,h]=item.rect;
+ for(const [px,pz] of [[x-.4,z+h/2],[x+w+.4,z+h/2],[x+w/2,z-.4],[x+w/2,z+h+.4]]){
+  assert(walkable(plazaGeo,px,pz),'rest spot approach obstructed');
+  const start={x:px,z:pz},route=findRoute(plazaGraph,start,plazaGoals[furnitureStarts%2]);assert(route,'no route from furniture edge');
+  let position=start;
+  for(const next of route.points.slice(1)){
+   position=move(plazaGeo,position,next.x-position.x,next.z-position.z);
+   assert(Math.hypot(position.x-next.x,position.z-next.z)<1e-6,'furniture detour cannot be walked');
+  }
+  furnitureStarts++;
+ }
+}
+assert.equal(furnitureStarts,48);
+console.log('PASS: 48 real bench/planter edge starts reach boarding pads using the movement kernel.');
