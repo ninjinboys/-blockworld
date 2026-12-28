@@ -701,8 +701,9 @@ function recoverCloud(data,profile){
  panel('recovery','未送信のセーブがあります','<p>この端末にクラウドへ送れていない記録があります。別の端末で遊んだ場合は、章と所持金を確認してください。</p>'+
  btn('remote','クラウドの記録<span>'+esc(data?.name||'未開始')+'　'+(data?.chapter||0)+'章　'+(data?.coins||0)+' C</span>','card')+
  btn('backup','端末の未送信記録<span>'+esc(backup.name)+'　'+(backup.chapter||0)+'章　'+backup.coins+' C</span>','card'))
- on('remote',()=>{try{localStorage.removeItem('starfall-backup:'+profile.uid)}catch{}start(data)})
- on('backup',()=>{start(backup);save()})
+ const recoveryRevision=viewRevision,active=()=>mode==='recovery'&&viewRevision===recoveryRevision&&user?.uid===profile.uid
+ on('remote',()=>{if(!active())return;try{localStorage.removeItem('starfall-backup:'+profile.uid)}catch{}start(data)})
+ on('backup',()=>{if(!active())return;start(backup);save()})
 }
 function start(data){
  saveOwner=user?user.uid:'guest'
