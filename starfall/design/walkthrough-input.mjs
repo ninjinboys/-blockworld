@@ -21,6 +21,10 @@ export function bindWalkthroughInput({surface,buttons,host,doc,canWalk,onLook}){
  surface.tabIndex=0;
  surface.addEventListener('pointerdown',e=>{
   if(look||e.button!==0||doc.hidden)return;
+  if(canWalk()&&e.pointerType==='touch'){
+   const bounds=surface.getBoundingClientRect();
+   if(e.clientX<bounds.left+bounds.width/2)return;
+  }
   surface.focus({preventScroll:true});
   if(capture(surface,e))look={id:e.pointerId,x:e.clientX,y:e.clientY};
  });
@@ -37,3 +41,4 @@ export function bindWalkthroughInput({surface,buttons,host,doc,canWalk,onLook}){
  });
  return {reset,down:code=>keyboard.has(code)||[...touch.values()].includes(code)};
 }
+
