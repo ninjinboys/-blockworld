@@ -89,6 +89,14 @@ try{
   const draw=(r,color)=>{map.fillStyle=color;map.fillRect(r[0]*.1,r[1]*.1,Math.max(.7,r[2]*.1),Math.max(.7,r[3]*.1));};
   for(const r of geo.floor)draw(r,'#385364');
   for(const r of geo.rooms)draw(r.rect,r.id===destination?'#aa8644':'#6b8797');
+  // Keep opening lengths exact: only thicken the short wall axis for legibility.
+  const furnitureRects=new Set((geo.furniture??[]).map(item=>item.rect));
+  map.fillStyle='#1b2935';
+  for(const r of geo.walls??[]){
+   if(furnitureRects.has(r))continue;
+   const [x,z,w,h]=r,mw=w<h?Math.max(w*.1,1/mapZoom):w*.1,mh=h<=w?Math.max(h*.1,1/mapZoom):h*.1;
+   map.fillRect((x+w/2)*.1-mw/2,(z+h/2)*.1-mh/2,mw,mh);
+  }
   // Use collision footprints with a one-screen-pixel minimum centered on each item.
   for(const item of geo.furniture??[]){const [x,z,w,h]=item.rect,mw=Math.max(w*.1,1/mapZoom),mh=Math.max(h*.1,1/mapZoom);map.fillStyle=item.kind==='bench'?'#c8a47c':'#38664b';map.fillRect((x+w/2)*.1-mw/2,(z+h/2)*.1-mh/2,mw,mh);}
   for(const core of p.cores.filter(c=>c.decks.includes(mode))){map.fillStyle='#cbd7df';map.fillRect(core.point[0]*.1-2,core.point[1]*.1-2,4,4);}
@@ -114,4 +122,5 @@ try{
   updateGuide(now);renderer.render(scene,camera);requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }catch(error){$('error').textContent='3D検証モデルを起動できませんでした。'+error.message;}
+
 
