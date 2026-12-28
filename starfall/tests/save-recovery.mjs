@@ -126,3 +126,29 @@ assert.match(compare.c.screen,/2026/);
 compare.c.recoverCloud(null,compare.c.user);
 assert.match(compare.c.screen,/クラウドの記録<span>未開始/);
 console.log('PASS: recovery distinguishes chapter missions, ending, old timestamps and absent cloud save');
+
+ // Use production chapter tables and mission-list function for all factions.
+const all = harness();
+vm.runInContext(between('const scripts=[', 'const weapons=') +
+ between('const missionPlans=', 'const missionNames=') +
+ "const crossroads={},missionNames=[],missionBriefs=[],missionDebriefs=[];const openingMission=(f,ch,i,m)=>m;" +
+ between('function chapterMissions(f,ch){', 'function operationList(){'), all.c);
+all.c.user={uid:'A'};
+let chapters=0, missionStates=0;
+for(let f=0;f<3;f++){
+ for(let ch=0;ch<30;ch++){
+  const count=all.c.chapterMissions(f,ch).length;
+  assert.ok(count>=4&&count<=6);
+  for(let mission=0;mission<count;mission++){
+   const data={f,name:'pilot',chapter:ch,mission,coins:20};
+   all.values.set('starfall-backup:A',JSON.stringify({...data,coins:21}));
+   all.c.recoverCloud(data,all.c.user);
+   assert.ok(all.c.screen.includes('第'+(ch+1)+'章　章内任務 '+mission+'/'+count+' 完了'));
+   assert.equal(all.c.s,null,'displaying progress must not start or advance a save');
+   missionStates++;
+  }
+  chapters++;
+ }
+}
+assert.equal(chapters,90);assert.equal(missionStates,405);
+console.log('PASS: real chapter tables and mission-list function: 90 chapters, 405 saved mission positions; no combat simulation');
