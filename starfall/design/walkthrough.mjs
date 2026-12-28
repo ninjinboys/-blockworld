@@ -1,3 +1,4 @@
+import {mapLabels} from './map-labels.mjs';
 import {mapViewport} from './map-viewport.mjs';
 import {createRouteGuide} from './route-guide.mjs';
 import {routeGraph,findRoute} from './three-layer-wayfinding.mjs';
@@ -80,6 +81,13 @@ try{
   if(walking&&route){map.strokeStyle='#f5d780';map.lineWidth=1.5/mapZoom;map.beginPath();route.points.forEach((point,i)=>i?map.lineTo(point.x*.1,point.z*.1):map.moveTo(point.x*.1,point.z*.1));map.stroke();}
   if(target){map.strokeStyle='#ffd46c';map.beginPath();map.arc((goal?.x??target.point[0])*.1,(goal?.z??target.point[1])*.1,5/mapZoom,0,Math.PI*2);map.stroke();}
   if(walking){map.save();map.translate(pos.x*.1,pos.z*.1);map.rotate(-yaw);map.scale(1/mapZoom,1/mapZoom);map.fillStyle='#64e4ef';map.beginPath();map.moveTo(0,-6);map.lineTo(-4,4);map.lineTo(4,4);map.closePath();map.fill();map.restore();}
+  map.restore();
+  map.save();map.font='10px system-ui';map.textAlign='left';map.textBaseline='middle';
+  const pilotPoint=walking?{x:pos.x*.1*viewport.scale+viewport.x,y:pos.z*.1*viewport.scale+viewport.y}:null;
+  for(const label of mapLabels(geo.rooms,viewport,name=>map.measureText(name).width,{selected:destination,pilot:pilotPoint})){
+   map.fillStyle='#07111ae8';map.fillRect(label.x,label.y,label.w,label.h);
+   map.fillStyle=label.selected?'#ffdc80':'#e0ebf3';map.fillText(label.name,label.x+4,label.y+7);
+  }
   map.restore();
  }
  let last=performance.now();function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;pilot.visible=walking&&!first;
