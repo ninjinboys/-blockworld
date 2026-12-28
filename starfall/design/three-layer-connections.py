@@ -7,7 +7,10 @@ def connect(plan):
  nodes=[dict(r,id='room-'+str(i)) for i,r in enumerate(plan['spaces']) if r['kind']=='space']
  floors=[]
  for deck,rects in corridors.items():
-  for i,r in enumerate(rects):floors.append({'id':deck+'-passage-'+str(i),'deck':deck,'rect':[v*5 for v in r],'kind':'passage'})
+  for i,r in enumerate(rects):
+   if deck=='upper':
+    x,y,w,h=r;r=(240+(x-240)*.5,440+(y-440)*.5,w*.5,h*.5)
+   floors.append({'id':deck+'-passage-'+str(i),'deck':deck,'rect':[v*5 for v in r],'kind':'passage'})
  nodes+=floors
  # Direct shared-wall connections are authored by function, not by proximity alone.
  direct=[('重整備工場','大型艦ドックA'),('大型艦ドックB','荷受け・検品'),('大型艦ドックB','整備検査'),('荷受け・検品','部品・資材庫'),('部品・資材庫','整備検査'),('大食堂','厨房・食品庫'),('大食堂','中央大広場'),('中央大広場','喫茶・商店'),('中央大広場','図書・談話')]
@@ -35,3 +38,4 @@ def connect(plan):
   e['purpose']='部門間の作業連絡' if all(n['kind']=='space' for n in ends) and e['access']!='crew' else '乗員動線' if e['access']=='crew' else '担当区画への出入り'
  plan['circulation']={'nodes':nodes,'links':links,'note':'人員用3m開口の計画。貨物・艦艇開口、扉機構、上下移動は別設計。100m幹線帯の歩道・設備分割は未確定。'}
  return plan
+
