@@ -698,9 +698,17 @@ function recoverCloud(data,profile){
  panel('recovery-error','未送信記録を読み込めません','<p>退避記録が読み取れないため、復元と自動上書きを停止しました。端末の退避記録とクラウドの記録は変更していません。</p>'+btn('back','タイトルへ'));on('back',title);return
  }
  if(!backup||JSON.stringify(backup)===JSON.stringify(data)){start(data);return}
- panel('recovery','未送信のセーブがあります','<p>この端末にクラウドへ送れていない記録があります。別の端末で遊んだ場合は、章と所持金を確認してください。</p>'+
- btn('remote','クラウドの記録<span>'+esc(data?.name||'未開始')+'　'+(data?.chapter||0)+'章　'+(data?.coins||0)+' C</span>','card')+
- btn('backup','端末の未送信記録<span>'+esc(backup.name)+'　'+(backup.chapter||0)+'章　'+backup.coins+' C</span>','card'))
+ const describe=record=>{
+ if(!record)return '未開始'
+ const chapter=record.chapter??0,mission=record.mission??0
+ const progress=chapter>=scripts[record.f].length?'本編クリア':'第'+(chapter+1)+'章　章内任務 '+mission+'/'+chapterMissions(record.f,chapter).length+' 完了'
+ const stamp=Number.isFinite(record.savedAt)&&record.savedAt>0?new Date(record.savedAt):null
+ const saved=stamp&&!Number.isNaN(stamp.getTime())?stamp.toLocaleString('ja-JP'):'日時不明（旧記録）'
+ return esc(record.name||'機体未命名')+'　'+progress+'　'+record.coins+' C<br>保存日時：'+esc(saved)
+ }
+ panel('recovery','未送信のセーブがあります','<p>章内の完了任務数・所持金・保存日時を比較して選んでください。日時は端末の時計によるため、日時だけでは新旧を判断できません。</p>'+
+ btn('remote','クラウドの記録<span>'+describe(data)+'</span>','card')+
+ btn('backup','端末の未送信記録<span>'+describe(backup)+'</span>','card'))
  const recoveryRevision=viewRevision,active=()=>mode==='recovery'&&viewRevision===recoveryRevision&&user?.uid===profile.uid
  on('remote',()=>{if(!active())return;try{localStorage.removeItem('starfall-backup:'+profile.uid)}catch{}start(data)})
  on('backup',()=>{if(!active())return;start(backup);save()})
