@@ -27,7 +27,7 @@ function harness() {
     view(m, text) { c.mode = m; c.screen = text; c.viewRevision++; },
     panel(m, title, text) { c.view(m, title + text); },
     start(data) { c.s = data; c.saveOwner = c.user?.uid ?? 'guest'; c.mode = 'deck'; },
-    parseSave: JSON.parse
+    scripts: [Array(30),Array(30),Array(30)], chapterMissions:()=>Array(4), parseSave: raw=>{const d=JSON.parse(raw);return d?{f:0,...d}:d}
   });
   vm.runInContext(between('function readGuest(){', 'function parseSave(') +
     between('function title(){', 'function login(){') +
@@ -88,12 +88,12 @@ for (const choice of ['remote', 'backup']) {
   for (const transition of ['title', 'account', 'new-recovery']) {
     const r = harness();
     r.c.user = {uid:'A'};
-    r.values.set('starfall-backup:A', JSON.stringify({name:'pending',coins:9}));
-    r.c.recoverCloud({name:'remote',coins:3}, r.c.user);
+    r.values.set('starfall-backup:A', JSON.stringify({f:0,name:'pending',coins:9}));
+    r.c.recoverCloud({f:0,name:'remote',coins:3}, r.c.user);
     const stale = r.handlers.get(choice);
     if (transition === 'title') r.c.title();
     if (transition === 'account') r.c.user = {uid:'B'};
-    if (transition === 'new-recovery') r.c.recoverCloud({name:'new',coins:5},r.c.user);
+    if (transition === 'new-recovery') r.c.recoverCloud({f:0,name:'new',coins:5},r.c.user);
     const prior = r.values.get('starfall-backup:A'), mode = r.c.mode;
     stale();
     assert.equal(r.c.s, null, 'stale recovery must not activate another session');
@@ -105,10 +105,24 @@ for (const choice of ['remote', 'backup']) {
   const r = harness(), writes = [];
   r.c.user = {uid:'A'};
   r.c.fs = {setDoc:async(ref,payload)=>writes.push(payload)};
-  r.values.set('starfall-backup:A',JSON.stringify({name:'pending',coins:9}));
-  r.c.recoverCloud({name:'remote',coins:3},r.c.user);
+  r.values.set('starfall-backup:A',JSON.stringify({f:0,name:'pending',coins:9}));
+  r.c.recoverCloud({f:0,name:'remote',coins:3},r.c.user);
   r.handlers.get(choice)(); await r.c.queue;
   assert.equal(r.c.s.coins,choice==='remote'?3:9);
   assert.equal(writes.length,choice==='remote'?0:1);
 }
 console.log('PASS: recovery selection rejects stale views/accounts and accepts current choices');
+
+const compare = harness();
+compare.c.user = {uid:'A'};
+compare.values.set('starfall-backup:A',JSON.stringify({f:0,name:'same',coins:20,chapter:0,mission:3}));
+compare.c.recoverCloud({f:0,name:'same',coins:20,chapter:0,mission:0},compare.c.user);
+assert.match(compare.c.screen,/第1章　章内任務 0\/4 完了/);
+assert.match(compare.c.screen,/第1章　章内任務 3\/4 完了/);
+assert.match(compare.c.screen,/日時不明（旧記録）/);
+compare.c.recoverCloud({f:0,name:'end',coins:20,chapter:30,mission:0,savedAt:Date.UTC(2026,11,29)},compare.c.user);
+assert.match(compare.c.screen,/本編クリア/);
+assert.match(compare.c.screen,/2026/);
+compare.c.recoverCloud(null,compare.c.user);
+assert.match(compare.c.screen,/クラウドの記録<span>未開始/);
+console.log('PASS: recovery distinguishes chapter missions, ending, old timestamps and absent cloud save');
