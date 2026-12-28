@@ -87,6 +87,8 @@ try{
   const draw=(r,color)=>{map.fillStyle=color;map.fillRect(r[0]*.1,r[1]*.1,Math.max(.7,r[2]*.1),Math.max(.7,r[3]*.1));};
   for(const r of geo.floor)draw(r,'#385364');
   for(const r of geo.rooms)draw(r.rect,r.id===destination?'#aa8644':'#6b8797');
+  // Use collision footprints with a one-screen-pixel minimum centered on each item.
+  for(const item of geo.furniture??[]){const [x,z,w,h]=item.rect,mw=Math.max(w*.1,1/mapZoom),mh=Math.max(h*.1,1/mapZoom);map.fillStyle=item.kind==='bench'?'#c8a47c':'#38664b';map.fillRect((x+w/2)*.1-mw/2,(z+h/2)*.1-mh/2,mw,mh);}
   for(const core of p.cores.filter(c=>c.decks.includes(mode))){map.fillStyle='#cbd7df';map.fillRect(core.point[0]*.1-2,core.point[1]*.1-2,4,4);}
   if(walking&&route){map.strokeStyle='#f5d780';map.lineWidth=1.5/mapZoom;map.beginPath();route.points.forEach((point,i)=>i?map.lineTo(point.x*.1,point.z*.1):map.moveTo(point.x*.1,point.z*.1));map.stroke();}
   if(target){map.strokeStyle='#ffd46c';map.beginPath();map.arc((goal?.x??target.point[0])*.1,(goal?.z??target.point[1])*.1,5/mapZoom,0,Math.PI*2);map.stroke();}
