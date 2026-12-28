@@ -1068,7 +1068,11 @@ function chapterMissions(f,ch){
 function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+ (i<s.mission?'✓':i===s.mission?'▶':'・')+' '+(i+1)+'　'+m.title+'</p>').join('')}
 
 function logbook(back=board){
- panel('archive','航海日誌',decisionHistory()+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ const owner=s,missions=chapterMissions(s.f,s.chapter),current=missions[s.mission]
+ const progress=current?'<h2>進行中：第'+(s.chapter+1)+'章</h2><p>'+esc(current.title)+'<br>'+esc(current.brief)+'</p><p>目標：'+esc(goal(current.rule))+'</p>'+missions.slice(0,s.mission).map((m,i)=>btn('missionRec'+i,'✓ '+esc(m.title)+'<span>'+esc(m.after)+'</span>','card')).join(''):''
+ panel('archive','航海日誌',decisionHistory()+progress+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ const revision=viewRevision
+ missions.slice(0,s.mission).forEach((m,i)=>on('missionRec'+i,()=>{if(mode!=='archive'||viewRevision!==revision||s!==owner)return;movie([m.title+'：'+m.brief,m.after],()=>logbook(back))}))
  scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>movie(chapterMissions(s.f,i).flatMap(m=>[m.title+'：'+m.brief,m.after]),()=>logbook(back)))});on('back',back)
 }
 function board(){
