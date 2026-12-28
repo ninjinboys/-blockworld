@@ -11,3 +11,11 @@ for(const geo of Object.values(view.geometries)){
 }
 assert.equal(count,26);assert.equal(JSON.stringify(data),original);
 console.log('PASS: three floor presentation adapters, safe starting passages, all 26 room destinations, immutable input. No browser rendering verification.');
+
+
+// Compact the actual walkable deck, not just room labels or the SVG outline.
+const upper=view.geometries.upper;
+for(const [x,z,w,h] of upper.floor){assert(x>=950&&x+w<=1450);assert(z>=2025&&z+h<=2475);}
+for(const point of [[800,2200],[1600,2200],[1200,1950],[1200,2600]])assert(!walkable(upper,...point),'discarded upper deck remains walkable');
+assert(walkable(upper,1200,2200,4),'vertical connection lost');
+console.log('PASS: upper floor footprint within 500m by 450m; former surrounding floor removed; transit pad preserved.');
