@@ -34,3 +34,35 @@ for(let type=0;type<3;type++)for(let i=0;i<18;i++){
  c.s=JSON.parse(before);c.partPreview(i);assert.equal(JSON.stringify(c.s),before);
 }
 console.log('PASS: preview totals match applied equipment for 54 combinations; negative, zero, positive mass deltas');
+
+const elements={},handlers={};
+Object.assign(c,{
+ mode:'',writes:0,btn:(id,text)=>'<button id="'+id+'">'+text+'</button>',
+ $:id=>elements[id]??={disabled:false},
+ on:(id,fn)=>handlers[id]=fn,
+ panel:(mode,title,html)=>{c.mode=mode;c.screen=html},
+ save:()=>c.writes++,loadouts:()=>{},deck:()=>{c.mode='deck'}
+});
+vm.runInContext(cut('let fittingRevision=','let nearbyFacility='),c);
+c.s={type:1,coins:180,parts:[],fit:{}};
+c.fitting();
+assert.equal(elements.part0.disabled,false);
+assert.equal(elements.part3.disabled,true);
+assert.ok(c.screen.includes('コイン 40 C 不足'));
+const unavailable=handlers.part3,oldPurchase=handlers.part0;
+unavailable();assert.equal(c.s.coins,180);assert.equal(c.writes,0);
+oldPurchase();assert.equal(c.s.coins,0);assert.equal(c.s.fit.装甲,0);assert.equal(c.writes,1);
+assert.ok(c.screen.includes('搭載中'));
+const purchased=JSON.stringify(c.s);oldPurchase();assert.equal(JSON.stringify(c.s),purchased);assert.equal(c.writes,1);
+handlers.remove0();assert.equal(c.s.fit.装甲,undefined);assert.ok(c.s.parts.includes(0));
+assert.equal(elements.part0.disabled,false);
+handlers.part0();assert.equal(c.s.coins,0);assert.equal(c.s.fit.装甲,0);assert.equal(c.s.parts.length,1);
+c.s={type:1,coins:10000,parts:[1,4,7],fit:{装甲:1,推進:4,索敵:7}};
+c.fitting();
+assert.equal(elements.part10.disabled,true);
+assert.ok(c.screen.includes('電力 3 不足'));
+const state=JSON.stringify(c.s),writes=c.writes;handlers.part10();
+assert.equal(JSON.stringify(c.s),state);assert.equal(c.writes,writes);
+handlers.part2();assert.equal(c.s.fit.装甲,2);assert.equal(c.s.fit.推進,4);assert.equal(c.s.fit.索敵,7);assert.equal(c.s.coins,9640);
+const closed=handlers.part0;handlers.back();const after=JSON.stringify(c.s);closed();assert.equal(JSON.stringify(c.s),after);
+console.log('PASS: actual fitting UI callbacks: disabled reasons, exact charge, stale purchase, removal, free refit, power rejection, category preservation, exit');
