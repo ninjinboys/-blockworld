@@ -11,7 +11,7 @@ let depth=0,clears=0,arcs=0,lines=0,now=0;
 const furnitureDraws=[];
 const map={save(){depth++},restore(){assert(depth>0);depth--},clearRect(){assert.equal(depth,0,'canvas transform leaked between updates');clears++},fillRect(...rect){if(['#c8a47c','#38664b'].includes(this.fillStyle))furnitureDraws.push({color:this.fillStyle,rect});},measureText(name){return {width:name.length*10}},fillText(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},lineTo(){lines++},arc(){arcs++},stroke(){},closePath(){},fill(){}};
 const elements={},buttons=['lower','middle','upper'].map(deck=>({dataset:{transit:deck},disabled:true}));
-const state={lastGuide:-Infinity,destination:'room',mode:'middle',walking:true,pos:{x:1200,z:1100},yaw:0,mapZoom:1,map,route:null,
+const state={overview:{center:{x:1200,z:2250}},lastGuide:-Infinity,destination:'room',mode:'middle',walking:true,pos:{x:1200,z:1100},yaw:0,mapZoom:1,map,route:null,
  p:{cores:[{id:'lift',name:'連絡',point:[1200,1100],decks:['middle','upper']}]},
  geo:{furniture:plazaFurniture(),elevation:360,floor:[[100,100,2200,3000]],rooms:[{id:'room',name:'試験室',rect:[100,100,100,100]}]},
  $:id=>elements[id]??=( {} ),document:{querySelectorAll:()=>buttons},mapViewport,mapLabels,
@@ -37,3 +37,4 @@ state.mode='lower';state.geo={...state.geo,elevation:0,furniture:[]};furnitureDr
 state.walking=false;state.destination='room';tick();assert.equal(state.route,null);assert(buttons.every(b=>b.disabled));assert(elements.location.textContent.includes('全体'));
 assert(clears>=10);state.map=null;tick();assert.equal(depth,0);
 console.log('PASS: shipped updater with 12 centered furniture footprints across five zoom states, clearing/reselecting, boarding range, layer change, overview and missing 2D context. DOM/canvas substitutes, not browser rendering.');
+
