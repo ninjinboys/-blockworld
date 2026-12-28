@@ -21,7 +21,7 @@ function harness() {
     localStorage: storage, s: null, user: null, saveOwner: null, seq: 0,
     dirty: false, mode: '', sync: '', ship: {}, queue: Promise.resolve(),
     docRef: 'pilot-A', fs: null, viewRevision: 0,
-    fighter() {}, login() {}, rememberDeck() {},
+    fighter() {}, login() {}, rememberDeck() {}, esc: String,
     btn: (id, label) => `${id}:${label}`,
     on: (id, fn) => handlers.set(id, fn),
     view(m, text) { c.mode = m; c.screen = text; c.viewRevision++; },
@@ -31,7 +31,7 @@ function harness() {
   });
   vm.runInContext(between('function readGuest(){', 'function parseSave(') +
     between('function title(){', 'function login(){') +
-    between('function save(){', 'function recoverCloud('), c);
+    between('function save(){', 'function start(data){'), c);
   return { c, values, handlers, deny(v) { denied = v; }, fill(v) { full = v; } };
 }
 
@@ -83,3 +83,32 @@ await new Promise(setImmediate);
 pending[3].reject(Error('offline')); await failed;
 assert.match(q.c.sync, /画面を閉じずに再試行/);
 console.log('PASS: storage denial, corrupt guest protection, save ordering, pending backup retention and retry (doubles; no Firebase/browser)');
+
+for (const choice of ['remote', 'backup']) {
+  for (const transition of ['title', 'account', 'new-recovery']) {
+    const r = harness();
+    r.c.user = {uid:'A'};
+    r.values.set('starfall-backup:A', JSON.stringify({name:'pending',coins:9}));
+    r.c.recoverCloud({name:'remote',coins:3}, r.c.user);
+    const stale = r.handlers.get(choice);
+    if (transition === 'title') r.c.title();
+    if (transition === 'account') r.c.user = {uid:'B'};
+    if (transition === 'new-recovery') r.c.recoverCloud({name:'new',coins:5},r.c.user);
+    const prior = r.values.get('starfall-backup:A'), mode = r.c.mode;
+    stale();
+    assert.equal(r.c.s, null, 'stale recovery must not activate another session');
+    assert.equal(r.c.mode, mode);
+    assert.equal(r.values.get('starfall-backup:A'), prior);
+  }
+}
+for (const choice of ['remote', 'backup']) {
+  const r = harness(), writes = [];
+  r.c.user = {uid:'A'};
+  r.c.fs = {setDoc:async(ref,payload)=>writes.push(payload)};
+  r.values.set('starfall-backup:A',JSON.stringify({name:'pending',coins:9}));
+  r.c.recoverCloud({name:'remote',coins:3},r.c.user);
+  r.handlers.get(choice)(); await r.c.queue;
+  assert.equal(r.c.s.coins,choice==='remote'?3:9);
+  assert.equal(writes.length,choice==='remote'?0:1);
+}
+console.log('PASS: recovery selection rejects stale views/accounts and accepts current choices');
