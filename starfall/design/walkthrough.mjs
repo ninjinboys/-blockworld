@@ -1,3 +1,4 @@
+import {deckOverview} from './deck-overview.mjs';
 import {mapLabels} from './map-labels.mjs';
 import {mapViewport} from './map-viewport.mjs';
 import {createRouteGuide} from './route-guide.mjs';
@@ -50,8 +51,9 @@ try{
  const routeGraphs={};
  const guideRoute=createRouteGuide((deck,position,goal)=>{routeGraphs[deck]??=routeGraph(data,p,deck);return findRoute(routeGraphs[deck],position,goal);});
  let mode='middle',geo=geometries.middle,walking=false,first=false,yaw=0,pitch=.9,distance=3300,pos={...geo.spawn};
+ let overview=deckOverview(geo,camera.aspect);
  const input=bindWalkthroughInput({surface:renderer.domElement,buttons:[...document.querySelectorAll('[data-key]')],host:window,doc:document,canWalk:()=>walking,onLook:(dx,dy)=>{yaw-=dx*.004;pitch=T.MathUtils.clamp(pitch+dy*.004,walking?-.8:.15,1.4);}});
- function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;guideRoute(0,next,'',false,pos);$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}for(const core of p.cores.filter(c=>c.decks.includes(next))){const option=document.createElement('option');option.value=core.id;option.textContent='乗降地点：'+core.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';distance=3300;pitch=.9;}
+ function choose(next){input.reset();mode=next;geo=geometries[next];destination='';lastGuide=-Infinity;guideRoute(0,next,'',false,pos);$('destination').replaceChildren();const empty=document.createElement('option');empty.value='';empty.textContent='選択なし';$('destination').append(empty);for(const r of geo.rooms){const option=document.createElement('option');option.value=r.id;option.textContent=r.id+' '+r.name;$('destination').append(option);}for(const core of p.cores.filter(c=>c.decks.includes(next))){const option=document.createElement('option');option.value=core.id;option.textContent='乗降地点：'+core.name;$('destination').append(option);}walking=false;for(const [key,g] of Object.entries(groups))g.visible=key===next;$('pad').style.display='none';$('help').textContent='ドラッグ：全体を回す　ホイール：距離';overview=deckOverview(geo,camera.aspect);distance=overview.distance;camera.far=overview.distance*4+1000;camera.updateProjectionMatrix();mapZoom=overview.mapZoom;pitch=.9;}
  for(const button of document.querySelectorAll('[data-transit]'))button.onclick=()=>{
   if(!walking)return;
   const core=nearbyCore(p,mode,pos),arrival=core&&transit(p,mode,pos,core.id,button.dataset.transit);
@@ -63,9 +65,9 @@ try{
  $('destination').onchange=()=>{destination=$('destination').value;lastGuide=-Infinity;};
  for(const button of document.querySelectorAll('[data-deck]'))button.onclick=()=>choose(button.dataset.deck);
  $('walk').onclick=()=>{const selected=destination;choose(mode);destination=selected;$('destination').value=selected;walking=true;pos={...geo.spawn};yaw=0;pitch=.12;$('pad').style.display='grid';$('help').textContent='WASD／矢印ボタン：移動　画面ドラッグ：視線　Shift：走る';renderer.domElement.focus({preventScroll:true});};$('view').onclick=()=>{first=!first;renderer.domElement.focus({preventScroll:true});};
- renderer.domElement.onwheel=e=>{if(!walking){distance=T.MathUtils.clamp(distance+e.deltaY,100,4000);e.preventDefault();}};
- function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();choose('middle');
- for(const button of document.querySelectorAll('[data-mapzoom]'))button.onclick=()=>{mapZoom=button.dataset.mapzoom==='reset'?1:T.MathUtils.clamp(mapZoom*Number(button.dataset.mapzoom),1,8);lastGuide=-Infinity;};
+ renderer.domElement.onwheel=e=>{if(!walking){distance=T.MathUtils.clamp(distance+e.deltaY,100,overview.distance*3);e.preventDefault();}};
+ function resize(){const zoom=distance/overview.distance;camera.aspect=innerWidth/innerHeight;overview=deckOverview(geo,camera.aspect);if(!walking)distance=overview.distance*zoom;camera.far=overview.distance*4+1000;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}addEventListener('resize',resize);resize();choose('middle');
+ for(const button of document.querySelectorAll('[data-mapzoom]'))button.onclick=()=>{mapZoom=button.dataset.mapzoom==='reset'?overview.mapZoom:T.MathUtils.clamp(mapZoom*Number(button.dataset.mapzoom),1,8);lastGuide=-Infinity;};
  const down=input.down;
  const map=$('deckmap').getContext('2d');
  function updateGuide(now){
@@ -81,7 +83,7 @@ try{
   const goal=route?.points.at(-1);marker.visible=!!target;if(target)marker.position.set(goal?.x??target.point[0],geo.elevation+.2,goal?.z??target.point[1]);
   if(!map)return;
   map.clearRect(0,0,240,320);map.fillStyle='#07111a';map.fillRect(0,0,240,320);
-  const viewport=mapViewport(mapZoom,walking?pos:{x:1200,z:1600});
+  const viewport=mapViewport(mapZoom,walking?pos:overview.center);
   $('mapScale').textContent=`地図 ${mapZoom}倍 / 横幅 ${Math.round(2400/mapZoom)}m`;
   map.save();map.translate(viewport.x,viewport.y);map.scale(viewport.scale,viewport.scale);
   const draw=(r,color)=>{map.fillStyle=color;map.fillRect(r[0]*.1,r[1]*.1,Math.max(.7,r[2]*.1),Math.max(.7,r[3]*.1));};
@@ -108,7 +110,8 @@ try{
    pilot.position.set(pos.x,geo.elevation+.9,pos.z);const eye=new T.Vector3(pos.x,geo.elevation+1.7,pos.z),dir=new T.Vector3(-Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));camera.position.copy(eye);
    if(!first){const delta=dir.clone().multiplyScalar(-4);delta.y+=1;const ray=new T.Raycaster(eye,delta.clone().normalize(),0,delta.length());groups[mode].updateWorldMatrix(true,true);const hits=ray.intersectObjects(groups[mode].children,false);camera.position.addScaledVector(delta,hits.length?Math.max(0,(hits[0].distance-.2)/delta.length()):1);}
    camera.lookAt(eye.clone().addScaledVector(dir,15));$('status').textContent=`甲板 +${geo.elevation}m / x ${pos.x.toFixed(1)} / z ${pos.z.toFixed(1)} / ${first?'一人称':'三人称'}`;
-  }else{const centre=new T.Vector3(1200,geo.elevation+40,1600);camera.position.copy(centre).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance));camera.lookAt(centre);$('status').textContent=`${geo.rooms.length}代表空間 / +${geo.elevation}m / 配置06 / 用途別の仮高さ・屋根なし`;}
+  }else{const centre=new T.Vector3(overview.center.x,overview.center.y,overview.center.z);camera.position.copy(centre).add(new T.Vector3(Math.sin(yaw)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(yaw)*Math.cos(pitch)*distance));camera.lookAt(centre);$('status').textContent=`${geo.rooms.length}代表空間 / +${geo.elevation}m / 配置06 / 用途別の仮高さ・屋根なし`;}
   updateGuide(now);renderer.render(scene,camera);requestAnimationFrame(frame);
  }requestAnimationFrame(frame);
 }catch(error){$('error').textContent='3D検証モデルを起動できませんでした。'+error.message;}
+
