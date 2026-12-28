@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {mapLabels} from '../design/map-labels.mjs';
+const rooms=[{id:'a',name:'中央大広場',rect:[500,500,200,200]},{id:'b',name:'食堂',rect:[500,500,200,200]},{id:'c',name:'図書',rect:[500,500,200,200]}],measure=s=>s.length*10,view={scale:2,x:0,y:0},copy=JSON.stringify(rooms);
+assert.equal(mapLabels(rooms,{...view,scale:1},measure).length,0);
+const labels=mapLabels(rooms,view,measure,{selected:'c'});assert.equal(labels[0].name,'図書');assert.equal(labels.length,2);
+for(const a of labels)for(const b of labels)if(a!==b)assert(a.y+a.h<=b.y||b.y+b.h<=a.y);
+assert.equal(mapLabels([rooms[0]],view,measure,{pilot:{x:120,y:120}}).length,0);
+assert.equal(mapLabels(rooms,{scale:8,x:-1900,y:-2500},measure).length,0);
+assert.equal(mapLabels(rooms,view,()=>300).length,0);assert.equal(JSON.stringify(rooms),copy);
+console.log('PASS: map label priority, overlap/edge/pilot exclusion, full-name width and immutable rooms. No font rendering validation.');
