@@ -30,7 +30,17 @@ try{
   const pad=new T.Mesh(new T.RingGeometry(3.6,4,32),new T.MeshBasicMaterial({color:0x8fd8ed,side:T.DoubleSide}));
   pad.rotation.x=-Math.PI/2;pad.position.set(core.point[0],.18,core.point[1]);groups[deck].add(pad);
  }
- // Floor tints identify the plaza and garden footprint; furnishings are not collision objects yet.
+ for(const item of geometries.middle.furniture){
+  instances(groups.middle,[item.rect],item.height,mat(item.kind==='bench'?0x947958:0x66797a),item.height/2);
+  const [x,z,w,d]=item.rect;
+  if(item.kind==='bench'){
+   instances(groups.middle,[[x,z+.8,w,.2]],.65,mat(0x947958),.8);
+  }else{
+   const trunk=new T.Mesh(new T.CylinderGeometry(.18,.25,2.8,6),mat(0x695543));trunk.position.set(x+w/2,2,z+d/2);groups.middle.add(trunk);
+   const crown=new T.Mesh(new T.IcosahedronGeometry(2.2,1),mat(0x56785a));crown.position.set(x+w/2,4,z+d/2);groups.middle.add(crown);
+  }
+ }
+ // Floor tints identify the plaza and garden; rest-pocket furniture has matching collision footprints.
  const plaza=data.spaces.find(r=>r.name==='中央大広場'),garden=data.spaces.find(r=>r.kind==='garden');
  if(plaza)instances(groups.middle,[plaza.rect],.02,mat(0x53745e),.09);
  if(garden)instances(groups.middle,[garden.rect],.02,mat(0x7b9069),.12);
