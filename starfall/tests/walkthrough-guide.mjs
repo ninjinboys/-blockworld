@@ -1,3 +1,4 @@
+import {mapLabels} from '../design/map-labels.mjs';
 // Execute the shipped guide updater with DOM/canvas substitutes, without starting a browser.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -6,12 +7,12 @@ import {createRouteGuide} from '../design/route-guide.mjs';
 const source=await readFile(new URL('../design/walkthrough.mjs',import.meta.url),'utf8');
 const updater=source.slice(source.indexOf('function updateGuide(now)'),source.indexOf(' let last=performance.now()')).trim();
 let depth=0,clears=0,arcs=0,lines=0,now=0;
-const map={save(){depth++},restore(){assert(depth>0);depth--},clearRect(){assert.equal(depth,0,'canvas transform leaked between updates');clears++},fillRect(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},lineTo(){lines++},arc(){arcs++},stroke(){},closePath(){},fill(){}};
+const map={save(){depth++},restore(){assert(depth>0);depth--},clearRect(){assert.equal(depth,0,'canvas transform leaked between updates');clears++},fillRect(){},measureText(name){return {width:name.length*10}},fillText(){},translate(){},scale(){},rotate(){},beginPath(){},moveTo(){},lineTo(){lines++},arc(){arcs++},stroke(){},closePath(){},fill(){}};
 const elements={},buttons=['lower','middle','upper'].map(deck=>({dataset:{transit:deck},disabled:true}));
 const state={lastGuide:-Infinity,destination:'room',mode:'middle',walking:true,pos:{x:1200,z:1100},yaw:0,mapZoom:1,map,route:null,
  p:{cores:[{id:'lift',name:'連絡',point:[1200,1100],decks:['middle','upper']}]},
  geo:{elevation:360,floor:[[100,100,2200,3000]],rooms:[{id:'room',name:'試験室',rect:[100,100,100,100]}]},
- $:id=>elements[id]??=( {} ),document:{querySelectorAll:()=>buttons},mapViewport,
+ $:id=>elements[id]??=( {} ),document:{querySelectorAll:()=>buttons},mapViewport,mapLabels,
  nearbyCore:(p,deck,pos)=>p.cores.find(c=>c.decks.includes(deck)&&Math.hypot(pos.x-c.point[0],pos.z-c.point[1])<=4),locateRoom:()=>null,
  destinationInfo:(p,g,id)=>id==='room'?{room:g.rooms[0],point:[150,100],arrived:false}:null,
  marker:{visible:false,position:{set(...v){this.value=v}}},
