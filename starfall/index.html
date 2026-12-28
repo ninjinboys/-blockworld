@@ -771,10 +771,11 @@ function loadouts(){
  const p=s.loadouts[i],error=p?loadoutError(p):'',valid=p&&!error
  return '<h2>セット '+(i+1)+'</h2><input id=loadoutName'+i+' maxlength=16 aria-label="セット'+(i+1)+'の名前" value="'+esc(typeof p?.name==='string'?p.name:'セット '+(i+1))+'">'+(p?'<p>'+ (valid?'電力 '+loadoutLoad(p.fit)+' / '+capacity()+'　重量 '+Object.values(p.fit).reduce((n,id)=>n+parts[id][4],0)+'<br>'+esc(weapons[p.weapon][0])+' / '+Object.values(p.fit).map(id=>esc(parts[id][1])).join('・'):error)+'</p>':'<p>未登録</p>')+'<div class=row>'+btn('storeLoadout'+i,p?'現在装備で上書き':'現在装備を保存')+btn('applyLoadout'+i,'この装備に切替')+'</div>'
  }).join('')+'<p id=loadoutStatus role=status></p>'+btn('back','艤装へ'))
+ const owner=s,revision=viewRevision
  for(let i=0;i<3;i++){
   $('applyLoadout'+i).disabled=!s.loadouts[i]||!!loadoutError(s.loadouts[i])
-  on('storeLoadout'+i,()=>{if(mode!=='loadouts')return;const p={name:$('loadoutName'+i).value.trim().slice(0,16)||'セット '+(i+1),weapon:s.weapon,fit:{...s.fit}},error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.loadouts[i]=p;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' を保存しました'})
-  on('applyLoadout'+i,()=>{if(mode!=='loadouts')return;const p=s.loadouts[i],error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.fit={...p.fit};s.weapon=p.weapon;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' に切り替えました'})
+  on('storeLoadout'+i,()=>{if(mode!=='loadouts'||viewRevision!==revision||s!==owner)return;const p={name:$('loadoutName'+i).value.trim().slice(0,16)||'セット '+(i+1),weapon:s.weapon,fit:{...s.fit}},error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.loadouts[i]=p;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' を保存しました'})
+  on('applyLoadout'+i,()=>{if(mode!=='loadouts'||viewRevision!==revision||s!==owner)return;const p=s.loadouts[i],error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.fit={...p.fit};s.weapon=p.weapon;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' に切り替えました'})
  }
  on('back',fitting)
 }
