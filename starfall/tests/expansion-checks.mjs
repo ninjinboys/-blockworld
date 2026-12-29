@@ -22,5 +22,25 @@ run(7);run(8);for(let i=0;i<8;i++){run(9,i);assert(s.echo===i+1,'echo checkpoint
 for(const z of [1,5,11]){run(10,0,z);assert(s.war.includes(z),'sector ownership')}
 start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;launch(0,6);assert(!enemies.length,'uncounted endless enemies');fight(.033,0,0);assert(wave===1&&enemies.length>0,'first wave');
 for(const e of enemies)space.remove(e.o);enemies=[];fight(.033,0,0);assert(picking&&s.bestWave===1,'perk checkpoint');
+
+let perkView;const oldAppend=document.body.append;
+document.body.append=d=>{if(d.id==='perk')perkView=d;else oldAppend(d)};
+start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;s.wing=0;launch(0,6);
+for(let target=1;target<=5;target++){
+ for(let n=0;n<16000&&mode==='battle'&&!picking;n++){
+  fire=true;keys.KeyQ=missile===0;keys.KeyH=hp<maxHP()*.7;keys.KeyB=hp<maxHP()*.5;keys.KeyJ=true;keys.KeyG=true;fight(.033,0,0);
+ }
+ assert(mode==='battle'&&picking&&wave===target,'endless wave failed '+target+' hp='+hp);
+ assert(s.bestWave===target&&enemies.length===0,'wave recorded before victory');
+ const action=perkView.children.find(b=>b&&typeof b.onclick==='function').onclick;
+ action();assert(wave===target+1&&!picking,'perk did not advance exactly once');
+ const state=JSON.stringify([wave,hp,pFire,pRate,regen,gauge,enemies.length]);action();
+ assert(JSON.stringify([wave,hp,pFire,pRate,regen,gauge,enemies.length])===state,'duplicate perk applied');
+ assert(s.chapter===0&&s.mission===0,'endless advanced story');
+ console.log('PASS actual simulated endless wave',target);
+}
+document.body.append=oldAppend;
+assert(parseSave(JSON.stringify(s)).bestWave===5,'endless record roundtrip');
+
 console.log('PASS: expansion save validation, 8 operations, boss rush, timed battle, three threat tiers, endless wave transition; simulated combat and DOM, not browser');
 `;
