@@ -15,6 +15,7 @@ Three factions now each have 30 chapters and an ending. The first six remain fac
 - Hold the fire button or Space to shoot.
 - Q launches a guided missile while an enemy is locked.
 - R performs an evasive roll. Boss attacks are telegraphed before impact.
+- T cycles targets; Y slows time. H repairs, B activates the barrier, J fires a volley and G triggers a charged burst.
 - Shift boosts. V changes perspective. E boards the fighter near the hangar.
 - Target assistance can be toggled. Movement input and scene dragging temporarily override it.
 - M opens the exploration map; Escape pauses. The pause menu also contains the map and save retry control.
@@ -872,3 +873,10 @@ expansion-checksで実際に生成されるボタンを呼び、通常受付、�
 画面スキルに「あとN秒」を表示し、冷却中・バースト未充填は半透明の無効ボタンにする。pointerdown処理でも現在の冷却／充填を確認し、無効な入力を予約しない。効果・冷却時間・キーボードの発動条件は変更なし。
 
 追加回帰で冷却残1.2秒→表示2秒、充填99/100%、発動後の無効化と入力拒否を確認。表示試験は敵・ドロップを除いた条件で行い、撃破による再充填と区別。既存の追加戦闘・無限迎撃5波・僚機・旧スキル操作検査も通過。Node／DOM代役であり実ブラウザ・性能・公開反映・Firebase実保存は未検証。母艦統合・内装・長編化・固有任務・50時間実測など完成条件は未達。
+
+
+## 2026-12-30：目標切替と時間減速のキー競合を修正
+
+既存のTキー目標切替と追加スキルの時間減速が同じ入力を使用していた。目標切替はTを維持し、時間減速をYへ分離。画面ボタンのキー表示と一時停止中の操作説明も追従し、追加スキルキーのブラウザ既定動作を抑止する。効果・冷却・保存形式は変更しない。
+
+修正前の最新版でフル回帰が終了コード0で完走（seed 7331、405任務・90章・3エンディングと後続検査）。修正後は --branches-only と --expansion-only が通過し、実際のキー処理を呼んでTが時間減速を消費せず、Yが発動することを追加確認。修正後の405任務再走は行っていない。いずれもNode／DOM・通信代役であり、実ブラウザ・性能・公開反映・Firebase実保存復元は未検証。既存の承認拒否は迂回しない。三層母艦統合、詳細内装、長編化・固有任務、50時間実測など全体完成条件は未達。
