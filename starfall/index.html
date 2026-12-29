@@ -1261,8 +1261,20 @@ const open4=i=>!owned().includes(i)&&owned().some(o=>Math.abs(o%4-i%4)+Math.abs(
 function expBtns(){return btn('echo','<b>残響編</b><span>新シナリオ全8作戦　'+(s.echo||0)+'/8</span>','card')+btn('war','<b>星域制圧</b><span>12星域の攻略戦　'+owned().length+'/12</span>','card')+btn('wing','<b>僚機</b><span>相棒を選ぶ　'+(WINGS[s.wing]?.[0]||'未選択')+'</span>','card')}
 function expBind(){
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='sortie'
- on('echo',()=>{if(!active())return;raidOp=mainOp=false;echoOp=Math.min(7,s.echo||0);movie(OPS[echoOp][3],()=>launch(OPS[echoOp][1]%3,9),'launch')})
+ on('echo',()=>{if(active())echoRoom()})
  on('war',()=>{if(active())warMap()});on('wing',()=>{if(active())wingRoom()})
+}
+function echoRoom(){
+ const completed=Math.min(OPS.length,s.echo||0),next=Math.min(OPS.length-1,completed)
+ panel('echo','残響編','<p>作戦完了 '+completed+' / '+OPS.length+'</p>'+
+ (completed<OPS.length?'<p>次の作戦：'+esc(OPS[next][0])+'</p>':'<p>残響編の全作戦を完了しました。</p>')+
+ btn('echoStart',completed<OPS.length?'次の作戦へ出撃':'最終作戦へ再出撃')+
+ '<h3>完了した作戦の記録</h3><p>再読では出撃・報酬・進行は発生しません。</p>'+
+ OPS.slice(0,completed).map((op,i)=>btn('echoRead'+i,esc(op[0])+'：説明と報告を再読','card')).join('')+btn('back','戻る'))
+ const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='echo'
+ on('echoStart',()=>{if(!active())return;raidOp=mainOp=false;echoOp=next;movie(OPS[next][3],()=>launch(OPS[next][1]%3,9),'launch')})
+ OPS.slice(0,completed).forEach((op,i)=>on('echoRead'+i,()=>{if(!active()||i>=(s.echo||0))return;movie([...op[3],...op[4]],()=>echoRoom())}))
+ on('back',()=>{if(active())board()})
 }
 function warMap(){
  panel('war','星域制圧','<p>制圧地に隣接する星域へ出撃。勝利するたび、支配数×30 Cの収入。</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+SECTORS.map((n,i)=>btn('z'+i,n+'<br>'+(owned().includes(i)?'制圧':open4(i)?'危険度'+(threat(i)+1):'―'),'card')).join('')+'</div>'+(owned().length===12?'<p>全星域を制圧した。航路に平和が戻った。</p>':'')+btn('back','戻る'))
