@@ -59,3 +59,31 @@ for(const id of ['echoRead0','echoStart','back'])for(const transition of ['reope
  action();assert.deepEqual([movies,launches,backs,saves],counts,id+'/'+transition);
 }
 console.log('PASS: echo checkpoints 0–8, completed-only replay, no replay rewards/progression, explicit launch/rematch and nine stale-action cases; UI doubles');
+
+const goals=vm.createContext({rule:9,echoOp:0,kills:0,sector:0,enemies:[],barrier:false});
+vm.runInContext(src.slice(src.indexOf('const OPS='),src.indexOf('const WINGS='))+
+ 'const threat=i=>Math.min(2,Math.floor(i/4));const SECTORS=Array.from({length:12},(_,i)=>"SECTOR"+i);'+
+ src.slice(src.indexOf('function echoGoal('),src.indexOf('function echoRoom('))+
+ src.slice(src.indexOf('function objectiveStatus('),src.indexOf('function objectiveStatus(')+src.slice(src.indexOf('function objectiveStatus(')).indexOf('\nfunction ')),goals);
+for(const [i,need] of [[0,10],[1,16],[2,14],[3,20],[5,24],[6,26]]){
+ goals.echoOp=i;goals.kills=3;
+ assert(goals.echoGoal(i).includes(need+'機'));
+ assert(goals.objectiveStatus().includes('3/'+need));
+}
+goals.echoOp=4;goals.barrier=true;goals.enemies=[{boss:true,hp:3500,max:3500},...Array.from({length:6},()=>({generator:true}))];
+assert(goals.echoGoal(4).includes('砲台6基'));
+assert(goals.objectiveStatus().includes('残り 6 基'));
+goals.enemies.pop();assert(goals.objectiveStatus().includes('残り 5 基'));
+goals.barrier=false;goals.enemies=[{boss:true,hp:1800,max:3500}];assert(goals.objectiveStatus().includes('1800 / 3500'));
+goals.echoOp=7;goals.enemies=[{boss:true,hp:4000,max:7000}];assert(goals.objectiveStatus().includes('4000 / 7000'));
+goals.enemies=[];assert(goals.objectiveStatus().includes('本体撃破'));
+goals.rule=10;
+for(let i=0;i<12;i++){
+ goals.sector=i;goals.kills=99;goals.enemies=[{boss:true}];
+ const need=10+Math.min(2,Math.floor(i/4))*5;
+ assert(goals.warGoal(i).includes(need+'機'));
+ assert(goals.objectiveStatus().includes(need+'/'+need));
+ assert.equal(goals.warGoal(i).includes('旗艦'),i>=8);
+ if(i>=8){assert(goals.objectiveStatus().includes('未撃破'));goals.enemies=[];assert(goals.objectiveStatus().includes('撃破済み'))}
+}
+console.log('PASS: real echo operation goals, six turret countdown, boss HP, all 12 sector goals and high-threat boss requirement (simulation-state fixtures)');
