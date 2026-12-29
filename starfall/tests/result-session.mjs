@@ -7,7 +7,7 @@ function setup({win=true,story=true,stage=0,chapter=0,count=4,raid=false}={}){
  const handlers={},calls={launch:0,movie:0,deck:0,save:0};
  const c=vm.createContext({
  s:{chapter,mission:stage,f:0,totalKills:0,records:[],coins:100,won:0,xp:0,best:0,name:'TEST',raidWins:0,sorties:1,event:raid?{kind:'raid',stage:1}:null},
- mode:'battle',viewRevision:0,mainOp:story,raidOp:raid,front:0,rule:0,kills:2,hp:100,record:0,elapsed:10,guard:100,
+ bestChain:0,loot:0,wave:0,up:()=>0,WINGS:[],owned:()=>[0],echoOp:0,sector:1,OPS:[[0,0,0,[],['ECHO AFTER']]],mode:'battle',viewRevision:0,mainOp:story,raidOp:raid,front:0,rule:0,kills:2,hp:100,record:0,elapsed:10,guard:100,
  chapterMissions:()=>Array.from({length:count},(_,i)=>({after:'AFTER'+i})),scripts:[['one','two']],maxHP:()=>100,
  storyPay:()=>200,reward:()=>100,activeMission:{title:'MISSION',after:'RAID AFTER'},rules:['RULE'],fronts:['FRONT'],
  incidents:{raid:{}},rand:()=>0,checkRaid(){},save:()=>calls.save++,sound(){},esc:String,ranks:['候補生'],rankLevel:()=>0,
@@ -50,3 +50,4 @@ for(const count of [4,5,6])for(let stage=0;stage<count;stage++){
  const {c,calls,handlers}=setup({story:false});handlers.return();assert.equal(calls.deck,1);assert.equal(c.s.mission,0);
 }
 console.log('PASS: stale/duplicate result actions, retry, 4–6 mission progression, final debrief/ending callback, raid and free mission; UI/combat/storage doubles');
+
