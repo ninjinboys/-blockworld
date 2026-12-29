@@ -800,7 +800,7 @@ function fitting(){
  Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(mode!=='fitting'||revision!==fittingRevision)return;delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
 }
 let nearbyFacility=null,nearbyPublic=null,raidOp=false
-function personnel(){panel('personnel','軍歴と階級','<h2>'+ranks[rankLevel()]+'</h2><p>功績 '+s.xp+' XP<br>次の昇格 '+(rankLimits[rankLevel()+1]||'最高階級')+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
+function personnel(){const level=rankLevel(),next=rankLimits[level+1],promotion=next===undefined?'最高階級に到達しています':'次の階級：'+ranks[level+1]+'<br>昇格まであと '+(next-s.xp)+' XP（必要な総功績 '+next+' XP）';panel('personnel','軍歴と階級','<h2>'+ranks[level]+'</h2><p>功績 '+s.xp+' XP<br>'+promotion+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
 function facilityMenu(i){
  if(i>=6)return newFacility(i)
 
