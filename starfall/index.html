@@ -1360,14 +1360,14 @@ function onKill(e){
 }
 function extras(dt){
  let b=document.getElementById('nova')
- if(!b){const owner=s,revision=viewRevision;b=document.createElement('div');b.id='nova';b.style.cssText='position:fixed;right:8px;top:190px;z-index:50;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:170px';for(const k of ['KeyG',...Object.keys(SKILLS)]){const c=document.createElement('button');c.dataset.k=k;c.style.cssText='font:11px system-ui;color:#fff;background:#12283acc;border:1px solid #73f6ff;border-radius:7px;padding:9px 2px';c.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(mode==='battle'&&!picking&&s===owner&&viewRevision===revision)keys[k]=true};b.append(c)}document.body.append(b)}
+ if(!b){const owner=s,revision=viewRevision;b=document.createElement('div');b.id='nova';b.style.cssText='position:fixed;right:8px;top:190px;z-index:50;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:170px';for(const k of ['KeyG',...Object.keys(SKILLS)]){const c=document.createElement('button');c.dataset.k=k;c.style.cssText='font:11px system-ui;color:#fff;background:#12283acc;border:1px solid #73f6ff;border-radius:7px;padding:9px 2px';c.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(mode==='battle'&&!picking&&s===owner&&viewRevision===revision&&(k==='KeyG'?gauge>=100:(cds[k]||0)<=elapsed))keys[k]=true};b.append(c)}document.body.append(b)}
  if(keys.KeyG&&gauge>=100){
   gauge=0;flash=.3;sound(90,.8,900);announce('星環バースト！')
   for(const e of enemies)if(!e.generator&&!(e.boss&&barrier)&&e.o.position.distanceTo(pos)<320)e.hp=e.boss?Math.max(rule===5&&phase===0?e.max*.5+1:1,e.hp-e.max*.12):e.hp-400*pFire
  }
  keys.KeyG=false
  for(const k in SKILLS)if(keys[k]){keys[k]=false;cast(k)}
- for(const c of b.children){const k=c.dataset.k,left=Math.ceil((cds[k]||0)-elapsed);c.textContent=k==='KeyG'?(gauge>=100?'バースト（G）':'バースト '+gauge+'%'):SKILLS[k][0]+(left>0?' '+left:'（'+k[3]+'）')}
+ for(const c of b.children){const k=c.dataset.k,left=Math.max(0,Math.ceil((cds[k]||0)-elapsed));c.disabled=k==='KeyG'?gauge<100:left>0;c.style.opacity=c.disabled?'.5':'1';c.textContent=k==='KeyG'?(gauge>=100?'バースト（G）':'バースト '+gauge+'%'):SKILLS[k][0]+(left>0?' あと'+left+'秒':'（'+k[3]+'）')}
  if(elapsed<wallUntil){hp=Math.max(hp,wallHp);wallHp=hp;circle(w/2,h/2,46,'#73f6ff')}
  if(up('drone')&&(droneT+=dt)>1.2){droneT=0;for(const e of foes(1)){beam(pos.clone().add(V(4,2,0)),e.o.position,0x93ffb6,.12);hurt(e,15*up('drone'))}}
  for(const e of enemies)if(e.healer)for(const o of enemies)if(o!==e&&!o.boss&&o.o.position.distanceTo(e.o.position)<90)o.hp=Math.min(o.max,o.hp+12*dt)
