@@ -1360,7 +1360,7 @@ function onKill(e){
 }
 function extras(dt){
  let b=document.getElementById('nova')
- if(!b){b=document.createElement('div');b.id='nova';b.style.cssText='position:fixed;right:8px;top:190px;z-index:50;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:170px';for(const k of ['KeyG',...Object.keys(SKILLS)]){const c=document.createElement('button');c.dataset.k=k;c.style.cssText='font:11px system-ui;color:#fff;background:#12283acc;border:1px solid #73f6ff;border-radius:7px;padding:9px 2px';c.onpointerdown=()=>keys[k]=true;b.append(c)}document.body.append(b)}
+ if(!b){const owner=s,revision=viewRevision;b=document.createElement('div');b.id='nova';b.style.cssText='position:fixed;right:8px;top:190px;z-index:50;display:grid;grid-template-columns:1fr 1fr;gap:5px;width:170px';for(const k of ['KeyG',...Object.keys(SKILLS)]){const c=document.createElement('button');c.dataset.k=k;c.style.cssText='font:11px system-ui;color:#fff;background:#12283acc;border:1px solid #73f6ff;border-radius:7px;padding:9px 2px';c.onpointerdown=e=>{e.preventDefault();e.stopPropagation();if(mode==='battle'&&!picking&&s===owner&&viewRevision===revision)keys[k]=true};b.append(c)}document.body.append(b)}
  if(keys.KeyG&&gauge>=100){
   gauge=0;flash=.3;sound(90,.8,900);announce('星環バースト！')
   for(const e of enemies)if(!e.generator&&!(e.boss&&barrier)&&e.o.position.distanceTo(pos)<320)e.hp=e.boss?Math.max(rule===5&&phase===0?e.max*.5+1:1,e.hp-e.max*.12):e.hp-400*pFire
