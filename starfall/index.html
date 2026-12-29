@@ -1183,12 +1183,12 @@ function drawTacticalContacts(c){
 
 function pause(map){
  let battle=mode==='battle'
- panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動、人の操作中は画面右半分のドラッグで視点操作（左側は移動用）、戦闘中は画面ドラッグで旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
+ panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動、人の操作中は画面右半分のドラッグで視点操作（左側は移動用）、戦闘中は画面ドラッグで旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。Yで時間減速、Hで緊急修復、Bで絶対防壁、Jで斉射、Gでバースト。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?'撤退':'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
  on('settings',()=>settings(()=>controls(battle)));if(map){atlas(battle);if(!battle)ui.insertAdjacentHTML('beforeend','<p>左舷：居住区 ／ 中央：指揮支援区 ／ 右舷：技術区<br>後方：中央大広場 ／ 左舷前方：展望回廊 ／ 右舷前方：整備甲板<br>3本の横通路と中央大広場で各区画を往来できます。出撃は中央前方の格納庫へ。</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px">'+facilities.map(([name,,x],i)=>'<div>'+String(i+1).padStart(2,'0')+'　'+name+'<br><small>'+districtName(x)+'</small></div>').join('')+'</div>')}
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  on('exit',async()=>{if(battle){save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
 }
-onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.keyCode===229||e.target?.isContentEditable||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.repeat)$('resume').onclick();return}if(!['deck','battle'].includes(mode))return;if(e.repeat&&!keys[e.code])return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyE','KeyV','KeyM','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='KeyM')pause(true);if(e.code==='Escape')pause(false)}
+onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.keyCode===229||e.target?.isContentEditable||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;if(mode==='pause'&&e.code==='Escape'){e.preventDefault();if(!e.repeat)$('resume').onclick();return}if(!['deck','battle'].includes(mode))return;if(e.repeat&&!keys[e.code])return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyR','KeyF','KeyT','KeyY','KeyH','KeyB','KeyJ','KeyG','KeyE','KeyV','KeyM','ShiftLeft','ShiftRight','Escape'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==='KeyT'&&mode==='battle')cycleTarget();if(e.code==='KeyV')toggle();if(e.code==='KeyE'&&mode==='deck')interact();if(e.code==='KeyM')pause(true);if(e.code==='Escape')pause(false)}
 onkeyup=e=>keys[e.code]=false
 onblur=()=>{keys={};stick=[0,0];fire=boost=false;if(['deck','battle'].includes(mode))pause(false)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&s){onblur();save()}})
@@ -1326,7 +1326,7 @@ function expTick(dt){
    if((burstT+=dt)>(kind===3?5-phaseN:6)){burstT=0;volley(boss.o.position,8+phaseN*5);announce('一斉射撃！　回避せよ')}}}
  if(kind<2?kills>=need:!enemies.some(e=>e.boss)){loot+=400+echoOp*100;return true}
 }
-const SKILLS={KeyT:['時間減速',30],KeyH:['緊急修復',40],KeyB:['絶対防壁',35],KeyJ:['斉射',20]}
+const SKILLS={KeyY:['時間減速',30],KeyH:['緊急修復',40],KeyB:['絶対防壁',35],KeyJ:['斉射',20]}
 const UPS={drone:'援護ドローン',crit:'会心率',magnet:'回収磁石',chip:'スキル冷却短縮',greed:'報酬増加',repair:'自己修復'}
 let cds={},slowUntil=0,wallUntil=0,wallHp=0,droneT=0,loot=0,bosses=0,quest
 const up=k=>s?.up?.[k]||0
@@ -1335,7 +1335,7 @@ const foes=n=>enemies.filter(e=>!(e.boss&&barrier)&&!e.generator&&e.o.position.d
 function cast(k){
  if((cds[k]||0)>elapsed)return
  cds[k]=elapsed+SKILLS[k][1]*(1-.1*up('chip'))
- if(k==='KeyT')slowUntil=elapsed+5
+ if(k==='KeyY')slowUntil=elapsed+5
  if(k==='KeyH')hp=Math.min(maxHP(),hp+Math.ceil(maxHP()*.4))
  if(k==='KeyB'){wallUntil=elapsed+4;wallHp=hp}
  if(k==='KeyJ')for(const e of foes(6)){beam(pos.clone(),e.o.position,0xffb13e,.3);hurt(e,150*pFire)}
