@@ -1107,7 +1107,8 @@ function captureControlPointer(element,id){
  try{element.setPointerCapture(id);return true}catch{return false}
 }
 function controls(battle){
- view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'進む','action')+btn('boost',battle?'加速':'走る','action'))
+ view(battle?'battle':'deck','<div class=corner>'+btn('map','地図')+btn('pov',first?'三人称':'一人称')+btn('menu','Ⅱ')+'</div><div id=msg></div><div id=stick><div id=knob></div></div>'+btn('act',battle?'射撃':'','action')+btn('boost',battle?'加速':'走る','action'))
+ if(!battle)$('act').style.display='none'
  if(battle){
  ui.insertAdjacentHTML('beforeend','<div class=systems>'+btn('guide',s.assist?'追尾 ON':'追尾 OFF')+btn('rocket','誘導弾')+btn('dash','回避')+btn('support','支援')+btn('target','目標切替')+'</div>')
  on('guide',()=>{s.assist=!s.assist;$('guide').textContent=s.assist?'追尾 ON':'追尾 OFF';save()})
@@ -1121,7 +1122,7 @@ function controls(battle){
  st.onpointermove=drag;st.onpointerup=st.onpointercancel=st.onlostpointercapture=resetStick
  for(let id of ['act','boost']){
  let b=$(id),pointer=null
- b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();if(!captureControlPointer(b,e.pointerId))return;pointer=e.pointerId;if(id==='act'){if(!battle&&(near||nearbyFacility!==null||nearbyPublic!==null))return interact();fire=true}else boost=true}
+ b.onpointerdown=e=>{if(pointer!==null)return;e.preventDefault();if(!captureControlPointer(b,e.pointerId))return;pointer=e.pointerId;if(id==='act'){if(!battle){if(near||nearbyFacility!==null||nearbyPublic!==null)interact();return}fire=true}else boost=true}
  const release=e=>{if(e.pointerId!==pointer)return;pointer=null;if(id==='act')fire=false;else boost=false}
  b.onpointerup=b.onpointercancel=b.onlostpointercapture=release
  }
@@ -1554,16 +1555,20 @@ function deckCamera(p,desired){
  return target
 }
 
+function updateDeckAction(){
+ const action=nearbyPublic!==null?(carrierUnread(nearbyPublic)?'会話':'案内'):nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):''
+ $('act').textContent=action;$('act').style.display=action?'':'none'
+}
 function walk(dt,x,y){
  let p=hero.position;hero.rotation.y=heading
  const running=boost||keys.ShiftLeft||keys.ShiftRight,pace=running?12:7
- let forward=fire||boost?1:-y,length=Math.max(1,Math.hypot(x,forward)),side=x/length,ahead=forward/length
+ let forward=boost?1:-y,length=Math.max(1,Math.hypot(x,forward)),side=x/length,ahead=forward/length
  let v=Math.hypot(side,ahead)*(forward<0?-1:1)
  moveOnDeck(p,(Math.cos(heading)*side-Math.sin(heading)*ahead)*dt*pace,(-Math.sin(heading)*side-Math.cos(heading)*ahead)*dt*pace)
  legs.forEach((l,i)=>{let a=time*(running?15:10)+i*pi;l.rotation.x=Math.sin(a)*v*.48;knees[i].rotation.x=Math.max(0,-Math.sin(a)) * Math.abs(v)*.65;arms[i].rotation.x=-Math.sin(a)*v*.3;elbows[i].rotation.x=-.14-Math.abs(v)*.12});torso.rotation.z=Math.sin(time*10)*Math.abs(v)*.016
  rememberDeck();explore(false,p);near=p.z<-9&&Math.abs(p.x)<3.55;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
  nearbyPublic=publicDecks.findIndex(r=>Math.hypot(p.x-r.x,p.z-r.z)<4.5);if(nearbyPublic<0)nearbyPublic=null;
- $('act').textContent=nearbyPublic!==null?(carrierUnread(nearbyPublic)?'会話':'案内'):nearbyFacility!==null?'利用':near?(s.name?'搭乗':'機体選択'):'進む'
+ updateDeckAction()
  $('msg').textContent=nearbyPublic!==null?publicDecks[nearbyPublic].name+' / E：案内':nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':Math.abs(p.x)>32?districtName(p.x)+' / M：艦内図':p.z>26?districtName(p.x)+' / M：艦内図・部屋一覧':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(deckCamera(p,p.clone().add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion))));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
