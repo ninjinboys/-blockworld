@@ -87,9 +87,9 @@ const pointer=(id,x=56,y=16)=>({pointerId:id,clientX:x,clientY:y,preventDefault(
 st.onpointerdown(pointer(1));assert(stick[1]===-1,'stick did not move')
 st.onpointerdown(pointer(2,96,56));st.onpointerup(pointer(2));assert(stick[1]===-1,'second finger stole stick')
 st.onpointercancel(pointer(1));assert(stick.every(n=>n===0),'cancel left movement stuck')
-let act=$('act');act.setPointerCapture=()=>{};near=false
+controls(true);let act=$('act');act.setPointerCapture=()=>{};near=false
 act.onpointerdown(pointer(3));act.onpointerup(pointer(4));assert(fire,'unrelated finger released action')
-act.onpointercancel(pointer(3));assert(!fire,'cancel left action held')
+act.onpointercancel(pointer(3));assert(!fire,'cancel left action held');controls(false)
 let prevented=false;onkeydown({code:'Space',repeat:false,preventDefault(){prevented=true}});assert(prevented&&keys.Space,'space was not reserved for game');onkeyup({code:'Space'})
 // Keyboard-only travel reaches the actual hangar interaction and registration.
 for(let j=0;j<120;j++)walk(.05,0,-1)
@@ -218,7 +218,7 @@ console.log('PASS: walking touch movement area cannot own gaze in either perspec
 {
  deck();near=false;nearbyFacility=nearbyPublic=null;
  for(const id of ['stick','act','boost']){
-  const b=$(id);b.setPointerCapture=()=>{throw Error('inactive pointer')};
+  controls(id==='act');const b=$(id);b.setPointerCapture=()=>{throw Error('inactive pointer')};
   let escaped=false;try{b.onpointerdown(pointer(70))}catch{escaped=true}
   assert(!escaped,'capture failure escaped from '+id);
   assert(!fire&&!boost&&stick.every(v=>v===0),'capture failure activated '+id);
@@ -226,7 +226,7 @@ console.log('PASS: walking touch movement area cannot own gaze in either perspec
   assert(id==='stick'?stick[1]===-1:id==='act'?fire:boost,'capture failure blocked next '+id);
   b.onpointercancel(pointer(71));
  }
- hud.setPointerCapture=()=>{throw Error('inactive pointer')};const before=heading;
+ controls(false);hud.setPointerCapture=()=>{throw Error('inactive pointer')};const before=heading;
  let escaped=false;try{hud.onpointerdown(pointer(72,w*.75,100))}catch{escaped=true}
  assert(!escaped,'look capture failure escaped');hud.onpointermove(pointer(72,w*.8,100));assert(heading===before,'failed capture changed gaze');
  hud.setPointerCapture=()=>{};hud.onpointerdown(pointer(73,w*.75,100));hud.onpointermove(pointer(73,w*.8,100));assert(heading!==before,'look did not recover');hud.onpointercancel(pointer(73));
