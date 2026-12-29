@@ -14,7 +14,7 @@ let randomSeed=Number(process.env.STARFALL_TEST_SEED||7331)>>>0;
 const Math=Object.create(globalThis.Math);Math.random=()=>((randomSeed=(1664525*randomSeed+1013904223)>>>0)/4294967296);
 console.log('simulation seed',process.env.STARFALL_TEST_SEED||7331);
 let mock=new Proxy({},{get:()=>()=>mock}),els={}
-let T={...THREE,WebGLRenderer:class{constructor(){return mock}}},document={createElement:()=>({getContext:k=>k==="2d"?mock:null}),getElementById:k=>els[k]??={getContext:()=>mock,style:{}},body:{prepend(){},style:mock},addEventListener(){}},requestAnimationFrame=()=>{},localStorage={},onresize,onkeydown,onblur,onkeyup,innerWidth=960,innerHeight=540,devicePixelRatio=1
+let T={...THREE,WebGLRenderer:class{constructor(){return mock}}},document={createElement:()=>({getContext:k=>k==="2d"?mock:null,style:{},dataset:{},children:[],append(x){this.children.push(x)},remove(){}}),getElementById:k=>els[k]??={getContext:()=>mock,style:{},children:[],remove(){}},body:{prepend(){},append(){},style:mock},addEventListener(){}},requestAnimationFrame=()=>{},localStorage={},onresize,onkeydown,onblur,onkeyup,innerWidth=960,innerHeight=540,devicePixelRatio=1
 `;
 const checks=String.raw`
 const click=id=>$(id).onclick()
@@ -634,6 +634,7 @@ console.log('PASS: touch ownership/cancellation, keyboard defaults, hangar regis
 console.log(process.argv.includes('--branches-only')?'PASS: focused branch/storage/input regressions (full campaign skipped)':'PASS: 90 campaign chapters, endings, save ownership, recovery, failed writes, corruption protection')
 
 `;
-await new AsyncFunction("THREE",setup+source+checks)(THREE);
+await new AsyncFunction("THREE",setup+source+(process.argv.includes('--expansion-only')?(await import('./expansion-checks.mjs')).default:checks))(THREE);
 process.exit(0);
+
 
