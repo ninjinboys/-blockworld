@@ -32,3 +32,21 @@ missions[0]={...missions[0],...namedEscort};c.s.mission=0;c.logbook();
 assert.ok(c.html.includes('救助艇ナギを30秒守る'));
 const beforeSurvey=JSON.stringify(survey);c.missionGoal(survey);assert.equal(JSON.stringify(survey),beforeSurvey);
 console.log('PASS: authored escort and ordered survey objectives; generic fallback and immutable mission');
+
+for(const transition of ['reopen','leave','record']){
+ c.s={f:0,chapter:1,mission:0,records:[]};c.logbook();
+ let returned=0;
+ c.logbook(()=>returned++);const staleBack=handlers.back,oldChapter=handlers.rec0;
+ if(transition==='reopen')c.logbook();
+ if(transition==='leave'){c.mode='deck';c.viewRevision++;}
+ if(transition==='record')c.s={...c.s};
+ const count=movies.length,mode=c.mode;
+ oldChapter();staleBack();
+ assert.equal(movies.length,count,'stale chapter replay after '+transition);
+ assert.equal(returned,0,'stale back after '+transition);
+ assert.equal(c.mode,mode);
+}
+c.s={f:0,chapter:1,mission:0,records:[]};c.logbook();
+const count=movies.length;handlers.rec0();assert.equal(movies.length,count+1);
+assert.equal(movies.at(-1).length,8);
+console.log('PASS: completed-chapter replay/back reject stale views and save owners; fresh replay preserved');
