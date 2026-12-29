@@ -57,6 +57,14 @@ run(8,0,1,null);assert(s.wing===undefined&&!ally,'solo sortie gained a wing');
 console.log('PASS: all three wing spawn/dismiss/reselect paths, solo save trust and solo timed victory; mocked rendering');
 
 
+start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;launch(0,8);
+assert(SKILLS.KeyY&&!SKILLS.KeyT,'skill key conflicts with target selection');
+let preventedSkill=false;
+onkeydown({code:'KeyT',repeat:false,preventDefault(){}});
+extras(0);assert(slowUntil===0&&!cds.KeyY,'target switch consumed time skill');
+onkeydown({code:'KeyY',repeat:false,preventDefault(){preventedSkill=true}});
+extras(0);assert(preventedSkill&&slowUntil===elapsed+5&&cds.KeyY>elapsed,'Y did not activate time skill');
+console.log('PASS: T target selection does not cast; Y time skill casts independently');
 const oldGet=document.getElementById,oldBodyAppend=document.body.append;
 let skillPanel;
 document.getElementById=id=>id==='nova'?skillPanel:oldGet(id);
