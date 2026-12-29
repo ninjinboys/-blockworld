@@ -1148,8 +1148,8 @@ function deck(stay=false,resume=false){
 }
 function interact(){if(nearbyPublic!==null)return publicDeckMenu(nearbyPublic);if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
 function objectiveStatus(compact=false){
- if(rule===9)return OPS[echoOp][0]+(OPS[echoOp][1]<2?'　'+kills+'/'+OPS[echoOp][2]:'')
- if(rule===10)return SECTORS[sector]+'　'+kills+'/'+(10+threat(sector)*5)
+ if(rule===9){const op=OPS[echoOp],boss=enemies.find(e=>e.boss);return op[0]+'　'+(op[1]<2?'撃墜 '+Math.min(kills,op[2])+'/'+op[2]:op[1]===2&&barrier?'砲台 残り '+enemies.filter(e=>e.generator).length+' 基':boss?'本体 HP '+Math.ceil(boss.hp)+' / '+boss.max:'本体撃破')}
+ if(rule===10)return SECTORS[sector]+'　撃墜 '+Math.min(kills,10+threat(sector)*5)+'/'+(10+threat(sector)*5)+(threat(sector)===2?'　旗艦 '+(enemies.some(e=>e.boss)?'未撃破':'撃破済み'):'')
  if(rule===7)return '旗艦 '+bosses+' / 3'
  if(rule===8)return '残り'+Math.max(0,Math.ceil(90-elapsed))+'秒　撃墜'+kills
  if(rule===6)return '第'+wave+'波　残り'+enemies.length+'機'
@@ -1264,11 +1264,16 @@ function expBind(){
  on('echo',()=>{if(active())echoRoom()})
  on('war',()=>{if(active())warMap()});on('wing',()=>{if(active())wingRoom()})
 }
+function echoGoal(i){
+ const [,kind,need]=OPS[i]
+ return kind<2?'敵を'+need+'機撃墜。'+(kind===0?'小惑星との衝突に注意。':'雷の予兆から離脱。'):kind===2?'砲台6基を破壊して障壁を解除し、要塞本体を撃破。':'残響体を撃破。損傷に応じて増援と一斉射撃が激しくなる。'
+}
+function warGoal(i){return '敵を'+(10+threat(i)*5)+'機撃墜'+(threat(i)===2?'し、旗艦も撃破':'')+'。'}
 function echoRoom(){
  const completed=Math.min(OPS.length,s.echo||0),next=Math.min(OPS.length-1,completed)
  panel('echo','残響編','<p>作戦完了 '+completed+' / '+OPS.length+'</p>'+
  (completed<OPS.length?'<p>次の作戦：'+esc(OPS[next][0])+'</p>':'<p>残響編の全作戦を完了しました。</p>')+
- btn('echoStart',completed<OPS.length?'次の作戦へ出撃':'最終作戦へ再出撃')+
+ '<p>勝利条件：'+echoGoal(next)+'</p>'+btn('echoStart',completed<OPS.length?'次の作戦へ出撃':'最終作戦へ再出撃')+
  '<h3>完了した作戦の記録</h3><p>再読では出撃・報酬・進行は発生しません。</p>'+
  OPS.slice(0,completed).map((op,i)=>btn('echoRead'+i,esc(op[0])+'：説明と報告を再読','card')).join('')+btn('back','戻る'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='echo'
@@ -1277,7 +1282,7 @@ function echoRoom(){
  on('back',()=>{if(active())board()})
 }
 function warMap(){
- panel('war','星域制圧','<p>制圧地に隣接する星域へ出撃。勝利するたび、支配数×30 Cの収入。</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+SECTORS.map((n,i)=>btn('z'+i,n+'<br>'+(owned().includes(i)?'制圧':open4(i)?'危険度'+(threat(i)+1):'―'),'card')).join('')+'</div>'+(owned().length===12?'<p>全星域を制圧した。航路に平和が戻った。</p>':'')+btn('back','戻る'))
+ panel('war','星域制圧','<p>制圧地に隣接する星域へ出撃。勝利するたび、支配数×30 Cの収入。</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+SECTORS.map((n,i)=>btn('z'+i,n+'<br>'+(owned().includes(i)?'制圧':open4(i)?'危険度'+(threat(i)+1)+'<br>'+warGoal(i):'―'),'card')).join('')+'</div>'+(owned().length===12?'<p>全星域を制圧した。航路に平和が戻った。</p>':'')+btn('back','戻る'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='war'
  SECTORS.forEach((n,i)=>on('z'+i,()=>{if(!active()||!open4(i))return;sector=i;raidOp=mainOp=false;launch(threat(i),10)}));on('back',()=>{if(active())board()})
 }
