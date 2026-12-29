@@ -101,3 +101,14 @@ for(const transition of ['reopen','leave','save']){
  action();assert.equal(c.s.wing,0);assert.equal(saves,count);
 }
 console.log('PASS: dismiss/reselect wing preserves trust and progression; solo is idempotent; stale dismiss rejected');
+
+for(const b of [0,1,2,3,5,6,7,20])for(let i=0;i<3;i++){
+ const text=c.wingEffect(i,b);
+ assert(text.includes('射撃威力 '+((i===0?55:22)+5*b)));
+ assert.equal(text.includes('シールド'),i===1);assert.equal(text.includes('HP'),i===2);
+ if(i===1)assert(text.includes('シールド '+(6+b)+' 回復'));
+ if(i===2)assert(text.includes('HP '+(4+Math.floor(b/2))+' 回復'));
+}
+c.s={coins:5000,wing:0,bond:{0:7}};const unchanged=JSON.stringify(c.s);c.wingRoom();
+assert(c.html.includes(c.wingEffect(0,7)));assert.equal(JSON.stringify(c.s),unchanged);
+console.log('PASS: wing ability descriptions for three roles and eight trust values, menu integration and state immutability');
