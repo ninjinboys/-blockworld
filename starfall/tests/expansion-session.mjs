@@ -5,9 +5,9 @@ const src=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const handlers={};let saves=0,launches=0,movies=0,backs=0;
 const c=vm.createContext({s:{coins:5000},mode:'sortie',viewRevision:0,raidOp:false,mainOp:false,echoOp:0,sector:0,
  SECTORS:['HOME','ONE'],WINGS:[['ALLY','DESC',0,['A','B','C']]],UPS:{repair:'修復'},OPS:[[0,0,0,['A']]],
- owned:()=>[0],open4:i=>i===1,threat:()=>0,up:k=>c.s.up?.[k]||0,btn:()=>'',on:(id,fn)=>handlers[id]=fn,
- panel:(mode)=>{c.mode=mode;c.viewRevision++},save:()=>saves++,launch:()=>launches++,movie:()=>movies++,board:()=>backs++});
-vm.runInContext(src.slice(src.indexOf('function expBind()'),src.indexOf('function stage()'))+src.slice(src.indexOf('function armory()'),src.indexOf('let gauge=')),c);
+ owned:()=>[0],open4:i=>i===1,threat:()=>0,up:k=>c.s.up?.[k]||0,btn:(id,label)=>label,on:(id,fn)=>handlers[id]=fn,
+ panel:(mode,title,html)=>{c.mode=mode;c.viewRevision++;c.html=html},save:()=>saves++,launch:()=>launches++,movie:()=>movies++,board:()=>backs++});
+vm.runInContext(src.slice(src.indexOf('function expBind()'),src.indexOf('function stage()'))+src.slice(src.indexOf('function upgradeEffect('),src.indexOf('let gauge=')),c);
 for(const [open,id] of [['armory','urepair'],['wingRoom','w0'],['warMap','z1'],['expBind','echo']])for(const transition of ['reopen','leave','save']){
  c.s={coins:5000};c.mode='sortie';c[open]();const action=handlers[id],back=handlers.back;
  if(transition==='reopen'){c.viewRevision++;c[open]()}
@@ -22,3 +22,15 @@ c.s={coins:5000,up:{repair:5}};c.armory();handlers.urepair();assert.equal(c.s.co
 c.s={coins:5000};c.wingRoom();handlers.w0();assert.equal(c.s.wing,0);
 c.warMap();const count=launches;handlers.z0();assert.equal(launches,count);handlers.z1();assert.equal(launches,count+1);
 console.log('PASS: expansion menus reject stale views/records; purchases, cost boundary, max level, wing and sector selection retained (UI/storage doubles)');
+
+for(let level=0;level<=5;level++){
+ assert(c.upgradeEffect('crit',level).includes((6*level)+'%'));
+ assert(c.upgradeEffect('magnet',level).includes((80+40*level)+' m'));
+ assert(c.upgradeEffect('chip',level).includes((100-10*level)+'%'));
+ assert(c.upgradeEffect('greed',level).includes((10*level)+'%'));
+ assert(c.upgradeEffect('repair',level).includes('HP '+Math.ceil(level/2)));
+ if(level)assert(c.upgradeEffect('drone',level).includes('威力 '+15*level));
+}
+c.s={coins:299};c.armory();assert(c.html.includes('現在：約1秒ごとにHP 0 回復'));assert(c.html.includes('次：約1秒ごとにHP 1 回復'));assert(c.html.includes('あと 1 C'));
+c.s={coins:5000,up:{repair:5}};c.armory();assert(c.html.includes('最大強化'));assert(!c.html.includes('次：'));
+console.log('PASS: all six upgrade descriptions at levels 0–5, current/next effect and coin deficit; UI doubles');
