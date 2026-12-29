@@ -1260,16 +1260,19 @@ const threat=i=>Math.min(2,Math.floor(i/4)),owned=()=>s.war||[0]
 const open4=i=>!owned().includes(i)&&owned().some(o=>Math.abs(o%4-i%4)+Math.abs((o>>2)-(i>>2))===1)
 function expBtns(){return btn('echo','<b>残響編</b><span>新シナリオ全8作戦　'+(s.echo||0)+'/8</span>','card')+btn('war','<b>星域制圧</b><span>12星域の攻略戦　'+owned().length+'/12</span>','card')+btn('wing','<b>僚機</b><span>相棒を選ぶ　'+(WINGS[s.wing]?.[0]||'未選択')+'</span>','card')}
 function expBind(){
- on('echo',()=>{raidOp=mainOp=false;echoOp=Math.min(7,s.echo||0);movie(OPS[echoOp][3],()=>launch(OPS[echoOp][1]%3,9),'launch')})
- on('war',warMap);on('wing',wingRoom)
+ const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='sortie'
+ on('echo',()=>{if(!active())return;raidOp=mainOp=false;echoOp=Math.min(7,s.echo||0);movie(OPS[echoOp][3],()=>launch(OPS[echoOp][1]%3,9),'launch')})
+ on('war',()=>{if(active())warMap()});on('wing',()=>{if(active())wingRoom()})
 }
 function warMap(){
  panel('war','星域制圧','<p>制圧地に隣接する星域へ出撃。勝利するたび、支配数×30 Cの収入。</p><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">'+SECTORS.map((n,i)=>btn('z'+i,n+'<br>'+(owned().includes(i)?'制圧':open4(i)?'危険度'+(threat(i)+1):'―'),'card')).join('')+'</div>'+(owned().length===12?'<p>全星域を制圧した。航路に平和が戻った。</p>':'')+btn('back','戻る'))
- SECTORS.forEach((n,i)=>on('z'+i,()=>{if(!open4(i))return;sector=i;raidOp=mainOp=false;launch(threat(i),10)}));on('back',board)
+ const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='war'
+ SECTORS.forEach((n,i)=>on('z'+i,()=>{if(!active()||!open4(i))return;sector=i;raidOp=mainOp=false;launch(threat(i),10)}));on('back',()=>{if(active())board()})
 }
 function wingRoom(){
  panel('wing','僚機',WINGS.map(([n,d,,lines],i)=>{const b=s.bond?.[i]||0;return btn('w'+i,'<b>'+n+(s.wing===i?'（同行中）':'')+'</b><span>'+d+'　信頼 '+b+'<br>「'+lines[b>=6?2:b>=3?1:0]+'」</span>','card')}).join('')+'<p>一緒に勝つと信頼が上がり、攻撃力と会話が変わります。</p>'+btn('back','戻る'))
- WINGS.forEach((x,i)=>on('w'+i,()=>{s.wing=i;save();wingRoom()}));on('back',board)
+ const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='wing'
+ WINGS.forEach((x,i)=>on('w'+i,()=>{if(!active())return;s.wing=i;save();wingRoom()}));on('back',()=>{if(active())board()})
 }
 function stage(){
  staged=true
@@ -1319,8 +1322,9 @@ function cast(k){
 }
 function armory(){
  panel('armory','強化工廠','<p>所持 '+s.coins+' C</p>'+Object.entries(UPS).map(([k,n])=>btn('u'+k,n+'　Lv '+up(k)+'/5<span>'+(up(k)<5?(up(k)+1)*300+' C':'最大')+'</span>','card')).join('')+'<p>勲章　'+((s.medals||[]).join('、')||'まだありません')+'</p>'+btn('back','戻る'))
- for(const k in UPS)on('u'+k,()=>{const c=(up(k)+1)*300;if(up(k)<5&&s.coins>=c){s.coins-=c;s.up={...s.up,[k]:up(k)+1};save();armory()}})
- on('back',board)
+ const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='armory'
+ for(const k in UPS)on('u'+k,()=>{if(!active())return;const c=(up(k)+1)*300;if(up(k)<5&&s.coins>=c){s.coins-=c;s.up={...s.up,[k]:up(k)+1};save();armory()}})
+ on('back',()=>{if(active())board()})
 }
 let gauge=0,regen=0,regenT=0,drops=[]
 const DROPS={hp:['修復',0x54efcb,'#54efcb'],shield:['シールド',0x54aeff,'#54aeff'],od:['火力増幅',0xffc06a,'#ffc06a'],gauge:['充填',0xc59bff,'#c59bff'],coin:['コイン',0xffe25a,'#ffe25a']}
