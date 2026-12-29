@@ -56,5 +56,26 @@ for(const selected of [0,1,2]){
 run(8,0,1,null);assert(s.wing===undefined&&!ally,'solo sortie gained a wing');
 console.log('PASS: all three wing spawn/dismiss/reselect paths, solo save trust and solo timed victory; mocked rendering');
 
+
+const oldGet=document.getElementById,oldBodyAppend=document.body.append;
+let skillPanel;
+document.getElementById=id=>id==='nova'?skillPanel:oldGet(id);
+document.body.append=d=>{if(d.id==='nova')skillPanel=d;else oldBodyAppend(d)};
+for(const transition of ['fresh','leave','revision','owner','perk']){
+ start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;launch(0,8);skillPanel=null;fight(.033,0,0);
+ const button=skillPanel.children.find(b=>b.dataset.k==='KeyH');
+ keys={};
+ if(transition==='leave')mode='deck';
+ if(transition==='revision')viewRevision++;
+ if(transition==='owner')s={...s};
+ if(transition==='perk')picking=true;
+ let prevented=0,stopped=0;button.onpointerdown({preventDefault(){prevented++},stopPropagation(){stopped++}});
+ assert(!!keys.KeyH===(transition==='fresh'),'stale skill input '+transition);
+ assert(prevented===1&&stopped===1,'skill touch propagated');
+ picking=false;
+}
+document.getElementById=oldGet;document.body.append=oldBodyAppend;
+console.log('PASS: skill pointer ownership, stale view/save and perk rejection, default and propagation prevention');
+
 console.log('PASS: expansion save validation, 8 operations, boss rush, timed battle, three threat tiers, endless wave transition; simulated combat and DOM, not browser');
 `;
