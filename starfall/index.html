@@ -1286,8 +1286,11 @@ function warMap(){
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='war'
  SECTORS.forEach((n,i)=>on('z'+i,()=>{if(!active()||!open4(i))return;sector=i;raidOp=mainOp=false;launch(threat(i),10)}));on('back',()=>{if(active())board()})
 }
+function wingEffect(i,b){
+ return '約1.3秒ごとに射撃威力 '+((i===0?55:22)+b*5)+(i===1?' ／ 約4秒ごとにシールド '+(6+b)+' 回復':i===2?' ／ 約4秒ごとにHP '+(4+Math.floor(b/2))+' 回復':'')+'（射程320 m・旗艦への補助攻撃には制限あり）'
+}
 function wingRoom(){
- panel('wing','僚機',WINGS.map(([n,d,,lines],i)=>{const b=s.bond?.[i]||0;return btn('w'+i,'<b>'+n+(s.wing===i?'（同行中）':'')+'</b><span>'+d+'　信頼 '+b+'<br>「'+lines[b>=6?2:b>=3?1:0]+'」</span>','card')}).join('')+'<p>一緒に勝つと信頼が上がり、攻撃力と会話が変わります。待機にしても信頼は保持されます。</p>'+btn('wingSolo',s.wing===undefined?'単独出撃（選択中）':'僚機を待機させる')+btn('back','戻る'))
+ panel('wing','僚機',WINGS.map(([n,d,,lines],i)=>{const b=s.bond?.[i]||0;return btn('w'+i,'<b>'+n+(s.wing===i?'（同行中）':'')+'</b><span>'+d+'　信頼 '+b+'<br>'+wingEffect(i,b)+'<br>「'+lines[b>=6?2:b>=3?1:0]+'」</span>','card')}).join('')+'<p>一緒に勝つと信頼が上がり、攻撃力と会話が変わります。待機にしても信頼は保持されます。</p>'+btn('wingSolo',s.wing===undefined?'単独出撃（選択中）':'僚機を待機させる')+btn('back','戻る'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='wing'
  on('wingSolo',()=>{if(!active()||s.wing===undefined)return;delete s.wing;save();wingRoom()})
  WINGS.forEach((x,i)=>on('w'+i,()=>{if(!active())return;s.wing=i;save();wingRoom()}));on('back',()=>{if(active())board()})
