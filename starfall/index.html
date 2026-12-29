@@ -1320,8 +1320,11 @@ function cast(k){
  if(k==='KeyJ')for(const e of foes(6)){beam(pos.clone(),e.o.position,0xffb13e,.3);hurt(e,150*pFire)}
  announce(SKILLS[k][0]+'！');sound(600,.3,1200)
 }
+function upgradeEffect(k,level){
+ return {drone:level?'約1.2秒ごとに威力 '+(15*level)+' の援護射撃（旗艦は補助攻撃の制限あり）':'援護射撃なし',crit:'会心率 '+(6*level)+'%・会心時ダメージ2倍',magnet:'ドロップ吸引範囲 '+(80+40*level)+' m',chip:'スキル再使用時間 '+(100-10*level)+'%',greed:'基本報酬・戦闘ボーナスに '+(10*level)+'% 加算',repair:'約1秒ごとにHP '+Math.ceil(level/2)+' 回復'}[k]
+}
 function armory(){
- panel('armory','強化工廠','<p>所持 '+s.coins+' C</p>'+Object.entries(UPS).map(([k,n])=>btn('u'+k,n+'　Lv '+up(k)+'/5<span>'+(up(k)<5?(up(k)+1)*300+' C':'最大')+'</span>','card')).join('')+'<p>勲章　'+((s.medals||[]).join('、')||'まだありません')+'</p>'+btn('back','戻る'))
+ panel('armory','強化工廠','<p>所持 '+s.coins+' C</p>'+Object.entries(UPS).map(([k,n])=>btn('u'+k,n+'　Lv '+up(k)+'/5<span>現在：'+upgradeEffect(k,up(k))+(up(k)<5?'<br>次：'+upgradeEffect(k,up(k)+1)+'<br>'+(up(k)+1)*300+' C'+(s.coins<(up(k)+1)*300?' / あと '+((up(k)+1)*300-s.coins)+' C':''):'<br>最大強化')+'</span>','card')).join('')+'<p>勲章　'+((s.medals||[]).join('、')||'まだありません')+'</p>'+btn('back','戻る'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&viewRevision===revision&&mode==='armory'
  for(const k in UPS)on('u'+k,()=>{if(!active())return;const c=(up(k)+1)*300;if(up(k)<5&&s.coins>=c){s.coins-=c;s.up={...s.up,[k]:up(k)+1};save();armory()}})
  on('back',()=>{if(active())board()})
