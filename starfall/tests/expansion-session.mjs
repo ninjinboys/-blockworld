@@ -87,3 +87,17 @@ for(let i=0;i<12;i++){
  if(i>=8){assert(goals.objectiveStatus().includes('未撃破'));goals.enemies=[];assert(goals.objectiveStatus().includes('撃破済み'))}
 }
 console.log('PASS: real echo operation goals, six turret countdown, boss HP, all 12 sector goals and high-threat boss requirement (simulation-state fixtures)');
+
+c.s={coins:5000,wing:0,bond:{0:7},chapter:2,mission:1};c.wingRoom();
+const beforeSolo=JSON.stringify({...c.s,wing:undefined}),soloSaves=saves;
+handlers.wingSolo();assert.equal(c.s.wing,undefined);assert.equal(JSON.stringify(c.s),beforeSolo);assert.equal(saves,soloSaves+1);
+assert(c.html.includes('単独出撃（選択中）'));handlers.wingSolo();assert.equal(saves,soloSaves+1);
+handlers.w0();assert.equal(c.s.wing,0);assert.equal(c.s.bond[0],7);
+for(const transition of ['reopen','leave','save']){
+ c.s={wing:0,bond:{0:7}};c.wingRoom();const action=handlers.wingSolo,count=saves;
+ if(transition==='reopen')c.wingRoom();
+ if(transition==='leave')c.mode='deck';
+ if(transition==='save')c.s={...c.s};
+ action();assert.equal(c.s.wing,0);assert.equal(saves,count);
+}
+console.log('PASS: dismiss/reselect wing preserves trust and progression; solo is idempotent; stale dismiss rejected');
