@@ -74,6 +74,21 @@ for(const transition of ['fresh','leave','revision','owner','perk']){
  assert(prevented===1&&stopped===1,'skill touch propagated');
  picking=false;
 }
+
+start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;launch(0,8);skillPanel=null;fight(.033,0,0);
+const repairButton=skillPanel.children.find(b=>b.dataset.k==='KeyH'),burstButton=skillPanel.children.find(b=>b.dataset.k==='KeyG');
+const touch={preventDefault(){},stopPropagation(){}};
+enemies=[];drops=[];cds.KeyH=elapsed+1.2;gauge=99;keys={};extras(0);
+assert(repairButton.disabled&&repairButton.textContent.includes('あと2秒'),'cooldown display');
+assert(burstButton.disabled,'incomplete burst enabled');
+repairButton.onpointerdown(touch);burstButton.onpointerdown(touch);assert(!keys.KeyH&&!keys.KeyG,'unavailable touch queued');
+cds.KeyH=elapsed;gauge=100;extras(0);
+assert(!repairButton.disabled&&!burstButton.disabled,'ready buttons disabled');
+repairButton.onpointerdown(touch);burstButton.onpointerdown(touch);assert(keys.KeyH&&keys.KeyG,'ready touch rejected');
+extras(0);assert(cds.KeyH>elapsed&&gauge===0,'ready skills not consumed');
+assert(repairButton.disabled&&burstButton.disabled,'used buttons remained ready');
+console.log('PASS: cooldown seconds, burst threshold, disabled input and ready/consumed transitions');
+
 document.getElementById=oldGet;document.body.append=oldBodyAppend;
 console.log('PASS: skill pointer ownership, stale view/save and perk rejection, default and propagation prevention');
 
