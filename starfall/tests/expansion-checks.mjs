@@ -6,8 +6,8 @@ for(const extra of [{echo:8,wing:2,war:[0,1,5],bond:{2:6},up:{repair:5},bestWave
  const data={...base,...extra};assert(JSON.stringify(parseSave(JSON.stringify(data)))===JSON.stringify(data),'expanded save roundtrip');
 }
 for(const extra of [{echo:9},{wing:3},{war:[0,0]},{war:[1]},{war:[0,12]},{bond:{0:-1}},{up:{crit:6}},{up:{other:1}},{medals:['<script>']},{bestWave:-1}]){let rejected=false;try{parseSave(JSON.stringify({...base,...extra}))}catch{rejected=true}assert(rejected,'invalid expansion save accepted '+JSON.stringify(extra))}
-const run=(k,op=0,z=1)=>{
- start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;s.wing=0;launch(0,k);
+const run=(k,op=0,z=1,wing=0)=>{
+ start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
  for(let n=0;n<16000&&mode==='battle';n++){
  fire=true;keys.KeyQ=missile===0;keys.KeyH=hp<maxHP()*.6;keys.KeyB=hp<maxHP()*.4;keys.KeyJ=true;keys.KeyG=true;
  fight(.033,0,0);
@@ -41,6 +41,20 @@ for(let target=1;target<=5;target++){
 }
 document.body.append=oldAppend;
 assert(parseSave(JSON.stringify(s)).bestWave===5,'endless record roundtrip');
+
+
+for(const selected of [0,1,2]){
+ start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;s.wing=selected;s.bond={[selected]:7};launch(0,8);fight(.033,0,0);
+ assert(ally&&space.children.includes(ally),'selected wing absent');
+ const previous=ally;delete s.wing;
+ const restored=parseSave(JSON.stringify(s));assert(restored.wing===undefined&&restored.bond[selected]===7,'solo save lost trust');
+ launch(0,8);fight(.033,0,0);
+ assert(!ally&&!space.children.includes(previous),'old wing survived solo launch');
+ s.wing=selected;launch(0,8);fight(.033,0,0);
+ assert(ally&&ally!==previous&&s.bond[selected]===7,'wing reselect failed');
+}
+run(8,0,1,null);assert(s.wing===undefined&&!ally,'solo sortie gained a wing');
+console.log('PASS: all three wing spawn/dismiss/reselect paths, solo save trust and solo timed victory; mocked rendering');
 
 console.log('PASS: expansion save validation, 8 operations, boss rush, timed battle, three threat tiers, endless wave transition; simulated combat and DOM, not browser');
 `;
