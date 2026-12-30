@@ -17,6 +17,20 @@ for(const extra of [{echo:8,wing:2,war:[0,1,5],bond:{2:6},up:{repair:5},bestWave
  const data={...base,...extra};assert(JSON.stringify(parseSave(JSON.stringify(data)))===JSON.stringify(data),'expanded save roundtrip');
 }
 for(const extra of [{echo:9},{wing:3},{war:[0,0]},{war:[1]},{war:[0,12]},{bond:{0:-1}},{up:{crit:6}},{up:{other:1}},{medals:['<script>']},{bestWave:-1}]){let rejected=false;try{parseSave(JSON.stringify({...base,...extra}))}catch{rejected=true}assert(rejected,'invalid expansion save accepted '+JSON.stringify(extra))}
+for(const k of [6,7,8,9,10]){
+ start(JSON.parse(JSON.stringify({...base,echo:2,war:[0,1],wing:0,bond:{0:3}})));
+ mainOp=raidOp=false;echoOp=2;sector=2;launch(0,k);fight(.033,0,0);
+ hp=0;finish(false);
+ assert(mode==='report'&&!s.records[0].win&&s.records[0].rule===k,'loss record '+k);
+ assert(s.echo===2&&s.war.join(',')==='0,1'&&s.bond[0]===3&&s.chapter===0&&s.mission===0,'loss advanced progress '+k);
+ const afterLoss=JSON.stringify(s);finish(false);assert(JSON.stringify(s)===afterLoss,'duplicate loss '+k);
+ const retry=$('again').onclick;retry();
+ assert(mode==='battle'&&rule===k&&echoOp===2&&sector===2,'retry changed operation '+k);
+ assert(hp===maxHP()&&elapsed===0&&kills===0&&gauge===0&&pFire===1&&pRate===1&&!picking&&perkOptions===null,'retry retained combat state '+k);
+ const sorties=s.sorties;retry();assert(s.sorties===sorties,'duplicate retry '+k);
+ assert(parseSave(JSON.stringify(s)).echo===2,'retry save lost checkpoint '+k);
+}
+console.log('PASS: five expansion loss/retry paths, checkpoint preservation and duplicate guards');
 const run=(k,op=0,z=1,wing=0)=>{
  start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
  for(let n=0;n<16000&&mode==='battle';n++){
