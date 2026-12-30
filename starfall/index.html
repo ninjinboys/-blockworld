@@ -1092,12 +1092,13 @@ function board(){
  let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
  let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+missionGoal(mission)+'　 /　 '+storyPay(ch,s.mission)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
  panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(ch>=6&&s.lv[2]<1?'<p>強行突破が難しいときは機関砲を改造し、談話室で出撃支援を確認してください。</p>':'')+operationList()+(s.event?btn('raid','緊急：'+esc(s.event.title)+'<span>'+esc(incidentMission().title)+' / '+(s.event.stage===1?'2':'1')+' / '+(incidents[s.event.kind]?2:1)+'段階<br>全段階完了で追加 450 C</span>','card'):'')+'<h2>追加作戦・機体強化</h2><p>追加作戦や自由任務では、本編の章・任務は進みません。</p>'+btn('endless','<b>無限迎撃</b><span>波を越えて機体を強化。最高 第'+(s.bestWave||0)+'波</span>','card')+btn('rush','<b>旗艦連戦</b><span>旗艦3隻を続けて撃破</span>','card')+btn('timed','<b>時間制限戦</b><span>90秒で撃墜数を稼ぐ</span>','card')+btn('armory','<b>強化工廠</b><span>コインで恒久強化と勲章の確認</span>','card')+expBtns()+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
- on('rush',()=>{raidOp=mainOp=false;launch(0,7)});on('timed',()=>{raidOp=mainOp=false;launch(0,8)});on('armory',armory)
+ const owner=s,revision=viewRevision,bind=(id,action)=>on(id,()=>{if(s===owner&&mode==='sortie'&&viewRevision===revision)action()})
+ bind('rush',()=>{raidOp=mainOp=false;launch(0,7)});bind('timed',()=>{raidOp=mainOp=false;launch(0,8)});bind('armory',armory)
  expBind()
- on('endless',()=>{raidOp=mainOp=false;launch(0,6)})
- if(s.event)on('raid',()=>{raidOp=true;mainOp=false;movie([incidentMission().brief],()=>launch(1,incidentMission().rule),'launch')});if(op)on('story',()=>chooseOperation(ch,()=>{const selected=chapterMissions(s.f,ch)[s.mission];mainOp=true;movie([selected.brief,missionGoal(selected)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),selected.rule),'launch')}))
- fronts.forEach((n,i)=>on('a'+i,()=>{mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
- on('shop',shop);on('log',()=>logbook());on('back',()=>deck(true))
+ bind('endless',()=>{raidOp=mainOp=false;launch(0,6)})
+ if(s.event)bind('raid',()=>{raidOp=true;mainOp=false;movie([incidentMission().brief],()=>launch(1,incidentMission().rule),'launch')});if(op)bind('story',()=>chooseOperation(ch,()=>{const selected=chapterMissions(s.f,ch)[s.mission];mainOp=true;movie([selected.brief,missionGoal(selected)+'。追尾をオンにすると自動で目標へ旋回。射撃を長押し、誘導弾は敵を捉えて発射。'],()=>launch(Math.min(2,Math.floor(ch/2)),selected.rule),'launch')}))
+ fronts.forEach((n,i)=>bind('a'+i,()=>{raidOp=mainOp=false;movie([n+'へ出撃。'+goal(pick[i])+'。'],()=>launch(i,pick[i]),'launch')}))
+ bind('shop',shop);bind('log',()=>logbook());bind('back',()=>deck(true))
 }
 function epilogue(){
  panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f].at(-1)[0]+'</h2><p>'+scripts[s.f].at(-1)[3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+decisionHistory()+btn('continue','自由任務を続ける','primary'))
