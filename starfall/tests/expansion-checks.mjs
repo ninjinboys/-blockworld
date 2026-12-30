@@ -90,6 +90,24 @@ for(let target=1;target<=5;target++){
  assert(s.chapter===0&&s.mission===0,'endless advanced story');
  console.log('PASS actual simulated endless wave',target);
 }
+// Settle the actual five-wave run, return through the report and restore its save.
+const earnedKills=kills,earnedLoot=loot,earnedBase=5*80+kills*5;
+const balanceBefore=s.coins,medalsBefore=(s.medals||[]).length;
+pause(false);const settle=$('exit').onclick;settle();
+assert(mode==='report'&&s.records[0].withdrawn===true,'actual run settlement report');
+assert(s.coins-balanceBefore===earnedBase+earnedLoot+Math.round(earnedBase*.1*up('greed'))+(s.medals.length-medalsBefore)*150,'actual run reward accounting');
+assert(s.records[0].kills===earnedKills&&s.bestWave===5,'actual run record lost');
+const settledSave=JSON.stringify(s),paidBalance=s.coins;
+const returnToDeck=$('return').onclick;returnToDeck();
+assert(mode==='deck'&&s.coins===paidBalance,'settled run failed to return');
+returnToDeck();settle();
+assert(mode==='deck'&&JSON.stringify(s)===settledSave,'old report or pause handler changed settled save');
+start(parseSave(settledSave));mainOp=raidOp=false;launch(0,6);
+assert(s.coins===paidBalance&&s.bestWave===5&&s.records[0].withdrawn,'settled save restoration');
+assert(wave===0&&pFire===1&&pRate===1&&regen===0&&gauge===0&&loot===0&&!picking&&perkOptions===null,'new run retained old upgrades');
+fight(.033,0,0);assert(wave===1&&enemies.length>0,'restored run did not restart wave one');
+assert(s.chapter===0&&s.mission===0&&s.won===0,'settlement/relaunch advanced story');
+console.log('PASS: actual five-wave combat settlement, report return, stale handlers, save restore and fresh sortie');
 // Reopening the same wave selection must preserve its offered upgrades.
 picking=true;showPerk();
 const offered=perkView.children.filter(b=>b&&typeof b.onclick==='function').map(b=>b.textContent);
