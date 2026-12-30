@@ -692,6 +692,24 @@ console.log('PASS: newest-first chapter archive, empty/completed history, replay
 }
 console.log('PASS: all sortie actions reject stale screens/pilots and direct launch rejects duplicate clicks');
 
+
+for(const ch of Object.keys(crossroads).map(Number)){
+ start({...sample,chapter:ch});board();click('story');assert(mode==='decision','decision not opened');
+ const choices=crossroads[ch].options.map((_,i)=>$('choice'+i).onclick),cancel=$('cancel').onclick;
+ cancel();const untouched=JSON.stringify(s);
+ for(const choose of choices)choose();
+ assert(mode==='sortie'&&JSON.stringify(s)===untouched,'cancelled choice was committed');
+ click('story');const active=$('choice0').onclick;active();const committed=JSON.stringify(s),revision=viewRevision;
+ active();cancel();assert(mode==='launch'&&JSON.stringify(s)===committed&&viewRevision===revision,'stale decision changed briefing');
+ start({...sample,chapter:ch});board();click('story');const foreign=$('choice0').onclick;
+ start({...sample,chapter:ch,name:'NEW PILOT'});board();const nextPilot=JSON.stringify(s);
+ foreign();assert(mode==='sortie'&&JSON.stringify(s)===nextPilot,'old choice wrote into new pilot');
+}
+start({...sample,chapter:30});epilogue();const continueOnce=$('continue').onclick;continueOnce();
+const endingRevision=viewRevision;continueOnce();assert(mode==='sortie'&&viewRevision===endingRevision,'ending continuation repeated');
+start({...sample});deck();continueOnce();assert(mode==='deck','stale ending hijacked new pilot');
+console.log('PASS: cancelled/stale branching choices, duplicate commit, pilot separation and ending continuation');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
