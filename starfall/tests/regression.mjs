@@ -727,6 +727,36 @@ console.log('PASS: cancelled/stale branching choices, duplicate commit, pilot se
 }
 console.log('PASS: workshop stale view/pilot rejection, upgrade and weapon single charge');
 
+
+// Every upgrade price boundary must match both the button and the transaction.
+for(const k of Object.keys(UPS))for(let level=0;level<=5;level++){
+ const cost=(level+1)*300;
+ for(const coins of [cost-1,cost]){
+  start({...sample,lv:[0,0,0],owned:[0],up:{[k]:level},coins});armory();
+  const blocked=level===5||coins<cost,before=JSON.stringify(s);
+  assert($('u'+k).disabled===blocked,'armory button boundary '+k+level);
+  click('u'+k);
+  if(blocked)assert(JSON.stringify(s)===before,'blocked armory purchase changed save');
+  else assert(up(k)===level+1&&s.coins===0,'exact balance armory purchase failed');
+ }
+}
+for(let i=0;i<3;i++)for(let level=0;level<=4;level++){
+ const cost=(level+1)*100;
+ for(const coins of [cost-1,cost]){
+  const levels=[0,0,0];levels[i]=level;
+  start({...sample,lv:levels,owned:[0],coins});shop();
+  const card=ui.innerHTML.split('id="l'+i+'"')[1].split('</button>')[0];
+  const blocked=level===4||coins<cost,before=JSON.stringify(s);
+  assert($('l'+i).disabled===blocked,'shop button boundary');
+  if(level===4)assert(card.includes('最大強化')&&!card.includes('次：')&&!card.includes('＋'),'max card advertised an upgrade');
+  else assert(card.includes('次：')&&(coins===cost||card.includes('あと 1 C')),'upgrade/shortage missing');
+  click('l'+i);
+  if(blocked)assert(JSON.stringify(s)===before,'blocked shop purchase changed save');
+  else assert(s.lv[i]===level+1&&s.coins===0,'exact balance shop purchase failed');
+ }
+}
+console.log('PASS: all upgrade price/cap boundaries, disabled controls and maximum-level descriptions');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
