@@ -53,8 +53,10 @@ console.log('PASS: pause preserves offered upgrades, rejects stale selection and
 for(const option of [0,1,2,3,4]){
  launch(0,6);wave=1;picking=true;perkOptions=[option];hp=maxHP()-1;gauge=17;
  const before={hp,pFire,pRate,regen,gauge};showPerk();
+ keys={KeyY:true,KeyH:true,KeyB:true,KeyJ:true,KeyG:true,KeyQ:true,KeyR:true,KeyF:true};
  const choose=perkView.children.find(b=>b&&typeof b.onclick==='function').onclick;
  choose();
+ assert(Object.keys(keys).length===0,'queued battle actions survived perk selection');
  assert(wave===2&&!picking&&perkOptions===null,'perk transition '+option);
  assert(pFire===(option===0?before.pFire+.2:before.pFire),'fire perk '+option);
  assert(pRate===(option===1?before.pRate*.88:before.pRate),'rate perk '+option);
