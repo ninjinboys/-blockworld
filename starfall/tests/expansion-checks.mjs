@@ -1,6 +1,17 @@
 export default String.raw`
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 ui.insertAdjacentHTML=()=>{};
+const outcomes=new Set(),counts=[0,0,0,0,0];
+for(let a=0;a<5;a++)for(let b=0;b<4;b++)for(let c=0;c<3;c++){
+ const values=[(a+.5)/5,(b+.5)/4,(c+.5)/3];let calls=0;
+ const result=drawPerks(()=>values[calls++]);
+ assert(calls===3&&result.length===3&&new Set(result).size===3,'invalid perk draw');
+ outcomes.add(result.join(','));result.forEach(i=>counts[i]++);
+}
+assert(outcomes.size===60&&counts.every(n=>n===36),'unequal perk draw branches');
+assert(drawPerks(()=>0).join(',')==='0,1,2','lower random boundary');
+assert(drawPerks(()=>1-Number.EPSILON).join(',')==='4,3,2','upper random boundary');
+console.log('PASS: all 60 ordered perk draws, equal inclusion and random boundaries');
 const base={f:0,type:0,color:'#73f6ff',name:'EXPANSION TEST',coins:10000,lv:[4,4,4],map:[],decks:[],difficulty:0};
 for(const extra of [{echo:8,wing:2,war:[0,1,5],bond:{2:6},up:{repair:5},bestWave:12,aceKills:3,medals:['初陣'],records:[{rule:10,win:true,score:1,kills:2}]},{}]){
  const data={...base,...extra};assert(JSON.stringify(parseSave(JSON.stringify(data)))===JSON.stringify(data),'expanded save roundtrip');
