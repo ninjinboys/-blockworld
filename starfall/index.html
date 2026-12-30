@@ -633,7 +633,7 @@ function parseSave(raw){
  if(data.weapon!==undefined&&!(data.owned||[0]).includes(data.weapon))bad()
  if(data.decisions!==undefined&&(!object(data.decisions)||!Object.entries(data.decisions).every(([k,v])=>crossroads[k]&&integer(v,0,crossroads[k].options.length-1))))bad()
  if(!data.map.every(k=>typeof k==='string'&&/^[0-2],-?\d+,-?\d+$/.test(k))||!data.decks.every(k=>typeof k==='string'&&/^-?\d+,-?\d+$/.test(k)))bad()
- if(data.records!==undefined&&(!Array.isArray(data.records)||!data.records.every(r=>object(r)&&integer(r.rule,0,10)&&typeof r.win==='boolean'&&Number.isFinite(r.score)&&Number.isFinite(r.kills))))bad()
+ if(data.records!==undefined&&(!Array.isArray(data.records)||!data.records.every(r=>object(r)&&integer(r.rule,0,10)&&typeof r.win==='boolean'&&(r.withdrawn===undefined||r.withdrawn===true&&r.rule===6&&!r.win)&&Number.isFinite(r.score)&&Number.isFinite(r.kills))))bad()
  for(const k of ['bestWave','aceKills'])if(data[k]!==undefined&&!integer(data[k],0,Number.MAX_SAFE_INTEGER))bad()
  if(data.echo!==undefined&&!integer(data.echo,0,8))bad()
  if(data.wing!==undefined&&!integer(data.wing,0,2))bad()
@@ -1082,7 +1082,7 @@ function operationList(){return chapterMissions(s.f,s.chapter).map((m,i)=>'<p>'+
 function logbook(back=board){
  const owner=s,missions=chapterMissions(s.f,s.chapter),current=missions[s.mission]
  const progress=current?'<h2>進行中：第'+(s.chapter+1)+'章</h2><p>'+esc(current.title)+'<br>'+esc(current.brief)+'</p><p>目標：'+esc(missionGoal(current))+'</p>'+missions.slice(0,s.mission).map((m,i)=>btn('missionRec'+i,'✓ '+esc(m.title)+'<span>'+esc(m.after)+'</span>','card')).join(''):''
- panel('archive','航海日誌',decisionHistory()+progress+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
+ panel('archive','航海日誌',decisionHistory()+progress+operationList()+scripts[s.f].map(([title,k,brief,after],i)=>i<s.chapter?btn('rec'+i,'✓ '+title+'<span>'+after+'</span>','card'):'<p style="opacity:.6">'+(i+1)+'　'+(i===s.chapter?title:'未開放')+'</p>').join('')+'<h2>直近の戦績</h2>'+s.records.map(r=>'<p>'+ (r.withdrawn?'作戦終了':r.win?'成功':'失敗')+'　'+esc(r.title||rules[r.rule])+'　'+r.score+' 点　'+r.kills+' 撃墜</p>').join('')+btn('back','戻る'))
  const revision=viewRevision
  missions.slice(0,s.mission).forEach((m,i)=>on('missionRec'+i,()=>{if(mode!=='archive'||viewRevision!==revision||s!==owner)return;movie([m.title+'：'+m.brief,m.after],()=>logbook(back))}))
  scripts[s.f].forEach(([title,k,brief,after],i)=>{if(i<s.chapter)on('rec'+i,()=>{if(mode!=='archive'||viewRevision!==revision||s!==owner)return;movie(chapterMissions(s.f,i).flatMap(m=>[m.title+'：'+m.brief,m.after]),()=>logbook(back))})});on('back',()=>{if(mode==='archive'&&viewRevision===revision&&s===owner)back()})
@@ -1478,7 +1478,7 @@ function finish(win,withdrawn=false){
  if(win&&WINGS[s.wing]){s.bond={...s.bond,[s.wing]:(s.bond?.[s.wing]||0)+1};extra+='<p>'+WINGS[s.wing][0]+'との信頼が上がった</p>'}
  s.medals=s.medals||[]
  for(const [name,ok] of [['初陣',s.totalKills>=1],['百機撃墜',s.totalKills>=100],['五連鎖',bestChain>=5],['十波突破',(s.bestWave||0)>=10],['エースハンター',(s.aceKills||0)>=10],['無傷の帰還',win&&hp>=maxHP()],['旗艦ハンター',win&&rule===7],['時の撃墜王',rule===8&&kills>=25]])if(ok&&!s.medals.includes(name)){s.medals.push(name);s.coins+=150;extra+='<p>勲章「'+name+'」獲得　+150 C</p>'}
- s.records.unshift({at:Date.now(),front,rule,win,score,kills,title:activeMission?.title||rules[rule],seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
+ s.records.unshift({at:Date.now(),front,rule,win,...(withdrawn?{withdrawn:true}:{}),score,kills,title:activeMission?.title||rules[rule],seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
  s.xp+=win?120+Math.min(100,kills*4):Math.min(30,kills*2);if(win&&raidOp&&s.event){if(incidents[s.event.kind]&&s.event.stage!==1)s.event.stage=1;else{incidentDone=true;s.coins+=450;s.raidWins++;s.event=null;s.nextRaid=s.sorties+3+Math.floor(rand()*4)}}checkRaid();s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
  panel('report',win?(chapterDone?'章クリア':'任務成功'):withdrawn?'作戦終了':guard<=0?'輸送艇喪失':'機体大破','<p>'+esc(activeMission?.title||fronts[front])+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒'+(rule===6?'　到達 第'+wave+'波':'')+'　最大チェーン '+bestChain+'<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2>'+extra+'<p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(incidentDone?' / 緊急対応報酬 +450 C':win&&raidOp?' / 次の段階を前線選択から受注できます':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win&&!withdrawn?btn('again','再挑戦'):'')+'</div>')
  const owner=s,revision=viewRevision;let handled=false
