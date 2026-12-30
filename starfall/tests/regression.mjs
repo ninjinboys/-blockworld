@@ -647,6 +647,18 @@ for(let f=0;f<3;f++)for(let ch=0;ch<scripts[f].length;ch++){
 }
 console.log('PASS: all 90 chapter reports distinguish checkpoints, failures, next chapters and endings');
 
+
+for(const chapter of [0,6,29,30]){
+ start({...sample,chapter,event:{title:'母艦接近警報',rule:4}});
+ board();
+ const page=ui.innerHTML,extra=page.indexOf('追加作戦・機体強化'),alert=page.indexOf('緊急：');
+ assert(extra>0&&alert>=0&&alert<extra,'urgent operation buried below optional modes');
+ assert(page.includes('追加作戦や自由任務では、本編の章・任務は進みません。'),'optional progression guidance absent');
+ if(chapter<30)assert(page.indexOf('第 '+(chapter+1)+' 章')<extra,'main campaign buried below optional modes');
+ else assert(page.indexOf('全章達成')<extra,'completed campaign status hidden');
+}
+console.log('PASS: main and urgent operations precede optional modes, including post-ending board');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
