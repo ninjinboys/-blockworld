@@ -710,6 +710,23 @@ const endingRevision=viewRevision;continueOnce();assert(mode==='sortie'&&viewRev
 start({...sample});deck();continueOnce();assert(mode==='deck','stale ending hijacked new pilot');
 console.log('PASS: cancelled/stale branching choices, duplicate commit, pilot separation and ending continuation');
 
+
+{
+ const ids=['l0','l1','l2',...weapons.map((_,i)=>'gun'+i),'modules','refit','back'];
+ start({...sample,lv:[0,0,0],owned:[0],coins:10000});shop();const stale=ids.map(id=>$(id).onclick);
+ shop();const before=JSON.stringify(s),revision=viewRevision;
+ for(const action of stale){action();assert(mode==='workshop'&&viewRevision===revision&&JSON.stringify(s)===before,'stale shop action accepted');}
+ const foreign=ids.map(id=>$(id).onclick);start({...sample,lv:[0,0,0],owned:[0],name:'NEW',coins:10000});shop();
+ const untouched=JSON.stringify(s),nextRevision=viewRevision;
+ for(const action of foreign){action();assert(mode==='workshop'&&viewRevision===nextRevision&&JSON.stringify(s)===untouched,'old shop changed new pilot');}
+ const buy=$('l0').onclick,coins=s.coins;buy();buy();
+ assert(s.lv[0]===1&&s.coins===coins-100,'upgrade was charged twice');
+ const gun=weapons.findIndex((w,i)=>!s.owned.includes(i));assert(gun>=0,'no unowned test weapon');
+ const purchase=$('gun'+gun).onclick,balance=s.coins;purchase();purchase();
+ assert(s.weapon===gun&&s.owned.filter(i=>i===gun).length===1&&s.coins===balance-weapons[gun][1],'weapon duplicate charge/ownership');
+}
+console.log('PASS: workshop stale view/pilot rejection, upgrade and weapon single charge');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
