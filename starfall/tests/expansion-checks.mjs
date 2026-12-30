@@ -31,6 +31,15 @@ for(const k of [6,7,8,9,10]){
  assert(parseSave(JSON.stringify(s)).echo===2,'retry save lost checkpoint '+k);
 }
 console.log('PASS: five expansion loss/retry paths, checkpoint preservation and duplicate guards');
+for(const reached of [1,2,6])for(const greed of [0,5]){
+ start(JSON.parse(JSON.stringify({...base,up:{greed},medals:['初陣']})));
+ mainOp=raidOp=false;launch(0,6);wave=reached;kills=3;loot=40;hp=0;
+ const coins=s.coins,pay=(reached-1)*80+15;finish(false);
+ assert(s.coins-coins===pay+40+Math.round(pay*.1*greed),'endless loss reward '+reached+'/'+greed);
+ const settled=s.coins;finish(false);assert(s.coins===settled,'endless reward duplicated');
+ assert(parseSave(JSON.stringify(s)).coins===settled,'endless payout save');
+}
+console.log('PASS: endless loss payout, cleared-wave boundary, collected loot, greed and duplicate settlement');
 const run=(k,op=0,z=1,wing=0)=>{
  start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
  for(let n=0;n<16000&&mode==='battle';n++){
