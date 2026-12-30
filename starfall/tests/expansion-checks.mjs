@@ -36,6 +36,7 @@ for(const reached of [1,2,6])for(const greed of [0,5]){
  mainOp=raidOp=false;launch(0,6);wave=reached;kills=3;loot=40;hp=0;
  const coins=s.coins,pay=(reached-1)*80+15;finish(false);
  assert(s.coins-coins===pay+40+Math.round(pay*.1*greed),'endless loss reward '+reached+'/'+greed);
+ assert(ui.innerHTML.includes('獲得合計 +'+(s.coins-coins)+' C')&&ui.innerHTML.includes('基本報酬　+'+pay+' C'),'loss report total breakdown');
  const settled=s.coins;finish(false);assert(s.coins===settled,'endless reward duplicated');
  assert(parseSave(JSON.stringify(s)).coins===settled,'endless payout save');
 }
@@ -59,12 +60,14 @@ for(const record of [{rule:6,win:false,withdrawn:'true'},{rule:6,win:true,withdr
 for(const win of [false,true])assert(parseSave(JSON.stringify({...base,records:[{rule:6,win,score:0,kills:0}]})).records[0].win===win,'legacy outcome rejected');
 const run=(k,op=0,z=1,wing=0)=>{
  start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
+ const beforeCombatCoins=s.coins;
  for(let n=0;n<16000&&mode==='battle';n++){
  fire=true;keys.KeyQ=missile===0;keys.KeyH=hp<maxHP()*.6;keys.KeyB=hp<maxHP()*.4;keys.KeyJ=true;keys.KeyG=true;
  fight(.033,0,0);
  if(k===9&&op===7&&n===0)assert(enemies.some(e=>e.boss&&e.hp>0),'final boss removed by stale target');
  }
  assert(mode==='report'&&s.records[0].win,'mode failed '+k+'/'+op+'/'+z+' hp='+hp+' kills='+kills);
+ assert(ui.innerHTML.includes('獲得合計 +'+(s.coins-beforeCombatCoins)+' C'),'victory report total');
  assert(s.chapter===0&&s.mission===0,'expansion changed main campaign');
  assert(parseSave(JSON.stringify(s)).records[0].rule===k,'new rule save lost');
  console.log('PASS expansion combat',k,op,z,elapsed);
@@ -97,6 +100,7 @@ pause(false);const settle=$('exit').onclick;settle();
 assert(mode==='report'&&s.records[0].withdrawn===true,'actual run settlement report');
 assert(s.coins-balanceBefore===earnedBase+earnedLoot+Math.round(earnedBase*.1*up('greed'))+(s.medals.length-medalsBefore)*150,'actual run reward accounting');
 assert(s.records[0].kills===earnedKills&&s.bestWave===5,'actual run record lost');
+assert(ui.innerHTML.includes('獲得合計 +'+(s.coins-balanceBefore)+' C')&&ui.innerHTML.includes('基本報酬　+'+earnedBase+' C'),'earned settlement displayed wrong total');
 const settledSave=JSON.stringify(s),paidBalance=s.coins;
 const returnToDeck=$('return').onclick;returnToDeck();
 assert(mode==='deck'&&s.coins===paidBalance,'settled run failed to return');
