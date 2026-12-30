@@ -757,6 +757,27 @@ for(let i=0;i<3;i++)for(let level=0;level<=4;level++){
 }
 console.log('PASS: all upgrade price/cap boundaries, disabled controls and maximum-level descriptions');
 
+
+// Hangar input callbacks belong to one pilot and one visible registration view.
+for(const change of ['reopen','close','pilot']){
+ start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});outfit();
+ $('callsign').value='旧画面の名前';
+ const actions=[...frames.map((_,i)=>$('t'+i).onclick),()=>paint({target:{value:'#123456'}}),$('ok').onclick],paint=$('paint').oninput;
+ if(change==='reopen')outfit();
+ if(change==='close')deck(true);
+ if(change==='pilot'){start({...sample,name:'別の操縦士',lv:[0,0,0],owned:[0],parts:[],fit:{}});outfit();}
+ const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;
+ for(const action of actions){action();assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete hangar action accepted: '+change);}
+}
+{
+ start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});outfit();
+ $('callsign').value='新しい機体';click('t1');assert(s.type===1&&$('callsign').value==='新しい機体','current frame/name edit failed');
+ $('paint').oninput({target:{value:'#123456'}});assert(s.color==='#123456','current paint edit failed');
+ const register=$('ok').onclick;register();assert(mode==='deck'&&s.name==='新しい機体','registration failed');
+ const before=JSON.stringify(s),revision=viewRevision;register();assert(JSON.stringify(s)===before&&revision===viewRevision,'registration ran twice');
+}
+console.log('PASS: hangar stale view/pilot rejection, current edits and single registration');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
