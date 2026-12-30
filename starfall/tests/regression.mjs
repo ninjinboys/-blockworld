@@ -659,6 +659,22 @@ for(const chapter of [0,6,29,30]){
 }
 console.log('PASS: main and urgent operations precede optional modes, including post-ending board');
 
+
+for(let f=0;f<3;f++)for(const chapter of [0,1,6,29,30]){
+ start({...sample,f,chapter});logbook();
+ const page=ui.innerHTML;
+ assert(page.includes('完了した章（新しい順）'),'archive section absent');
+ if(chapter===0)assert(page.includes('まだ完了した章はありません。'),'empty history unclear');
+ for(let ch=1;ch<chapter;ch++)assert(page.indexOf('id="rec'+ch+'"')>=0&&page.indexOf('id="rec'+ch+'"')<page.indexOf('id="rec'+(ch-1)+'"'),'archive history not newest first');
+ if(chapter<30)assert(page.includes('未完了：あと '+(30-chapter)+' 章'),'remaining chapters wrong');
+ else assert(page.includes('全章達成。各章を選ぶと物語を振り返れます。'),'ending archive guidance');
+ if(chapter){
+  click('rec'+(chapter-1));assert(mode==='movie','latest chapter replay absent');click('skip');assert(mode==='archive','chapter replay did not return');
+  assert(s.chapter===chapter&&s.mission===0,'replay changed checkpoint');
+ }
+}
+console.log('PASS: newest-first chapter archive, empty/completed history, replay and checkpoint preservation');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
