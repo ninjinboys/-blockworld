@@ -50,6 +50,21 @@ perkView.children.find(b=>b&&typeof b.onclick==='function').onclick();
 assert(!picking&&wave===oldWave+1&&perkOptions===null,'resumed perk did not advance/clear choices');
 launch(0,6);assert(perkOptions===null,'new sortie retained perk choices');
 console.log('PASS: pause preserves offered upgrades, rejects stale selection and clears selection on accept/new sortie');
+for(const option of [0,1,2,3,4]){
+ launch(0,6);wave=1;picking=true;perkOptions=[option];hp=maxHP()-1;gauge=17;
+ const before={hp,pFire,pRate,regen,gauge};showPerk();
+ const choose=perkView.children.find(b=>b&&typeof b.onclick==='function').onclick;
+ choose();
+ assert(wave===2&&!picking&&perkOptions===null,'perk transition '+option);
+ assert(pFire===(option===0?before.pFire+.2:before.pFire),'fire perk '+option);
+ assert(pRate===(option===1?before.pRate*.88:before.pRate),'rate perk '+option);
+ assert(hp===(option===2?maxHP():before.hp),'repair clamp '+option);
+ assert(gauge===(option===3?100:before.gauge),'burst perk '+option);
+ assert(regen===(option===4?before.regen+1:before.regen),'regen perk '+option);
+ const once=JSON.stringify([wave,hp,pFire,pRate,gauge,regen,enemies.length]);choose();
+ assert(JSON.stringify([wave,hp,pFire,pRate,gauge,regen,enemies.length])===once,'double perk '+option);
+}
+console.log('PASS: all five upgrade effects, repair cap, unrelated stats and duplicate selection');
 document.body.append=oldAppend;
 assert(parseSave(JSON.stringify(s)).bestWave===5,'endless record roundtrip');
 
