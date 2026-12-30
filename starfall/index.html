@@ -1466,6 +1466,7 @@ function beam(a,b,color,d,velocity=null){
 }
 function finish(win,withdrawn=false){
  if(mode!=='battle'&&!(withdrawn&&mode==='pause'&&pausedScene==='battle'&&rule===6))return
+ const coinsBefore=s.coins
  let incidentDone=false
  let ch=s.chapter,stage=s.mission,missions=chapterMissions(s.f,ch),chapterDone=false,story=mainOp&&ch<scripts[s.f].length,bonus=win?Math.min(100,5*kills+Math.floor(40*hp/maxHP()))+Math.min(60,6*bestChain):0
  let pay=win?(story?storyPay(ch,stage):reward(front))+bonus:rule===6?Math.max(0,wave-(picking?0:1))*80+kills*5:0
@@ -1480,7 +1481,7 @@ function finish(win,withdrawn=false){
  for(const [name,ok] of [['初陣',s.totalKills>=1],['百機撃墜',s.totalKills>=100],['五連鎖',bestChain>=5],['十波突破',(s.bestWave||0)>=10],['エースハンター',(s.aceKills||0)>=10],['無傷の帰還',win&&hp>=maxHP()],['旗艦ハンター',win&&rule===7],['時の撃墜王',rule===8&&kills>=25]])if(ok&&!s.medals.includes(name)){s.medals.push(name);s.coins+=150;extra+='<p>勲章「'+name+'」獲得　+150 C</p>'}
  s.records.unshift({at:Date.now(),front,rule,win,...(withdrawn?{withdrawn:true}:{}),score,kills,title:activeMission?.title||rules[rule],seconds:Math.round(elapsed),ship:s.name});s.records=s.records.slice(0,12);s.coins+=pay;if(win){s.won++;if(story){s.mission++;if(s.mission>=missions.length){s.chapter++;s.mission=0;chapterDone=true}}}
  s.xp+=win?120+Math.min(100,kills*4):Math.min(30,kills*2);if(win&&raidOp&&s.event){if(incidents[s.event.kind]&&s.event.stage!==1)s.event.stage=1;else{incidentDone=true;s.coins+=450;s.raidWins++;s.event=null;s.nextRaid=s.sorties+3+Math.floor(rand()*4)}}checkRaid();s.best=Math.max(s.best,score);save();sound(win?360:230,.65,win?1260:55)
- panel('report',win?(chapterDone?'章クリア':'任務成功'):withdrawn?'作戦終了':guard<=0?'輸送艇喪失':'機体大破','<p>'+esc(activeMission?.title||fronts[front])+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒'+(rule===6?'　到達 第'+wave+'波':'')+'　最大チェーン '+bestChain+'<br>得点 '+score+'　最高 '+s.best+'</p><h2>+'+pay+' C</h2>'+extra+'<p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(incidentDone?' / 緊急対応報酬 +450 C':win&&raidOp?' / 次の段階を前線選択から受注できます':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win&&!withdrawn?btn('again','再挑戦'):'')+'</div>')
+ panel('report',win?(chapterDone?'章クリア':'任務成功'):withdrawn?'作戦終了':guard<=0?'輸送艇喪失':'機体大破','<p>'+esc(activeMission?.title||fronts[front])+'　'+rules[rule]+'<br>撃墜 '+kills+'　 /　 '+elapsed.toFixed(1)+' 秒'+(rule===6?'　到達 第'+wave+'波':'')+'　最大チェーン '+bestChain+'<br>得点 '+score+'　最高 '+s.best+'</p><h2>獲得合計 +'+(s.coins-coinsBefore)+' C</h2><p>基本報酬　+'+pay+' C</p>'+extra+'<p>'+ranks[rankLevel()]+'　'+s.xp+' XP'+(incidentDone?' / 緊急対応報酬 +450 C':win&&raidOp?' / 次の段階を前線選択から受注できます':'')+'</p><div class=row>'+btn('return','帰艦','primary')+(!win&&!withdrawn?btn('again','再挑戦'):'')+'</div>')
  const owner=s,revision=viewRevision;let handled=false
  const accept=()=>{if(handled||mode!=='report'||viewRevision!==revision||s!==owner)return false;handled=true;return true}
  if(!win&&!withdrawn)on('again',()=>{if(accept())launch(front,rule)})
