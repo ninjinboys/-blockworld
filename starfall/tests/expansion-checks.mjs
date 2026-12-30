@@ -48,9 +48,15 @@ for(const selecting of [false,true]){
  assert(s.coins-coins===(selecting?240:160)+20+40,'withdrawal payout');
  assert(s.chapter===0&&s.mission===0&&s.won===0,'withdrawal counted as story victory');
  const paid=s.coins;exit();assert(s.coins===paid,'withdrawal paid twice');
- assert(parseSave(JSON.stringify(s)).coins===paid,'withdrawal save');
+ assert(parseSave(JSON.stringify(s)).coins===paid&&parseSave(JSON.stringify(s)).records[0].withdrawn===true,'withdrawal save');
+ logbook(()=>{});assert(ui.innerHTML.includes('作戦終了')&&!ui.innerHTML.includes('失敗'),'withdrawal journal mislabeled');
 }
 console.log('PASS: voluntary endless settlement during combat and perk choice, no victory, no duplicate');
+for(const record of [{rule:6,win:false,withdrawn:'true'},{rule:6,win:true,withdrawn:true},{rule:8,win:false,withdrawn:true}]){
+ let rejected=false;try{parseSave(JSON.stringify({...base,records:[{score:0,kills:0,...record}]}))}catch{rejected=true}
+ assert(rejected,'invalid voluntary outcome accepted');
+}
+for(const win of [false,true])assert(parseSave(JSON.stringify({...base,records:[{rule:6,win,score:0,kills:0}]})).records[0].win===win,'legacy outcome rejected');
 const run=(k,op=0,z=1,wing=0)=>{
  start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
  for(let n=0;n<16000&&mode==='battle';n++){
