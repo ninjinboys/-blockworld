@@ -956,7 +956,8 @@ const crossroads={
 function chooseOperation(ch,done){
  const c=crossroads[ch];if(!c||s.mission!==0||s.decisions[ch]!==undefined)return done()
  panel('decision',c.title,'<p>'+c.intro+'</p><p>選択は記録され、章前半の任務と後日談が変わります。</p>'+c.options.map((o,i)=>btn('choice'+i,o.label+'<span>'+o.brief+'</span>','card')).join('')+btn('cancel','まだ決めずに戻る'))
- c.options.forEach((o,i)=>on('choice'+i,()=>{if(s.decisions[ch]!==undefined)return;s.decisions[ch]=i;save();done()}));on('cancel',board)
+ const owner=s,revision=viewRevision,current=()=>s===owner&&viewRevision===revision&&mode==='decision'&&s.chapter===ch&&s.mission===0
+ c.options.forEach((o,i)=>on('choice'+i,()=>{if(!current()||s.decisions[ch]!==undefined)return;s.decisions[ch]=i;save();done()}));on('cancel',()=>{if(current())board()})
 }
 function decisionHistory(){return Object.entries(s.decisions).map(([ch,i])=>{const c=crossroads[ch],o=c?.options[i];return o?'<p>第'+(+ch+1)+'章：'+o.label+(s.chapter>+ch?'<br>'+o.after:'')+'</p>':''}).join('')}
 const supportCrew=[
@@ -1102,7 +1103,8 @@ function board(){
 }
 function epilogue(){
  panel('ending','星環の残響','<small>FIN　 /　'+fac()[0]+'</small><h2>'+scripts[s.f].at(-1)[0]+'</h2><p>'+scripts[s.f].at(-1)[3]+'</p><p>愛機　'+esc(s.name)+'<br>勝利 '+s.won+'　最高得点 '+s.best+'</p>'+decisionHistory()+btn('continue','自由任務を続ける','primary'))
- on('continue',board)
+ const owner=s,revision=viewRevision
+ on('continue',()=>{if(s===owner&&mode==='ending'&&viewRevision===revision)board()})
 }
 function captureControlPointer(element,id){
  try{element.setPointerCapture(id);return true}catch{return false}
