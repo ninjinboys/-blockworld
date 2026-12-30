@@ -39,6 +39,17 @@ for(let target=1;target<=5;target++){
  assert(s.chapter===0&&s.mission===0,'endless advanced story');
  console.log('PASS actual simulated endless wave',target);
 }
+// Reopening the same wave selection must preserve its offered upgrades.
+picking=true;showPerk();
+const offered=perkView.children.filter(b=>b&&typeof b.onclick==='function').map(b=>b.textContent);
+const stale=perkView.children.find(b=>b&&typeof b.onclick==='function').onclick;
+pause(false);$('resume').onclick();showPerk();
+assert(JSON.stringify(perkView.children.filter(b=>b&&typeof b.onclick==='function').map(b=>b.textContent))===JSON.stringify(offered),'pause rerolled upgrades');
+const oldWave=wave;stale();assert(picking&&wave===oldWave,'stale perk after pause applied');
+perkView.children.find(b=>b&&typeof b.onclick==='function').onclick();
+assert(!picking&&wave===oldWave+1&&perkOptions===null,'resumed perk did not advance/clear choices');
+launch(0,6);assert(perkOptions===null,'new sortie retained perk choices');
+console.log('PASS: pause preserves offered upgrades, rejects stale selection and clears selection on accept/new sortie');
 document.body.append=oldAppend;
 assert(parseSave(JSON.stringify(s)).bestWave===5,'endless record roundtrip');
 
