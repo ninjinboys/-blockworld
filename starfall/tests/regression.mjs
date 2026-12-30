@@ -675,6 +675,23 @@ for(let f=0;f<3;f++)for(const chapter of [0,1,6,29,30]){
 }
 console.log('PASS: newest-first chapter archive, empty/completed history, replay and checkpoint preservation');
 
+
+{
+ const ids=['story','raid','rush','timed','endless','a0','a1','a2','armory','shop','log','back','echo','war','wing'];
+ start({...sample,event:{title:'母艦接近警報',rule:4}});board();
+ const stale=ids.map(id=>$(id).onclick);board();
+ const unchanged=JSON.stringify(s),revision=viewRevision;
+ for(const action of stale){action();assert(mode==='sortie'&&viewRevision===revision&&JSON.stringify(s)===unchanged,'stale sortie action changed current board');}
+ const oldPilot=ids.map(id=>$(id).onclick);start({...sample,name:'OTHER'});board();
+ const replacement=JSON.stringify(s),replacementRevision=viewRevision;
+ for(const action of oldPilot){action();assert(mode==='sortie'&&viewRevision===replacementRevision&&JSON.stringify(s)===replacement,'old pilot sortie action accepted');}
+ for(const id of ['rush','timed','endless']){
+  board();const launchOnce=$(id).onclick;launchOnce();const sortieCount=s.sorties,combatRevision=viewRevision;
+  launchOnce();assert(mode==='battle'&&s.sorties===sortieCount&&viewRevision===combatRevision,'duplicate direct sortie');
+ }
+}
+console.log('PASS: all sortie actions reject stale screens/pilots and direct launch rejects duplicate clicks');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
