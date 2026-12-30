@@ -1399,7 +1399,7 @@ function showPerk(){
  const options=[['火力 +20%',()=>pFire+=.2],['連射速度アップ',()=>pRate*=.88],['機体を50%修復',()=>hp=Math.min(maxHP(),hp+Math.ceil(maxHP()/2))],['バーストゲージ満タン',()=>gauge=100],['自動修復 +1/秒',()=>regen++]]
  if(!perkOptions)perkOptions=options.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3)
  for(const i of perkOptions){const [text,apply]=options[i]
-  const b=document.createElement('button');b.textContent=text;b.style.cssText='font:inherit;color:#fff;background:#12405a;border:0;padding:12px';b.onclick=()=>{if(chosen||mode!=='battle'||!picking||s!==owner||viewRevision!==revision||wave!==currentWave)return;chosen=true;apply();picking=false;perkOptions=null;d.remove();nextEndless()};d.append(b)
+  const b=document.createElement('button');b.textContent=text;b.style.cssText='font:inherit;color:#fff;background:#12405a;border:0;padding:12px';b.onclick=()=>{if(chosen||mode!=='battle'||!picking||s!==owner||viewRevision!==revision||wave!==currentWave)return;chosen=true;apply();keys={};picking=false;perkOptions=null;d.remove();nextEndless()};d.append(b)
  }
  document.body.append(d)
 }
