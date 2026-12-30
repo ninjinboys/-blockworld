@@ -627,6 +627,26 @@ console.log('PASS: 36 physical rooms and 30 additional facility interactions');
  fighter(ship,'#aabbcc',1);assert(!enemyDisposed,'player repaint disposed shared enemy paint');let templateIntact=false;aircraftTemplates.get(1).traverse(o=>{if(o.material===surface(aircraftPaintColor))templateIntact=true});assert(templateIntact,'template paint was mutated');
 }
 console.log('PASS: 120 repaint cycles, three shared shape templates, stable caches and old-player-material disposal');
+
+// Result guidance must distinguish a checkpoint, chapter completion and final ending.
+for(let f=0;f<3;f++)for(let ch=0;ch<scripts[f].length;ch++){
+ const missions=chapterMissions(f,ch);
+ for(const stage of [0,missions.length-1]){
+  start({...sample,f,chapter:ch,mission:stage});mainOp=true;raidOp=false;
+  launch(0,missions[stage].rule);finish(true);
+  assert(ui.innerHTML.includes('完了 '+(stage+1)+' / '+missions.length+' 任務'),'result completed count');
+  if(stage===0){
+   assert(s.chapter===ch&&s.mission===1&&ui.innerHTML.includes('この章は続きます。次の任務：'+esc(missions[1].title)),'checkpoint guidance');
+  }else if(ch+1<scripts[f].length){
+   assert(ui.innerHTML.includes('次章：第 '+(ch+2)+' 章'),'next chapter guidance');
+  }else assert(ui.innerHTML.includes('帰艦するとエンディングへ進みます'),'ending guidance');
+ }
+ start({...sample,f,chapter:ch,mission:1});mainOp=true;raidOp=false;
+ launch(0,missions[1].rule);finish(false);
+ assert(s.chapter===ch&&s.mission===1&&ui.innerHTML.includes('完了 1 / '+missions.length+' 任務')&&ui.innerHTML.includes('今回の任務は未完了'),'failure guidance');
+}
+console.log('PASS: all 90 chapter reports distinguish checkpoints, failures, next chapters and endings');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
