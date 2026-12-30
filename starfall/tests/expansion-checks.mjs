@@ -40,6 +40,17 @@ for(const reached of [1,2,6])for(const greed of [0,5]){
  assert(parseSave(JSON.stringify(s)).coins===settled,'endless payout save');
 }
 console.log('PASS: endless loss payout, cleared-wave boundary, collected loot, greed and duplicate settlement');
+for(const selecting of [false,true]){
+ start(JSON.parse(JSON.stringify({...base,medals:['初陣']})));mainOp=raidOp=false;
+ launch(0,6);wave=3;kills=4;loot=40;picking=selecting;
+ const coins=s.coins;pause(false);const exit=$('exit').onclick;exit();
+ assert(mode==='report'&&ui.innerHTML.includes('作戦終了'),'endless voluntary completion');
+ assert(s.coins-coins===(selecting?240:160)+20+40,'withdrawal payout');
+ assert(s.chapter===0&&s.mission===0&&s.won===0,'withdrawal counted as story victory');
+ const paid=s.coins;exit();assert(s.coins===paid,'withdrawal paid twice');
+ assert(parseSave(JSON.stringify(s)).coins===paid,'withdrawal save');
+}
+console.log('PASS: voluntary endless settlement during combat and perk choice, no victory, no duplicate');
 const run=(k,op=0,z=1,wing=0)=>{
  start(JSON.parse(JSON.stringify(base)));mainOp=raidOp=false;echoOp=op;sector=z;if(wing===null)delete s.wing;else s.wing=wing;launch(0,k);
  for(let n=0;n<16000&&mode==='battle';n++){
