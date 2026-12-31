@@ -798,6 +798,21 @@ for(const change of ['reopen','close','pilot']){
 }
 console.log('PASS: all fitting controls and loadout navigation reject obsolete views/pilots');
 
+
+{
+ start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});fitting();
+ for(const [id,label] of [[12,'12%短縮'],[13,'25%短縮'],[14,'6%短縮'],[15,'11倍'],[16,'15倍'],[17,'9倍'],[3,'重量による減速前'],[6,'110 m']]){
+  const card=ui.innerHTML.split('id="part'+id+'"')[1].split('</button>')[0];
+  assert(card.includes(label),'module effect units missing: '+id);
+ }
+ for(const [id,multiplier] of [[12,.88],[13,.75],[14,.94]])for(let weapon=0;weapon<3;weapon++){
+  start({...sample,lv:[0,0,0],owned:[0,1,2],weapon,parts:[id],fit:{冷却:id}});
+  launch(0,0);fire=true;keys={};cool=0;fight(.016,0,0);
+  assert(Math.abs(cool-[.14,.57,.19][weapon]*multiplier)<1e-9,'cooling description differs from combat interval');
+ }
+}
+console.log('PASS: module effect units and nine cooling/weapon combat intervals');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
