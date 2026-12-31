@@ -976,6 +976,29 @@ console.log('PASS: survey and escort navigation altitude, 3D distance, map drawi
  click('back');assert(mode==='crew','crew journal return failed');click('back');assert(mode==='deck','crew room return failed');
 }
 console.log('PASS: crew room, journal and choices reject obsolete views/pilots, duplicate choices and abandoned prompts');
+
+{
+ const fresh=(chapter,crewLog={})=>start({...sample,chapter,crewLog,lv:[0,0,0],owned:[0]});
+ fresh(0);assert(crewUnread()===1,'initial crew conversation missing');
+ const before=JSON.stringify(s);crewRoom();assert(ui.innerHTML.includes('新しい会話 1件'),'lounge unread badge missing');assert(JSON.stringify(s)===before,'badge mutated save');
+ fresh(2);assert(crewUnread()===2,'second crew availability incorrect');
+ fresh(4);assert(crewUnread()===3,'third crew availability incorrect');
+ fresh(29);assert(crewUnread()===3,'prerequisite locked episodes counted');
+ fresh(0,{0:0});assert(crewUnread()===0&&!facilityLabel(2).includes('新しい会話'),'read zero or future episode counted');
+ fresh(0,{0:1});assert(crewUnread()===0,'read one counted');
+ fresh(7,{0:0});assert(crewUnread()===3,'follow-up conversation not counted');
+ save();start(parseSave(localStorage.starfall));assert(crewUnread()===3,'restored unread count changed');
+ fresh(0);crewJournal();click('episode0');click('skip');click('later');assert(crewUnread()===1,'deferred episode lost badge');
+ click('episode0');click('skip');click('answer0');click('skip');assert(crewUnread()===0,'answered episode retained badge');
+ click('episode0');click('skip');assert(crewUnread()===0,'replay restored unread badge');
+ fresh(29,Object.fromEntries(crewStories.map((e,i)=>[i,i%2])));assert(crewUnread()===0,'completed journal has unread episodes');
+ fresh(0);deck();hero.position.set(-14,0,64);walk(0,0,0);assert($('msg').textContent.includes('談話室 / 新しい会話 1件'),'nearby prompt missing unread count');
+ const append=ui.insertAdjacentHTML;let directory='';ui.insertAdjacentHTML=(where,html)=>{directory+=html};pause(true);ui.insertAdjacentHTML=append;
+ assert(directory.includes('談話室 / 新しい会話 1件'),'map directory missing unread count');
+ assert(!facilityLabel(0).includes('新しい会話'),'badge leaked to workshop');
+}
+console.log('PASS: available unread crew conversations, deferred choices, replay, restoration and carrier discovery')
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
