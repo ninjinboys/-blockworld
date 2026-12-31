@@ -828,6 +828,29 @@ for(let faction=0;faction<3;faction++)for(let type=0;type<3;type++)for(const bas
 }
 console.log('PASS: 324 module previews match purchased equipment across factions, frames and replacements');
 
+
+{
+ const ids=()=>Array.from(ui.innerHTML.matchAll(/id="part(\d+)"/g),m=>Number(m[1]));
+ for(let category=1;category<=6;category++){
+  start({...sample,coins:10000,lv:[0,0,0],owned:[0],parts:[],fit:{}});fitting();
+  const before=JSON.stringify(s),obsolete=$('part0').onclick;click('partFilter'+category);
+  const expected=[(category-1)*3,(category-1)*3+1,(category-1)*3+2];
+  assert(JSON.stringify(ids())===JSON.stringify(expected)&&JSON.stringify(s)===before,'filter changed save or rendered wrong parts');
+  obsolete();assert(JSON.stringify(s)===before,'hidden old part callback bought a module');
+  click('part'+expected[0]);assert(s.fit[parts[expected[0]][0]]===expected[0]&&JSON.stringify(ids())===JSON.stringify(expected),'filtered purchase lost filter or equipped wrong part');
+  click('remove0');assert(!Object.keys(s.fit).length&&JSON.stringify(ids())===JSON.stringify(expected),'filtered removal lost filter');
+  click('partFilter0');assert(ids().length===18,'show all did not restore modules');
+ }
+ for(const change of ['reopen','close','pilot']){
+  start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});fitting();
+  const callbacks=Array.from({length:7},(_,i)=>$('partFilter'+i).onclick);
+  if(change==='close')deck(true);else{if(change==='pilot')start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});fitting();}
+  const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;
+  for(const fn of callbacks){fn();assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete filter changed view');}
+ }
+}
+console.log('PASS: six module categories, all-parts reset, purchase/removal persistence and stale filter rejection');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
