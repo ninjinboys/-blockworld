@@ -993,7 +993,8 @@ const crewStories=[
 function crewStoryOpen(i){const e=crewStories[i];return !!e&&s.chapter>=e.ch&&crewStories.every((p,j)=>p.crew!==e.crew||j>=i||s.crewLog[j]===0||s.crewLog[j]===1)}
 function crewJournal(){
  panel('crewJournal','談話室 / 仲間の記録','<p>艦内で交わした会話を上官の記録から振り返ります。章の進行と、各仲間の前の会話を読むことで次の記録が開きます。</p>'+crewStories.map((e,i)=>{const read=s.crewLog[i]===0||s.crewLog[i]===1,open=crewStoryOpen(i);return btn('episode'+i,supportCrew[e.crew][0]+' / '+(open?e.title:'未開放')+'<span>'+(read?'読了・再生':open?'新しい会話':'第'+(e.ch+1)+'章以降・前の会話を読了')+'</span>','card')}).join('')+btn('back','支援担当へ'))
- crewStories.forEach((e,i)=>{$('episode'+i).disabled=!crewStoryOpen(i);on('episode'+i,()=>{if(crewStoryOpen(i))crewEpisode(i)})});on('back',crewRoom)
+ const owner=s,revision=viewRevision,current=()=>s===owner&&mode==='crewJournal'&&viewRevision===revision
+ crewStories.forEach((e,i)=>{$('episode'+i).disabled=!crewStoryOpen(i);on('episode'+i,()=>{if(current()&&crewStoryOpen(i))crewEpisode(i)})});on('back',()=>{if(current())crewRoom()})
 }
 function crewEpisode(i){
  if(!crewStoryOpen(i))return
@@ -1001,14 +1002,16 @@ function crewEpisode(i){
  if(choice===0||choice===1)return movie([...e.lines,e.options[choice][1]],crewJournal,'movie',caption)
  movie(e.lines,()=>{
   panel('crewChoice',e.title,'<p>'+e.question+'</p>'+e.options.map((o,n)=>btn('answer'+n,o[0],'card')).join('')+btn('later','今は答えず戻る'))
-  e.options.forEach((o,n)=>on('answer'+n,()=>{if(mode!=='crewChoice'||s.crewLog[i]!==undefined)return;s.crewLog[i]=n;save();movie([o[1]],crewJournal,'movie',caption)}));on('later',crewJournal)
+  const owner=s,revision=viewRevision,current=()=>s===owner&&mode==='crewChoice'&&viewRevision===revision&&crewStoryOpen(i)&&s.crewLog[i]===undefined
+  e.options.forEach((o,n)=>on('answer'+n,()=>{if(!current())return;s.crewLog[i]=n;save();movie([o[1]],crewJournal,'movie',caption)}));on('later',()=>{if(current())crewJournal()})
  },'movie',caption)
 }
 
 let supportUsed=false
 function crewRoom(){
  panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('journal','仲間の記録')+btn('back','艦内へ'))
- supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(s.chapter<ch)return;s.support=i;save();crewRoom()})});on('journal',crewJournal);on('back',()=>deck(true))
+ const owner=s,revision=viewRevision,current=()=>s===owner&&mode==='crew'&&viewRevision===revision
+ supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(!current()||s.chapter<ch)return;s.support=i;save();crewRoom()})});on('journal',()=>{if(current())crewJournal()});on('back',()=>{if(current())deck(true)})
 }
 function useSupport(){
  if(mode!=='battle'||supportUsed)return
