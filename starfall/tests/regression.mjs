@@ -947,6 +947,35 @@ console.log('PASS: customs consequences for both decisions and legacy saves acro
  assert(objectiveStatus().includes('輸送艇')&&objectiveStatus().includes('0 m / 同高度'),'free escort navigation fallback missing');
 }
 console.log('PASS: survey and escort navigation altitude, 3D distance, map drawing, live movement and compact HUD preservation');
+
+{
+ const fresh=()=>start({...sample,chapter:29,lv:[0,0,0],owned:[0],crewLog:{},support:0});
+ for(const page of ['crew','journal'])for(const change of ['reopen','close','pilot']){
+  fresh();const open=page==='crew'?crewRoom:crewJournal;open();
+  const ids=page==='crew'?['crew0','crew1','crew2','journal','back']:['episode0','episode3','episode6','back'];
+  const callbacks=ids.map(id=>$(id).onclick);
+  if(change==='close')deck(true);else{if(change==='pilot')fresh();open();}
+  const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;
+  for(const fn of callbacks){fn();assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete crew control accepted: '+page+'/'+change);}
+ }
+ for(const episode of [0,3,6])for(const change of ['later','reopen','pilot']){
+  fresh();crewEpisode(episode);click('skip');
+  const callbacks=['answer0','answer1','later'].map(id=>$(id).onclick);
+  if(change==='later')click('later');
+  else{if(change==='pilot')fresh();crewEpisode(episode);click('skip');}
+  const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;
+  for(const fn of callbacks){fn();assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete crew choice accepted: '+episode+'/'+change);}
+ }
+ fresh();crewRoom();click('crew2');assert(s.support===2,'current support selection failed');
+ click('journal');click('episode6');click('skip');
+ const answer=$('answer1').onclick,later=$('later').onclick;answer();
+ assert(s.crewLog[6]===1&&mode==='movie','current crew choice failed');
+ const before=JSON.stringify(s),revision=viewRevision;answer();later();
+ assert(JSON.stringify(s)===before&&viewRevision===revision&&mode==='movie','duplicate choice or obsolete later accepted');
+ click('skip');assert(mode==='crewJournal','crew choice return failed');
+ click('back');assert(mode==='crew','crew journal return failed');click('back');assert(mode==='deck','crew room return failed');
+}
+console.log('PASS: crew room, journal and choices reject obsolete views/pilots, duplicate choices and abandoned prompts');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
