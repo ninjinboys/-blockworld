@@ -778,6 +778,26 @@ for(const change of ['reopen','close','pilot']){
 }
 console.log('PASS: hangar stale view/pilot rejection, current edits and single registration');
 
+
+for(const change of ['reopen','close','pilot']){
+ start({...sample,coins:10000,lv:[0,0,0],owned:[0],parts:[0],fit:{装甲:0}});fitting();
+ const actions=[...parts.map((_,i)=>$('part'+i).onclick),$('remove0').onclick,$('loadouts').onclick,$('back').onclick];
+ if(change==='reopen')fitting();else if(change==='close')deck(true);else{start({...sample,coins:10000,lv:[0,0,0],owned:[0],parts:[0],fit:{装甲:0}});fitting();}
+ const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;
+ for(const action of actions){action();assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete fitting action accepted: '+change);}
+}
+for(const change of ['reopen','close','pilot']){
+ start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});loadouts();const back=$('back').onclick;
+ if(change==='reopen')loadouts();else if(change==='close')deck(true);else{start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});loadouts();}
+ const before=JSON.stringify(s),revision=viewRevision,viewMode=mode;back();
+ assert(JSON.stringify(s)===before&&viewRevision===revision&&mode===viewMode,'obsolete loadout back accepted: '+change);
+}
+{
+ start({...sample,lv:[0,0,0],owned:[0],parts:[],fit:{}});fitting();click('loadouts');assert(mode==='loadouts','current loadout navigation failed');
+ click('back');assert(mode==='fitting','current loadout back failed');click('back');assert(mode==='deck','current fitting back failed');
+}
+console.log('PASS: all fitting controls and loadout navigation reject obsolete views/pilots');
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
