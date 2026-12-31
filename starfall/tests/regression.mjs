@@ -851,6 +851,32 @@ console.log('PASS: 324 module previews match purchased equipment across factions
 }
 console.log('PASS: six module categories, all-parts reset, purchase/removal persistence and stale filter rejection');
 
+
+{
+ const titles=new Set();
+ for(let f=0;f<3;f++){
+  start({...sample,f,chapter:7,mission:0,lv:[0,0,0],owned:[0]});
+  const missions=chapterMissions(f,7);
+  assert(missions.length===4&&missions.map(m=>m.rule).join(',')==='2,0,4,0','customs chapter progression changed');
+  for(let stage=0;stage<4;stage++){
+   const m=missions[stage];titles.add(m.title);
+   assert(m.brief.length>35&&m.after.length>30,'customs text missing');
+   s.mission=stage;mainOp=true;launch(0,m.rule);
+   assert(activeMission.title===m.title,'customs briefing not active');
+   if(m.rule===2)beacons.forEach((b,i)=>assert(b.userData.label===m.survey[i].label&&b.position.distanceTo(V(...m.survey[i].position))<.001,'customs evidence marker mismatch'));
+   if(m.rule===4)assert(escort&&activeMission.escortName===['照会艇スミレ','返送貨物船アケビ','記録艇コハク'][f],'customs escort missing');
+   save();const restored=parseSave(localStorage.starfall);
+   assert(restored.chapter===7&&restored.mission===stage,'customs checkpoint changed');
+  }
+  s.chapter=8;s.mission=0;logbook();click('rec7');
+  for(let n=0;n<8;n++){
+   assert(mode==='movie'&&ui.innerHTML.includes(n%2?missions[Math.floor(n/2)].after:missions[Math.floor(n/2)].title),'customs replay mismatch');click('next')
+  }
+  assert(mode==='archive','customs replay return failed');
+ }
+ assert(titles.size===12,'customs titles repeated');
+}
+console.log('PASS: 12 faction-specific customs missions, targets, checkpoints and complete replay');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
