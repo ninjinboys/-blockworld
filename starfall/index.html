@@ -1286,6 +1286,10 @@ function deck(stay=false,resume=false){
  rememberDeck();controls(false);near=false;nearbyFacility=null;nearbyPublic=null
 }
 function interact(){if(nearbyPublic!==null)return publicDeckMenu(nearbyPublic);if(nearbyFacility!==null)return facilityMenu(nearbyFacility);if(near)s.name?board():outfit()}
+function targetNavigation(position){
+ const height=Math.round(position.y-pos.y),distance=Math.round(position.distanceTo(pos))
+ return distance+' m / '+(height>0?'上 '+height+' m':height<0?'下 '+Math.abs(height)+' m':'同高度')
+}
 function objectiveStatus(compact=false){
  if(rule===9){const op=OPS[echoOp],boss=enemies.find(e=>e.boss);return op[0]+'　'+(op[1]<2?'撃墜 '+Math.min(kills,op[2])+'/'+op[2]:op[1]===2&&barrier?'砲台 残り '+enemies.filter(e=>e.generator).length+' 基':boss?'本体 HP '+Math.ceil(boss.hp)+' / '+boss.max:'本体撃破')}
  if(rule===10)return SECTORS[sector]+'　撃墜 '+Math.min(kills,10+threat(sector)*5)+'/'+(10+threat(sector)*5)+(threat(sector)===2?'　旗艦 '+(enemies.some(e=>e.boss)?'未撃破':'撃破済み'):'')
@@ -1295,16 +1299,16 @@ function objectiveStatus(compact=false){
  const boss=enemies?.find(e=>e.boss),escortName=activeMission?.escortName||'輸送艇'
  if(rule===0)return '撃墜 '+Math.min(8,kills)+' / 8 機'
  if(rule===1)return '生存 残り '+Math.max(0,Math.ceil(survivalSeconds()-elapsed))+' 秒'
- if(rule===2)return '調査 '+collected+' / 3 地点'+(compact?'':beacons[0]?' / 次：'+(beacons[0].userData.label||'中継点'):' / 回収完了')
- if(rule===4)return (compact?'輸送艇':escortName)+' '+Math.max(0,guard)+'% / 護衛 残り '+Math.max(0,Math.ceil(30-elapsed))+' 秒'
+ if(rule===2)return '調査 '+collected+' / 3 地点'+(compact?'':beacons[0]?' / 次：'+(beacons[0].userData.label||'中継点')+'（'+targetNavigation(beacons[0].position)+'）':' / 回収完了')
+ if(rule===4)return (compact?'輸送艇':escortName)+' '+Math.max(0,guard)+'% / 護衛 残り '+Math.max(0,Math.ceil(30-elapsed))+' 秒'+(!compact&&escort?' / '+targetNavigation(escort.position):'')
  if(rule===3&&barrier)return '防壁装置 残り '+enemies.filter(e=>e.generator).length+' 基 / 本体は無敵'
  if(rule===5&&barrier)return '第'+(phase+1)+'防壁 / 護衛残り '+enemies.filter(e=>!e.boss).length+' 機'
  return (rule===5?'母艦':'大型指揮機')+' '+(boss?Math.max(0,Math.ceil(boss.hp/boss.max*100))+'%':'撃破')
 }
 function missionBriefing(){return '<h2>'+esc(activeMission?.title||rules[rule])+'</h2><p>'+esc(objectiveStatus())+'</p><p>'+esc(activeMission?.brief||goal(rule))+'</p><p>機体 HP '+Math.max(0,Math.ceil(hp))+' / '+maxHP()+'　シールド '+Math.max(0,Math.ceil(shield))+' / '+maxShield()+'</p>'}
 function tacticalContacts(){
- const contacts=beacons.map((b,i)=>({position:b.position,label:(collected+i+1)+': '+(b.userData.label||'中継点'),color:'#ffce54'}))
- if(escort)contacts.push({position:escort.position,label:activeMission?.escortName||'輸送艇',color:'#79e8ff'})
+ const contacts=beacons.map((b,i)=>({position:b.position,label:(collected+i+1)+': '+(b.userData.label||'中継点'),navigation:targetNavigation(b.position),color:'#ffce54'}))
+ if(escort)contacts.push({position:escort.position,label:activeMission?.escortName||'輸送艇',navigation:targetNavigation(escort.position),color:'#79e8ff'})
  for(const e of enemies)if(e.boss||e.generator||e.o.position.distanceTo(pos)<range())contacts.push({position:e.o.position,label:e.generator?'防壁装置':e.boss?'指揮艦':'敵機',color:'#ff8272'})
  return contacts
 }
@@ -1315,7 +1319,7 @@ function tacticalPoint(p,origin){
 function drawTacticalContacts(c){
  c.save();c.font='10px sans-serif'
  for(const target of tacticalContacts()){
- const point=tacticalPoint(target.position,pos);c.fillStyle=target.color;c.beginPath();c.arc(point.x,point.y,point.edge?3:4,0,2*pi);c.fill();c.textAlign=point.x>250?'right':'left';c.fillText((point.edge?'外側 ':'')+target.label,point.x+(point.x>250?-6:6),point.y-6)
+ const point=tacticalPoint(target.position,pos);c.fillStyle=target.color;c.beginPath();c.arc(point.x,point.y,point.edge?3:4,0,2*pi);c.fill();c.textAlign=point.x>250?'right':'left';c.fillText((point.edge?'外側 ':'')+target.label,point.x+(point.x>250?-6:6),point.y-6);if(target.navigation)c.fillText(target.navigation,point.x+(point.x>250?-6:6),point.y+12)
  }
  c.fillStyle='#a6c7d5';c.textAlign='left';c.fillText('黄：調査　水色：護衛　赤：敵　端：画面外',10,190);c.restore()
 }
