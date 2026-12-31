@@ -787,7 +787,7 @@ function loadouts(){
   on('storeLoadout'+i,()=>{if(mode!=='loadouts'||viewRevision!==revision||s!==owner)return;const p={name:$('loadoutName'+i).value.trim().slice(0,16)||'セット '+(i+1),weapon:s.weapon,fit:{...s.fit}},error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.loadouts[i]=p;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' を保存しました'})
   on('applyLoadout'+i,()=>{if(mode!=='loadouts'||viewRevision!==revision||s!==owner)return;const p=s.loadouts[i],error=loadoutError(p);if(error){$('loadoutStatus').textContent=error;return}s.fit={...p.fit};s.weapon=p.weapon;save();loadouts();$('loadoutStatus').textContent='セット '+(i+1)+' に切り替えました'})
  }
- on('back',fitting)
+ on('back',()=>{if(mode==='loadouts'&&viewRevision===revision&&s===owner)fitting()})
 }
 
 function partPreview(i){
@@ -800,12 +800,11 @@ function partUnavailable(i,fit={...s.fit,[parts[i][0]]:i}){
  if(s.coins<cost)reasons.push('コイン '+(cost-s.coins)+' C 不足')
  return reasons.join(' / ')
 }
-let fittingRevision=0
 function fitting(){
- const revision=++fittingRevision
  panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+({hp:'HP',speed:'速度',range:'索敵距離',shield:'シールド',cool:'連射間隔短縮',missile:'誘導弾威力倍率'}[p[5]])+' +'+p[6]+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
- parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(mode!=='fitting'||revision!==fittingRevision)return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
- Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(mode!=='fitting'||revision!==fittingRevision)return;delete s.fit[k];save();fitting()}));on('loadouts',loadouts);on('back',()=>deck(true))
+ const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='fitting'&&viewRevision===revision
+ parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
+ Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(!active())return;delete s.fit[k];save();fitting()}));on('loadouts',()=>{if(active())loadouts()});on('back',()=>{if(active())deck(true)})
 }
 let nearbyFacility=null,nearbyPublic=null,raidOp=false
 function personnel(){const level=rankLevel(),next=rankLimits[level+1],promotion=next===undefined?'最高階級に到達しています':'次の階級：'+ranks[level+1]+'<br>昇格まであと '+(next-s.xp)+' XP（必要な総功績 '+next+' XP）';panel('personnel','軍歴と階級','<h2>'+ranks[level]+'</h2><p>功績 '+s.xp+' XP<br>'+promotion+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
