@@ -914,6 +914,32 @@ console.log('PASS: 12 faction-specific customs missions, targets, checkpoints an
  }
 }
 console.log('PASS: customs consequences for both decisions and legacy saves across three factions, restore, launch and replay');
+
+{
+ start({...sample,f:0,chapter:7,mission:0,lv:[0,0,0],owned:[0],decisions:{}});
+ mainOp=true;raidOp=false;launch(0,2);pos.set(100,20,-50);
+ const firstPoint=beacons[0];firstPoint.position.copy(pos).add(V(0,40,0));
+ assert(targetNavigation(firstPoint.position)==='40 m / 上 40 m','vertical survey distance missing');
+ assert(objectiveStatus().includes('40 m / 上 40 m')&&!objectiveStatus(true).includes('上'),'survey navigation or compact HUD incorrect');
+ let contacts=tacticalContacts();
+ assert(contacts.find(c=>c.position===firstPoint.position).navigation==='40 m / 上 40 m','survey map height missing');
+ const printed=[],context={save(){},restore(){},beginPath(){},arc(){},fill(){},fillText(text){printed.push(text)}};
+ drawTacticalContacts(context);
+ assert(printed.includes('40 m / 上 40 m'),'map navigation not drawn');
+ firstPoint.position.copy(pos).add(V(0,-30,40));
+ assert(targetNavigation(firstPoint.position)==='50 m / 下 30 m','3D distance or downward height incorrect');
+ const previous=JSON.stringify(s);
+ pause(true);assert(ui.innerHTML.includes('50 m / 下 30 m'),'pause navigation missing');click('resume');
+ pos.y-=30;assert(targetNavigation(firstPoint.position)==='40 m / 同高度','navigation did not update with player');
+ assert(JSON.stringify(s)===previous,'navigation changed saved progress');
+ beacons.shift();collected=1;assert(!tacticalContacts().some(c=>c.position===firstPoint.position),'collected navigation remains on map');
+ s.mission=2;mainOp=true;launch(0,4);escort.position.copy(pos).add(V(0,-15,0));
+ assert(objectiveStatus().includes('15 m / 下 15 m')&&!objectiveStatus(true).includes('下'),'escort navigation or compact HUD incorrect');
+ assert(tacticalContacts().find(c=>c.position===escort.position).navigation==='15 m / 下 15 m','escort map height missing');
+ mainOp=false;launch(0,4);escort.position.copy(pos);
+ assert(objectiveStatus().includes('輸送艇')&&objectiveStatus().includes('0 m / 同高度'),'free escort navigation fallback missing');
+}
+console.log('PASS: survey and escort navigation altitude, 3D distance, map drawing, live movement and compact HUD preservation');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
