@@ -798,7 +798,11 @@ function partEffect(p){
 }
 function partPreview(i){
  const fit={...s.fit,[parts[i][0]]:i},weight=Object.values(fit).reduce((n,id)=>n+parts[id][4],0),delta=weight-mass()
+ const change=key=>Object.values(fit).reduce((n,id)=>n+(parts[id][5]===key?parts[id][6]:0),0)-stat(key)
+ const number=n=>Number(n.toFixed(2)),compare=(label,current,next)=>label+' '+number(current)+' → '+number(next)
  return '換装後：電力 '+loadoutLoad(fit)+' / '+capacity()+'　重量 '+weight+'（'+(delta>0?'+':'')+delta+'）'
+ +'<br>'+compare('HP',maxHP(),maxHP()+change('hp'))+'　'+compare('シールド',maxShield(),maxShield()+change('shield'))
+ +'<br>'+compare('速度',speed(),speed()+change('speed')-delta*.35)+'　'+compare('索敵',range(),range()+change('range'))+' m'
 }
 function partUnavailable(i,fit={...s.fit,[parts[i][0]]:i}){
  const reasons=[],power=loadoutLoad(fit)-capacity(),cost=s.parts.includes(i)?0:parts[i][2]
