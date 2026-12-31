@@ -1,10 +1,12 @@
 // Run: node starfall/tests/regression.mjs /absolute/path/to/three.module.mjs
+// Set STARFALL_TEST_CHOICE=1 to use the second option at every crossroads (default: 0).
 // Three.js r160 module is supplied by the caller. DOM and renderer are mocked;
 // this suite does not establish real-browser rendering or Firebase correctness.
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 if(!process.argv[2])throw Error('Supply a local Three.js r160 module path');
+if(!['0','1'].includes(process.env.STARFALL_TEST_CHOICE??'0'))throw Error('STARFALL_TEST_CHOICE must be 0 or 1');
 const THREE=await import(pathToFileURL(resolve(process.argv[2])));
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const source=html.slice(html.indexOf('const $='),html.lastIndexOf('</script>'));
@@ -17,6 +19,8 @@ let mock=new Proxy({},{get:()=>()=>mock}),els={}
 let T={...THREE,WebGLRenderer:class{constructor(){return mock}}},document={createElement:()=>({getContext:k=>k==="2d"?mock:null,style:{},dataset:{},children:[],append(x){this.children.push(x)},remove(){}}),getElementById:k=>els[k]??={getContext:()=>mock,style:{},children:[],remove(){}},body:{prepend(){},append(){},style:mock},addEventListener(){}},requestAnimationFrame=()=>{},localStorage={},onresize,onkeydown,onblur,onkeyup,innerWidth=960,innerHeight=540,devicePixelRatio=1
 `;
 const checks=String.raw`
+const campaignChoice=Number(process.env.STARFALL_TEST_CHOICE??0)
+console.log('campaign choice',campaignChoice)
 const click=id=>$(id).onclick()
 ui.insertAdjacentHTML=()=>{}
 if(!process.argv.includes('--branches-only'))for(let i=0;i<3;i++){
@@ -24,7 +28,7 @@ localStorage={};title();click('local');click('f'+i);click('skip');for(let j=0;j<
 for(let k=0;k<scripts[i].length;k++){
 const count=chapterMissions(i,k).length;
 for(let step=0;step<count;step++){
- board();click('story');if(mode==='decision')click('choice0');click('skip');frame(time*1000+16)
+ board();click('story');if(mode==='decision'){click('choice'+campaignChoice);if(s.decisions[k]!==campaignChoice)throw Error('Campaign choice not committed '+i+'/'+k)};click('skip');frame(time*1000+16)
  for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0)}
  console.log(i,k,step,rule,mode,hp,guard,s.chapter,s.mission)
  if(mode!=='report'||s.chapter!==(step===count-1?k+1:k)||s.mission!==(step===count-1?0:step+1))throw Error('Chapter failed '+i+'/'+k)
@@ -33,6 +37,9 @@ for(let step=0;step<count;step++){
 }
 }
 if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
+for(const ch of Object.keys(crossroads))if(s.decisions[ch]!==campaignChoice)throw Error('Campaign choice lost after restore '+i+'/'+ch)
+console.log('PASS: campaign choices restored',i,JSON.stringify(s.decisions))
+
 }
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)}
 const sample={f:0,type:2,color:'#66aaff',name:'TEST',coins:123,lv:[0,0,0],map:[],decks:[],won:0,last:-1,sorties:0}
