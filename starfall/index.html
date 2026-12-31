@@ -990,6 +990,8 @@ const crewStories=[
  {crew:2,ch:19,title:'消せない識別信号',lines:['回収した記録に、カイがかつて整備した機体の識別信号があった。今は敵として飛んでいる。「機体番号は覚えている。でも、操縦している人までは分からない」','兵装の弱点を報告すれば、味方を守れる。カイはそれを理解していた。それでも、整備記録を閉じるまでに時間がかかった。'],question:'カイと報告書をどう作る？',options:[['停止させる方法も併記する','君たちは破壊だけでなく、推進系を止める方法も整理した。実戦で選べるとは限らない。それでもカイは「選べる余地まで消したくない」と記した。'],['確認できた事実だけを書く','機体の性能と整備箇所だけを報告し、搭乗員については不明と明記した。カイは旧部隊の噂を書き足さなかった。「知らないことまで、撃つ理由にしたくない」']]},
  {crew:2,ch:28,title:'帰還後の補充表',lines:['決戦前、カイは次の補充表を用意していた。日付は決戦の翌日だ。「縁起を担いでいるわけじゃない。帰ってきた機体を、また使えるようにする仕事がある」','棚には弾薬だけでなく、冷却材と予備の着陸灯も並んでいた。戦うための準備と、帰るための準備が同じ場所に置かれていた。'],question:'翌日の予定に何を加える？',options:[['全機の点検を一緒に手伝う','カイは君の名前を作業担当に加えた。「それなら、帰ってから忙しいぞ」出撃前の約束は、戦果ではなく明日の仕事になった。'],['談話室で全員と食事をする','補充表の端に食事の時間が書き込まれた。カイは変更のきく鉛筆を選んだ。「遅れて帰る人の分も残しておこう」']]}
 ]
+function crewUnread(){return crewStories.reduce((n,e,i)=>n+(crewStoryOpen(i)&&s.crewLog[i]!==0&&s.crewLog[i]!==1?1:0),0)}
+function facilityLabel(i){const n=i===2?crewUnread():0;return facilities[i][0]+(n?' / 新しい会話 '+n+'件':'')}
 function crewStoryOpen(i){const e=crewStories[i];return !!e&&s.chapter>=e.ch&&crewStories.every((p,j)=>p.crew!==e.crew||j>=i||s.crewLog[j]===0||s.crewLog[j]===1)}
 function crewJournal(){
  panel('crewJournal','談話室 / 仲間の記録','<p>艦内で交わした会話を上官の記録から振り返ります。章の進行と、各仲間の前の会話を読むことで次の記録が開きます。</p>'+crewStories.map((e,i)=>{const read=s.crewLog[i]===0||s.crewLog[i]===1,open=crewStoryOpen(i);return btn('episode'+i,supportCrew[e.crew][0]+' / '+(open?e.title:'未開放')+'<span>'+(read?'読了・再生':open?'新しい会話':'第'+(e.ch+1)+'章以降・前の会話を読了')+'</span>','card')}).join('')+btn('back','支援担当へ'))
@@ -1009,7 +1011,7 @@ function crewEpisode(i){
 
 let supportUsed=false
 function crewRoom(){
- panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('journal','仲間の記録')+btn('back','艦内へ'))
+ panel('crew','談話室 / 出撃支援','<p>一人を支援担当に指名します。通信支援は1出撃につき1回、Fキーまたは「支援」で要請できます。</p>'+supportCrew.map(([name,ch,effect,line],i)=>btn('crew'+i,name+'　'+(s.support===i?'担当中':s.chapter<ch?'第'+(ch+1)+'章で合流':'指名する')+'<span>'+effect+'<br>「'+line+'」</span>','card')).join('')+btn('journal','仲間の記録'+(crewUnread()?' / 新しい会話 '+crewUnread()+'件':''))+btn('back','艦内へ'))
  const owner=s,revision=viewRevision,current=()=>s===owner&&mode==='crew'&&viewRevision===revision
  supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(!current()||s.chapter<ch)return;s.support=i;save();crewRoom()})});on('journal',()=>{if(current())crewJournal()});on('back',()=>{if(current())deck(true)})
 }
@@ -1330,7 +1332,7 @@ function drawTacticalContacts(c){
 function pause(map){
  let battle=mode==='battle'
  panel('pause',map?'探索記録':'一時停止',(map?'<canvas style="position:static;width:100%" width=360 height=200 id=atlas></canvas><p>青は探索済み、白は現在地。戦域は高度を除いた平面図です。</p>':'<p>'+fac()[0]+'　/　'+esc(s.name||'未登録')+'<br>'+esc(user?.name||'ゲスト')+'　'+sync+'</p><p>WASD・矢印で移動、人の操作中は画面右半分のドラッグで視点操作（左側は移動用）、戦闘中は画面ドラッグで旋回、Eで搭乗、スペースで連射、Shiftで加速／艦内走行、Vで視点変更。Qで誘導弾、Rで回避、Fで支援要請、Tで目標切替（調査任務以外）。Yで時間減速、Hで緊急修復、Bで絶対防壁、Jで斉射、Gでバースト。追尾中も手動旋回が優先されます。青いシールドは被弾から3秒後に回復します。</p>')+'<div class=row>'+btn('resume','再開','primary')+btn('exit',battle?(rule===6?'作戦終了・報酬精算':'撤退'):'タイトルへ')+btn('retry','保存')+btn('settings','設定')+'</div>'+(battle?missionBriefing():''))
- on('settings',()=>settings(()=>controls(battle)));if(map){atlas(battle);if(!battle)ui.insertAdjacentHTML('beforeend','<p>左舷：居住区 ／ 中央：指揮支援区 ／ 右舷：技術区<br>後方：中央大広場 ／ 左舷前方：展望回廊 ／ 右舷前方：整備甲板<br>3本の横通路と中央大広場で各区画を往来できます。出撃は中央前方の格納庫へ。</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px">'+facilities.map(([name,,x],i)=>'<div>'+String(i+1).padStart(2,'0')+'　'+name+'<br><small>'+districtName(x)+'</small></div>').join('')+'</div>')}
+ on('settings',()=>settings(()=>controls(battle)));if(map){atlas(battle);if(!battle)ui.insertAdjacentHTML('beforeend','<p>左舷：居住区 ／ 中央：指揮支援区 ／ 右舷：技術区<br>後方：中央大広場 ／ 左舷前方：展望回廊 ／ 右舷前方：整備甲板<br>3本の横通路と中央大広場で各区画を往来できます。出撃は中央前方の格納庫へ。</p><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:12px">'+facilities.map(([name,,x],i)=>'<div>'+String(i+1).padStart(2,'0')+'　'+facilityLabel(i)+'<br><small>'+districtName(x)+'</small></div>').join('')+'</div>')}
  on('resume',()=>controls(battle));on('retry',()=>{save();$('retry').textContent='保存要求済'})
  const exitOwner=s,exitRevision=viewRevision
  on('exit',async()=>{if(mode!=='pause'||s!==exitOwner||viewRevision!==exitRevision)return;if(battle){if(rule===6)return finish(false,true);save();return deck()}$('exit').disabled=true;save();dirty=false;await queue;if(user&&sync!=='クラウド保存済'){$('exit').textContent='保存失敗';$('exit').disabled=false;return}if(user)await cloud.cloudSignOut();user=null;title()})
@@ -1761,7 +1763,7 @@ function walk(dt,x,y){
  rememberDeck();explore(false,p);near=p.z<-9&&Math.abs(p.x)<3.55;nearbyFacility=facilities.findIndex(([, ,x,z])=>Math.hypot(p.x-x,p.z-z)<4.5);if(nearbyFacility<0)nearbyFacility=null
  nearbyPublic=publicDecks.findIndex(r=>Math.hypot(p.x-r.x,p.z-r.z)<4.5);if(nearbyPublic<0)nearbyPublic=null;
  updateDeckAction()
- $('msg').textContent=nearbyPublic!==null?publicDecks[nearbyPublic].name+' / E：案内':nearbyFacility!==null?facilities[nearbyFacility][0]+' / E または右ボタン':Math.abs(p.x)>32?districtName(p.x)+' / M：艦内図':p.z>26?districtName(p.x)+' / M：艦内図・部屋一覧':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
+ $('msg').textContent=nearbyPublic!==null?publicDecks[nearbyPublic].name+' / E：案内':nearbyFacility!==null?facilityLabel(nearbyFacility)+' / E または右ボタン':Math.abs(p.x)>32?districtName(p.x)+' / M：艦内図':p.z>26?districtName(p.x)+' / M：艦内図・部屋一覧':near?'格納庫　/　E または右ボタン':'格納庫まで '+Math.ceil(p.z+10)+' m / 後方に居住区'
  hero.visible=!first;ship.position.set(0,1.2,-17);ship.rotation.set(0,0,0)
  cam.position.copy(deckCamera(p,p.clone().add(V(0,first?1.74:2.8,first?0:3.8).applyQuaternion(hero.quaternion))));cam.rotation.set(first?0:-.23,heading,0,'YXZ');cam.updateMatrixWorld()
  label(fac()[1]+'　/　飛行甲板',14,28);label(sync,14,47,'#99dfff',11);label(s.chapter>=scripts[s.f].length?'全章達成':('第'+(s.chapter+1)+'章　'+scripts[s.f][s.chapter][0]+' / 任務 '+(s.mission+1)+'・'+chapterMissions(s.f,s.chapter).length),14,69,'#d1edff',13)
