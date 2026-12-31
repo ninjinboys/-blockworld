@@ -790,6 +790,12 @@ function loadouts(){
  on('back',()=>{if(mode==='loadouts'&&viewRevision===revision&&s===owner)fitting()})
 }
 
+function partEffect(p){
+ if(p[5]==='cool')return '主兵装の連射間隔 '+Math.round(p[6]*100)+'%短縮'
+ if(p[5]==='missile')return '誘導弾威力：基礎攻撃力の'+(8+p[6])+'倍（標準8倍）'
+ if(p[5]==='speed')return '速度 +'+p[6]+'（重量による減速前）'
+ return {hp:'HP',range:'索敵距離',shield:'シールド'}[p[5]]+' +'+p[6]+(p[5]==='range'?' m':'')
+}
 function partPreview(i){
  const fit={...s.fit,[parts[i][0]]:i},weight=Object.values(fit).reduce((n,id)=>n+parts[id][4],0),delta=weight-mass()
  return '換装後：電力 '+loadoutLoad(fit)+' / '+capacity()+'　重量 '+weight+'（'+(delta>0?'+':'')+delta+'）'
@@ -801,7 +807,7 @@ function partUnavailable(i,fit={...s.fit,[parts[i][0]]:i}){
  return reasons.join(' / ')
 }
 function fitting(){
- panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+({hp:'HP',speed:'速度',range:'索敵距離',shield:'シールド',cool:'連射間隔短縮',missile:'誘導弾威力倍率'}[p[5]])+' +'+p[6]+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
+ panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+parts.map((p,i)=>btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+partEffect(p)+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card')).join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='fitting'&&viewRevision===revision
  parts.forEach((p,i)=>{let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting()})})
  Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(!active())return;delete s.fit[k];save();fitting()}));on('loadouts',()=>{if(active())loadouts()});on('back',()=>{if(active())deck(true)})
