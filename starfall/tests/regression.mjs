@@ -877,6 +877,43 @@ console.log('PASS: six module categories, all-parts reset, purchase/removal pers
  assert(titles.size===12,'customs titles repeated');
 }
 console.log('PASS: 12 faction-specific customs missions, targets, checkpoints and complete replay');
+
+{
+ for(let f=0;f<3;f++){
+  const variants=[];
+  for(const choice of [undefined,0,1]){
+   start({...sample,f,chapter:7,mission:0,lv:[0,0,0],owned:[0],decisions:choice===undefined?{}:{6:choice}});
+   const before=JSON.stringify(s),missions=chapterMissions(f,7);
+   assert(JSON.stringify(s)===before,'customs consequences changed save');
+   assert(missions.length===4&&missions.map(m=>m.rule).join(',')==='2,0,4,0','customs consequences changed progression');
+   if(choice===undefined){
+    assert(missions[0].brief===customsStories[f][0][1]&&missions[2].brief===customsStories[f][2][1],'legacy customs invented a choice');
+    assert(missions[3].after===customsStories[f][3][2]+'　'+scripts[f][7][3],'legacy customs ending changed');
+   }else{
+    const expected=customsConsequences[f][choice],other=customsConsequences[f][1-choice];
+    assert(missions[0].brief.startsWith(expected[0])&&missions[2].brief.endsWith(expected[1])&&missions[3].after.endsWith(expected[2]),'customs consequence missing');
+    assert(!JSON.stringify(missions).includes(other[0])&&!JSON.stringify(missions).includes(other[2]),'opposite customs choice leaked');
+   }
+   variants.push(missions);
+   s.mission=2;save();const restored=parseSave(localStorage.starfall);
+   assert(restored.decisions[6]===choice,'customs choice lost on save');
+   start(restored);
+   assert(JSON.stringify(chapterMissions(f,7))===JSON.stringify(missions),'restored customs narrative changed');
+   mainOp=true;launch(0,4);
+   assert(activeMission.brief===missions[2].brief,'customs launch lost branch context');
+   s.chapter=8;s.mission=0;logbook();const snapshot=JSON.stringify(s);click('rec7');
+   for(let n=0;n<8;n++){
+    const m=missions[Math.floor(n/2)];
+    assert(mode==='movie'&&ui.innerHTML.includes(n%2?m.after:m.brief),'customs branch replay lost context');click('next');
+   }
+   assert(mode==='archive'&&JSON.stringify(s)===snapshot,'customs branch replay mutated progress');
+  }
+  const mechanics=missions=>missions.map(({title,rule,survey,escortName})=>({title,rule,survey,escortName}));
+  assert(variants.every(m=>JSON.stringify(mechanics(m))===JSON.stringify(mechanics(variants[0]))),'narrative branch changed combat mechanics');
+  assert(new Set(variants.map(m=>m[0].brief)).size===3,'customs choices do not differ');
+ }
+}
+console.log('PASS: customs consequences for both decisions and legacy saves across three factions, restore, launch and replay');
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
