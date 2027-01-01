@@ -999,6 +999,31 @@ console.log('PASS: crew room, journal and choices reject obsolete views/pilots, 
 }
 console.log('PASS: available unread crew conversations, deferred choices, replay, restoration and carrier discovery')
 
+
+{
+ for(let role=0;role<3;role++){
+  start({...sample,chapter:4,support:role,lv:[0,0,0],owned:[0]});mainOp=false;launch(0,0);
+  hp=maxHP();shield=maxShield();missile=0;evade=0;
+  const state=JSON.stringify(s);updateSupportControl();useSupport();
+  assert(!supportStatus().ready&&!supportUsed&&$('support').disabled,'ineffective support enabled/consumed '+role);
+  assert($('support').title.includes(supportCrew[role][0])&&$('support').ariaLabel===$('support').title,'support identity/accessibility missing');
+  if(role===0)hp-=10;if(role===1)shield-=1;if(role===2)missile=2;
+  updateSupportControl();assert(supportStatus().ready&&!$('support').disabled,'effective support unavailable '+role);
+  useSupport();assert(supportUsed&&$('support').disabled&&$('support').textContent==='支援済','used support control stale '+role);
+  assert(JSON.stringify(s)===state,'support status changed persistent progress');
+  assert(role!==0||hp===maxHP(),'partial repair exceeded max');
+  assert(role!==1||shield===maxShield(),'shield support incomplete');
+  assert(role!==2||missile===0,'missile support incomplete');
+  launch(0,0);assert(!supportUsed,'new sortie did not reset support');
+ }
+ start({...sample,chapter:4,support:2});mainOp=false;launch(0,0);missile=0;evade=3;
+ assert(supportStatus().ready,'evade-only support unavailable');mode='pause';useSupport();assert(!supportUsed&&evade===3,'paused support consumed');
+ mode='battle';useSupport();assert(supportUsed&&evade===0,'evade support not applied');
+ start({...sample,chapter:0,support:1});mainOp=false;launch(0,0);shield=0;updateSupportControl();useSupport();
+ assert(!supportUsed&&$('support').disabled&&supportStatus().label==='未合流','locked support allowed');
+}
+console.log('PASS: support readiness, full resources, partial repair, cooldowns, pause, locked crew and sortie reset')
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
