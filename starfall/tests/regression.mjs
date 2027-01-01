@@ -1094,6 +1094,21 @@ console.log('PASS: all 21 fighter firing profiles, spread symmetry, vertical aim
 }
 console.log('PASS: module inspection rotation, pitch, current/trial comparison, immutable save, stale controls and sortie appearance')
 
+
+{
+ start({...sample,chapter:4,enemyLog:{}});mainOp=false;launch(0,0);
+ const unit=(hp,x=0,flags={})=>({hp,max:100,o:Object.assign(new T.Group(),{}),...flags});
+ const healer=unit(50,0,{healer:true}),live=unit(50),dead=unit(0),overkill=unit(-1),edge=unit(50),boss=unit(50,0,{boss:true});
+ edge.o.position.x=90;enemies=[healer,live,dead,overkill,edge,boss];
+ repairEnemyFormation(1);
+ assert(live.hp===62&&healer.hp===50,'live repair rate or self repair incorrect');
+ assert(dead.hp===0&&overkill.hp===-1,'destroyed enemy resurrected');
+ assert(edge.hp===50&&boss.hp===50,'repair range or boss exclusion changed');
+ healer.hp=0;repairEnemyFormation(1);assert(live.hp===62,'dead healer repaired allies');
+ healer.hp=-10;repairEnemyFormation(1);assert(live.hp===62,'overkilled healer repaired allies');
+ healer.hp=50;live.hp=99;repairEnemyFormation(1);assert(live.hp===100,'repair exceeded maximum');
+}
+console.log('PASS: enemy repair excludes dead healers and destroyed targets, preserves range/rate/cap and boss exclusion')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
