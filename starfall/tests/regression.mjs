@@ -1207,6 +1207,23 @@ console.log('PASS: discovered filtered model navigation, angle retention, bounds
  s.assist=false;guidance(.1,0,0);assert(heading===0,'disabled assist moved aim');
 }
 console.log('PASS: auto aim and support skip dead enemies, preserve shield/range exclusions and manual control')
+
+{
+ start({...sample,chapter:4,enemyLog:{}});for(const id of [0,1,7])recordEnemy(id);recordEnemy(1,true);
+ const snapshot=JSON.stringify(s);
+ enemyBook(board);click('statusFilter1');assert(ui.innerHTML.includes('表示 18機種')&&!ui.innerHTML.includes('id="enemy0"'),'unknown filter wrong');
+ click('statusFilter2');assert(ui.innerHTML.includes('表示 2機種')&&!ui.innerHTML.includes('id="enemy1"'),'unbeaten filter wrong');
+ const stale=$('statusFilter3').onclick;
+ click('enemy0');assert(!$('nextEnemy').disabled,'unbeaten navigation missing');click('nextEnemy');assert(codexModel.userData.enemyId===7,'status navigation included beaten entry');
+ click('back');assert(ui.innerHTML.includes('表示 2機種'),'status lost on return');stale();assert(ui.innerHTML.includes('表示 2機種'),'stale status handler accepted');
+ click('familyFilter1');assert(ui.innerHTML.includes('表示 1機種'),'family and status not combined');
+ click('roleFilter2');assert(ui.innerHTML.includes('表示 0機種'),'empty combination wrong');
+ click('statusFilter3');assert(ui.innerHTML.includes('表示 1機種'),'defeated combination wrong');
+ click('enemy1');assert($('previousEnemy').disabled&&$('nextEnemy').disabled,'filtered single entry navigation wrong');click('back');
+ assert(JSON.stringify(s)===snapshot,'collection filters changed save');
+ for(const invalid of [-1,4,1.5,'1',NaN]){enemyBook(board,-1,-1,invalid);assert(ui.innerHTML.includes('表示 21機種'),'invalid collection filter failed');}
+}
+console.log('PASS: collection filters, combined and empty results, viewer navigation, stale callbacks and unchanged records')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
