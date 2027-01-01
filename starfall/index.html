@@ -1993,6 +1993,7 @@ function fight(dt,x,y){
  cam.updateMatrixWorld()
   locked=null;let best=.967,nearest=null,dist=Infinity
  for(let e of enemies){
+ if(e.hp<=0)continue
  let p=e.o.position,v=pos.clone().sub(p),d=v.length()
  e.o.lookAt(pos);e.o.rotateY(pi)
  if(e.shieldVisual)e.shieldVisual.visible=barrier
@@ -2000,6 +2001,7 @@ function fight(dt,x,y){
  v.normalize()
  if(!e.generator&&!e.fixed){p.addScaledVector(v,dt*(elapsed<slowUntil?.35:1)*(e.boss?(d<90?-19:4):d>75?13:-15)*(e.scout?1.8:e.heavy?.5:1));
  if(e.bomber){p.addScaledVector(v,dt*(elapsed<slowUntil?10:28));if(d<9){const dmg=Math.ceil(22*damageScale());if(roll<=0){hp-=Math.max(0,dmg-Math.floor(shield));shield=Math.max(0,shield-dmg);hit=.35;sound(100,.3,30)}e.hp=0;e.crashed=true}}p.x+=Math.sin(elapsed+e.phase)*dt*7}
+ if(e.hp<=0)continue
  let aim=-v.dot(f)
  const priority=aim+(e===selectedTarget ? .16 : e.boss ? .08 : 0)
  if(!(e.boss&&barrier)&&aim>.967&&d<range()&&priority>best){locked=e;best=priority}
