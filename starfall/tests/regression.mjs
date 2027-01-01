@@ -1242,6 +1242,17 @@ console.log('PASS: collection filters, combined and empty results, viewer naviga
  assert(boss.hp===80&&outside.hp===80&&far.hp===80,'rail eligibility changed');
 }
 console.log('PASS: rail piercing never revives dead fighters and preserves primary, boss, range, angle and nonlethal exclusions')
+
+{
+ start({...sample,chapter:4,coins:0,parts:[],fit:{},lv:[0,0,0],owned:[0],weapon:0});
+ for(let id=0;id<parts.length;id++){
+  const before=JSON.stringify(s),comparison=partPreview(id),effect=partEffect(parts[id]),reason=partUnavailable(id);
+  modulePreview(id);assert(ui.innerHTML.includes('比較候補：'+parts[id][1])&&ui.innerHTML.includes(comparison)&&ui.innerHTML.includes(effect)&&ui.innerHTML.includes(reason),'preview specification missing '+id);
+  click('moduleCompare');assert(JSON.stringify(s)===before&&ui.innerHTML.includes(comparison),'comparison changed loadout or removed candidate details');
+  click('back');assert(mode==='fitting'&&JSON.stringify(s)===before,'preview return changed save');
+ }
+}
+console.log('PASS: all module previews expose candidate effects, performance and unavailable reasons without mutation')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
