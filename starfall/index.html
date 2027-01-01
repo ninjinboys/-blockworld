@@ -1582,6 +1582,9 @@ function armory(){
 }
 let gauge=0,regen=0,regenT=0,drops=[]
 const DROPS={hp:['修復',0x54efcb,'#54efcb'],shield:['シールド',0x54aeff,'#54aeff'],od:['火力増幅',0xffc06a,'#ffc06a'],gauge:['充填',0xc59bff,'#c59bff'],coin:['コイン',0xffe25a,'#ffe25a']}
+function railPierce(primary,damage,forward){
+ for(const e of enemies)if(e.hp>0&&e!==primary&&!e.boss&&e.o.position.distanceTo(pos)<range()&&e.o.position.clone().sub(pos).normalize().dot(forward)>.97)e.hp=Math.max(1,e.hp-damage)
+}
 function onKill(e){
  if(e.killProcessed)return
  e.killProcessed=true
@@ -2041,7 +2044,7 @@ function fight(dt,x,y){
  if(locked){
  let damage=power()*(burst?8+stat('missile'):s.weapon===1?5:1)*(elapsed<odUntil?1.5:1)*pFire*(Math.random()<.06*up('crit')?2:1)
  if(s.weapon===2)hp=Math.min(maxHP(),hp+1)
- if(s.weapon===1&&!burst)for(let e of enemies)if(e!==locked&&!e.boss&&e.o.position.distanceTo(pos)<range()&&e.o.position.clone().sub(pos).normalize().dot(f)>.97)e.hp=Math.max(1,e.hp-damage)
+ if(s.weapon===1&&!burst)railPierce(locked,damage,f)
  locked.hp-=damage;flash=.1
  if(locked.boss&&rule===5&&phase===0&&locked.hp<=locked.max*.5){
  locked.hp=locked.max/2;phase=1;barrier=true;spawn(1);spawn(2);announce('第2防壁展開　護衛機を撃破せよ')
