@@ -1735,20 +1735,26 @@ function recordEnemy(id,kill=false){
  dirty=true
 }
 let codexModel=null,codexYaw=0,codexPitch=0
-function enemyBook(back=board){
+function enemyBook(back=board,family=-1,role=-1){
+ if(!Number.isInteger(family)||family< -1||family>2)family=-1
+ if(!Number.isInteger(role)||role< -1||role>6)role=-1
+ const entries=enemyCatalog.filter(e=>(family<0||e.family===family)&&(role<0||e.role===role))
+ const filters='<div class=row>'+['全系列',...enemyFamilies.map(f=>f[0])].map((n,i)=>btn('familyFilter'+i,n,family===i-1?'sel':'')).join('')+'</div><div class=row>'+['全役割',...enemyRoles.map(r=>r[0])].map((n,i)=>btn('roleFilter'+i,n,role===i-1?'sel':'')).join('')+'</div><p>表示 '+entries.length+'機種 / 確認済み '+entries.filter(e=>s.enemyLog[e.id]).length+'機種</p>'
  const owner=s
- panel('enemyBook','敵戦闘機図鑑','<p>確認済み '+Object.keys(s.enemyLog).length+' / '+enemyCatalog.length+'機種。遭遇すると機体を閲覧できます。</p>'+enemyCatalog.map(e=>btn('enemy'+e.id,s.enemyLog[e.id]?e.code+' '+e.name+'<span>'+enemyFamilies[e.family][0]+' / '+enemyRoles[e.role][0]+'型　遭遇 '+s.enemyLog[e.id].seen+' / 撃破 '+s.enemyLog[e.id].kills+'</span>':e.code+' 未確認','card')).join('')+btn('back','戻る'))
+ panel('enemyBook','敵戦闘機図鑑','<p>確認済み '+Object.keys(s.enemyLog).length+' / '+enemyCatalog.length+'機種。遭遇すると機体を閲覧できます。</p>'+filters+entries.map(e=>btn('enemy'+e.id,s.enemyLog[e.id]?e.code+' '+e.name+'<span>'+enemyFamilies[e.family][0]+' / '+enemyRoles[e.role][0]+'型　遭遇 '+s.enemyLog[e.id].seen+' / 撃破 '+s.enemyLog[e.id].kills+'</span>':e.code+' 未確認','card')).join('')+btn('back','戻る'))
  const revision=viewRevision,current=()=>s===owner&&mode==='enemyBook'&&viewRevision===revision
- enemyCatalog.forEach(e=>{$('enemy'+e.id).disabled=!s.enemyLog[e.id];on('enemy'+e.id,()=>{if(current()&&s.enemyLog[e.id])enemyEntry(e.id,back)})});on('back',()=>{if(current())back()})
+ for(let i=0;i<4;i++)on('familyFilter'+i,()=>{if(current())enemyBook(back,i-1,role)})
+ for(let i=0;i<8;i++)on('roleFilter'+i,()=>{if(current())enemyBook(back,family,i-1)})
+ entries.forEach(e=>{$('enemy'+e.id).disabled=!s.enemyLog[e.id];on('enemy'+e.id,()=>{if(current()&&s.enemyLog[e.id])enemyEntry(e.id,back,()=>enemyBook(back,family,role))})});on('back',()=>{if(current())back()})
 }
-function enemyEntry(id,back=board){
+function enemyEntry(id,back=board,returnToBook=()=>enemyBook(back)){
  if(!enemyCatalog[id]||!s.enemyLog[id])return
  const e=enemyCatalog[id],r=enemyRoles[e.role],owner=s
  if(!codexModel)codexModel=group(scene)
  enemyFighter(codexModel,id);codexYaw=.5;codexPitch=.1
  view('enemyEntry','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:48%;"><h2>'+e.code+' '+e.name+'</h2><p>'+enemyFamilies[e.family][0]+' / '+r[0]+'型<br>'+enemyFamilies[e.family][1]+'<br>武装：'+r[1]+' / '+enemyFirePatterns[e.family].name+'<br>'+enemyFirePatterns[e.family].tip+'<br>'+r[2]+'<br>対処：'+r[3]+'</p><div class=row>'+btn('rotateLeft','左へ回す')+btn('rotateRight','右へ回す')+btn('pitch','上下を確認')+'</div>'+btn('back','図鑑へ')+'</section>')
  const revision=viewRevision,current=()=>s===owner&&mode==='enemyEntry'&&viewRevision===revision
- on('rotateLeft',()=>{if(current())codexYaw-=pi/6});on('rotateRight',()=>{if(current())codexYaw+=pi/6});on('pitch',()=>{if(current())codexPitch=codexPitch>.2?-.35:.65});on('back',()=>{if(current())enemyBook(back)})
+ on('rotateLeft',()=>{if(current())codexYaw-=pi/6});on('rotateRight',()=>{if(current())codexYaw+=pi/6});on('pitch',()=>{if(current())codexPitch=codexPitch>.2?-.35:.65});on('back',()=>{if(current())returnToBook()})
 }
 
 function spawn(n,boss=false,forcedRole=null){
