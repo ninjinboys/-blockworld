@@ -186,7 +186,7 @@ function stencil(p,text,color,x,y,z,width,height,rx=0){
 }
 const aircraftTemplates=new Map(),aircraftPaintColor=0xcf37b1
 let playerPaintMaterial=null
-function fighter(p,color,type=0){
+function fighter(p,color,type=0,loadout=null){
  const key=type
  if(!aircraftTemplates.has(key)){
  const root=new T.Group(),paint=aircraftPaintColor,ivory=0xc7d1d4,graphite=0x1b2630,metal=0x606d77
@@ -261,6 +261,7 @@ function fighter(p,color,type=0){
  if(p===ship)paint.color.set(color)
  model.traverse(o=>{if(o.isMesh&&o.material===templatePaint)o.material=paint})
  p.clear();p.add(model)
+ if(loadout)moduleExterior(p,loadout)
  if(p===ship){playerPaintMaterial?.dispose();playerPaintMaterial=paint}
 }
 fighter(ship,0xff672c)
@@ -626,6 +627,7 @@ function parseSave(raw){
  for(const k of ['won','sorties','totalKills','xp','best','raidWins','nextRaid'])if(data[k]!==undefined&&!integer(data[k],0,Number.MAX_SAFE_INTEGER))bad()
  if(data.weapon!==undefined&&!integer(data.weapon,0,weapons.length-1))bad()
  if(data.difficulty!==undefined&&!integer(data.difficulty,0,2))bad()
+ if(data.enemyLog!==undefined&&(!object(data.enemyLog)||!Object.entries(data.enemyLog).every(([k,v])=>/^(0|[1-9][0-9]*)$/.test(k)&&enemyCatalog[Number(k)]&&object(v)&&integer(v.seen,1,Number.MAX_SAFE_INTEGER)&&integer(v.kills,0,v.seen))))bad()
  if(data.support!==undefined&&!integer(data.support,0,supportCrew.length-1))bad()
  if(data.sensitivity!==undefined&&(!Number.isFinite(data.sensitivity)||data.sensitivity<=0||data.sensitivity>3))bad()
  for(const [field,limit] of [['owned',weapons.length],['parts',parts.length]])if(data[field]!==undefined&&(!Array.isArray(data[field])||!data[field].every(v=>integer(v,0,limit-1))))bad()
@@ -723,8 +725,8 @@ function recoverCloud(data,profile){
 function start(data){
  saveOwner=user?user.uid:'guest'
  s=data
- if(s){s.won??=0;s.sorties??=0;s.chapter??=0;s.mission??=0;s.carrierLog=Object.fromEntries(Object.entries(s.carrierLog&&typeof s.carrierLog==='object'?s.carrierLog:{}).filter(([k,v])=>/^[0-2]-[0-2]-[012]$/.test(k)&&Number(k[0])===s.f&&(v===0||v===1)&&(k.endsWith('-0')||v===0)));for(const k of Object.keys(s.carrierLog))if((k.endsWith('-1')||k.endsWith('-2'))&&(s.carrierLog[k.slice(0,-1)+'0']===undefined||k.endsWith('-2')&&s.carrierLog[k.slice(0,-1)+'1']===undefined))delete s.carrierLog[k];s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.loadouts=Array.isArray(s.loadouts)?s.loadouts.slice(0,3):[];s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
- if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type);if(s.name)deck(false,true);else intro();return}
+ if(s){s.won??=0;s.sorties??=0;s.chapter??=0;s.mission??=0;s.carrierLog=Object.fromEntries(Object.entries(s.carrierLog&&typeof s.carrierLog==='object'?s.carrierLog:{}).filter(([k,v])=>/^[0-2]-[0-2]-[012]$/.test(k)&&Number(k[0])===s.f&&(v===0||v===1)&&(k.endsWith('-0')||v===0)));for(const k of Object.keys(s.carrierLog))if((k.endsWith('-1')||k.endsWith('-2'))&&(s.carrierLog[k.slice(0,-1)+'0']===undefined||k.endsWith('-2')&&s.carrierLog[k.slice(0,-1)+'1']===undefined))delete s.carrierLog[k];s.enemyLog??={};s.decisions??={};s.support??=0;s.crewLog=Object.fromEntries(Object.entries(s.crewLog&&typeof s.crewLog==='object'?s.crewLog:{}).filter(([k,v])=>/^[0-8]$/.test(k)&&(v===0||v===1)));s.weapon??=0;s.owned??=[0];s.records??=[];s.best??=0;s.assist??=true;s.sensitivity??=1;s.invert??=false;s.difficulty??=1;s.totalKills??=0;s.xp??=s.won*120;s.parts??=[];s.fit??={};s.loadouts=Array.isArray(s.loadouts)?s.loadouts.slice(0,3):[];s.event??=null;s.nextRaid??=s.sorties+3;s.raidWins??=0;s.playSeconds=Number.isFinite(s.playSeconds)&&s.playSeconds>=0?s.playSeconds:0;s.battleSeconds=Number.isFinite(s.battleSeconds)&&s.battleSeconds>=0?s.battleSeconds:0}
+ if(s){document.body.style.setProperty('--a',fac()[3]);fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon});if(s.name)deck(false,true);else intro();return}
  panel('faction','所属を選択',factions.map((f,i)=>btn('f'+i,'<b style="color:'+f[3]+'">'+f[0]+'　 /　'+f[4]+'</b><span>'+f[5]+'</span>','card')).join('')+btn('back','戻る'))
  on('back',title);factions.forEach((f,i)=>on('f'+i,()=>{s={f:i,type:2,color:f[3],name:'',coins:0,lv:[0,0,0],won:0,last:-1,map:[],decks:[],sorties:0};save();start(s)}))
 }
@@ -743,11 +745,11 @@ function movie(lines,done,m='movie',caption=null,scenePlace=null){
 }
 function intro(){movie(['ようこそ、空母'+fac()[1]+'へ。推薦入隊の新人だな。君の配属は第七飛行隊だ。',fac()[6],'まずは青い誘導灯に沿って進んで。奥の格納庫で君の機体を選ぼう。'],deck)}
 function outfit(){
- fighter(ship,s.color,s.type)
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  panel('hangar','機体登録','<div class=row>'+frames.map((n,i)=>btn('t'+i,n,s.type===i?'sel':'')).join('')+'</div><p>HP '+maxHP()+'　速度 '+speed()+'　火力 '+power()+'</p>機体カラー　<input type=color id=paint style="height:44px;padding:4px" value="'+s.color+'"><div class=row><input id=callsign maxlength=16 placeholder="機体名を入力" value="'+esc(s.name)+'"></div>'+'<p id=outfitStatus role=status></p>'+btn('ok','登録して甲板へ','primary'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='hangar'&&viewRevision===revision
  frames.forEach((_,i)=>on('t'+i,()=>{if(!active())return;let n=$('callsign').value;if(loadoutLoad(s.fit)>[19,15,17][i]){$('outfitStatus').textContent='電力不足：装備 '+loadoutLoad(s.fit)+' / 機体容量 '+[19,15,17][i]+'。艤装でモジュールを外してから変更してください';return}s.type=i;outfit();$('callsign').value=n}))
- $('paint').oninput=e=>{if(!active())return;s.color=e.target.value;fighter(ship,s.color,s.type)}
+ $('paint').oninput=e=>{if(!active())return;s.color=e.target.value;fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})}
  on('ok',()=>{if(!active())return;let n=$('callsign').value.trim();if(!n){$('callsign').placeholder='名前を決めてください';return}s.name=n;save();deck(true)})
 }
 
@@ -762,6 +764,50 @@ const parts=[
  ['冷却','液冷装置',260,3,2,'cool',.12],['冷却','相転移冷却',590,5,3,'cool',.25],['冷却','放熱フィン',140,1,1,'cool',.06],
  ['弾頭','対艦弾頭',350,3,3,'missile',3],['弾頭','重誘導弾頭',760,5,6,'missile',7],['弾頭','軽量誘導弾頭',180,1,1,'missile',1]
 ]
+
+function moduleExterior(p,loadout){
+ const root=group(p);root.name='module-exterior'
+ const metal=0x657887,dark=0x24323c,light=0x9cdce9
+ for(const [category,id] of Object.entries(loadout.fit||{})){
+  if(!Number.isInteger(id)||!parts[id]||parts[id][0]!==category)continue
+  const g=group(root),variant=id%3;g.name='module-'+id;g.userData.moduleId=id
+  const size=[1,1.45,.65][variant]
+  if(category==='装甲')for(const side of [-1,1]){
+   box(g,metal,side*.68,.23,.2,.24*size,.5*size,2.5)
+   box(g,dark,side*1.6,.13,.9,1.1,.14*size,.8)
+  }
+  if(category==='推進')for(const side of [-1,1]){
+   cylinder(g,metal,side*1.7,0,2.05,.25*size,1.2)
+   cylinder(g,light,side*1.7,0,2.68,.17*size,.07)
+   if(variant===1)for(const y of [-.4,.4])cylinder(g,dark,side*1.7,y,2.1,.12,.5)
+  }
+  if(category==='索敵'){
+   box(g,metal,0,.78,1.3,.12,.7*size,.12)
+   if(variant===1){const dish=mesh(g,ring,light,0,1.28,1.3,.42,.42,.1);dish.rotation.y=pi/2}
+   else box(g,light,0,1.05,1.3,.85*size,.09,.16)
+  }
+  if(category==='防壁')for(const side of [-1,1]){
+   box(g,dark,side*2.15,.2,1.25,.55,.3*size,.65)
+   for(let j=0;j<variant+1;j++)box(g,light,side*2.15,.38+j*.06,1.25,.38,.035,.4)
+  }
+  if(category==='冷却')for(const side of [-1,1]){
+   box(g,dark,side*.55,.4,1.65,.3,.18,.7)
+   for(let j=0;j<[4,6,3][variant];j++)box(g,metal,side*.55,.62,1.35+j*.11,.45,.35*size,.035)
+  }
+  if(category==='弾頭')for(const side of [-1,1]){
+   box(g,dark,side*1.85,-.42,-.1,.65*size,.4,.95)
+   for(let j=0;j<[2,3,1][variant];j++)cylinder(g,metal,side*(1.62+j*.2),-.48,-.7,.085*size,.6)
+  }
+ }
+ if(loadout.weapon===1||loadout.weapon===2){
+  const gun=group(root);gun.name='weapon-'+loadout.weapon;gun.userData.weaponId=loadout.weapon
+  for(const side of [-1,1]){
+   if(loadout.weapon===1)for(const x of [-.09,.09])box(gun,metal,side*2.55+x,-.18,-1.3,.07,.12,2)
+   else{cylinder(gun,dark,side*2.55,-.18,-.9,.22,1.2);cylinder(gun,light,side*2.55,-.18,-1.53,.15,.06)}
+  }
+ }
+}
+
 const stat=key=>Object.values(s.fit||{}).reduce((n,i)=>n+(parts[i]?.[5]===key?parts[i][6]:0),0)
 const loadoutLoad=fit=>Object.values(fit).reduce((n,i)=>n+parts[i][3],0)
 const mass=()=>Object.values(s.fit||{}).reduce((n,i)=>n+parts[i][4],0)
@@ -775,6 +821,7 @@ function loadoutError(p){
  return ''
 }
 function loadouts(){
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  panel('loadouts','装備セット','<p>モジュールと武器を3組まで記録できます。機体型・塗装・改造レベルは現在のままです。呼び出しは無料で、所持品と現在の機体の電力を確認します。</p>'+[0,1,2].map(i=>{
  const p=s.loadouts[i],error=p?loadoutError(p):'',valid=p&&!error
  return '<h2>セット '+(i+1)+'</h2><input id=loadoutName'+i+' maxlength=16 aria-label="セット'+(i+1)+'の名前" value="'+esc(typeof p?.name==='string'?p.name:'セット '+(i+1))+'">'+(p?'<p>'+ (valid?'電力 '+loadoutLoad(p.fit)+' / '+capacity()+'　重量 '+Object.values(p.fit).reduce((n,id)=>n+parts[id][4],0)+'<br>'+esc(weapons[p.weapon][0])+' / '+Object.values(p.fit).map(id=>esc(parts[id][1])).join('・'):error)+'</p>':'<p>未登録</p>')+'<div class=row>'+btn('storeLoadout'+i,p?'現在装備で上書き':'現在装備を保存')+btn('applyLoadout'+i,'この装備に切替')+btn('renameLoadout'+i,'名前だけ変更')+'</div>'
@@ -811,12 +858,13 @@ function partUnavailable(i,fit={...s.fit,[parts[i][0]]:i}){
  return reasons.join(' / ')
 }
 function fitting(category='すべて'){
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  const categories=['すべて',...new Set(parts.map(p=>p[0]))];if(!categories.includes(category))category='すべて'
  const visible=p=>category==='すべて'||p[0]===category
- panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+'<div class=row>'+categories.map((c,i)=>btn('partFilter'+i,c,c===category?'sel':'')).join('')+'</div>'+parts.map((p,i)=>visible(p)?btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+partEffect(p)+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card'):'').join('')+'<div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
+ panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+'<div class=row>'+categories.map((c,i)=>btn('partFilter'+i,c,c===category?'sel':'')).join('')+'</div>'+parts.map((p,i)=>visible(p)?btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+partEffect(p)+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card')+btn('previewPart'+i,'外観プレビュー'):'').join('')+'<p id=appearanceStatus role=status>現在の装備を表示中</p><div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='fitting'&&viewRevision===revision
  categories.forEach((c,i)=>on('partFilter'+i,()=>{if(active())fitting(c)}))
- parts.forEach((p,i)=>{if(!visible(p))return;let fit={...s.fit,[p[0]]:i};$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting(category)})})
+ parts.forEach((p,i)=>{if(!visible(p))return;let fit={...s.fit,[p[0]]:i};on('previewPart'+i,()=>{if(!active())return;fighter(ship,s.color,s.type,{fit,weapon:s.weapon});$('appearanceStatus').textContent=p[1]+'の外観を試着中（未購入・未装備）'});$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting(category)})})
  Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(!active())return;delete s.fit[k];save();fitting(category)}));on('loadouts',()=>{if(active())loadouts()});on('back',()=>{if(active())deck(true)})
 }
 let nearbyFacility=null,nearbyPublic=null,raidOp=false
@@ -896,6 +944,7 @@ function playtimeText(){return Math.floor(s.playSeconds/3600)+'時間 '+Math.flo
 
 const maxHP=()=>[175,90,125][s.type]+(s.f===0?35:0)+stat('hp'),speed=()=>[25,45,34][s.type]+s.lv[1]*5+stat('speed')-mass()*.35,power=()=>Math.round(([23,14,18][s.type]+s.lv[2]*5)*(s.f===1?1.25:1)),range=()=>180+s.lv[0]*80+(s.f===2?90:0)+stat('range')
 function shop(){
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  panel('workshop','機体改造　'+s.coins+' C',['レーダー','エンジン','機関砲'].map((n,i)=>btn('l'+i,n+'　Lv.'+(1+s.lv[i])+'　'+(s.lv[i]>=4?'MAX':(s.lv[i]+1)*100+' C')+'<span>'+['探知距離 '+range()+' m','最高速 '+speed(),'攻撃力 '+power()][i]+(s.lv[i]>=4?'<br>最大強化':'<br>次：'+['＋80 m','＋5','基礎値＋5'][i]+(s.coins<(s.lv[i]+1)*100?' / あと '+((s.lv[i]+1)*100-s.coins)+' C':''))+'</span>','card')).join('')+'<small>主兵装　 /　 購入・搭載</small>'+weapons.map(([name,cost,t],i)=>btn('gun'+i,name+'　'+(s.weapon===i?'搭載中':s.owned.includes(i)?'換装':cost+' C')+'<span>'+t+'</span>','card')).join('')+btn('modules','モジュール艤装')+btn('refit','機体名・塗装・機体型の変更')+btn('back','格納庫へ'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='workshop'&&viewRevision===revision
  on('modules',()=>{if(active())fitting()});on('refit',()=>{if(active())outfit()})
@@ -1248,8 +1297,8 @@ function board(){
  checkRaid();raidOp=false;let ch=s.chapter,op=scripts[s.f][ch],missions=chapterMissions(s.f,ch),mission=missions[s.mission],opts=[0,1,2,3,4].filter(k=>k!==s.last&&k!==mission?.rule)
  let pick=[0,1,2].map(i=>opts[(s.sorties+i)%opts.length])
  let story=op?btn('story','<b>第 '+(ch+1)+' 章　'+op[0]+'</b><span>'+'任務 '+(s.mission+1)+' / '+missions.length+'　'+mission.title+'<br>'+missionGoal(mission)+'　 /　 '+storyPay(ch,s.mission)+' C</span>','card sel'):'<p>★ '+fac()[0]+'　全章達成</p>'
- panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(ch>=6&&s.lv[2]<1?'<p>強行突破が難しいときは機関砲を改造し、談話室で出撃支援を確認してください。</p>':'')+operationList()+(s.event?btn('raid','緊急：'+esc(s.event.title)+'<span>'+esc(incidentMission().title)+' / '+(s.event.stage===1?'2':'1')+' / '+(incidents[s.event.kind]?2:1)+'段階<br>全段階完了で追加 450 C</span>','card'):'')+'<h2>追加作戦・機体強化</h2><p>追加作戦や自由任務では、本編の章・任務は進みません。</p>'+btn('endless','<b>無限迎撃</b><span>波を越えて機体を強化。最高 第'+(s.bestWave||0)+'波</span>','card')+btn('rush','<b>旗艦連戦</b><span>旗艦3隻を続けて撃破</span>','card')+btn('timed','<b>時間制限戦</b><span>90秒で撃墜数を稼ぐ</span>','card')+btn('armory','<b>強化工廠</b><span>コインで恒久強化と勲章の確認</span>','card')+expBtns()+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('back','降りる')+'</div>')
- const owner=s,revision=viewRevision,bind=(id,action)=>on(id,()=>{if(s===owner&&mode==='sortie'&&viewRevision===revision)action()})
+ panel('sortie',esc(s.name)+'　/　前線選択','<small>'+s.coins+' C　 •　 '+s.won+' 勝　 •　 '+ch+' / '+scripts[s.f].length+'　'+ranks[rankLevel()]+'</small>'+story+(ch>=6&&s.lv[2]<1?'<p>強行突破が難しいときは機関砲を改造し、談話室で出撃支援を確認してください。</p>':'')+operationList()+(s.event?btn('raid','緊急：'+esc(s.event.title)+'<span>'+esc(incidentMission().title)+' / '+(s.event.stage===1?'2':'1')+' / '+(incidents[s.event.kind]?2:1)+'段階<br>全段階完了で追加 450 C</span>','card'):'')+'<h2>追加作戦・機体強化</h2><p>追加作戦や自由任務では、本編の章・任務は進みません。</p>'+btn('endless','<b>無限迎撃</b><span>波を越えて機体を強化。最高 第'+(s.bestWave||0)+'波</span>','card')+btn('rush','<b>旗艦連戦</b><span>旗艦3隻を続けて撃破</span>','card')+btn('timed','<b>時間制限戦</b><span>90秒で撃墜数を稼ぐ</span>','card')+btn('armory','<b>強化工廠</b><span>コインで恒久強化と勲章の確認</span>','card')+expBtns()+'<small>自由任務</small>'+fronts.map((n,i)=>btn('a'+i,n+'　<b>'+rules[pick[i]]+'</b><span>'+goal(pick[i])+'　 /　 '+reward(i)+' C</span>','card')).join('')+'<div class=row>'+btn('shop','改造')+btn('log','日誌')+btn('codex','敵機図鑑')+btn('back','降りる')+'</div>')
+ const owner=s,revision=viewRevision,bind=(id,action)=>on(id,()=>{if(s===owner&&mode==='sortie'&&viewRevision===revision)action()});bind('codex',()=>enemyBook())
  bind('rush',()=>{raidOp=mainOp=false;launch(0,7)});bind('timed',()=>{raidOp=mainOp=false;launch(0,8)});bind('armory',armory)
  expBind()
  bind('endless',()=>{raidOp=mainOp=false;launch(0,6)})
@@ -1298,7 +1347,7 @@ function rememberDeck(){
 }
 function deck(stay=false,resume=false){
  stay=stay===true;resume=resume===true
- fighter(ship,s.color,s.type)
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  if(!stay){
   const saved=resume&&validDeckLocation(s.deckLocation)?s.deckLocation:null
   hero.position.set(saved?saved.x:0,0,saved?saved.z:s.name?-6:20);heading=saved?saved.heading%(2*pi):0;first=saved?saved.first:false
@@ -1517,7 +1566,8 @@ function armory(){
 let gauge=0,regen=0,regenT=0,drops=[]
 const DROPS={hp:['修復',0x54efcb,'#54efcb'],shield:['シールド',0x54aeff,'#54aeff'],od:['火力増幅',0xffc06a,'#ffc06a'],gauge:['充填',0xc59bff,'#c59bff'],coin:['コイン',0xffe25a,'#ffe25a']}
 function onKill(e){
- if(e.split)for(let i=0;i<2;i++){spawn(1);const c=enemies.at(-1);c.split=c.healer=c.heavy=c.bomber=c.ace=false;c.scout=true;c.hp=c.max=60;c.o.scale.setScalar(.9);c.o.position.copy(e.o.position).add(V(i*30-15,0,0))}
+ if(!e.catalogKilled&&Number.isInteger(e.enemyId)){recordEnemy(e.enemyId,true);e.catalogKilled=true}
+ if(e.split)for(let i=0;i<2;i++){spawn(1,false,1);const c=enemies.at(-1);c.split=c.healer=c.heavy=c.bomber=c.ace=false;c.scout=true;c.hp=c.max=60;c.o.scale.setScalar(.9);c.o.position.copy(e.o.position).add(V(i*30-15,0,0))}
  gauge=Math.min(100,gauge+(e.ace||e.heavy?30:12))
  if(e.ace)s.aceKills=(s.aceKills||0)+1
  if(e.ace||e.heavy||Math.random()<.25){const type=Object.keys(DROPS)[Math.floor(Math.random()*5)],m=group(space);box(m,DROPS[type][1],0,0,0,2,2,2,true);m.position.copy(e.o.position);drops.push({m,type})}
@@ -1611,15 +1661,85 @@ function spawnGenerator(side){
  o.position.set(side*42,side>0?18:-8,-110)
  enemies.push({o,hp:life,max:life,boss:false,generator:true,cd:Infinity,phase:0})
 }
-function spawn(n,boss=false){
+
+const enemyRoles=[
+ ['迎撃','標準機関砲','接近と後退を繰り返して射撃する。','突出せず、正面の射線を避けて追撃。'],
+ ['高速','軽機関砲','高速で距離を変える軽量機。','耐久力が低い。照準に捉えた瞬間を狙う。'],
+ ['エース','速射機関砲','射撃間隔が短い高耐久機。','通常機より長く撃ち合わず、誘導弾を併用。'],
+ ['重装','重装機関砲','低速で接近する高耐久機。','旋回と距離調整を利用し、背後へ抜ける。'],
+ ['突撃','接触炸薬','急接近して機体ごと衝突する。','接触前に優先撃破。回避中は接触ダメージを防げる。'],
+ ['分離','分離子機・機関砲','撃破されると高速子機を2機放出する。','撃破直後も停止せず、子機に備える。'],
+ ['修復','修復装置・機関砲','周囲90 mの味方機を修復する。','他の敵より先に撃破し、修復を止める。']
+]
+const enemyFamilies=[
+ ['針翼','細い後退翼と双発ポッド',0xb7534f,[-3.3,.48,2.8]],
+ ['鎌翼','前進翼と広い胴体',0x8975b2,[-2.7,.7,3.5]],
+ ['環翼','短い翼と環状推進器',0x4b9298,[-2.9,.58,2.4]]
+]
+const enemyNames=[['アカネ','ハヤテ','シラヌイ','クロガネ','カゲロウ','クグツ','ツヅリ'],['カマイタチ','ツバメ','ライコウ','イワト','ハヤガネ','ヤツデ','シラベ'],['ミナモ','セキレイ','ゲッコウ','イカリ','ホタル','フタバ','コダマ']]
+const enemyCatalog=enemyFamilies.flatMap((f,family)=>enemyRoles.map((role,roleId)=>({id:family*7+roleId,family,role:roleId,name:enemyNames[family][roleId],code:['NW','SW','RW'][family]+'-'+String(roleId+1).padStart(2,'0')})))
+const enemyTemplates=new Map()
+function enemyFighter(p,id){
+ const spec=enemyCatalog[id];if(!spec)return
+ if(!enemyTemplates.has(id)){
+  const root=new T.Group(),family=spec.family,role=spec.role,paint=enemyFamilies[family][2],metal=0x8798a5,dark=0x202932,glow=0xffa267
+  const [nose,width,span]=enemyFamilies[family][3],heavy=role===3
+  hull(root,paint,[[nose,.035,.06,0],[-1.7,width*.65,.22,0],[-.4,width,.38,0],[1.4,width*.8,.3,0],[2.1,.28,.2,0]])
+  hull(root,dark,[[-1.8,.04,.03,.26],[-.9,.28,.2,.4],[.1,.24,.09,.38]],'glass')
+  for(const side of [-1,1]){
+   const wing=group(root);wing.scale.x=side
+   plate(wing,paint,family===1?[[.4,-1],[span,-2],[span-.3,-.8],[1.1,1.2],[.4,1.3]]:family===2?[[.4,-.6],[span,-.3],[span,1.2],[.5,1.5]]:[[.4,-1.5],[span,1.1],[span-.2,1.7],[.5,1.2]],heavy?.28:.12,-.05)
+   cylinder(root,metal,side*(family===2?1.5:1.1),0,1.6,.28,1.3)
+   if(family===2){const ringPart=mesh(root,ring,paint,side*1.5,0,2.3,.52,.52,.16);ringPart.name='ring-drive'}
+   box(root,glow,side*1.1,0,2.3,.24,.24,.05,true)
+   cylinder(root,dark,side*1.9,-.12,-.8,.09,role===2?2.1:1.2)
+   if(role===0)box(root,metal,side*.7,.2,.6,.25,.25,1.1)
+   if(role===1)plate(wing,metal,[[.5,-2.2],[1.5,-1.5],[.6,-1.2]],.06,.1)
+   if(role===2)for(const x of [2.2,2.4])cylinder(root,metal,side*x,-.1,-.8,.07,1.5)
+   if(role===3)box(root,metal,side*.75,.35,.2,.5,.45,2.2)
+   if(role===4)cylinder(root,glow,side*.65,-.3,-1.8,.19,1.2)
+   if(role===5){hull(root,metal,[[-1,.07,.05,0],[0,.26,.18,0],[1,.15,.1,0]]).position.set(side*2,-.25,.4)}
+   if(role===6){box(root,glow,side*1.4,.3,.3,.45,.16,.9);box(root,metal,side*.5,.7,.8,.08,.9,.08)}
+  }
+  if(role===2||role===3)box(root,paint,0,.65,1.4,.15,.85,.8)
+  batchStatic(root);enemyTemplates.set(id,root)
+ }
+ p.clear();p.add(enemyTemplates.get(id).clone(true));p.userData.enemyId=id
+}
+function recordEnemy(id,kill=false){
+ if(!enemyCatalog[id])return
+ const r=s.enemyLog[id]??={seen:0,kills:0}
+ if(kill)r.kills++;else r.seen++
+ dirty=true
+}
+let codexModel=null,codexYaw=0,codexPitch=0
+function enemyBook(back=board){
+ const owner=s
+ panel('enemyBook','敵戦闘機図鑑','<p>確認済み '+Object.keys(s.enemyLog).length+' / '+enemyCatalog.length+'機種。遭遇すると機体を閲覧できます。</p>'+enemyCatalog.map(e=>btn('enemy'+e.id,s.enemyLog[e.id]?e.code+' '+e.name+'<span>'+enemyFamilies[e.family][0]+' / '+enemyRoles[e.role][0]+'型　遭遇 '+s.enemyLog[e.id].seen+' / 撃破 '+s.enemyLog[e.id].kills+'</span>':e.code+' 未確認','card')).join('')+btn('back','戻る'))
+ const revision=viewRevision,current=()=>s===owner&&mode==='enemyBook'&&viewRevision===revision
+ enemyCatalog.forEach(e=>{$('enemy'+e.id).disabled=!s.enemyLog[e.id];on('enemy'+e.id,()=>{if(current()&&s.enemyLog[e.id])enemyEntry(e.id,back)})});on('back',()=>{if(current())back()})
+}
+function enemyEntry(id,back=board){
+ if(!enemyCatalog[id]||!s.enemyLog[id])return
+ const e=enemyCatalog[id],r=enemyRoles[e.role],owner=s
+ if(!codexModel)codexModel=group(scene)
+ enemyFighter(codexModel,id);codexYaw=.5;codexPitch=.1
+ view('enemyEntry','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:48%;"><h2>'+e.code+' '+e.name+'</h2><p>'+enemyFamilies[e.family][0]+' / '+r[0]+'型<br>'+enemyFamilies[e.family][1]+'<br>武装：'+r[1]+'<br>'+r[2]+'<br>対処：'+r[3]+'</p><div class=row>'+btn('rotateLeft','左へ回す')+btn('rotateRight','右へ回す')+btn('pitch','上下を確認')+'</div>'+btn('back','図鑑へ')+'</section>')
+ const revision=viewRevision,current=()=>s===owner&&mode==='enemyEntry'&&viewRevision===revision
+ on('rotateLeft',()=>{if(current())codexYaw-=pi/6});on('rotateRight',()=>{if(current())codexYaw+=pi/6});on('pitch',()=>{if(current())codexPitch=codexPitch>.2?-.35:.65});on('back',()=>{if(current())enemyBook(back)})
+}
+
+function spawn(n,boss=false,forcedRole=null){
  let o=group(space)
  if(boss){o.add(fleet.clone(true));o.scale.setScalar(rule===5?1.28:.75);for(let side of [-1,1])box(o,red,side*9,3.8,0,1,.3,40,true)}
  const count=boss?0:++spawnCount,ace=!boss&&count%6===0,scout=!boss&&!ace&&count%4===0,heavy=!boss&&!ace&&!scout&&count%7===0,bomber=!boss&&!ace&&!scout&&!heavy&&count%5===0
- if(!boss){fighter(o,red,1);o.scale.setScalar(heavy?2.8:ace?2.3:scout||bomber?1.05:1.5)}
+ const split=!boss&&!ace&&!scout&&!heavy&&!bomber&&count%9===0,healer=!boss&&!ace&&!scout&&!heavy&&!bomber&&!split&&count%11===0
+ const role=forcedRole??(ace?2:scout?1:heavy?3:bomber?4:split?5:healer?6:0),enemyId=boss?null:((Math.floor((count-1)/11)+front+s.sorties)%3)*7+role
+ if(!boss){enemyFighter(o,enemyId);recordEnemy(enemyId);o.scale.setScalar(heavy?2.8:ace?2.3:scout||bomber?1.05:1.5)}
  o.position.copy(pos).add(V(n?rand()*210-105:0,n?rand()*70-35:0,-100-n*15).applyQuaternion(ship.quaternion))
  let life=boss?(rule===5?3200:1400+front*100):Math.round((135+front*20)*(ace?2.2:heavy?3:scout?.5:bomber?.6:1))
  const shieldVisual=boss&&rule===3?mesh(o,ring,cyan,0,0,0,1.5,1.5,1.5,true):null
- enemies.push({o,hp:life,max:life,boss,shieldVisual,ace,scout,heavy,bomber,cd:1+rand()*3,phase:rand()*6})
+ enemies.push({o,hp:life,max:life,boss,shieldVisual,enemyId,ace,scout,heavy,bomber,cd:1+rand()*3,phase:rand()*6})
  if(!boss&&!ace&&!scout&&!heavy&&!bomber){const z=enemies.at(-1);if(count%9===0)z.split=true;else if(count%11===0)z.healer=true}
 }
 function beam(a,b,color,d,velocity=null){
@@ -1883,7 +2003,7 @@ function fight(dt,x,y){
  for(let e of enemies){
  let p=e.o.position,v=p.clone().sub(pos).applyAxisAngle(V(0,1,0),-heading),d=v.length()
  if(d<range())circle(cx+v.x*r/range(),cy+v.z*r/range(),e.boss?5:3,'#ff675a',true)
- if(d<range()||e.boss||e.generator||e===selectedTarget)marker(p,(e===selectedTarget?'指定 ':'')+(e.split?'分裂機 ':e.healer?'回復機 ':e.heavy?'重装機 ':e.bomber?'自爆機 ':e.ace?'エース ':e.scout?'高速機 ':'')+(e.generator?'防壁装置 ':e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':e.ace?'#ffc06a':'#ff8272',e.boss?30:14,e.boss||e.generator||e===selectedTarget||e===nearest&&rule===0)
+ if(d<range()||e.boss||e.generator||e===selectedTarget)marker(p,(e===selectedTarget?'指定 ':'')+(enemyCatalog[e.enemyId]?.name?enemyCatalog[e.enemyId].name+' ':'')+(e.split?'分裂機 ':e.healer?'回復機 ':e.heavy?'重装機 ':e.bomber?'自爆機 ':e.ace?'エース ':e.scout?'高速機 ':'')+(e.generator?'防壁装置 ':e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':e.ace?'#ffc06a':'#ff8272',e.boss?30:14,e.boss||e.generator||e===selectedTarget||e===nearest&&rule===0)
  }
  if(target)marker(target.position,(target.userData.label||'回収')+' '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
  circle(w/2,h/2,19,locked?'#65ff9b':'#c9faff');circle(w/2,h/2,2,'white',true)
@@ -1907,7 +2027,9 @@ function frame(now){
  let x=stick[0]+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=stick[1]+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)
  const interiorMovie=mode==='movie'&&carrierScene!==null
  bay.visible=mode==='deck'||interiorMovie;space.visible=mode==='battle';fleet.visible=!interiorMovie&&['movie','launch'].includes(mode);ship.visible=mode!=='movie'
- if(interiorMovie){const r=publicDecks[carrierScene];hero.visible=true;cam.position.set(r.x+Math.sin(angle*.18)*1.4,2.7,r.z+5.5);cam.lookAt(r.x,1.6,r.z);ship.visible=false}
+ if(codexModel)codexModel.visible=mode==='enemyEntry'
+ if(mode==='enemyEntry'){ship.visible=false;hero.visible=false;codexModel.position.set(0,0,0);codexModel.rotation.set(codexPitch,codexYaw,0);cam.position.set(0,3,13);cam.lookAt(0,-2,0)}
+ else if(interiorMovie){const r=publicDecks[carrierScene];hero.visible=true;cam.position.set(r.x+Math.sin(angle*.18)*1.4,2.7,r.z+5.5);cam.lookAt(r.x,1.6,r.z);ship.visible=false}
  else if(bay.visible)walk(dt,x,y)
  else if(space.visible)fight(dt,x,y)
  else if(fleet.visible){
