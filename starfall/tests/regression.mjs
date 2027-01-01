@@ -1051,7 +1051,7 @@ console.log('PASS: support readiness, full resources, partial repair, cooldowns,
  for(let type=0;type<3;type++)for(let id=0;id<parts.length;id++){
   s.type=type;const fit={[parts[id][0]]:id};fighter(ship,s.color,type,{fit,weapon:0});const exterior=ship.getObjectByName('module-exterior');assert(exterior?.children.length===1&&exterior.children[0].userData.moduleId===id,'module missing '+type+'/'+id);signature(exterior);
  }
- fresh();fitting();const snapshot=JSON.stringify(s);click('previewPart1');assert(ship.getObjectByName('module-1')&&JSON.stringify(s)===snapshot,'preview charged/equipped');const stale=$('previewPart2').onclick;click('back');assert(!ship.getObjectByName('module-1'),'preview survived exit');stale();assert(!ship.getObjectByName('module-2'),'stale preview applied');
+ fresh();fitting();const snapshot=JSON.stringify(s);click('previewPart1');assert(ship.getObjectByName('module-1')&&JSON.stringify(s)===snapshot,'preview charged/equipped');const stale=$('moduleCompare').onclick;click('back');assert(mode==='fitting'&&!ship.getObjectByName('module-1'),'preview survived exit');stale();assert(!ship.getObjectByName('module-1'),'stale preview applied');click('back');
  fitting();click('part0');assert(ship.getObjectByName('module-0'),'purchase did not update exterior');click('remove0');assert(!ship.getObjectByName('module-0'),'removal left exterior');
  s.fit={'推進':3};s.parts=[3];s.weapon=1;save();start(parseSave(localStorage.starfall));assert(ship.getObjectByName('module-3')&&ship.getObjectByName('weapon-1'),'restored equipment invisible');mainOp=false;launch(0,0);assert(ship.getObjectByName('module-3'),'launch lost exterior');
  const npc=new T.Group();fighter(npc,0xff0000);assert(!npc.getObjectByName('module-exterior'),'player modules leaked to NPC');
@@ -1075,6 +1075,24 @@ console.log('PASS: 21 distinct enemy models, natural discovery, split children, 
  shots=[];fireEnemySalvo({boss:true,o:new T.Group()},V(0,0,-10));assert(shots.length===1&&Math.abs(shots[0].velocity.length()-94)<1e-8,'boss attack changed');
 }
 console.log('PASS: all 21 fighter firing profiles, spread symmetry, vertical aim, zero distance, boss preservation and codex descriptions')
+
+
+{
+ start({...sample,chapter:4,fit:{'装甲':0},parts:[0],weapon:1,lv:[0,0,0],coins:0});fitting();
+ const unchanged=JSON.stringify(s);click('previewPart1');
+ assert(mode==='modulePreview'&&ship.getObjectByName('module-1')&&!ship.getObjectByName('module-0'),'trial not shown');
+ const yaw=moduleYaw;click('moduleRight');assert(moduleYaw>yaw,'right rotation failed');click('moduleLeft');assert(Math.abs(moduleYaw-yaw)<1e-8,'left rotation failed');
+ click('modulePitch');assert(modulePitch===.65,'upper view failed');click('modulePitch');assert(modulePitch===-.65,'lower view failed');
+ frame(time*1000+16);assert(ship.visible&&!hero.visible&&!bay.visible&&!space.visible&&(!codexModel||!codexModel.visible),'preview scene contamination');
+ click('moduleCompare');assert(ship.getObjectByName('module-0')&&!ship.getObjectByName('module-1'),'current loadout comparison failed');
+ assert($('appearanceStatus').textContent==='現在の装備を表示中','comparison status wrong');
+ click('moduleCompare');assert(ship.getObjectByName('module-1')&&ship.getObjectByName('weapon-1'),'trial or weapon lost');
+ assert(JSON.stringify(s)===unchanged,'inspection mutated save');
+ const stale=$('moduleRight').onclick;click('back');const last=moduleYaw;stale();assert(moduleYaw===last,'stale rotation accepted');
+ assert(ship.getObjectByName('module-0')&&!ship.getObjectByName('module-1'),'return did not restore actual loadout');
+ modulePreview(1);mainOp=false;launch(0,0);assert(ship.getObjectByName('module-0')&&!ship.getObjectByName('module-1'),'trial leaked into sortie');
+}
+console.log('PASS: module inspection rotation, pitch, current/trial comparison, immutable save, stale controls and sortie appearance')
 
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
