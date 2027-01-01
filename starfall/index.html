@@ -874,7 +874,7 @@ function modulePreview(id,category='すべて'){
  const owner=s,fit={...s.fit,[part[0]]:id}
  moduleYaw=2.28;modulePitch=.08
  fighter(ship,s.color,s.type,{fit,weapon:s.weapon})
- view('modulePreview','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:40%;"><h2>'+part[1]+' / 外装確認</h2><p id=appearanceStatus role=status>試着を表示中（購入・装備変更は行いません）</p><div class=row>'+btn('moduleLeft','左へ回す')+btn('moduleRight','右へ回す')+btn('modulePitch','上下を確認')+'</div><div class=row>'+btn('moduleCompare','現在の装備と比較')+btn('back','部品一覧へ')+'</div></section>')
+ view('modulePreview','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:40%;"><h2>'+part[1]+' / 外装確認</h2><p>比較候補：'+part[1]+'<br>'+partEffect(part)+'<br>'+partPreview(id)+(partUnavailable(id)?'<br>'+partUnavailable(id):'')+'</p><p id=appearanceStatus role=status>試着を表示中（購入・装備変更は行いません）</p><div class=row>'+btn('moduleLeft','左へ回す')+btn('moduleRight','右へ回す')+btn('modulePitch','上下を確認')+'</div><div class=row>'+btn('moduleCompare','現在の装備と比較')+btn('back','部品一覧へ')+'</div></section>')
  const revision=viewRevision,active=()=>s===owner&&mode==='modulePreview'&&viewRevision===revision
  let trial=true
  on('moduleLeft',()=>{if(active())moduleYaw-=pi/6})
