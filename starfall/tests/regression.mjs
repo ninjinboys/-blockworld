@@ -1193,6 +1193,20 @@ console.log('PASS: forced fighter roles match models, behavior and durability ac
  enemyEntry(7,board,()=>enemyBook(board),[7]);assert($('previousEnemy').disabled&&$('nextEnemy').disabled,'single entry navigation enabled');
 }
 console.log('PASS: discovered filtered model navigation, angle retention, bounds, stale handlers and unchanged saves')
+
+{
+ start({...sample,chapter:4,assist:true});mainOp=false;launch(0,0);enemies=[];pos.set(0,0,0);heading=tilt=0;dragUntil=0;selectedTarget=null;
+ const make=(hp,x,z,flags={})=>{const e={hp,o:new T.Group(),...flags};e.o.position.set(x,0,z);return e};
+ const dead=make(0,-1,-1),negative=make(-1,-2,-2),live=make(100,30,-30);
+ enemies=[dead,negative,live];guidance(.1,0,0);assert(heading<0,'auto aim chose dead enemy instead of live');
+ assert(foes(3).length===1&&foes(3)[0]===live,'support targeted dead enemy');
+ enemies=[dead,negative];heading=tilt=0;guidance(.1,0,0);assert(heading===0&&tilt===0&&!foes(3).length,'dead-only scene changed aim');
+ const boss=make(100,0,-5,{boss:true}),generator=make(100,0,-3,{generator:true}),far=make(100,0,-321);
+ enemies=[boss,generator,far,live];barrier=true;assert(foes(3).length===1&&foes(3)[0]===live,'support eligibility changed');
+ enemies=[live];heading=0;guidance(.1,1,0);assert(heading===0,'movement override lost');
+ s.assist=false;guidance(.1,0,0);assert(heading===0,'disabled assist moved aim');
+}
+console.log('PASS: auto aim and support skip dead enemies, preserve shield/range exclusions and manual control')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
