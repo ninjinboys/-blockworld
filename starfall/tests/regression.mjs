@@ -32,11 +32,16 @@ for(let step=0;step<count;step++){
  for(let j=0;j<2500&&mode==='battle';j++){fire=rule!==2;keys.KeyQ=missile===0;keys.KeyR=warning===1&&charge<.6;keys.KeyF=hp<maxHP()*.35;fight(.033,0,0)}
  console.log(i,k,step,rule,mode,hp,guard,s.chapter,s.mission)
  if(mode!=='report'||s.chapter!==(step===count-1?k+1:k)||s.mission!==(step===count-1?0:step+1))throw Error('Chapter failed '+i+'/'+k)
+ const checkpoint=parseSave(localStorage.starfall);
+ if(JSON.stringify(checkpoint.enemyLog)!==JSON.stringify(s.enemyLog))throw Error('Enemy log checkpoint mismatch '+i+'/'+k+'/'+step);
  click('return');click('skip')
  if(k===0&&s.lv[2]===0&&s.coins>=100){shop();click('l2')}
 }
 }
-if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);start(JSON.parse(localStorage.starfall));console.log(s.chapter,s.name)
+if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);
+const finalLog=JSON.stringify(s.enemyLog);start(parseSave(localStorage.starfall));console.log(s.chapter,s.name);
+if(JSON.stringify(s.enemyLog)!==finalLog)throw Error('Ending enemy log lost '+i);
+console.log('PASS: validated campaign checkpoint saves and restored enemy log',i,Object.keys(s.enemyLog).length)
 for(const ch of Object.keys(crossroads))if(s.decisions[ch]!==campaignChoice)throw Error('Campaign choice lost after restore '+i+'/'+ch)
 console.log('PASS: campaign choices restored',i,JSON.stringify(s.decisions))
 
