@@ -1561,7 +1561,7 @@ const UPS={drone:'援護ドローン',crit:'会心率',magnet:'回収磁石',chi
 let cds={},slowUntil=0,wallUntil=0,wallHp=0,droneT=0,loot=0,bosses=0,quest
 const up=k=>s?.up?.[k]||0
 function hurt(e,d){e.hp=e.boss?Math.max(rule===5&&phase===0?e.max*.5+1:1,e.hp-Math.min(d,e.max*.1)):e.hp-d}
-const foes=n=>enemies.filter(e=>!(e.boss&&barrier)&&!e.generator&&e.o.position.distanceTo(pos)<320).sort((a,b)=>a.o.position.distanceTo(pos)-b.o.position.distanceTo(pos)).slice(0,n)
+const foes=n=>enemies.filter(e=>e.hp>0&&!(e.boss&&barrier)&&!e.generator&&e.o.position.distanceTo(pos)<320).sort((a,b)=>a.o.position.distanceTo(pos)-b.o.position.distanceTo(pos)).slice(0,n)
 function cast(k){
  if((cds[k]||0)>elapsed)return
  cds[k]=elapsed+SKILLS[k][1]*(1-.1*up('chip'))
@@ -1848,7 +1848,7 @@ function guidance(dt,x,y){
  validateSelectedTarget()
  let focus=rule===2?beacons[0]:selectedTarget?.o,score=Infinity
  if(!focus)for(let e of enemies){
- if(e.boss&&barrier)continue
+ if(e.hp<=0||e.boss&&barrier)continue
  let d=e.o.position.distanceTo(pos)+(e.generator?-300:e.boss?-200:0)+(rule===4?e.o.position.distanceTo(escort.position):0)
  if(d<score){score=d;focus=e.o}
  }
