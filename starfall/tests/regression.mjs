@@ -1058,6 +1058,24 @@ console.log('PASS: support readiness, full resources, partial repair, cooldowns,
 }
 console.log('PASS: 21 distinct enemy models, natural discovery, split children, catalog saves/viewer, 54 module-frame combinations and preview lifecycle')
 
+
+{
+ start({...sample,chapter:4,enemyLog:{},fit:{},parts:[],lv:[0,0,0]});mainOp=false;launch(0,0);
+ for(const spec of enemyCatalog){
+  const e={enemyId:spec.id,o:new T.Group()},pattern=enemyFirePatterns[spec.family];shots=[];
+  fireEnemySalvo(e,V(0,0,-100));assert(shots.length===spec.family+1,'wrong salvo count '+spec.id);
+  assert(shots.every(a=>a.hostile&&Math.abs(a.velocity.length()-pattern.speed)<1e-8),'wrong projectile speed');
+  assert(new Set(shots.map(a=>a.velocity.x.toFixed(6))).size===shots.length,'spread overlapped');
+  const sum=shots.reduce((n,a)=>n+a.velocity.x,0);assert(Math.abs(sum)<1e-8,'asymmetric spread');
+  assert(pattern.interval===shots.length,'salvo sustained firing rate increased');
+  shots=[];fireEnemySalvo(e,V(0,100,0));assert(shots.every(a=>[a.velocity.x,a.velocity.y,a.velocity.z].every(Number.isFinite)),'vertical aim invalid');
+  shots=[];fireEnemySalvo(e,V());assert(!shots.length,'zero-distance shot created');
+  recordEnemy(spec.id);enemyEntry(spec.id);assert(ui.innerHTML.includes(pattern.name)&&ui.innerHTML.includes(pattern.tip),'codex does not match attack');
+ }
+ shots=[];fireEnemySalvo({boss:true,o:new T.Group()},V(0,0,-10));assert(shots.length===1&&Math.abs(shots[0].velocity.length()-94)<1e-8,'boss attack changed');
+}
+console.log('PASS: all 21 fighter firing profiles, spread symmetry, vertical aim, zero distance, boss preservation and codex descriptions')
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
