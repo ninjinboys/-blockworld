@@ -1737,17 +1737,20 @@ function recordEnemy(id,kill=false){
  dirty=true
 }
 let codexModel=null,codexYaw=0,codexPitch=0
-function enemyBook(back=board,family=-1,role=-1){
+function enemyBook(back=board,family=-1,role=-1,status=0){
  if(!Number.isInteger(family)||family< -1||family>2)family=-1
  if(!Number.isInteger(role)||role< -1||role>6)role=-1
- const entries=enemyCatalog.filter(e=>(family<0||e.family===family)&&(role<0||e.role===role))
- const filters='<div class=row>'+['全系列',...enemyFamilies.map(f=>f[0])].map((n,i)=>btn('familyFilter'+i,n,family===i-1?'sel':'')).join('')+'</div><div class=row>'+['全役割',...enemyRoles.map(r=>r[0])].map((n,i)=>btn('roleFilter'+i,n,role===i-1?'sel':'')).join('')+'</div><p>表示 '+entries.length+'機種 / 確認済み '+entries.filter(e=>s.enemyLog[e.id]).length+'機種</p>'
+ if(!Number.isInteger(status)||status<0||status>3)status=0
+ const matchesStatus=e=>{const log=s.enemyLog[e.id];return status===0||status===1&&!log||status===2&&log&&log.kills===0||status===3&&log&&log.kills>0}
+ const entries=enemyCatalog.filter(e=>(family<0||e.family===family)&&(role<0||e.role===role)&&matchesStatus(e))
+ const filters='<div class=row>'+['全系列',...enemyFamilies.map(f=>f[0])].map((n,i)=>btn('familyFilter'+i,n,family===i-1?'sel':'')).join('')+'</div><div class=row>'+['全役割',...enemyRoles.map(r=>r[0])].map((n,i)=>btn('roleFilter'+i,n,role===i-1?'sel':'')).join('')+'</div><div class=row>'+['全記録','未確認','遭遇済み未撃破','撃破済み'].map((n,i)=>btn('statusFilter'+i,n,status===i?'sel':'')).join('')+'</div><p>表示 '+entries.length+'機種 / 確認済み '+entries.filter(e=>s.enemyLog[e.id]).length+'機種</p>'
  const owner=s
  panel('enemyBook','敵戦闘機図鑑','<p>確認済み '+Object.keys(s.enemyLog).length+' / '+enemyCatalog.length+'機種。遭遇すると機体を閲覧できます。</p>'+filters+entries.map(e=>btn('enemy'+e.id,s.enemyLog[e.id]?e.code+' '+e.name+'<span>'+enemyFamilies[e.family][0]+' / '+enemyRoles[e.role][0]+'型　遭遇 '+s.enemyLog[e.id].seen+' / 撃破 '+s.enemyLog[e.id].kills+'</span>':e.code+' 未確認','card')).join('')+btn('back','戻る'))
  const revision=viewRevision,current=()=>s===owner&&mode==='enemyBook'&&viewRevision===revision
- for(let i=0;i<4;i++)on('familyFilter'+i,()=>{if(current())enemyBook(back,i-1,role)})
- for(let i=0;i<8;i++)on('roleFilter'+i,()=>{if(current())enemyBook(back,family,i-1)})
- entries.forEach(e=>{$('enemy'+e.id).disabled=!s.enemyLog[e.id];on('enemy'+e.id,()=>{if(current()&&s.enemyLog[e.id])enemyEntry(e.id,back,()=>enemyBook(back,family,role),entries.map(e=>e.id))})});on('back',()=>{if(current())back()})
+ for(let i=0;i<4;i++)on('familyFilter'+i,()=>{if(current())enemyBook(back,i-1,role,status)})
+ for(let i=0;i<8;i++)on('roleFilter'+i,()=>{if(current())enemyBook(back,family,i-1,status)})
+ for(let i=0;i<4;i++)on('statusFilter'+i,()=>{if(current())enemyBook(back,family,role,i)})
+ entries.forEach(e=>{$('enemy'+e.id).disabled=!s.enemyLog[e.id];on('enemy'+e.id,()=>{if(current()&&s.enemyLog[e.id])enemyEntry(e.id,back,()=>enemyBook(back,family,role,status),entries.map(e=>e.id))})});on('back',()=>{if(current())back()})
 }
 function enemyEntry(id,back=board,returnToBook=()=>enemyBook(back),entryIds=enemyCatalog.map(e=>e.id)){
  if(!enemyCatalog[id]||!s.enemyLog[id])return
