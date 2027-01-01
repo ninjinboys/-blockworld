@@ -1015,13 +1015,28 @@ function crewRoom(){
  const owner=s,revision=viewRevision,current=()=>s===owner&&mode==='crew'&&viewRevision===revision
  supportCrew.forEach(([,ch],i)=>{$('crew'+i).disabled=s.chapter<ch;on('crew'+i,()=>{if(!current()||s.chapter<ch)return;s.support=i;save();crewRoom()})});on('journal',()=>{if(current())crewJournal()});on('back',()=>{if(current())deck(true)})
 }
+function supportStatus(){
+ const role=s.support,crew=supportCrew[role]
+ if(!crew||s.chapter<crew[1])return {ready:false,label:'未合流',detail:'支援担当はまだ合流していません'}
+ const detail=crew[0]+' / '+crew[2]
+ if(supportUsed)return {ready:false,label:'支援済',detail:detail+' / この出撃では使用済み'}
+ if(mode!=='battle')return {ready:false,label:'支援',detail:detail+' / 戦闘中に要請できます'}
+ if(role===0&&hp>=maxHP())return {ready:false,label:'装甲満タン',detail:detail+' / 装甲が減ると要請できます'}
+ if(role===1&&shield>=maxShield())return {ready:false,label:'盾満タン',detail:detail+' / シールドが減ると要請できます'}
+ if(role===2&&missile<=0&&evade<=0)return {ready:false,label:'装填済',detail:detail+' / 誘導弾か回避の待機中に要請できます'}
+ return {ready:true,label:['補修支援','防壁支援','装填支援'][role],detail:detail+' / Fキーまたはこのボタンで要請'}
+}
+function updateSupportControl(){
+ const button=$('support');if(!button)return
+ const status=supportStatus();button.disabled=!status.ready;button.textContent=status.label;button.title=status.detail;button.ariaLabel=status.detail
+}
 function useSupport(){
- if(mode!=='battle'||supportUsed)return
- const role=s.support,crew=supportCrew[role];if(!crew||s.chapter<crew[1])return
- if(role===0){if(hp>=maxHP())return;hp=Math.min(maxHP(),hp+35)}
- if(role===1){if(shield>=maxShield())return;shield=maxShield()}
- if(role===2){if(missile<=0&&evade<=0)return;missile=0;evade=0}
- supportUsed=true;announce(crew[0]+'：'+crew[2])
+ if(!supportStatus().ready)return
+ const role=s.support,crew=supportCrew[role]
+ if(role===0)hp=Math.min(maxHP(),hp+35)
+ if(role===1)shield=maxShield()
+ if(role===2){missile=0;evade=0}
+ supportUsed=true;updateSupportControl();announce(crew[0]+'：'+crew[2])
 }
 const storyPay=(ch,stage)=>Math.floor((200+ch*60)/chapterMissions(s.f,ch).length)+(stage==chapterMissions(s.f,ch).length-1?(200+ch*60)%chapterMissions(s.f,ch).length:0)
 
@@ -1775,7 +1790,7 @@ function fight(dt,x,y){
  if(!staged)stage()
  if(picking){if(!document.getElementById('perk'))showPerk();return}
  if(rule===6&&!enemies.length){if(wave){s.bestWave=Math.max(s.bestWave||0,wave);picking=true;fire=false;return showPerk()}nextEndless()}
- if(keys.KeyF){useSupport();keys.KeyF=false}if($('support')){$('support').disabled=supportUsed;$('support').textContent=supportUsed?'支援済':'支援'}
+ if(keys.KeyF){useSupport();keys.KeyF=false}updateSupportControl()
  elapsed+=dt;cool-=dt;hit-=dt;missile=Math.max(0,missile-dt);flash-=dt
  if(hit< -3)shield=Math.min(maxShield(),shield+dt*6)
  if(rule!==5&&rule!==6&&rule!==7&&rule!==9&&enemies.length<3+front&&elapsed>=nextWave){spawn(1);nextWave=elapsed+1.9}
