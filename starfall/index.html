@@ -1724,7 +1724,7 @@ function enemyEntry(id,back=board){
  const e=enemyCatalog[id],r=enemyRoles[e.role],owner=s
  if(!codexModel)codexModel=group(scene)
  enemyFighter(codexModel,id);codexYaw=.5;codexPitch=.1
- view('enemyEntry','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:48%;"><h2>'+e.code+' '+e.name+'</h2><p>'+enemyFamilies[e.family][0]+' / '+r[0]+'型<br>'+enemyFamilies[e.family][1]+'<br>武装：'+r[1]+'<br>'+r[2]+'<br>対処：'+r[3]+'</p><div class=row>'+btn('rotateLeft','左へ回す')+btn('rotateRight','右へ回す')+btn('pitch','上下を確認')+'</div>'+btn('back','図鑑へ')+'</section>')
+ view('enemyEntry','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:48%;"><h2>'+e.code+' '+e.name+'</h2><p>'+enemyFamilies[e.family][0]+' / '+r[0]+'型<br>'+enemyFamilies[e.family][1]+'<br>武装：'+r[1]+' / '+enemyFirePatterns[e.family].name+'<br>'+enemyFirePatterns[e.family].tip+'<br>'+r[2]+'<br>対処：'+r[3]+'</p><div class=row>'+btn('rotateLeft','左へ回す')+btn('rotateRight','右へ回す')+btn('pitch','上下を確認')+'</div>'+btn('back','図鑑へ')+'</section>')
  const revision=viewRevision,current=()=>s===owner&&mode==='enemyEntry'&&viewRevision===revision
  on('rotateLeft',()=>{if(current())codexYaw-=pi/6});on('rotateRight',()=>{if(current())codexYaw+=pi/6});on('pitch',()=>{if(current())codexPitch=codexPitch>.2?-.35:.65});on('back',()=>{if(current())enemyBook(back)})
 }
@@ -1742,6 +1742,24 @@ function spawn(n,boss=false,forcedRole=null){
  enemies.push({o,hp:life,max:life,boss,shieldVisual,enemyId,ace,scout,heavy,bomber,cd:1+rand()*3,phase:rand()*6})
  if(!boss&&!ace&&!scout&&!heavy&&!bomber){const z=enemies.at(-1);if(count%9===0)z.split=true;else if(count%11===0)z.healer=true}
 }
+
+const enemyFirePatterns=[
+ {name:'高速単射',speed:112,spread:[0],interval:1,tip:'高速弾を1発ずつ撃つ。照準を固定される前に横へ動く。'},
+ {name:'双連射',speed:94,spread:[-.035,.035],interval:2,tip:'左右に分かれる2発を同時発射。まとまった射線を回避し、次の斉射までに反撃。'},
+ {name:'扇状三連射',speed:78,spread:[-.11,0,.11],interval:3,tip:'低速の3発で左右を覆う。上下移動で射線から外れる。'}
+]
+function enemyFirePattern(e){return Number.isInteger(e.enemyId)?enemyFirePatterns[enemyCatalog[e.enemyId]?.family]:null}
+function fireEnemySalvo(e,target){
+ const pattern=enemyFirePattern(e),origin=e.o.position,aim=target.clone().sub(origin)
+ if(aim.lengthSq()<.000001)return
+ aim.normalize()
+ const right=V(0,1,0).cross(aim);if(right.lengthSq()<.000001)right.set(1,0,0);else right.normalize()
+ for(const offset of pattern?.spread||[0]){
+  const velocity=aim.clone().addScaledVector(right,offset).normalize().multiplyScalar(pattern?.speed||94)
+  beam(origin,target,red,3,velocity)
+ }
+}
+
 function beam(a,b,color,d,velocity=null){
  let m=box(space,color,0,0,0,.24,.24,velocity?3:a.distanceTo(b),true)
  m.position.copy(velocity?a:a.clone().lerp(b,.5));m.lookAt(b)
@@ -1952,10 +1970,10 @@ function fight(dt,x,y){
  if(!(e.boss&&barrier)&&aim>.967&&d<range()&&priority>best){locked=e;best=priority}
  if(d<dist){dist=d;nearest=e}
  if((e.cd-=dt*(elapsed<slowUntil?.35:1))<0&&d<170){
- e.cd=((e.boss?1.1:3.3)-front*.25+rand())*(e.ace?.65:1)
+ e.cd=((e.boss?1.1:3.3)-front*.25+rand())*(e.ace?.65:1)*(enemyFirePattern(e)?.interval||1)
  let attack=escort&&rand()<.36
  let target=attack?escort.position.clone().add(V(0,0,-p.distanceTo(escort.position)*.14)):pos.clone().addScaledVector(f,d*.13)
- beam(p,target,red,3,target.clone().sub(p).normalize().multiplyScalar(94))
+ fireEnemySalvo(e,target)
  }
  }
  for(let a of [...shots]){
