@@ -1024,6 +1024,40 @@ console.log('PASS: available unread crew conversations, deferred choices, replay
 }
 console.log('PASS: support readiness, full resources, partial repair, cooldowns, pause, locked crew and sortie reset')
 
+
+{
+ const fresh=()=>start({...sample,chapter:4,enemyLog:{},fit:{},parts:[],owned:[0,1,2],weapon:0,lv:[0,0,0],coins:10000});
+ const signature=o=>{const a=[];o.updateMatrixWorld(true);o.traverse(m=>{if(!m.isMesh)return;const v=m.geometry.attributes.position;assert(v&&Array.from(v.array).every(Number.isFinite),'invalid model vertex');a.push([Array.from(m.matrixWorld.elements),Array.from(v.array)])});return JSON.stringify(a)};
+ fresh();const forms=new Set();
+ for(const spec of enemyCatalog){const model=new T.Group();enemyFighter(model,spec.id);forms.add(signature(model));assert(model.userData.enemyId===spec.id,'wrong model identity')}
+ assert(enemyCatalog.length===21&&forms.size===21,'enemy geometry is duplicated');
+ mainOp=false;launch(0,0);
+ for(let i=0;i<260;i++)spawn(1);
+ assert(Object.keys(s.enemyLog).length===21,'natural spawns cannot discover every model');
+ for(const e of enemies.filter(e=>!e.boss&&!e.generator)){
+  const role=e.ace?2:e.scout?1:e.heavy?3:e.bomber?4:e.split?5:e.healer?6:0;
+  assert(enemyCatalog[e.enemyId].role===role,'catalog and behavior disagree');
+ }
+ const e=enemies.find(e=>enemyCatalog[e.enemyId]?.role===0),before=s.enemyLog[e.enemyId].kills;onKill(e);onKill(e);
+ assert(s.enemyLog[e.enemyId].kills===before+1,'duplicate catalog kill');
+ const parent=enemies.find(e=>e.split),from=enemies.length;onKill(parent);
+ assert(enemies.slice(from).length===2&&enemies.slice(from).every(e=>e.scout&&enemyCatalog[e.enemyId].role===1),'split child catalog mismatch');
+ save();const log=JSON.stringify(s.enemyLog);start(parseSave(localStorage.starfall));assert(JSON.stringify(s.enemyLog)===log,'catalog restore failed');
+ for(const enemyLog of [{99:{seen:1,kills:0}},{0:{seen:0,kills:0}},{0:{seen:1,kills:2}},{0:{seen:1,kills:-1}},[]]){
+  let rejected=false;try{parseSave(JSON.stringify({...sample,enemyLog}))}catch{rejected=true}assert(rejected,'invalid catalog accepted');
+ }
+ fresh();assert(!Object.keys(s.enemyLog).length,'legacy discoveries fabricated');board();click('codex');click('enemy0');assert(mode==='enemyBook','unseen entry opened');
+ recordEnemy(0);enemyBook();click('enemy0');assert(mode==='enemyEntry','seen entry unavailable');const rotate=$('rotateRight').onclick;const yaw=codexYaw;rotate();assert(codexYaw>yaw,'model rotation failed');frame(time*1000+16);assert(codexModel.visible&&!ship.visible,'entry scene mixed with player');click('back');const savedYaw=codexYaw;rotate();assert(codexYaw===savedYaw,'stale viewer changed rotation');board();frame(time*1000+16);assert(!codexModel.visible,'catalog model leaked');
+ for(let type=0;type<3;type++)for(let id=0;id<parts.length;id++){
+  s.type=type;const fit={[parts[id][0]]:id};fighter(ship,s.color,type,{fit,weapon:0});const exterior=ship.getObjectByName('module-exterior');assert(exterior?.children.length===1&&exterior.children[0].userData.moduleId===id,'module missing '+type+'/'+id);signature(exterior);
+ }
+ fresh();fitting();const snapshot=JSON.stringify(s);click('previewPart1');assert(ship.getObjectByName('module-1')&&JSON.stringify(s)===snapshot,'preview charged/equipped');const stale=$('previewPart2').onclick;click('back');assert(!ship.getObjectByName('module-1'),'preview survived exit');stale();assert(!ship.getObjectByName('module-2'),'stale preview applied');
+ fitting();click('part0');assert(ship.getObjectByName('module-0'),'purchase did not update exterior');click('remove0');assert(!ship.getObjectByName('module-0'),'removal left exterior');
+ s.fit={'推進':3};s.parts=[3];s.weapon=1;save();start(parseSave(localStorage.starfall));assert(ship.getObjectByName('module-3')&&ship.getObjectByName('weapon-1'),'restored equipment invisible');mainOp=false;launch(0,0);assert(ship.getObjectByName('module-3'),'launch lost exterior');
+ const npc=new T.Group();fighter(npc,0xff0000);assert(!npc.getObjectByName('module-exterior'),'player modules leaked to NPC');
+}
+console.log('PASS: 21 distinct enemy models, natural discovery, split children, catalog saves/viewer, 54 module-frame combinations and preview lifecycle')
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
