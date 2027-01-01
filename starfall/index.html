@@ -1583,7 +1583,9 @@ function armory(){
 let gauge=0,regen=0,regenT=0,drops=[]
 const DROPS={hp:['修復',0x54efcb,'#54efcb'],shield:['シールド',0x54aeff,'#54aeff'],od:['火力増幅',0xffc06a,'#ffc06a'],gauge:['充填',0xc59bff,'#c59bff'],coin:['コイン',0xffe25a,'#ffe25a']}
 function onKill(e){
- if(!e.catalogKilled&&Number.isInteger(e.enemyId)){recordEnemy(e.enemyId,true);e.catalogKilled=true}
+ if(e.killProcessed)return
+ e.killProcessed=true
+ if(Number.isInteger(e.enemyId))recordEnemy(e.enemyId,true)
  if(e.split)for(let i=0;i<2;i++){spawn(1,false,1);const c=enemies.at(-1);c.split=c.healer=c.heavy=c.bomber=c.ace=false;c.scout=true;c.hp=c.max=60;c.o.scale.setScalar(.9);c.o.position.copy(e.o.position).add(V(i*30-15,0,0))}
  gauge=Math.min(100,gauge+(e.ace||e.heavy?30:12))
  if(e.ace)s.aceKills=(s.aceKills||0)+1
