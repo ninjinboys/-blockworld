@@ -864,9 +864,26 @@ function fitting(category='すべて'){
  panel('fitting','モジュール艤装','<p>'+s.coins+' C　電力 '+loadoutLoad(s.fit)+' / '+capacity()+'　重量 '+mass()+'<br>同じ系統は1基。重量は速度を下げます。購入済みの部品は無料で換装できます。</p>'+'<div class=row>'+categories.map((c,i)=>btn('partFilter'+i,c,c===category?'sel':'')).join('')+'</div>'+parts.map((p,i)=>visible(p)?btn('part'+i,p[0]+' / '+p[1]+'　'+(s.fit[p[0]]===i?'搭載中':s.parts.includes(i)?'所持':p[2]+' C')+'<span>電力 '+p[3]+'　重量 '+p[4]+'　'+partEffect(p)+'<br>'+partPreview(i)+(partUnavailable(i)?'<br>'+partUnavailable(i):'')+'</span>','card')+btn('previewPart'+i,'外観プレビュー'):'').join('')+'<p id=appearanceStatus role=status>現在の装備を表示中</p><div class=row>'+Object.keys(s.fit).map((k,i)=>btn('remove'+i,k+'を外す')).join('')+'</div>'+btn('loadouts','装備セット')+btn('back','艦内へ'))
  const owner=s,revision=viewRevision,active=()=>s===owner&&mode==='fitting'&&viewRevision===revision
  categories.forEach((c,i)=>on('partFilter'+i,()=>{if(active())fitting(c)}))
- parts.forEach((p,i)=>{if(!visible(p))return;let fit={...s.fit,[p[0]]:i};on('previewPart'+i,()=>{if(!active())return;fighter(ship,s.color,s.type,{fit,weapon:s.weapon});$('appearanceStatus').textContent=p[1]+'の外観を試着中（未購入・未装備）'});$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting(category)})})
+ parts.forEach((p,i)=>{if(!visible(p))return;let fit={...s.fit,[p[0]]:i};on('previewPart'+i,()=>{if(!active())return;modulePreview(i,category)});$('part'+i).disabled=!!partUnavailable(i,fit);on('part'+i,()=>{if(!active())return;if(partUnavailable(i,fit))return;if(!s.parts.includes(i)){s.coins-=p[2];s.parts.push(i)}s.fit=fit;save();fitting(category)})})
  Object.keys(s.fit).forEach((k,i)=>on('remove'+i,()=>{if(!active())return;delete s.fit[k];save();fitting(category)}));on('loadouts',()=>{if(active())loadouts()});on('back',()=>{if(active())deck(true)})
 }
+
+let moduleYaw=0,modulePitch=0
+function modulePreview(id,category='すべて'){
+ const part=parts[id];if(!part)return
+ const owner=s,fit={...s.fit,[part[0]]:id}
+ moduleYaw=2.28;modulePitch=.08
+ fighter(ship,s.color,s.type,{fit,weapon:s.weapon})
+ view('modulePreview','<section class="panel" style="top:auto;bottom:2%;transform:none;max-height:40%;"><h2>'+part[1]+' / 外装確認</h2><p id=appearanceStatus role=status>試着を表示中（購入・装備変更は行いません）</p><div class=row>'+btn('moduleLeft','左へ回す')+btn('moduleRight','右へ回す')+btn('modulePitch','上下を確認')+'</div><div class=row>'+btn('moduleCompare','現在の装備と比較')+btn('back','部品一覧へ')+'</div></section>')
+ const revision=viewRevision,active=()=>s===owner&&mode==='modulePreview'&&viewRevision===revision
+ let trial=true
+ on('moduleLeft',()=>{if(active())moduleYaw-=pi/6})
+ on('moduleRight',()=>{if(active())moduleYaw+=pi/6})
+ on('modulePitch',()=>{if(active())modulePitch=modulePitch>.2?-.65:.65})
+ on('moduleCompare',()=>{if(!active())return;trial=!trial;fighter(ship,s.color,s.type,{fit:trial?fit:s.fit,weapon:s.weapon});$('appearanceStatus').textContent=trial?'試着を表示中（購入・装備変更は行いません）':'現在の装備を表示中';$('moduleCompare').textContent=trial?'現在の装備と比較':'試着に戻す'})
+ on('back',()=>{if(active())fitting(category)})
+}
+
 let nearbyFacility=null,nearbyPublic=null,raidOp=false
 function personnel(){const level=rankLevel(),next=rankLimits[level+1],promotion=next===undefined?'最高階級に到達しています':'次の階級：'+ranks[level+1]+'<br>昇格まであと '+(next-s.xp)+' XP（必要な総功績 '+next+' XP）';panel('personnel','軍歴と階級','<h2>'+ranks[level]+'</h2><p>功績 '+s.xp+' XP<br>'+promotion+'<br>撃墜 '+s.totalKills+'　緊急対応完了 '+s.raidWins+'</p><p>任務成功と撃墜で功績を得ます。階級は保存されます。</p><p>稼働時間（概算） '+playtimeText()+'<br>記録開始前のプレイ時間は含みません。休止画面・非表示中を除きます。</p>'+btn('back','艦内へ'));on('back',()=>deck(true))}
 function facilityMenu(i){
@@ -1623,6 +1640,7 @@ function showPerk(){
  document.body.append(d)
 }
 function launch(i,k){
+ fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
   odUntil=bestChain=combo=spawnCount=wave=0;pFire=pRate=1;picking=false;perkOptions=null;barrier=false;staged=false;rocks=[];ally=bolt=null;allyT=healT=boltT=phaseN=burstT=0;gauge=regen=regenT=slowUntil=wallUntil=droneT=loot=bosses=0;cds={};drops=[];quest=[{text:'15機撃墜',test:()=>kills>=15},{text:'5チェーン',test:()=>bestChain>=5},{text:'45秒生存',test:()=>elapsed>=45}][s.sorties%3];document.getElementById('perk')?.remove();document.getElementById('nova')?.remove();chain=-99
  selectedTarget=null
  activeMission=mainOp?chapterMissions(s.f,s.chapter)[s.mission]:raidOp?incidentMission():null
@@ -2047,6 +2065,7 @@ function frame(now){
  bay.visible=mode==='deck'||interiorMovie;space.visible=mode==='battle';fleet.visible=!interiorMovie&&['movie','launch'].includes(mode);ship.visible=mode!=='movie'
  if(codexModel)codexModel.visible=mode==='enemyEntry'
  if(mode==='enemyEntry'){ship.visible=false;hero.visible=false;codexModel.position.set(0,0,0);codexModel.rotation.set(codexPitch,codexYaw,0);cam.position.set(0,3,13);cam.lookAt(0,-2,0)}
+ else if(mode==='modulePreview'){hero.visible=false;ship.position.set(0,0,0);ship.rotation.set(modulePitch,moduleYaw,0);cam.position.set(0,3,13);cam.lookAt(0,-2,0)}
  else if(interiorMovie){const r=publicDecks[carrierScene];hero.visible=true;cam.position.set(r.x+Math.sin(angle*.18)*1.4,2.7,r.z+5.5);cam.lookAt(r.x,1.6,r.z);ship.visible=false}
  else if(bay.visible)walk(dt,x,y)
  else if(space.visible)fight(dt,x,y)
