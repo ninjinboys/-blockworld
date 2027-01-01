@@ -1136,6 +1136,19 @@ console.log('PASS: codex family/role filters, detail return, stale controls and 
  const before=s.enemyLog[0].kills;onKill(a);onKill(b);assert(s.enemyLog[0].kills===before+2,'distinct enemies suppressed');
 }
 console.log('PASS: repeated kill callbacks cannot duplicate drops, split children, gauge, ace counts or catalog records')
+
+{
+ for(const e of enemyCatalog){const text=enemyMarkerDetail({enemyId:e.id});assert(text.includes(e.code)&&text.includes(enemyFamilies[e.family][0])&&text.includes(enemyFirePatterns[e.family].name),'marker/catalog mismatch');}
+ for(const e of [{boss:true,enemyId:null},{generator:true},{enemyId:99}])assert(enemyMarkerDetail(e)==='','nonfighter misidentified');
+ const originalLabel=label,seen=[];label=(...args)=>seen.push(args);
+ try{
+  cam.position.set(0,0,10);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  marker(V(),['機種','射撃'], '#fff',14,true);
+  assert(seen.length===2&&seen[0][0]==='機種'&&seen[1][0]==='射撃'&&seen[1][2]-seen[0][2]===15,'multiline target layout wrong');
+  seen.length=0;marker(V(),'回収','#fff',14,true);assert(seen.length===1&&seen[0][0]==='回収','single line markers changed');
+ }finally{label=originalLabel}
+}
+console.log('PASS: all fighter target details match codex, multiline marker spacing and legacy single-line markers')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
