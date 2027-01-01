@@ -1167,6 +1167,20 @@ console.log('PASS: all fighter target details match codex, multiline marker spac
  fight(.01,0,0);assert(hp===after,'bomber contact damage repeated');
 }
 console.log('PASS: destroyed enemies cannot shoot or lock, bomber collision stops actions and damage occurs once')
+
+{
+ start({...sample,chapter:4,enemyLog:{}});mainOp=false;launch(0,0);
+ for(let count=0;count<22;count++)for(let role=0;role<7;role++){
+  spawnCount=count;spawn(1,false,role);const e=enemies.at(-1);
+  assert(enemyCatalog[e.enemyId].role===role,'forced model role mismatch');
+  const actual=e.ace?2:e.scout?1:e.heavy?3:e.bomber?4:e.split?5:e.healer?6:0;
+  assert(actual===role,'forced behavior mismatch '+count+'/'+role);
+  assert(e.hp===Math.round(135*([1,.5,2.2,3,.6,1,1][role])),'forced durability mismatch');
+ }
+ for(const invalid of [-1,7,1.5,'1',NaN]){spawnCount=3;spawn(1,false,invalid);assert(enemies.at(-1).scout&&enemyCatalog[enemies.at(-1).enemyId].role===1,'invalid forced role broke natural spawn');}
+ spawn(0,true,6);assert(enemies.at(-1).boss&&!enemies.at(-1).healer,'forced role affected boss');
+}
+console.log('PASS: forced fighter roles match models, behavior and durability across spawn counts; invalid roles and bosses preserved')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
