@@ -1121,6 +1121,21 @@ console.log('PASS: enemy repair excludes dead healers and destroyed targets, pre
  enemyBook(board,99,-5);assert(ui.innerHTML.includes('表示 21機種'),'invalid filter not reset');
 }
 console.log('PASS: codex family/role filters, detail return, stale controls and all 21 combinations')
+
+{
+ start({...sample,chapter:4,enemyLog:{},aceKills:0});mainOp=false;launch(0,0);
+ for(const flags of [{ace:true},{heavy:true},{split:true},{boss:true},{}]){
+  const e={o:new T.Group(),enemyId:flags.boss?null:0,...flags};if(!flags.boss)recordEnemy(0);
+  gauge=0;onKill(e);
+  const state=JSON.stringify({gauge,ace:s.aceKills,log:s.enemyLog,enemies:enemies.length,drops:drops.length});
+  onKill(e);onKill(e);
+  assert(JSON.stringify({gauge,ace:s.aceKills,log:s.enemyLog,enemies:enemies.length,drops:drops.length})===state,'duplicate kill effects '+JSON.stringify(flags));
+  assert(gauge===(flags.ace||flags.heavy?30:12),'first kill gauge missing');
+ }
+ const a={o:new T.Group(),enemyId:0},b={o:new T.Group(),enemyId:0};recordEnemy(0);recordEnemy(0);
+ const before=s.enemyLog[0].kills;onKill(a);onKill(b);assert(s.enemyLog[0].kills===before+2,'distinct enemies suppressed');
+}
+console.log('PASS: repeated kill callbacks cannot duplicate drops, split children, gauge, ace counts or catalog records')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
