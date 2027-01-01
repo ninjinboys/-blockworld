@@ -1149,6 +1149,19 @@ console.log('PASS: repeated kill callbacks cannot duplicate drops, split childre
  }finally{label=originalLabel}
 }
 console.log('PASS: all fighter target details match codex, multiline marker spacing and legacy single-line markers')
+
+{
+ const setupBattle=()=>{start({...sample,chapter:4,enemyLog:{}});mainOp=false;launch(0,1);enemies=[];shots=[];keys={};fire=false;shield=0;hp=maxHP();};
+ for(const life of [0,-10]){
+  setupBattle();spawn(1);const e=enemies[0];e.hp=life;e.cd=-1;e.o.position.copy(pos).add(V(0,0,-20));const before=hp;
+  fight(.01,0,0);assert(!shots.some(a=>a.hostile)&&locked!==e&&hp===before,'destroyed fighter acted');
+ }
+ setupBattle();spawn(1);const e=enemies[0];e.bomber=true;e.cd=-1;e.o.position.copy(pos).add(V(0,0,-3));const before=hp;
+ fight(.01,0,0);const after=hp;
+ assert(e.crashed&&after<before&&!shots.some(a=>a.hostile)&&locked!==e,'crashed bomber fired or remained locked');
+ fight(.01,0,0);assert(hp===after,'bomber contact damage repeated');
+}
+console.log('PASS: destroyed enemies cannot shoot or lock, bomber collision stops actions and damage occurs once')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
