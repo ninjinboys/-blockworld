@@ -1109,6 +1109,18 @@ console.log('PASS: module inspection rotation, pitch, current/trial comparison, 
  healer.hp=50;live.hp=99;repairEnemyFormation(1);assert(live.hp===100,'repair exceeded maximum');
 }
 console.log('PASS: enemy repair excludes dead healers and destroyed targets, preserves range/rate/cap and boss exclusion')
+
+{
+ start({...sample,chapter:4,enemyLog:{}});recordEnemy(8);enemyBook();
+ click('familyFilter2');assert(ui.innerHTML.includes('表示 7機種')&&!ui.innerHTML.includes('id="enemy0"'),'family filter wrong');
+ click('roleFilter2');assert(ui.innerHTML.includes('表示 1機種 / 確認済み 1機種'),'combined filter wrong');
+ click('enemy8');assert(mode==='enemyEntry','filtered entry unavailable');click('back');
+ assert(mode==='enemyBook'&&ui.innerHTML.includes('表示 1機種 / 確認済み 1機種'),'filter lost after details');
+ const stale=$('familyFilter0').onclick;click('back');stale();assert(mode==='sortie','stale filter reopened book');
+ for(let f=0;f<3;f++)for(let r=0;r<7;r++){enemyBook(board,f,r);assert(ui.innerHTML.includes('表示 1機種'),'filter combination missing');}
+ enemyBook(board,99,-5);assert(ui.innerHTML.includes('表示 21機種'),'invalid filter not reset');
+}
+console.log('PASS: codex family/role filters, detail return, stale controls and all 21 combinations')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
