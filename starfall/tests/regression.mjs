@@ -1224,6 +1224,18 @@ console.log('PASS: auto aim and support skip dead enemies, preserve shield/range
  for(const invalid of [-1,4,1.5,'1',NaN]){enemyBook(board,-1,-1,invalid);assert(ui.innerHTML.includes('表示 21機種'),'invalid collection filter failed');}
 }
 console.log('PASS: collection filters, combined and empty results, viewer navigation, stale callbacks and unchanged records')
+
+{
+ start({...sample,chapter:4,lv:[0,0,0],fit:{}});mainOp=false;launch(0,0);pos.set(0,0,0);
+ const make=(hp,x,z,flags={})=>{const e={hp,o:new T.Group(),...flags};e.o.position.set(x,0,z);return e;};
+ const primary=make(80,0,-20),live=make(80,0,-30),weak=make(5,0,-40),dead=make(0,0,-50),negative=make(-9,0,-60),boss=make(80,0,-70,{boss:true}),outside=make(80,100,-20),far=make(80,0,-range()-1);
+ enemies=[primary,live,weak,dead,negative,boss,outside,far];
+ railPierce(primary,20,V(0,0,-1));
+ assert(primary.hp===80&&live.hp===60&&weak.hp===1,'rail primary exclusion or live damage changed');
+ assert(dead.hp===0&&negative.hp===-9,'rail revived destroyed enemy');
+ assert(boss.hp===80&&outside.hp===80&&far.hp===80,'rail eligibility changed');
+}
+console.log('PASS: rail piercing never revives dead fighters and preserves primary, boss, range, angle and nonlethal exclusions')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
