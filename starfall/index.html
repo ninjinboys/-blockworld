@@ -1778,6 +1778,10 @@ const enemyFirePatterns=[
  {name:'双連射',speed:94,spread:[-.035,.035],interval:2,tip:'左右に分かれる2発を同時発射。まとまった射線を回避し、次の斉射までに反撃。'},
  {name:'扇状三連射',speed:78,spread:[-.11,0,.11],interval:3,tip:'低速の3発で左右を覆う。上下移動で射線から外れる。'}
 ]
+function enemyMarkerDetail(e){
+ const spec=Number.isInteger(e.enemyId)?enemyCatalog[e.enemyId]:null
+ return spec?spec.code+' / '+enemyFamilies[spec.family][0]+' / '+enemyFirePatterns[spec.family].name:''
+}
 function enemyFirePattern(e){return Number.isInteger(e.enemyId)?enemyFirePatterns[enemyCatalog[e.enemyId]?.family]:null}
 function fireEnemySalvo(e,target){
  const pattern=enemyFirePattern(e),origin=e.o.position,aim=target.clone().sub(origin)
@@ -1902,7 +1906,8 @@ function marker(p,t,c,r,guide){
  let a=Math.atan2(-v.y,v.x||.001);x=w/2+Math.cos(a)*w*.41;y=h/2+Math.sin(a)*h*.32
  ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-6,-8);ctx.lineTo(-6,8);ctx.fill();ctx.restore()
  }else circle(x,y,r,c)
- label(t,x,y-r-6,c,12,'center')
+ const lines=Array.isArray(t)?t:[t]
+ lines.forEach((text,i)=>label(text,x,y-r-6-(lines.length-1-i)*15,c,12,'center'))
 }
 
 function deckWalkable(x,z,furniture=true){
@@ -2051,7 +2056,7 @@ function fight(dt,x,y){
  for(let e of enemies){
  let p=e.o.position,v=p.clone().sub(pos).applyAxisAngle(V(0,1,0),-heading),d=v.length()
  if(d<range())circle(cx+v.x*r/range(),cy+v.z*r/range(),e.boss?5:3,'#ff675a',true)
- if(d<range()||e.boss||e.generator||e===selectedTarget)marker(p,(e===selectedTarget?'指定 ':'')+(enemyCatalog[e.enemyId]?.name?enemyCatalog[e.enemyId].name+' ':'')+(e.split?'分裂機 ':e.healer?'回復機 ':e.heavy?'重装機 ':e.bomber?'自爆機 ':e.ace?'エース ':e.scout?'高速機 ':'')+(e.generator?'防壁装置 ':e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',e===locked?'#65ff9b':e.ace?'#ffc06a':'#ff8272',e.boss?30:14,e.boss||e.generator||e===selectedTarget||e===nearest&&rule===0)
+ if(d<range()||e.boss||e.generator||e===selectedTarget)marker(p,[(e===selectedTarget?'指定 ':'')+(enemyCatalog[e.enemyId]?.name?enemyCatalog[e.enemyId].name+' ':'')+(e.split?'分裂機 ':e.healer?'回復機 ':e.heavy?'重装機 ':e.bomber?'自爆機 ':e.ace?'エース ':e.scout?'高速機 ':'')+(e.generator?'防壁装置 ':e.boss?'旗艦 ':'')+Math.ceil(d)+'m '+Math.ceil(e.hp/e.max*100)+'%',...((e===selectedTarget||e===locked)&&enemyMarkerDetail(e)?[enemyMarkerDetail(e)]:[])],e===locked?'#65ff9b':e.ace?'#ffc06a':'#ff8272',e.boss?30:14,e.boss||e.generator||e===selectedTarget||e===nearest&&rule===0)
  }
  if(target)marker(target.position,(target.userData.label||'回収')+' '+Math.round(target.position.distanceTo(pos))+'m','#ffce54',21,true)
  circle(w/2,h/2,19,locked?'#65ff9b':'#c9faff');circle(w/2,h/2,2,'white',true)
