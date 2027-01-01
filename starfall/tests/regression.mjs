@@ -1181,6 +1181,18 @@ console.log('PASS: destroyed enemies cannot shoot or lock, bomber collision stop
  spawn(0,true,6);assert(enemies.at(-1).boss&&!enemies.at(-1).healer,'forced role affected boss');
 }
 console.log('PASS: forced fighter roles match models, behavior and durability across spawn counts; invalid roles and bosses preserved')
+
+{
+ start({...sample,chapter:4,enemyLog:{}});for(const id of [0,2,7])recordEnemy(id);
+ enemyBook(board,0);click('enemy0');assert($('previousEnemy').disabled&&!$('nextEnemy').disabled,'viewer bounds wrong');
+ click('rotateRight');click('pitch');const yaw=codexYaw,pitch=codexPitch,stale=$('nextEnemy').onclick,snapshot=JSON.stringify(s);
+ click('nextEnemy');assert(codexModel.userData.enemyId===2&&codexYaw===yaw&&codexPitch===pitch,'filtered navigation or angle lost');
+ assert($('nextEnemy').disabled,'viewer leaked another family');click('nextEnemy');stale();assert(codexModel.userData.enemyId===2,'stale or end navigation accepted');
+ click('previousEnemy');assert(codexModel.userData.enemyId===0,'previous failed');click('back');assert(mode==='enemyBook'&&ui.innerHTML.includes('表示 7機種'),'return filter lost');
+ assert(JSON.stringify(s)===snapshot,'view navigation changed save');
+ enemyEntry(7,board,()=>enemyBook(board),[7]);assert($('previousEnemy').disabled&&$('nextEnemy').disabled,'single entry navigation enabled');
+}
+console.log('PASS: discovered filtered model navigation, angle retention, bounds, stale handlers and unchanged saves')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
