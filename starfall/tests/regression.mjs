@@ -36,6 +36,12 @@ for(let step=0;step<count;step++){
  if(JSON.stringify(checkpoint.enemyLog)!==JSON.stringify(s.enemyLog))throw Error('Enemy log checkpoint mismatch '+i+'/'+k+'/'+step);
  click('return');click('skip')
  if(k===0&&s.lv[2]===0&&s.coins>=100){shop();click('l2')}
+ if(s.chapter<scripts[i].length){
+  const fields=['chapter','mission','coins','xp','lv','weapon','owned','parts','fit','decisions','support','enemyLog','records'];
+  const before=Object.fromEntries(fields.map(key=>[key,JSON.stringify(s[key])]));
+  start(parseSave(localStorage.starfall));
+  for(const key of fields)if(JSON.stringify(s[key])!==before[key])throw Error('Mission resume mismatch '+key+' '+i+'/'+k+'/'+step);
+ }
 }
 }
 if(mode!=='ending')throw Error('Missing campaign ending');console.log('end',mode,s.coins);
