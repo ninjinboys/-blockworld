@@ -1377,6 +1377,22 @@ console.log('PASS: fitting category retained through loadout save rename apply a
  assert(Object.keys(s.fit).length===0&&ui.innerHTML.includes('モジュール未搭載'),'empty loadout failed to remove fitted module');
 }
 console.log('PASS: unregistered and saved empty module loadouts are distinguished and apply correctly')
+{
+ for(let id=0;id<parts.length;id++){
+  const item=parts[id];
+  start({...sample,type:0,coins:item[2]-1,parts:[],fit:{}});
+  fitting();const before=JSON.stringify(s);
+  assert($('part'+id).disabled&&partUnavailable(id).includes('コイン 1 C 不足'),'purchase boundary message '+id);
+  click('part'+id);assert(JSON.stringify(s)===before,'insufficient funds changed state '+id);
+  s.coins=item[2];fitting();assert(!$('part'+id).disabled,'exact price rejected '+id);
+  click('part'+id);assert(s.coins===0&&s.fit[item[0]]===id&&s.parts.length===1,'exact price purchase failed '+id);
+  click('remove0');assert(!Object.keys(s.fit).length,'module removal failed '+id);
+  click('part'+id);assert(s.coins===0&&s.parts.length===1&&s.fit[item[0]]===id,'owned refit charged or duplicated '+id);
+  save();start(parseSave(localStorage.starfall));
+  assert(s.coins===0&&s.parts.includes(id)&&s.fit[item[0]]===id,'purchase reload lost state '+id);
+ }
+}
+console.log('PASS: all 18 module price boundaries, rejection immutability, free refit and save reload')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
