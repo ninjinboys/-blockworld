@@ -1313,6 +1313,31 @@ console.log('PASS: all 21 target selection notices match catalog identity and ro
  }
 }
 console.log('PASS: failed and withdrawn sortie catalog persistence, duplicate finish protection and unchanged chapter progress')
+
+{
+ start({...sample,chapter:4,enemyLog:{}});mainOp=false;launch(0,0);
+ enemies=[];
+ for(const role of [6,6,0,1,2,3,4,5])spawn(1,false,role);
+ const formation=[...enemies],originalLog=JSON.stringify(s.enemyLog);
+ const reset=()=>{enemies=[...formation];for(const e of enemies){e.hp=10;e.o.position.set(0,0,0)}};
+ for(const steps of [1,30,60,144]){
+  reset();for(let i=0;i<steps;i++)repairEnemyFormation(1/steps);
+  formation.forEach((e,i)=>assert(Math.abs(e.hp-(i<2?22:34))<1e-8,'repair frame dependence '+steps+'/'+i));
+ }
+ reset();enemies.reverse();repairEnemyFormation(1);
+ formation.forEach((e,i)=>assert(e.hp===(i<2?22:34),'repair depends on enemy iteration order '+i));
+ reset();formation[0].hp=0;repairEnemyFormation(1);
+ assert(formation[0].hp===0&&formation[1].hp===10,'destroyed healer revived or survivor self-healed');
+ formation.slice(2).forEach(e=>assert(e.hp===22,'destroyed healer still contributed'));
+ reset();formation[0].o.position.set(90,0,0);repairEnemyFormation(1);
+ assert(formation[0].hp===10&&formation[1].hp===10,'healers repaired across exact range boundary');
+ formation.slice(2).forEach(e=>assert(e.hp===22,'out-of-range healer still contributed'));
+ reset();for(const e of formation)e.hp=e.max-1;repairEnemyFormation(1);
+ formation.forEach(e=>assert(e.hp===e.max,'stacked repair exceeded role maximum'));
+ assert(JSON.stringify(s.enemyLog)===originalLog,'repair modified encounter or kill records');
+}
+console.log('PASS: spawned repair formation stacking, frame intervals, ordering, loss, range, caps and immutable codex')
+
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
