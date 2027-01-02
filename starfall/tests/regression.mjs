@@ -1253,6 +1253,36 @@ console.log('PASS: rail piercing never revives dead fighters and preserves prima
  }
 }
 console.log('PASS: all module previews expose candidate effects, performance and unavailable reasons without mutation')
+
+{
+ const configurations=[[],[0,3,6,11,14,17],[2,5,8,9,12,15]];
+ for(let type=0;type<3;type++){
+  start({...sample,type,chapter:4,coins:10000,owned:[0,1,2],parts:parts.map((_,id)=>id),fit:{},loadouts:[],lv:[0,0,0]});
+  for(let slot=0;slot<3;slot++){
+   s.fit=Object.fromEntries(configurations[slot].map(id=>[parts[id][0],id]));s.weapon=slot;
+   loadouts();$('loadoutName'+slot).value='外装検証'+slot;click('storeLoadout'+slot);
+  }
+  save();start(parseSave(localStorage.starfall));
+  const coins=s.coins;
+  for(const slot of [0,1,2,1,0]){
+   loadouts();click('applyLoadout'+slot);
+   const expected=configurations[slot],root=ship.getObjectByName('module-exterior');
+   const modules=root.children.filter(o=>o.userData.moduleId!==undefined).map(o=>o.userData.moduleId).sort((a,b)=>a-b);
+   assert(JSON.stringify(modules)===JSON.stringify(expected),'preset exterior mismatch '+type+'/'+slot);
+   assert(root.children.filter(o=>o.userData.weaponId!==undefined).length===(slot?1:0),'preset weapon residue');
+   assert(!slot||ship.getObjectByName('weapon-'+slot),'preset weapon invisible');
+   assert(s.weapon===slot&&s.coins===coins&&loadoutLoad(s.fit)<=capacity(),'preset changed economy or invalid fit');
+   const stats=[maxHP(),maxShield(),speed(),range(),stat('cool'),stat('missile')];
+   save();start(parseSave(localStorage.starfall));
+   assert(JSON.stringify(stats)===JSON.stringify([maxHP(),maxShield(),speed(),range(),stat('cool'),stat('missile')]),'preset stats lost after reload');
+   mainOp=false;launch(0,0);
+   const launched=ship.getObjectByName('module-exterior').children.filter(o=>o.userData.moduleId!==undefined).map(o=>o.userData.moduleId).sort((a,b)=>a-b);
+   assert(JSON.stringify(launched)===JSON.stringify(expected)&&(!slot||ship.getObjectByName('weapon-'+slot)),'launch lost preset exterior');
+   start(parseSave(localStorage.starfall));
+  }
+ }
+}
+console.log('PASS: complete six-category presets across three frames, weapon switching, clean removal, reload stats and launch exteriors')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
