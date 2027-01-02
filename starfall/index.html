@@ -824,7 +824,7 @@ function loadouts(category='すべて'){
  fighter(ship,s.color,s.type,{fit:s.fit,weapon:s.weapon})
  panel('loadouts','装備セット','<p>モジュールと武器を3組まで記録できます。機体型・塗装・改造レベルは現在のままです。呼び出しは無料で、所持品と現在の機体の電力を確認します。</p>'+[0,1,2].map(i=>{
  const p=s.loadouts[i],error=p?loadoutError(p):'',valid=p&&!error
- return '<h2>セット '+(i+1)+'</h2><input id=loadoutName'+i+' maxlength=16 aria-label="セット'+(i+1)+'の名前" value="'+esc(typeof p?.name==='string'?p.name:'セット '+(i+1))+'">'+(p?'<p>'+ (valid?'電力 '+loadoutLoad(p.fit)+' / '+capacity()+'　重量 '+Object.values(p.fit).reduce((n,id)=>n+parts[id][4],0)+'<br>'+esc(weapons[p.weapon][0])+' / '+Object.values(p.fit).map(id=>esc(parts[id][1])).join('・'):error)+'</p>':'<p>未登録</p>')+'<div class=row>'+btn('storeLoadout'+i,p?'現在装備で上書き':'現在装備を保存')+btn('applyLoadout'+i,'この装備に切替')+btn('renameLoadout'+i,'名前だけ変更')+'</div>'
+ return '<h2>セット '+(i+1)+'</h2><input id=loadoutName'+i+' maxlength=16 aria-label="セット'+(i+1)+'の名前" value="'+esc(typeof p?.name==='string'?p.name:'セット '+(i+1))+'">'+(p?'<p>'+ (valid?'電力 '+loadoutLoad(p.fit)+' / '+capacity()+'　重量 '+Object.values(p.fit).reduce((n,id)=>n+parts[id][4],0)+'<br>'+esc(weapons[p.weapon][0])+' / '+(Object.values(p.fit).map(id=>esc(parts[id][1])).join('・')||'モジュール未搭載'):error)+'</p>':'<p>未登録</p>')+'<div class=row>'+btn('storeLoadout'+i,p?'現在装備で上書き':'現在装備を保存')+btn('applyLoadout'+i,'この装備に切替')+btn('renameLoadout'+i,'名前だけ変更')+'</div>'
  }).join('')+'<p id=loadoutStatus role=status></p>'+btn('back','艤装へ'))
  const owner=s,revision=viewRevision
  for(let i=0;i<3;i++){
