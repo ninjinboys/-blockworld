@@ -1283,6 +1283,18 @@ console.log('PASS: all module previews expose candidate effects, performance and
  }
 }
 console.log('PASS: complete six-category presets across three frames, weapon switching, clean removal, reload stats and launch exteriors')
+
+{
+ start({...sample,chapter:4,assist:true});mainOp=false;launch(0,0);barrier=false;pos.set(0,0,0);
+ for(const spec of enemyCatalog){
+  const e={hp:100,o:new T.Group(),enemyId:spec.id};e.o.position.set(0,0,-20);enemies=[e];selectedTarget=null;
+  cycleTarget();assert(selectedTarget===e&&notice.includes(spec.code)&&notice.includes(spec.name)&&notice.includes(enemyRoles[spec.role][0]+'型'),'selected target identity missing');
+  s.assist=false;selectedTarget=null;cycleTarget();assert(notice.includes('追尾OFF'),'manual guidance instruction lost');s.assist=true;
+  cycleTarget();assert(selectedTarget===null&&notice==='自動目標選択に戻しました','auto selection notice changed');
+ }
+ assert(targetName({generator:true,enemyId:0})==='防壁装置'&&targetName({boss:true,enemyId:0})==='指揮艦'&&targetName({enemyId:99})==='敵機','special target naming changed');
+}
+console.log('PASS: all 21 target selection notices match catalog identity and role, manual assist and special targets retained')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
