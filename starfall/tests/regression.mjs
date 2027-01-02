@@ -1295,6 +1295,24 @@ console.log('PASS: complete six-category presets across three frames, weapon swi
  assert(targetName({generator:true,enemyId:0})==='防壁装置'&&targetName({boss:true,enemyId:0})==='指揮艦'&&targetName({enemyId:99})==='敵機','special target naming changed');
 }
 console.log('PASS: all 21 target selection notices match catalog identity and role, manual assist and special targets retained')
+
+{
+ for(const withdrawn of [false,true]){
+  start({...sample,chapter:4,mission:2,enemyLog:{},parts:[],fit:{},lv:[0,0,0]});
+  mainOp=false;launch(0,withdrawn?6:0);
+  for(let role=0;role<7;role++)spawn(1,false,role);
+  const victim=enemies.find(e=>!e.boss&&!e.generator&&!e.split);onKill(victim);
+  const expected=JSON.stringify(s.enemyLog),progress=[s.chapter,s.mission];
+  finish(false,withdrawn);
+  assert(mode==='report','failed/withdrawn report missing');
+  const saved=parseSave(localStorage.starfall);
+  assert(JSON.stringify(saved.enemyLog)===expected,'failed/withdrawn discoveries lost');
+  const snapshot=localStorage.starfall;finish(false,withdrawn);assert(localStorage.starfall===snapshot,'duplicate finish changed persisted log');
+  start(saved);assert(JSON.stringify(s.enemyLog)===expected&&s.chapter===progress[0]&&s.mission===progress[1],'failed/withdrawn reload advanced or lost records');
+  enemyBook();assert(ui.innerHTML.includes('確認済み '+Object.keys(s.enemyLog).length+' / 21'),'restored catalog count wrong');
+ }
+}
+console.log('PASS: failed and withdrawn sortie catalog persistence, duplicate finish protection and unchanged chapter progress')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
