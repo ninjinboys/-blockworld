@@ -1393,6 +1393,19 @@ console.log('PASS: unregistered and saved empty module loadouts are distinguishe
  }
 }
 console.log('PASS: all 18 module price boundaries, rejection immutability, free refit and save reload')
+{
+ start({...sample,enemyLog:{}});
+ enemyBook();assert(ui.innerHTML.includes('撃破済み 0 / 21機種'),'empty kill collection summary');
+ for(const id of [0,7,20])recordEnemy(id);
+ recordEnemy(0,true);recordEnemy(0);recordEnemy(0,true);recordEnemy(20,true);
+ enemyBook();assert(ui.innerHTML.includes('撃破済み 2 / 21機種'),'kills counted instead of distinct types');
+ click('familyFilter1');assert(ui.innerHTML.includes('撃破済み 2 / 21機種'),'filter changed global collection count');
+ save();start(parseSave(localStorage.starfall));enemyBook();
+ assert(ui.innerHTML.includes('撃破済み 2 / 21機種'),'collection summary lost on reload');
+ for(const e of enemyCatalog)if(!s.enemyLog[e.id]?.kills){recordEnemy(e.id);recordEnemy(e.id,true)}
+ enemyBook();assert(ui.innerHTML.includes('撃破済み 21 / 21機種'),'complete collection summary missing');
+}
+console.log('PASS: distinct defeated fighter collection summary, filters and reload')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
