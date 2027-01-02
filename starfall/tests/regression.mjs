@@ -1359,6 +1359,15 @@ console.log('PASS: all repair fighter entries explain shared rates, range, exclu
  assert(JSON.stringify(s)===before,'record viewing mutated save');
 }
 console.log('PASS: encounter and kill counts in detail navigation without save mutation')
+{
+ start({...sample,chapter:4,parts:[],fit:{},loadouts:[],weapon:0,owned:[0]});
+ fitting('装甲');click('loadouts');
+ $('loadoutName0').value='確認';click('storeLoadout0');
+ $('loadoutName0').value='改名';click('renameLoadout0');
+ click('applyLoadout0');click('back');
+ assert(mode==='fitting'&&ui.innerHTML.includes('id="previewPart0"')&&!ui.innerHTML.includes('id="previewPart3"'),'loadout return lost fitting category');
+}
+console.log('PASS: fitting category retained through loadout save rename apply and return')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
