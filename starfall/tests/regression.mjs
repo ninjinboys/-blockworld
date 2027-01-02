@@ -836,12 +836,12 @@ for(let faction=0;faction<3;faction++)for(let type=0;type<3;type++)for(const bas
  start({...sample,f:faction,type,coins:10000,lv:[2,3,1],owned:[0],parts:[2,5,8,11,14,17],fit:{...base}});
  for(let id=0;id<parts.length;id++){
   s.fit={...base};s.coins=10000;fitting();
-  const before=JSON.stringify(s),current=[maxHP(),maxShield(),speed(),range()],preview=partPreview(id);
+  const before=JSON.stringify(s),current=[maxHP(),maxShield(),speed(),range(),stat('cool')*100,8+stat('missile')],preview=partPreview(id);
   assert(JSON.stringify(s)===before,'preview mutated equipment or balance');
   assert(ui.innerHTML.includes(preview),'preview absent from module card');
   assert(!$('part'+id).disabled,'valid preview fixture unexpectedly over capacity');click('part'+id);
-  const actual=[maxHP(),maxShield(),speed(),range()];
-  ['HP','シールド','速度','索敵'].forEach((label,n)=>assert(preview.includes(label+' '+Number(current[n].toFixed(2))+' → '+Number(actual[n].toFixed(2))),'preview mismatch '+faction+'/'+type+'/'+id+'/'+label));
+  const actual=[maxHP(),maxShield(),speed(),range(),stat('cool')*100,8+stat('missile')];
+  ['HP','シールド','速度','索敵','連射間隔短縮率（%）','誘導弾倍率'].forEach((label,n)=>assert(preview.includes(label+' '+Number(current[n].toFixed(2))+' → '+Number(actual[n].toFixed(2))),'preview mismatch '+faction+'/'+type+'/'+id+'/'+label));
  }
 }
 console.log('PASS: 324 module previews match purchased equipment across factions, frames and replacements');
