@@ -1594,9 +1594,10 @@ function onKill(e){
  if(e.ace)s.aceKills=(s.aceKills||0)+1
  if(e.ace||e.heavy||Math.random()<.25){const type=Object.keys(DROPS)[Math.floor(Math.random()*5)],m=group(space);box(m,DROPS[type][1],0,0,0,2,2,2,true);m.position.copy(e.o.position);drops.push({m,type})}
 }
+const enemyRepair={range:90,perSecond:12}
 function repairEnemyFormation(dt){
  for(const e of enemies)if(e.healer&&e.hp>0)for(const o of enemies)
-  if(o!==e&&!o.boss&&o.hp>0&&o.o.position.distanceTo(e.o.position)<90)o.hp=Math.min(o.max,o.hp+12*dt)
+  if(o!==e&&!o.boss&&o.hp>0&&o.o.position.distanceTo(e.o.position)<enemyRepair.range)o.hp=Math.min(o.max,o.hp+enemyRepair.perSecond*dt)
 }
 function extras(dt){
  let b=document.getElementById('nova')
@@ -1696,7 +1697,7 @@ const enemyRoles=[
  ['重装','重装機関砲','低速で接近する高耐久機。','旋回と距離調整を利用し、背後へ抜ける。'],
  ['突撃','接触炸薬','急接近して機体ごと衝突する。','接触前に優先撃破。回避中は接触ダメージを防げる。'],
  ['分離','分離子機・機関砲','撃破されると高速子機を2機放出する。','撃破直後も停止せず、子機に備える。'],
- ['修復','修復装置・機関砲','周囲90 mの味方機を修復する。','他の敵より先に撃破し、修復を止める。']
+ ['修復','修復装置・機関砲','距離'+enemyRepair.range+' m未満の生存中の味方戦闘機を毎秒'+enemyRepair.perSecond+' HP修復する。自機と指揮艦は対象外。複数機の修復は重なり、最大HPまで回復する。','他の敵より先に撃破し、修復を止める。']
 ]
 const enemyFamilies=[
  ['針翼','細い後退翼と双発ポッド',0xb7534f,[-3.3,.48,2.8]],
