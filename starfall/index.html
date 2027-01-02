@@ -850,6 +850,7 @@ function partPreview(i){
  return '換装後：電力 '+loadoutLoad(fit)+' / '+capacity()+'　重量 '+weight+'（'+(delta>0?'+':'')+delta+'）'
  +'<br>'+compare('HP',maxHP(),maxHP()+change('hp'))+'　'+compare('シールド',maxShield(),maxShield()+change('shield'))
  +'<br>'+compare('速度',speed(),speed()+change('speed')-delta*.35)+'　'+compare('索敵',range(),range()+change('range'))+' m'
+ +'<br>'+compare('連射間隔短縮率（%）',stat('cool')*100,(stat('cool')+change('cool'))*100)+'　'+compare('誘導弾倍率',8+stat('missile'),8+stat('missile')+change('missile'))+'倍'
 }
 function partUnavailable(i,fit={...s.fit,[parts[i][0]]:i}){
  const reasons=[],power=loadoutLoad(fit)-capacity(),cost=s.parts.includes(i)?0:parts[i][2]
