@@ -1347,6 +1347,18 @@ console.log('PASS: spawned repair formation stacking, frame intervals, ordering,
  }
 }
 console.log('PASS: all repair fighter entries explain shared rates, range, exclusions and stacking')
+{
+ start({...sample,chapter:4,enemyLog:{}});
+ for(const id of [0,7,20]){recordEnemy(id);recordEnemy(id);recordEnemy(id,true)}
+ const before=JSON.stringify(s);
+ enemyEntry(0,board,()=>enemyBook(board),[0,7,20]);
+ for(const id of [0,7,20]){
+  assert(codexModel.userData.enemyId===id&&ui.innerHTML.includes('遭遇 2 / 撃破 1'),'entry record missing '+id);
+  if(id!==20)click('nextEnemy');
+ }
+ assert(JSON.stringify(s)===before,'record viewing mutated save');
+}
+console.log('PASS: encounter and kill counts in detail navigation without save mutation')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
