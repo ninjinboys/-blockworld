@@ -1338,6 +1338,15 @@ console.log('PASS: failed and withdrawn sortie catalog persistence, duplicate fi
 }
 console.log('PASS: spawned repair formation stacking, frame intervals, ordering, loss, range, caps and immutable codex')
 
+{
+ start({...sample,chapter:4,enemyLog:{}});
+ for(const id of [6,13,20]){
+  recordEnemy(id);enemyEntry(id);
+  assert(ui.innerHTML.includes('距離'+enemyRepair.range+' m未満')&&ui.innerHTML.includes('毎秒'+enemyRepair.perSecond+' HP'),'repair codex rates missing '+id);
+  assert(ui.innerHTML.includes('自機と指揮艦は対象外')&&ui.innerHTML.includes('複数機の修復は重なり'),'repair codex exclusions missing '+id);
+ }
+}
+console.log('PASS: all repair fighter entries explain shared rates, range, exclusions and stacking')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
