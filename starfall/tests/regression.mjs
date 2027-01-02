@@ -1368,6 +1368,15 @@ console.log('PASS: encounter and kill counts in detail navigation without save m
  assert(mode==='fitting'&&ui.innerHTML.includes('id="previewPart0"')&&!ui.innerHTML.includes('id="previewPart3"'),'loadout return lost fitting category');
 }
 console.log('PASS: fitting category retained through loadout save rename apply and return')
+{
+ start({...sample,parts:[0],fit:{},loadouts:[],weapon:0,owned:[0]});
+ loadouts();assert(!ui.innerHTML.includes('モジュール未搭載'),'unregistered slot described as empty equipment');
+ $('loadoutName0').value='軽量';click('storeLoadout0');
+ assert(ui.innerHTML.includes('モジュール未搭載'),'empty saved fit not explained');
+ s.fit={装甲:0};loadouts();click('applyLoadout0');
+ assert(Object.keys(s.fit).length===0&&ui.innerHTML.includes('モジュール未搭載'),'empty loadout failed to remove fitted module');
+}
+console.log('PASS: unregistered and saved empty module loadouts are distinguished and apply correctly')
 console.log('PASS: branching routes, choice persistence, support crew, bounded chapter rewards')
 console.log('PASS: chapter mission checkpoint, failure/retry, legacy migration')
 console.log('PASS: 36 reachable facilities, equipment budgets/effects, ranks, persistent raid and expanded save')
