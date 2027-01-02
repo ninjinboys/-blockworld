@@ -1843,11 +1843,17 @@ function finish(win,withdrawn=false){
 }
 function targetCandidates(){return (enemies||[]).filter(e=>e.hp>0&&!(e.boss&&barrier)&&(e.boss||e.generator||e.o.position.distanceTo(pos)<range()))}
 function validateSelectedTarget(){if(selectedTarget&&!targetCandidates().includes(selectedTarget))selectedTarget=null}
+function targetName(e){
+ if(e.generator)return '防壁装置'
+ if(e.boss)return '指揮艦'
+ const spec=enemyCatalog[e.enemyId]
+ return spec?spec.code+' '+spec.name+'（'+enemyRoles[spec.role][0]+'型）':'敵機'
+}
 function cycleTarget(){
  if(mode!=='battle'||rule===2)return
  validateSelectedTarget();const candidates=targetCandidates(),index=candidates.indexOf(selectedTarget)
  selectedTarget=index+1<candidates.length?candidates[index+1]:null
- announce(selectedTarget?(selectedTarget.generator?'防壁装置':selectedTarget.boss?'指揮艦':'敵機')+'を優先目標に指定'+(s.assist?'':' / 追尾OFF：手動で照準'):'自動目標選択に戻しました')
+ announce(selectedTarget?targetName(selectedTarget)+'を優先目標に指定'+(s.assist?'':' / 追尾OFF：手動で照準'):'自動目標選択に戻しました')
 }
 
 function guidance(dt,x,y){
